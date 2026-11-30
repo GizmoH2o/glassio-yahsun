@@ -208,7 +208,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         if (!active) return@LaunchedEffect
         delay(120)
         // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes to the keyboard.
-        if (lastTitle.value == null && TabHandoff.barFocused) return@LaunchedEffect
+        if (lastTitle.value == null && TabHandoff.holding(Screen.Search)) return@LaunchedEffect
         if (lastTitle.value == null || runCatching { lastFocus.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() }
     }
 

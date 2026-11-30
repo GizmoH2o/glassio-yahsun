@@ -144,6 +144,12 @@ internal object TabHandoff {
     @Volatile var pending: Screen? = null
     /** A tab has the focus (a page leaves it there as it opens). */
     @Volatile var barFocused = false
+
+    /**
+     * [page] was opened from its tab, or a tab has the focus: the page leaves the selection on the tab (as on Apple
+     * TV). Also while the tab is still taking it ([pending]): a page that's ready at once (Live TV's is kept) took it first.
+     */
+    fun holding(page: Screen): Boolean = pending == page || barFocused
 }
 
 /** Whether any team or show is followed, as last read (off the main thread): a new bar starts from it, so the Sport tab doesn't blink. */

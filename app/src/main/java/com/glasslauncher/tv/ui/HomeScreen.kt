@@ -749,7 +749,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val themeNow = LocalTheme.current
             PageLayer(tabPage.takeIf { it == Screen.Library || it == Screen.LiveTv || it == Screen.Following || it == Screen.Search }, motionOff) { tabPage -> Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
-                Modifier.fillMaxSize().themeGround().drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
+                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
             ) {
                 val onTop = screen != Screen.Title
                 var pageBarFocused by remember { mutableStateOf(false) }

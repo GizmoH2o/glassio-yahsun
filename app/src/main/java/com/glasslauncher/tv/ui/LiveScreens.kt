@@ -173,7 +173,7 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
         else backScope.launch { list.animateScrollToItem(0); kotlinx.coroutines.delay(40); runCatching { first.requestFocus() } }
     }
     // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes into the page.
-    LaunchedEffect(ready, page != null) { if (ready != null && !TabHandoff.barFocused) focusFirst(first) }
+    LaunchedEffect(ready, page != null) { if (ready != null && !TabHandoff.holding(Screen.LiveTv)) focusFirst(first) }
     LaunchedEffect(downAsk) { if (downAsk > 0) runCatching { first.requestFocus() } }     // Down from the tabs
     val r = ready
     val p = page
@@ -184,7 +184,7 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
         Favorites(app) { picking = false; rev++ }
         return
     }
-    LivePage(s, top = if (r == false || p == null) 82f else 0f, state = list) {
+    LivePage(s, top = if (r == false || p == null) 82f else 0f, state = list, bg = Color.Transparent) {
         if (r == false || p == null) header("Live TV", if (r == false) "Watch your TV channels with a full guide" else "OK watches · in the guide, hold OK for a channel's menu", s)
         if (r == false) {
             item(key = "setup") {
@@ -323,7 +323,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         val back = cameFrom
         if (team == null && back != null && data?.terms?.contains(back) == true) focusFirst(chip)
         // On My List the focus stays on its filters as it opens (Down goes in); a team's page still takes it.
-        else if ((!embedded || team != null) && !(team == null && TabHandoff.barFocused)) focusFirst(first)
+        else if ((!embedded || team != null) && !(team == null && TabHandoff.holding(Screen.Following))) focusFirst(first)
     }
     val follow: () -> Unit = {
         dialog = TextEntry("Follow a team or a show", "", "Every match and episode in the guide shows here, with reminders when it starts.") { name ->

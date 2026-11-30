@@ -133,7 +133,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     LaunchedEffect(hasAny) {
         if (!hasAny) return@LaunchedEffect
         delay(60)
-        repeat(15) { if (TabHandoff.barFocused || runCatching { first.requestFocus() }.getOrDefault(false) == true) return@LaunchedEffect; delay(80) }
+        repeat(15) { if (TabHandoff.holding(Screen.Library) || runCatching { first.requestFocus() }.getOrDefault(false) == true) return@LaunchedEffect; delay(80) }
     }
     // Back from a title's page: on the poster it came from.
     var lastKey by remember { mutableStateOf<String?>(null) }
