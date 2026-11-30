@@ -79,7 +79,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         if (method == "GET" && path == "/api/remote") { respond(c, 200, "application/json", remoteApi.remote().toString()); return }
         if (method == "GET" && path == "/api/watch") { respond(c, 200, "application/json", remoteApi.watch().toString()); return }
         if (method == "GET" && (path == "/api/app/icon" || path == "/api/now/art")) {
-            val png = runCatching { if (path == "/api/now/art") remoteApi.art() else remoteApi.icon(java.net.URLDecoder.decode(query(q, "pkg"), "UTF-8")) }.getOrNull()
+            val png = runCatching { if (path == "/api/now/art") remoteApi.art() else remoteApi.icon(java.net.URLDecoder.decode(query(q, "pkg"), "UTF-8"), square = query(q, "shape") == "square") }.getOrNull()
             if (png == null) respond(c, 404, "text/plain", "None") else respondBytes(c, "image/png", png)
             return
         }
@@ -539,7 +539,7 @@ h1.big{font-size:38px;margin:10px 2px 18px;letter-spacing:-.02em}h3{font-size:22
 .hs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
 .po{flex:0 0 172px;width:172px;min-width:0;scroll-snap-align:start}.po img{width:172px;height:258px;border-radius:14px;object-fit:cover;background:var(--glass);box-shadow:0 6px 18px rgba(0,0,0,.3);display:block}
 .po b{display:block;margin-top:8px;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.po span{color:var(--fg2);font-size:15px}.po .pb{height:4px;margin-top:-10px;margin-left:10px;margin-right:10px;position:relative;border-radius:2px;background:rgba(255,255,255,.35)}.po .pb i{display:block;height:100%;background:#fff;border-radius:2px}
-.ag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.ap{text-align:center;color:var(--fg2);font-size:14px}.ap img{width:100%;aspect-ratio:16/9;border-radius:14px;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(0,0,0,.28);background:var(--glass)}.ap div{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px}.ap{text-align:center;color:var(--fg2);font-size:14px}.ap img{width:100%;aspect-ratio:1;border-radius:23%;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(0,0,0,.28);background:var(--glass)}.ap div{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .tabs.g{background:rgba(34,34,40,.78)}body.light .tabs.g{background:rgba(255,255,255,.86)}
 .tabs button{margin:0;display:flex;gap:8px;align-items:center;background:transparent;color:var(--fg);font-size:17px;font-weight:600;padding:12px 18px;border-radius:999px}.tabs button.on{background:var(--glass2)}.tabs svg{width:18px;height:18px}
@@ -749,7 +749,7 @@ var K=document.getElementById('keep');K.textContent='';document.getElementById('
 d.keep.forEach(function(x){var c=el('div','po'),i=el('img');i.src=x.poster||'';i.alt=x.title;i.loading='lazy';c.appendChild(i);
 if(x.progress>0){var pb=el('div','pb'),pi=el('i');pi.style.width=Math.round(x.progress*100)+'%';pb.appendChild(pi);c.appendChild(pb)}
 c.appendChild(el('b','',x.title));c.appendChild(el('span','',x.live?'Live TV':(x.sub||'')));c.onclick=function(){say('...',true);api('/api/cw/open',{key:x.key}).then(function(r){say(r.ok?'Opening '+r.message:r.error,r.ok)})};K.appendChild(c)});
-liveRow(d.live);var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));
+liveRow(d.live);var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?shape=square&pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));
 c.onclick=function(){say('...',true);api('/api/app/open',{pkg:a.pkg}).then(function(r){say(r.ok?r.message:r.error,r.ok)})};G.appendChild(c)})}).catch(function(){say('Cannot reach the TV',false)})}
 
 function liveRow(list){var box=document.getElementById('livewbox'),R=document.getElementById('liverow');R.textContent='';box.classList.toggle('hide',!list||!list.length);if(!list)return;var now=Date.now();

@@ -57,7 +57,7 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
                 .put("progress", h.progress.toDouble()).put("live", com.glasslauncher.tv.data.LiveCards.isLive(h)))
         }
         val apps = JSONArray()
-        app.apps.ordered().forEach { apps.put(JSONObject().put("pkg", it.pkg).put("label", it.label)) }
+        topApps(8).forEach { apps.put(JSONObject().put("pkg", it.pkg).put("label", it.label)) }
         return JSONObject().put("profile", app.profiles.current().name).put("keep", keep).put("apps", apps).put("live", liveRecent())
     }
 
@@ -124,15 +124,66 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         app.startActivity(com.glasslauncher.tv.live.LiveHome.open(app, -1, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    /** An app's icon as a PNG (null: none). */
-    fun icon(pkg: String): ByteArray? {
+    /**
+     * The apps for Watch: the [n] most used (time on screen, the last two weeks, from Android's usage history when
+     * Glassio may read it), then Home's order. Only real apps on Home (not the inputs or Glassio's own tiles).
+     */
+    private fun topApps(n: Int): List<com.glasslauncher.tv.data.AppEntry> {
+        val pm = app.packageManager
+        val home = app.apps.ordered().filter { it.pkg != app.packageName && runCatching { pm.getApplicationInfo(it.pkg, 0) }.isSuccess }
+        val usage = HashMap<String, Long>()
+        if (com.glasslauncher.tv.data.AppHistory.usageAccess(app)) runCatching {
+            val um = app.getSystemService(android.app.usage.UsageStatsManager::class.java)
+            val now = System.currentTimeMillis()
+            um.queryAndAggregateUsageStats(now - 14L * 24 * 3600_000, now).forEach { (p, st) -> usage[p] = st.totalTimeInForeground }
+        }
+        val byPkg = home.associateBy { it.pkg }
+        return rank(home.map { it.pkg }, usage, n).mapNotNull { byPkg[it] }
+    }
+
+    /**
+     * An app's icon as a PNG (null: none). [square]: its phone-style app icon, full-bleed (the page rounds it), not
+     * its TV banner; an app without a usable one gets its banner.
+     */
+    fun icon(pkg: String, square: Boolean = false): ByteArray? {
+        if (square) squareIcon(pkg)?.let { return png(it, 192) }
         val e = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg } ?: return null
         val art = runBlocking { app.apps.artwork(e) } ?: return null
         return png(art.bmp.asAndroidBitmap(), 160)
     }
 
+    /**
+     * The app's own icon (as on a phone) at the highest density it ships. An adaptive icon is drawn without the
+     * TV's mask, its visible part (the middle two thirds of its layers) filling the square.
+     */
+    private fun squareIcon(pkg: String): Bitmap? = runCatching {
+        val pm = app.packageManager
+        val ai = pm.getApplicationInfo(pkg, 0)
+        if (ai.icon == 0) return@runCatching null
+        val d = runCatching { pm.getResourcesForApplication(ai).getDrawableForDensity(ai.icon, android.util.DisplayMetrics.DENSITY_XXXHIGH, null) }.getOrNull()
+            ?: pm.getApplicationIcon(ai)
+        val size = 192
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        if (d is android.graphics.drawable.AdaptiveIconDrawable) {
+            val o = size / 4
+            listOfNotNull(d.background, d.foreground).forEach { l -> l.setBounds(-o, -o, size + o, size + o); l.draw(c) }
+        } else {
+            d.setBounds(0, 0, size, size); d.draw(c)
+        }
+        out
+    }.getOrNull()
+
     /** The music's cover as a PNG (null: none). */
     fun art(): ByteArray? = com.glasslauncher.tv.data.NowPlaying.track.value?.art?.let { png(it, 240) }
+
+    internal companion object {
+        /** [n] of [home]'s apps: the most used first ([usage]: time on screen), then the rest in Home's order. Pure. */
+        fun rank(home: List<String>, usage: Map<String, Long>, n: Int): List<String> {
+            val used = home.filter { (usage[it] ?: 0L) > 0L }.sortedByDescending { usage[it] }
+            return (used + home.filterNot { it in used }).take(n)
+        }
+    }
 
     private fun png(b: Bitmap, size: Int): ByteArray {
         val k = size / maxOf(b.width, b.height).toFloat()
