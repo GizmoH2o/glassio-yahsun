@@ -66,6 +66,5 @@ fun GlassType(accent: String = "red", textSize: String = "normal", reduceMotion:
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         ),
-        content = content,
-    )
+    ) { ProvideTheme(content) }
 }

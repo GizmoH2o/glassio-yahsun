@@ -84,7 +84,7 @@ val LocalReduceMotion = compositionLocalOf { false }
 val LocalHighContrast = compositionLocalOf { false }
 
 /** Secondary text: soft grey, nearly white with High contrast. */
-val Text2: Color @Composable @ReadOnlyComposable get() = if (LocalHighContrast.current) Color(0xFFEDEDF0) else Color(0xFFB3B3B8)
+val Text2: Color @Composable @ReadOnlyComposable get() = LocalTheme.current.text2
 
 /**
  * A title's logo that is nearly all black on its see-through ground (some studios' are), which can't be read on a dark

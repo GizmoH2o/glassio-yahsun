@@ -1,0 +1,35 @@
+package com.glasslauncher.tv.ui
+
+import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** One theme for the whole app: its look and its colours, from the settings. */
+class ThemeTest {
+    @Test fun `glass themes are the glass look`() {
+        assertEquals(ThemeLook.GLASS, lookOf("liquid", "bow"))
+        assertEquals(ThemeLook.GLASS, lookOf("water", "x"))
+    }
+
+    @Test fun `black on white is the light look`() = assertEquals(ThemeLook.LIGHT, lookOf("bow", "liquid"))
+    @Test fun `amoled is the black look`() = assertEquals(ThemeLook.BLACK, lookOf("amoled", "x"))
+
+    @Test fun `a custom theme follows the dock`() {
+        assertEquals(ThemeLook.LIGHT, lookOf("", "bow"))
+        assertEquals(ThemeLook.BLACK, lookOf("", "amoled"))
+        assertEquals("water", themeFor("", "water", false).style)
+    }
+
+    @Test fun `light colours`() {
+        val t = themeFor("bow", "clear", false)
+        assertEquals(Color(0xFFF2F2F5), t.bg)
+        assertEquals(Color.White, t.selInk)
+    }
+
+    @Test fun `black ground`() = assertEquals(Color(0xFF000000), themeFor("amoled", "clear", false).bg)
+
+    @Test fun `high contrast secondary text reads on each ground`() {
+        assertEquals(Color(0xFF000000), themeFor("bow", "clear", true).text2)
+        assertEquals(Color(0xFFEDEDF0), themeFor("liquid", "liquid", true).text2)
+    }
+}

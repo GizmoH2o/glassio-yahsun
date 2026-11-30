@@ -1,0 +1,80 @@
+package com.glasslauncher.tv.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+
+/**
+ * The theme picked in Settings (or the side menu's Themes) styles every screen, as the big streaming apps do: one look
+ * everywhere. The six themes are three looks; the glass ones differ only in how their glass is drawn ([style]).
+ */
+enum class ThemeLook { GLASS, BLACK, LIGHT }
+
+/** The look of a theme key; a Custom theme (blank: dock, tiles and menu picked one by one) follows the dock's. Pure. */
+fun lookOf(theme: String, dockStyle: String): ThemeLook = when (theme.ifBlank { dockStyle }) {
+    "bow" -> ThemeLook.LIGHT
+    "amoled" -> ThemeLook.BLACK
+    else -> ThemeLook.GLASS
+}
+
+/**
+ * The theme's colours by role. [bg]: the page's ground (under the picture, in the glass look); [surface]/[surfaceHi]:
+ * cards and controls at rest; [ink]: text on the page; [text2]: quieter text; [sel]/[selInk]: what's selected and the
+ * text on it; [rim]: a panel's fine edge.
+ */
+@Immutable
+data class GlassioTheme(
+    val look: ThemeLook,
+    val style: String,
+    val bg: Color,
+    val surface: Color,
+    val surfaceHi: Color,
+    val ink: Color,
+    val text2: Color,
+    val sel: Color,
+    val selInk: Color,
+    val rim: Color,
+) {
+    val glass: Boolean get() = look == ThemeLook.GLASS
+    val light: Boolean get() = look == ThemeLook.LIGHT
+}
+
+/** The theme for these settings. Pure. */
+fun themeFor(theme: String, dockStyle: String, highContrast: Boolean): GlassioTheme {
+    val look = lookOf(theme, dockStyle)
+    val style = theme.ifBlank { dockStyle }
+    return when (look) {
+        ThemeLook.LIGHT -> GlassioTheme(
+            look, style, bg = Color(0xFFF2F2F5), surface = Color(0xFFFFFFFF), surfaceHi = Color(0xFFE5E5EA),
+            ink = Color(0xFF111114), text2 = if (highContrast) Color(0xFF000000) else Color(0xFF5A5A60),
+            sel = Color(0xFF111114), selInk = Color.White, rim = Color(0x14000000),
+        )
+        ThemeLook.BLACK -> GlassioTheme(
+            look, style, bg = Color(0xFF000000), surface = Color(0xFF1C1C1F), surfaceHi = Color(0xFF2A2A2F),
+            ink = Color.White, text2 = if (highContrast) Color(0xFFEDEDF0) else Color(0xFFB3B3B8),
+            sel = Color.White, selInk = Color(0xFF0B0B0D), rim = Color(0x14FFFFFF),
+        )
+        ThemeLook.GLASS -> GlassioTheme(
+            look, style, bg = Color(0xFF0B0B0D), surface = Color(0x1FFFFFFF), surfaceHi = Color(0x33FFFFFF),
+            ink = Color.White, text2 = if (highContrast) Color(0xFFEDEDF0) else Color(0xFFB3B3B8),
+            sel = Color.White, selInk = Color(0xFF0B0B0D), rim = Color(0x1AFFFFFF),
+        )
+    }
+}
+
+val LocalTheme = staticCompositionLocalOf { themeFor("water_still", "water_still", false) }
+
+/**
+ * The theme from the app's settings for everything inside. Settings' reads are observed, so changing the theme
+ * recomposes every screen at once. Outside the app (no settings yet) the default theme.
+ */
+@Composable
+fun ProvideTheme(content: @Composable () -> Unit) {
+    val st = (LocalContext.current.applicationContext as? com.glasslauncher.tv.GlassApp)
+        ?.takeIf { runCatching { it.settings }.isSuccess }?.settings
+    val t = if (st == null) LocalTheme.current else themeFor(st.theme, st.dockStyle, st.highContrast)
+    CompositionLocalProvider(LocalTheme provides t, content = content)
+}
