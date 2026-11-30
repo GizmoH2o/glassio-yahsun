@@ -42,8 +42,13 @@ class PhonePageTest {
 
     @Test fun `the remote, typing and search are wired to the TV`() {
         val page = PhoneServer.PAGE
-        for (k in listOf("up", "down", "left", "right", "ok", "back", "home", "playpause", "volup", "voldown", "mute"))
-            assertTrue("button $k", page.contains("onclick=\"k('$k')\""))
+        // The buttons (the volume ones also move the number shown).
+        for (k in listOf("back", "home", "playpause", "volup", "voldown", "mute", "prev", "next", "rew", "ff", "captions", "power", "menu", "info"))
+            assertTrue("button $k", page.contains("onclick=\"k('$k')"))
+        // The swipe pad: a swipe is an arrow, a tap is OK.
+        assertTrue("pad arrows", page.contains("k(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))"))
+        assertTrue("pad OK", page.contains("if(!moved){k('ok')"))
+        assertTrue("ask for a show", page.contains("api('/api/ask',"))
         assertTrue(page.contains("send('/api/text',"))
         assertTrue(page.contains("send('/api/search',"))
     }
