@@ -764,14 +764,16 @@ function sheet(on){document.getElementById('more').classList.toggle('hide',!on)}
 function askOpen(){document.getElementById('asks').classList.remove('hide');setTimeout(function(){document.getElementById('askq').focus()},60)}
 function askClose(){document.getElementById('asks').classList.add('hide')}
 function askGo(){var q=v('askq');if(!q)return;askClose();say('...',true);api('/api/ask',{q:q}).then(function(r){say(r.ok?r.message:r.error,r.ok);if(r.ok)document.getElementById('askq').value=''})}
+// A tap on the pad: OK in the middle circle, else the arrow toward where it was tapped (as a remote's ring).
+function tapKey(x,y,w,h){var dx=x-w/2,dy=y-h/2;if(dx*dx+dy*dy<=72*72)return 'ok';return Math.abs(dx)/w>Math.abs(dy)/h?(dx>0?'right':'left'):(dy>0?'down':'up')}
 var msgT=0;var say0=say;say=function(t,ok){say0(t,ok);clearTimeout(msgT);if(t!='...')msgT=setTimeout(function(){document.getElementById('msg').textContent=''},2600)};
-(function(){var pad=document.getElementById('pad'),x0=0,y0=0,moved=false,down=false,dot=null,STEP=46;
+(function(){var pad=document.getElementById('pad'),sx=0,sy=0,x0=0,y0=0,moved=false,down=false,dot=null,STEP=46;
 function buzz(){if(navigator.vibrate)navigator.vibrate(8)}
-pad.addEventListener('pointerdown',function(e){down=true;moved=false;x0=e.clientX;y0=e.clientY;pad.setPointerCapture(e.pointerId);var r=pad.getBoundingClientRect();
+pad.addEventListener('pointerdown',function(e){down=true;moved=false;x0=e.clientX;y0=e.clientY;var b0=pad.getBoundingClientRect();sx=e.clientX-b0.left;sy=e.clientY-b0.top;pad.setPointerCapture(e.pointerId);var r=pad.getBoundingClientRect();
 dot=el('span','dot');dot.style.left=(e.clientX-r.left)+'px';dot.style.top=(e.clientY-r.top)+'px';pad.appendChild(dot)});
 pad.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-x0,dy=e.clientY-y0,r=pad.getBoundingClientRect();if(dot){dot.style.left=(e.clientX-r.left)+'px';dot.style.top=(e.clientY-r.top)+'px'}
 if(Math.abs(dx)<STEP&&Math.abs(dy)<STEP)return;moved=true;k(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));buzz();x0=e.clientX;y0=e.clientY});
-function end(){if(!down)return;down=false;if(!moved){k('ok');buzz();pad.classList.add('hit');setTimeout(function(){pad.classList.remove('hit')},120)}
+function end(){if(!down)return;down=false;if(!moved){k(tapKey(sx,sy,pad.clientWidth,pad.clientHeight));buzz();pad.classList.add('hit');setTimeout(function(){pad.classList.remove('hit')},120)}
 if(dot){var d=dot;d.style.opacity=0;setTimeout(function(){d.remove()},260);dot=null}}
 pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end)})();
 setInterval(function(){if(TAB=='remote'&&!document.hidden)rLoad()},4000);

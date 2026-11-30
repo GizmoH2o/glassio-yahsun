@@ -47,7 +47,9 @@ class PhonePageTest {
             assertTrue("button $k", page.contains("onclick=\"k('$k')"))
         // The swipe pad: a swipe is an arrow, a tap is OK.
         assertTrue("pad arrows", page.contains("k(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))"))
-        assertTrue("pad OK", page.contains("if(!moved){k('ok')"))
+        // A tap: OK in the middle circle, else the arrow that way (it was OK wherever it was tapped).
+        assertTrue("pad tap", page.contains("if(!moved){k(tapKey(sx,sy,"))
+        assertTrue("tap middle is OK", page.contains("return 'ok'"))
         assertTrue("ask for a show", page.contains("api('/api/ask',"))
         assertTrue(page.contains("send('/api/text',"))
         assertTrue(page.contains("send('/api/search',"))
