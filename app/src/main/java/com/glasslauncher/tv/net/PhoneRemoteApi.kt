@@ -96,6 +96,14 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         "Searching for " + q.trim()
     }
 
+    /** Home: Glassio's home screen in front, as the TV's own Home button brings it (over whatever app is open). */
+    fun home() {
+        app.startActivity(android.content.Intent(app, com.glasslauncher.tv.MainActivity::class.java)
+            .setAction(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+            .putExtra(com.glasslauncher.tv.HomeKeyService.EXTRA_BY_KEY, true)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
     /** An app's icon as a PNG (null: none). */
     fun icon(pkg: String): ByteArray? {
         val e = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg } ?: return null

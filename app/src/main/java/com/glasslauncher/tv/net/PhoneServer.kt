@@ -264,7 +264,9 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         "/api/profile" -> remoteApi.profile(j.optString("id"))
         "/api/cw/open" -> remoteApi.open(j.optString("key"))
         "/api/ask" -> remoteApi.ask(j.optString("q"))
-        "/api/key" -> { shell("input keyevent KEYCODE_" + (KEYS[j.optString("key")] ?: error("Unknown button"))); "" }
+        // Home: Glassio's own home, as the remote's Home button opens it (a Home press sent through the TV's debugging
+        // connection goes past Glassio, to Google TV's home).
+        "/api/key" -> { if (j.optString("key") == "home") remoteApi.home() else shell("input keyevent KEYCODE_" + (KEYS[j.optString("key")] ?: error("Unknown button"))); "" }
         "/api/text" -> {
             // Only what the TV's keyboard types plainly (letters, digits, simple punctuation); a space as %s.
             // As typed: a space in front too (adding a word to what's there).
