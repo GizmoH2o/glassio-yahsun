@@ -1117,7 +1117,7 @@ final class LiveOverlay {
         float left = Math.max(barL, Math.min(barR - pw, x - pw / 2)), top = barY - 97 * k;
         r.set(left, top, left + pw, top + ph);
         fill.setColor(LiveTheme.tile);
-        float rr = LiveTheme.panelRound(14 * k);
+        float rr = LiveTheme.button(ph, LiveTheme.panelRound(14 * k));
         c.drawRoundRect(r, rr, rr, fill);
         bubble.setColor(LiveTheme.ink);
         c.drawText(t, left + 20 * k, r.centerY() + Ui.halfCap(bubble), bubble);
@@ -1398,7 +1398,7 @@ final class LiveOverlay {
 
     private void drawCardButton(Canvas c, String text, float x, float y, float width, float height, boolean on) {
         r.set(x, y, x + width, y + height);
-        float rr = LiveTheme.panelRound(14 * k);
+        float rr = LiveTheme.button(height, LiveTheme.panelRound(14 * k));
         if (on) {
             glow.setColor(LiveTheme.tile);
             c.drawRoundRect(r, rr, rr, glow);
@@ -1553,7 +1553,7 @@ final class LiveOverlay {
 
     /** The named tabs; the focused one in the design's focus, a little bigger. */
     private void drawTabs(Canvas c) {
-        float cy = ROW_Y * k, rad = TAB_H / 2 * k, rr = LiveTheme.panelRound(14 * k);
+        float cy = ROW_Y * k, rad = TAB_H / 2 * k, rr = LiveTheme.button(2 * rad, LiveTheme.panelRound(14 * k));
         boolean focused = armed && !onBar && !onNext;
         if (pillText == null) pillText = Ui.text(Ui.semibold, 29, WHITE);
         pillText.setTextSize(29 * k);
@@ -1603,7 +1603,7 @@ final class LiveOverlay {
             upNextAt = up;
             upNextBell = LiveSchedule.has(live, LiveSchedule.REMIND, ch.id, upNext.start);
         }
-        float cy = (ROW_Y + 84) * k, half = 28 * k, left = X * k, rr = LiveTheme.panelRound(14 * k);
+        float cy = (ROW_Y + 84) * k, half = 28 * k, left = X * k, rr = LiveTheme.button(2 * half, LiveTheme.panelRound(14 * k));
         String word = Ui.tr("A seguir", "Up next");
         c.drawText(word, left, cy + Ui.halfCap(small), small);
         left += small.measureText(word) + 20 * k;

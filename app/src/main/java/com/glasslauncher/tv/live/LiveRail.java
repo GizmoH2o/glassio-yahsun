@@ -167,7 +167,7 @@ final class LiveRail {
             r.set(x, (CHIP_Y - 24) * k, x + tw + 44 * k, (CHIP_Y + 24) * k);
             boolean on = i == filter;
             fill.setColor(on ? LiveTheme.tile : LiveTheme.chip());
-            c.drawRoundRect(r, 24 * k * Math.min(1, LiveTheme.round), 24 * k * Math.min(1, LiveTheme.round), fill);
+            c.drawRoundRect(r, LiveTheme.button(r.height(), 24 * k * Math.min(1, LiveTheme.round)), LiveTheme.button(r.height(), 24 * k * Math.min(1, LiveTheme.round)), fill);
             chip.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
             c.drawText(t, x + 22 * k, CHIP_Y * k + Ui.halfCap(chip), chip);
             x = r.right + 12 * k;

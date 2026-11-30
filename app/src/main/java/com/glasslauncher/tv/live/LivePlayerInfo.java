@@ -379,7 +379,7 @@ final class LivePlayerInfo {
             c.drawText(ellipsize(one.title, title, right - 24 * k - buttonW - 18 * k - textX), textX, mid + Ui.halfCap(title), title);
             boolean on = area == LATER && i == laterFocus;
             r.set(right - 24 * k - buttonW, mid - 24 * k, right - 24 * k, mid + 24 * k);
-            float small = LiveTheme.panelRound(12 * k);
+            float small = LiveTheme.button(48 * k, LiveTheme.panelRound(12 * k));
             if (on) {
                 focusFill(c, small);
             } else {

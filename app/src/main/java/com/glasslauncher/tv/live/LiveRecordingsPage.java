@@ -755,7 +755,7 @@ final class LiveRecordingsPage extends LiveDialog {
         private void drawPill(Canvas c, String text, float x, float y, int color) {
             float w = pill.measureText(text) + 22 * k, h = 32 * k;
             fill.setColor(color);
-            c.drawRoundRect(x, y, x + w, y + h, 8 * k, 8 * k, fill);
+            c.drawRoundRect(x, y, x + w, y + h, LiveTheme.button(h, 8 * k), LiveTheme.button(h, 8 * k), fill);
             c.drawText(text, x + 11 * k, y + h / 2 + Ui.halfCap(pill), pill);
         }
 

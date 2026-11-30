@@ -54,8 +54,8 @@ final class LiveTextEntry {
         int pad = dp(c, 22);
         card.setPadding(pad, dp(c, 20), pad, pad);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF0181820);
-        bg.setCornerRadius(dp(c, 20));
+        bg.setColor(LiveTheme.lightPage() ? LiveTheme.sheet() : 0xF0181820);
+        bg.setCornerRadius(dp(c, LiveTheme.pills() ? 26 : 20));
         bg.setStroke(Math.max(1, dp(c, 0.8f)), LiveTheme.pg(0x38FFFFFF));
         card.setBackground(bg);
 
@@ -159,7 +159,7 @@ final class LiveTextEntry {
         b.setGravity(Gravity.CENTER);
         b.setMinWidth(dp(c, 84));
         b.setPadding(dp(c, 18), dp(c, 8), dp(c, 18), dp(c, 8));
-        float r = dp(c, 10);
+        float r = dp(c, LiveTheme.pills() ? 40 : 10);     // the design language: pills (a drawable keeps it to half the height)
         GradientDrawable on = new GradientDrawable();
         on.setColor(LiveTheme.pg(0xF2FFFFFF));
         on.setCornerRadius(r);
@@ -179,7 +179,7 @@ final class LiveTextEntry {
 
     /** The field's background: frosted at rest, brighter with a light rim while typing in it. */
     private static StateListDrawable field(Context c) {
-        float r = dp(c, 12);
+        float r = dp(c, LiveTheme.pills() ? 40 : 12);
         GradientDrawable on = new GradientDrawable();
         on.setColor(LiveTheme.pg(0x29FFFFFF));
         on.setCornerRadius(r);

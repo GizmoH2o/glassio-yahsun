@@ -335,6 +335,19 @@ final class LiveTheme {
         return glassio() ? 0x38FFFFFF : rim;
     }
 
+    /**
+     * The design language (the Glassio theme design): its buttons and chips are pills, as on the home screen and the
+     * phone remote; rows and cards keep the design's own corners. The other designs keep their own shapes.
+     */
+    static boolean pills() {
+        return part(CORNERS) == CINEMA;
+    }
+
+    /** A button's or a chip's corner: half its height [h] in the design language, else the design's own [r]. */
+    static float button(float h, float r) {
+        return pills() ? h / 2f : r;
+    }
+
     /** A card's corners: the style's roundness, a little less at the extremes (big cards look odd fully round). */
     static float panelRound(float r) {
         return r * Math.max(0.5f, Math.min(1.2f, round));

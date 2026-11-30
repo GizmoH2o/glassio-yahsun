@@ -189,7 +189,7 @@ final class LiveSettingsPages {
 
     private void button(Canvas c, String text, float x, float y, float width, boolean on) {
         r.set(x, y, x + width, y + 72 * k);
-        cards.card(c, r, on, 16);
+        cards.card(c, r, on, LiveTheme.pills() ? 36 : 16);     // the design language: a pill (half its 72)
         label.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
         c.drawText(text, r.centerX() - label.measureText(text) / 2, r.centerY() + Ui.halfCap(label), label);
         label.setColor(LiveTheme.pg(0xFFFFFFFF));
