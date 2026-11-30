@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -135,4 +137,13 @@ fun ThemeChip(text: String, s: Float, modifier: Modifier = Modifier) {
 @Composable
 fun ThemeDivider(s: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height((0.6f * s).coerceAtLeast(0.5f).dp).background(LocalTheme.current.rim))
+}
+
+/** A copy of [img] with black at [alpha] painted over it, once (a tint drawn every frame cost the TV a full-screen pass). */
+fun darkened(img: ImageBitmap, alpha: Float): ImageBitmap {
+    val src = img.asAndroidBitmap()
+    val out = src.copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+    android.graphics.Canvas(out).drawColor(android.graphics.Color.argb((alpha * 255).toInt(), 0, 0, 0))
+    out.setHasAlpha(false)
+    return out.asImageBitmap()
 }

@@ -276,10 +276,11 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             }
         }) {
         val screenH = maxHeight
-        frosted?.takeIf { th.glass }?.let { fr ->
-            androidx.compose.foundation.Image(fr, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.graphics.BlendMode.SrcAtop))
-        }
+        // Only down in the details (where the sharp picture fades away for it): over the first screen the picture covers
+        // it, and one more full-screen picture there cost the TV ~15 ms a frame. Its darkening is painted in (below).
+        val frostedOn = frosted != null && th.glass
+        if (frostedOn && (inDetails || dimA > 0.001f)) androidx.compose.foundation.Image(frosted!!, null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = (dimA / 0.86f).coerceIn(0f, 1f) })
         // The trailer, under the picture that fades away once it plays (the TV's video plane shows through).
         if (inline) trailerIds?.let { ids ->
             HeroTrailer(ids, { inlineShown.value }, onPlaying = { inlinePlaying = true }, onWaiting = { inlinePlaying = false },
@@ -294,7 +295,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         val bakeW = constraints.maxWidth; val bakeH = constraints.maxHeight
         // Down in the details the picture dims into the page's colour: with the baked picture, by its own opacity over
         // the page's solid colour (the very same result as a colour layer over it, without one more full-screen layer).
-        val picAlpha = { (1f - inlineShown.value) * (enter.value * 2.5f).coerceAtMost(1f) * (if (baked != null) 1f - dimA else 1f) }
+        // On the glass looks the frosted copy takes over down in the details: the sharp picture goes all the way, so only one is drawn.
+        val picAlpha = { (1f - inlineShown.value) * (enter.value * 2.5f).coerceAtMost(1f) * (if (baked != null) 1f - (if (frostedOn) dimA / 0.86f else dimA).coerceAtMost(1f) else 1f) }
         val b = baked
         if (b != null) androidx.compose.foundation.Image(b, null, contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = picAlpha() })
@@ -305,7 +307,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 val src = r.result.image.toBitmap()
                 val t = if (st.backdropTint && !st.highContrast && !th.light) BackdropTint.of(src) else null
                 t?.let { pageTint = Color(it) }
-                if (th.glass) runCatching { blurredBackdrop(src, 40) }.getOrNull()?.let { frosted = it }
+                if (th.glass) runCatching { darkened(blurredBackdrop(src, 40), 0.45f) }.getOrNull()?.let { frosted = it }
                 if (bakeW > 0 && bakeH > 0) runCatching { bakeTitlePicture(src, bakeW, bakeH, t?.let { Color(it) } ?: th.bg) }.getOrNull()?.let { baked = it }
             } },
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = picAlpha() },

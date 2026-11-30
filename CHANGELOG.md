@@ -2,6 +2,20 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.11.0 — 2026-11-29
+
+One design language everywhere: the theme you pick now styles the whole app, Live TV included.
+
+**The theme, everywhere**
+- **The theme styles every screen**, not only the dock, the icons and the menu: Settings, title pages, Search, My List, Sport, Today, dialogs, the keyboard, Quick settings, the Inbox and Live TV.
+- **The glass themes are glass everywhere**: pages sit on the picture behind them (frosted for Frosted Glass and Clear, sharper for Still and Dynamic Glass), and a title's page frosts its own picture as you go down.
+- **Black on white is a full light mode**: light pages, white panels, dark text and a near-black selection, on every screen and in Live TV's guide and settings.
+- **Black AMOLED** is true black with solid grey panels everywhere.
+- **Home stays cinematic** in every theme: its big picture and rows keep their dark shade, as Apple TV's top shelf does.
+- **Live TV's Glassio theme design** (it was Glassio 3) follows the theme, and every Live TV now starts on it; the other designs are still there under Look. A theme changed while Live TV is open shows when you come back to it.
+- **Follow theme** is the new first choice for the settings that had a look of their own (Settings background, the open card, the large clock, the music island), and everyone starts on it.
+- The same selection, corners and lettering on every screen; red only for what's live, new or in progress.
+
 ## 3.10.1 — 2026-11-28
 
 **Fixes**
