@@ -257,8 +257,13 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val top = stops.first()
     val nextAiring = onNow.firstOrNull() ?: later.firstOrNull()
 
+    // The page's colour, under the picture and where it fades: the theme's ground (Black's black, Light's off-white,
+    // the glass looks' near-black), with a little of the picture's colour except on the light look.
+    val th = LocalTheme.current
     var pageTint by remember(item.key) { mutableStateOf<Color?>(null) }
-    val pageBg by androidx.compose.animation.animateColorAsState(pageTint ?: Ds.Bg, androidx.compose.animation.core.tween(600), label = "pageTint")
+    // The glass looks: the title's picture frosted, the page's ground down in the details (where the picture dims away).
+    var frosted by remember(item.key) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val pageBg by androidx.compose.animation.animateColorAsState(pageTint?.takeIf { !th.light } ?: th.bg, androidx.compose.animation.core.tween(600), label = "pageTint")
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(pageBg).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
         .onPreviewKeyEvent { ev ->
             val down = ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown
@@ -271,6 +276,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             }
         }) {
         val screenH = maxHeight
+        frosted?.takeIf { th.glass }?.let { fr ->
+            androidx.compose.foundation.Image(fr, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.graphics.BlendMode.SrcAtop))
+        }
         // The trailer, under the picture that fades away once it plays (the TV's video plane shows through).
         if (inline) trailerIds?.let { ids ->
             HeroTrailer(ids, { inlineShown.value }, onPlaying = { inlinePlaying = true }, onWaiting = { inlinePlaying = false },
@@ -294,9 +303,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             // The page takes a little of the picture's colour, as Home does (Settings › Look & motion › Colour from the picture).
             onSuccess = { r -> scope.launch(kotlinx.coroutines.Dispatchers.Default) {
                 val src = r.result.image.toBitmap()
-                val t = if (st.backdropTint && !st.highContrast) BackdropTint.of(src) else null
+                val t = if (st.backdropTint && !st.highContrast && !th.light) BackdropTint.of(src) else null
                 t?.let { pageTint = Color(it) }
-                if (bakeW > 0 && bakeH > 0) runCatching { bakeTitlePicture(src, bakeW, bakeH, t?.let { Color(it) } ?: Ds.Bg) }.getOrNull()?.let { baked = it }
+                if (th.glass) runCatching { blurredBackdrop(src, 40) }.getOrNull()?.let { frosted = it }
+                if (bakeW > 0 && bakeH > 0) runCatching { bakeTitlePicture(src, bakeW, bakeH, t?.let { Color(it) } ?: th.bg) }.getOrNull()?.let { baked = it }
             } },
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = picAlpha() },
         )
@@ -328,19 +338,19 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         color = Color.White, fontSize = (7f * s).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (0.5f * s).sp, maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape((3 * s).dp)).background(LocalAccent.current).padding(horizontal = (5 * s).dp, vertical = (2 * s).dp))
                     val kind = if (shown.type.equals("movie", true)) Lang.tr("FILM") else Lang.tr("SERIES")
-                    Text(kind + (if (inLibrary) "  ·  " + Lang.tr("IN YOUR LIBRARY") else ""), color = Color(0xFFD0D0D4), fontSize = (7.5f * s).sp,
+                    Text(kind + (if (inLibrary) "  ·  " + Lang.tr("IN YOUR LIBRARY") else ""), color = th.ink.copy(alpha = 0.82f), fontSize = (7.5f * s).sp,
                         fontWeight = FontWeight.Bold, letterSpacing = (1.2f * s).sp, maxLines = 1)
                 }
-                Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 1.05f, s)
+                Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 1.05f, s, onLight = th.light)
                 val facts = listOf(shown.year, shown.runtime).filter { it.isNotBlank() } + shown.genres.take(3).joinToString(", ").let { listOfNotNull(it.takeIf { g -> g.isNotBlank() }) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (shown.rating.isNotBlank()) ImdbBadge(shown.rating, s)
                     // TMDB's users' score and the age rating, as the streaming apps' rating line.
                     if (extras.score >= 0) Text("TMDB ${extras.score}%", color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape((2.5f * s).dp)).background(Color(0xFF0D253F)).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
-                    if (extras.cert.isNotBlank()) Text(extras.cert, color = Color(0xFFE0E0E4), fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.border((0.8f * s).dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape((2.5f * s).dp)).padding(horizontal = (4 * s).dp, vertical = (0.5f * s).dp))
-                    Text(facts.joinToString("   |   "), color = Color(0xFFE0E0E4), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (extras.cert.isNotBlank()) Text(extras.cert, color = th.ink.copy(alpha = 0.88f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.border((0.8f * s).dp, th.ink.copy(alpha = 0.5f), RoundedCornerShape((2.5f * s).dp)).padding(horizontal = (4 * s).dp, vertical = (0.5f * s).dp))
+                    Text(facts.joinToString("   |   "), color = th.ink.copy(alpha = 0.88f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -391,9 +401,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     Text(Lang.tr("Any other button: back to the page"), color = Color.White.copy(alpha = 0.6f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = (2 * s).dp).graphicsLayer { alpha = 1f - uiA })
                     Column(Modifier.graphicsLayer { alpha = uiA }, verticalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                        if (label.isNotBlank()) Text(label, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold)
+                        if (label.isNotBlank()) Text(label, color = th.ink, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold)
                         else if (resume != null && resume.progress in 0.01f..0.99f) Row(Modifier.padding(top = (3 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f).height((2 * s).dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.25f))) {
+                            Box(Modifier.weight(1f).height((2 * s).dp).clip(RoundedCornerShape(50)).background(th.ink.copy(alpha = 0.25f))) {
                                 Box(Modifier.fillMaxWidth(resume.progress).height((2 * s).dp).background(LocalAccent.current))
                             }
                         }
@@ -406,7 +416,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     }
                 }
                 Column(Modifier.weight(1f).graphicsLayer { alpha = uiA }.wordsIn(0.4f), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                    if (shown.overview.isNotBlank()) Text(shown.overview, color = Color(0xFFECECEF), fontSize = (10 * s).sp, lineHeight = (15 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (shown.overview.isNotBlank()) Text(shown.overview, color = th.ink.copy(alpha = 0.93f), fontSize = (10 * s).sp, lineHeight = (15 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     val cast = people.cast.take(3).map { it.name }.ifEmpty { details.cast.take(3) }
                     val who = buildList {
                         if (cast.isNotEmpty()) add(Lang.tr("Starring") + " " + cast.joinToString(", "))
@@ -439,7 +449,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         val pinLeft = remember(edgePx) { PinAt(edgePx) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = detailsA; if (!reduce) translationY = (1f - detailsA) * rise }) {
             Row(Modifier.fillMaxWidth().height(headerH).padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (14 * s).dp), verticalAlignment = Alignment.Top) {
-                RawText(shown.name, color = Color.White, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                RawText(shown.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width((10 * s).dp))
                 Text(section.ifBlank { sections.firstOrNull().orEmpty() }, color = Text2, fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = (4 * s).dp))
                 Spacer(Modifier.weight(1f))
@@ -489,13 +499,13 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         seasonKeys.forEachIndexed { i, n ->
                             var f by remember { mutableStateOf(false) }
                             Text(
-                                if (n == 0) Lang.tr("Specials") else Lang.tr("Season") + " $n", color = if (f) Ds.Ink else if (n == seasonOn) Color.White else Text2, fontSize = (10 * s).sp,
+                                if (n == 0) Lang.tr("Specials") else Lang.tr("Season") + " $n", color = if (f) th.selInk else if (n == seasonOn) th.ink else Text2, fontSize = (10 * s).sp,
                                 fontWeight = if (f || n == seasonOn) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
                                 modifier = Modifier.fillMaxWidth().focusRequester(seasonReqs[i])
                                     .then(if (n == seasonOn) Modifier.onPlaced { shownAt = it.positionInParent().y.toInt() } else Modifier)
                                     .nav(up = if (i == 0) above(epEntry.req) else null, down = if (i == seasonKeys.lastIndex) below(epEntry.req) else null, left = FocusRequester.Cancel, right = epEntry.req)
                                     .onFocusChanged { f = it.isFocused; if (it.isFocused) season = n }.tvPress(onClick = { season = n; runCatching { epEntry.req.requestFocus() } })
-                                    .clip(RoundedCornerShape((7 * s).dp)).background(if (f) Color.White else if (n == seasonOn) Ds.Glass else Color.Transparent)
+                                    .clip(RoundedCornerShape((7 * s).dp)).background(if (f) th.sel else if (n == seasonOn) th.surfaceHi else Color.Transparent)
                                     .padding(horizontal = (9 * s).dp, vertical = (6 * s).dp),
                             )
                         }
@@ -659,16 +669,17 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
 private fun PersonCard(p: TitlePeople.Person, s: Float, modifier: Modifier, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
     Column(
         modifier.width((74 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size((58 * s).dp).cardFocus(s, focused, 29f, 1.06f).clip(CircleShape).background(Ds.Surface), contentAlignment = Alignment.Center) {
+        Box(Modifier.size((58 * s).dp).cardFocus(s, focused, 29f, 1.06f).clip(CircleShape).background(th.surfaceHi), contentAlignment = Alignment.Center) {
             if (p.photo.isNotBlank()) AsyncImage(remember(p.photo) { ImageRequest.Builder(ctx).data(p.photo).size(200, 200).build() }, p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else RawText(p.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }, color = Text2, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height((5 * s).dp))
-        RawText(p.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        RawText(p.name, color = th.ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         RawText(p.role.ifBlank { " " }, color = Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -700,24 +711,25 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
     val name = e.name.ifBlank { "Episode ${e.number}" }
     val date = if (e.released > 0) java.text.SimpleDateFormat("d MMM yyyy", Lang.locale()).format(java.util.Date(e.released)) else ""
     val upcoming = e.released > now
+    val th = LocalTheme.current
     Box(
         modifier.fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onClick)
             .animateContentSize(androidx.compose.animation.core.tween(220))
-            .clip(RoundedCornerShape((9 * s).dp)).background(if (focused) Color.White else Color.Transparent)
+            .clip(RoundedCornerShape((9 * s).dp)).background(if (focused) th.sel else Color.Transparent)
             .padding(horizontal = (10 * s).dp, vertical = (if (focused) 8 else 5).let { (it * s).dp }),
     ) {
         if (!focused) Row(verticalAlignment = Alignment.CenterVertically) {
             RawText("${e.number}", color = Text2, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.width((20 * s).dp))
             if (watched) Text("✓", color = Text2, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = (5 * s).dp))
-            RawText(name, color = if (watched || progress >= 0.99f) Text2 else Color.White, fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            RawText(name, color = if (watched || progress >= 0.99f) Text2 else th.ink, fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (upcoming) Text(Lang.tr("Out") + " " + java.text.SimpleDateFormat("d MMM", Lang.locale()).format(java.util.Date(e.released)), color = Text2, fontSize = (8 * s).sp)
             else if (onTv.isNotEmpty()) RawText(onTv, color = LocalAccent.current, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             else if (date.isNotEmpty()) Text(date, color = Text2, fontSize = (8 * s).sp)
         } else Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
-            RawText("${e.number}", color = Ds.Ink, fontSize = (12 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width((14 * s).dp))
-            Box(Modifier.width((150 * s).dp).aspectRatio(16f / 9f).clip(RoundedCornerShape((6 * s).dp)).background(Ds.Surface), contentAlignment = Alignment.Center) {
+            RawText("${e.number}", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width((14 * s).dp))
+            Box(Modifier.width((150 * s).dp).aspectRatio(16f / 9f).clip(RoundedCornerShape((6 * s).dp)).background(th.surfaceHi), contentAlignment = Alignment.Center) {
                 val pic = e.thumb.ifBlank { series.background }
                 if (pic.isNotBlank()) AsyncImage(remember(pic) { ImageRequest.Builder(ctx).data(pic).size(480, 270).build() }, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 Box(Modifier.size((22 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { PlayGlyph(Modifier.size((8 * s).dp), Ds.Ink) }
@@ -727,10 +739,10 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
-                RawText(name, color = Ds.Ink, fontSize = (11.5f * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RawText(name, color = th.selInk, fontSize = (11.5f * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val meta = listOf("S${e.season} · E${e.number}", if (upcoming) Lang.tr("Out") + " " + date else date).filter { it.isNotBlank() }
-                Text(meta.joinToString("  ·  "), color = Ds.InkSoft, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (e.overview.isNotBlank()) RawText(e.overview, color = Color(0xFF26262A), fontSize = (8.5f * s).sp, lineHeight = (12 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(meta.joinToString("  ·  "), color = th.selInk.copy(alpha = 0.7f), fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                if (e.overview.isNotBlank()) RawText(e.overview, color = th.selInk.copy(alpha = 0.88f), fontSize = (8.5f * s).sp, lineHeight = (12 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -739,8 +751,9 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
 /** The page's sections in a row (take B), the one in use (or where Down goes) in white. */
 @Composable
 private fun SectionBar(sections: List<String>, current: String, s: Float, modifier: Modifier) {
+    val ink = LocalTheme.current.ink
     Row(modifier, horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
-        sections.forEach { n -> Text(n, color = if (n == current) Color.White else Color.White.copy(alpha = 0.5f), fontSize = (8 * s).sp, fontWeight = FontWeight.Bold) }
+        sections.forEach { n -> Text(n, color = if (n == current) ink else ink.copy(alpha = 0.5f), fontSize = (8 * s).sp, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -764,7 +777,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
                 .tvPress(onKey = backKey(), onClick = onClick)
                 .posterTilt(focused)
                 .cardFocus(s, focused)
-                .background(Ds.Surface)
+                .background(LocalTheme.current.surfaceHi)
                 .loadingSweep(!loaded)
                 .watchedBar(h.key, s),
             contentAlignment = Alignment.Center,
@@ -781,7 +794,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
         }
         // The same line under it as every card has (rating · year · genre); a styled poster has it on itself.
         val detail = if (art != null) "" else cardDetail(h)
-        if (detail.isNotEmpty()) RawText(detail, color = if (focused) Color.White.copy(alpha = 0.85f) else Text2, fontSize = (6.5f * s).sp, maxLines = 1,
+        if (detail.isNotEmpty()) RawText(detail, color = if (focused) LocalTheme.current.ink.copy(alpha = 0.85f) else Text2, fontSize = (6.5f * s).sp, maxLines = 1,
             modifier = Modifier.padding(top = (4 * s).dp))
     }
 }
@@ -794,13 +807,14 @@ internal const val TITLE_CINEMATIC_AFTER_MS = 5_000L
 @Composable
 private fun RoundIcon(icon: String, name: String, s: Float, modifier: Modifier, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val fg = if (focused) Ds.Ink else Color.White
+    val th = LocalTheme.current
+    val fg = if (focused) th.selInk else th.ink
     Box(
         modifier.size((30 * s).dp)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
             .tvPress(onClick = onClick)
             .graphicsLayer { val k = if (focused) 1.08f else 1f; scaleX = k; scaleY = k }
-            .clip(CircleShape).background(if (focused) Color.White else Ds.Glass)
+            .clip(CircleShape).background(if (focused) th.sel else if (th.light) th.surfaceHi else Ds.Glass)
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
@@ -829,17 +843,18 @@ private fun RoundIcon(icon: String, name: String, s: Float, modifier: Modifier, 
 @Composable
 private fun BigPlay(label: String, s: Float, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
     Row(
         modifier.height((30 * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onClick = onClick)
             .graphicsLayer { val k = if (focused) 1.04f else 1f; scaleX = k; scaleY = k }
-            .clip(RoundedCornerShape(50)).background(if (focused) Color.White else Color.White.copy(alpha = 0.85f)),
+            .clip(RoundedCornerShape(50)).background(if (focused) th.sel else th.sel.copy(alpha = 0.85f)),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayGlyph(Modifier.size((9 * s).dp), Ds.Ink)
+        PlayGlyph(Modifier.size((9 * s).dp), th.selInk)
         Spacer(Modifier.width((7 * s).dp))
-        Text(label, color = Ds.Ink, fontSize = (11.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = th.selInk, fontSize = (11.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -866,11 +881,11 @@ private fun VideoCard(name: String, key: String, s: Float, modifier: Modifier, o
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width((150 * s).dp), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
         Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
-            .cardFocus(s, focused).background(Ds.Surface), contentAlignment = Alignment.Center) {
+            .cardFocus(s, focused).background(LocalTheme.current.surfaceHi), contentAlignment = Alignment.Center) {
             AsyncImage("https://img.youtube.com/vi/$key/hqdefault.jpg", name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.size((20 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { PlayGlyph(Modifier.size((7 * s).dp), Ds.Ink) }
         }
-        RawText(name, color = if (focused) Color.White else Text2, fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        RawText(name, color = if (focused) LocalTheme.current.ink else Text2, fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

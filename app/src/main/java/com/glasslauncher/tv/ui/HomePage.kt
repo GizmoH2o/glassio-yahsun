@@ -1017,7 +1017,7 @@ internal fun ImdbBadge(rating: String, s: Float, small: Boolean = false) {
         Text("IMDb", color = Color.Black, fontSize = (6.5f * s * f).sp, fontWeight = FontWeight.Black,
             modifier = Modifier.clip(RoundedCornerShape((2 * s).dp)).background(IMDB).padding(horizontal = (2.5f * s * f).dp))
         Spacer(Modifier.width((3 * s * f).dp))
-        Text(rating, color = Color.White, fontSize = (8.5f * s * f).sp, fontWeight = FontWeight.Bold)
+        Text(rating, color = LocalTheme.current.ink, fontSize = (8.5f * s * f).sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1044,10 +1044,11 @@ internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R
     val sc = liftOf(focused, grow)
     val shape = RoundedCornerShape((radius * s).dp)
     val strong = LocalHighContrast.current
+    val ring = LocalTheme.current.ink
     return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = sc; scaleY = sc }
         // The soft shadow under what's selected (one picture, drawn only for it): lifted off the page, like tvOS.
         .then(if (focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
-        .border(if (focused) ((if (strong) 3f else 1.8f) * s).dp else 0.dp, if (focused) Color.White else Color.Transparent, shape).clip(shape)
+        .border(if (focused) ((if (strong) 3f else 1.8f) * s).dp else 0.dp, if (focused) ring else Color.Transparent, shape).clip(shape)
 }
 
 private fun req(ctx: android.content.Context, url: String, w: Int, h: Int) = ImageRequest.Builder(ctx).data(url).size(w, h).build()

@@ -1266,10 +1266,13 @@ private fun SetupRow(step: SetupStep, s: Float, modifier: Modifier, onFocus: (Bo
  * then is capped in width and height.
  */
 @Composable
-internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float) {
+internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight: Boolean = false) {
     if (mode == "hidden") return
+    // On a light page ([onLight], the title page in Black on white): the name and the logo in near-black, as a white
+    // logo would vanish there (a dark logo stays as it is).
+    val lightInk = Color(0xFF111114)
     @Composable fun asText() = RawText(
-        item.name, color = Color.White, fontSize = (30 * s * scale).sp, fontWeight = FontWeight.Light,
+        item.name, color = if (onLight) lightInk else Color.White, fontSize = (30 * s * scale).sp, fontWeight = FontWeight.Light,
         letterSpacing = (4 * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
     if (mode == "text" || item.logo.isBlank()) { asText(); return }
@@ -1299,7 +1302,8 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float) {
         var ph = sqrt(area / pr); var pw = ph * pr
         if (pw > maxW) { pw = maxW; ph = pw / pr }
         if (ph > maxH) { ph = maxH; pw = ph * pr }
-        Image(pinnedLogo, item.name, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.size(pw.dp, ph.dp))
+        Image(pinnedLogo, item.name, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.size(pw.dp, ph.dp),
+            colorFilter = if (onLight && darkLogos[item.logo] != true) ColorFilter.tint(lightInk) else null)
         return
     }
     // A logo that hasn't come after a moment (a slow or stuck logo service): the name meanwhile, the logo once it comes.
@@ -1321,7 +1325,7 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float) {
                 if (logoIsEmpty(px)) { emptyLogos += item.logo; failed = true }
             }
         },
-        colorFilter = if (dark) ColorFilter.tint(Color.White) else null,
+        colorFilter = if (onLight) (if (dark) null else ColorFilter.tint(lightInk)) else if (dark) ColorFilter.tint(Color.White) else null,
         onError = { e ->
             if (retryAt < 2) retryAt++ else failed = true
             com.glasslauncher.tv.data.Glog.w("Logo ${item.logo} failed", e.result.throwable)
