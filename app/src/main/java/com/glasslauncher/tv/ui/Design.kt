@@ -227,13 +227,14 @@ fun DsButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     val k = liftOf(focused)
-    val fg = if (focused || primary) Ds.Ink else Color.White
+    val t = LocalTheme.current
+    val fg = if (focused || primary) t.selInk else t.ink
     Row(
         modifier.graphicsLayer { scaleX = k; scaleY = k }
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
             .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
-            .background(if (focused) Color.White else if (primary) Color.White.copy(alpha = 0.88f) else Ds.Glass)
+            .background(if (focused) t.sel else if (primary) t.sel.copy(alpha = 0.88f) else if (t.light) t.surfaceHi else Ds.Glass)
             .padding(horizontal = (13 * s).dp, vertical = (7.5f * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -242,10 +243,12 @@ fun DsButton(
     }
 }
 
-/** The switch of a setting, like tvOS's: green when on. */
+/** The switch of a setting, like tvOS's: green when on; off, a grey that shows on the theme's plate. */
 @Composable
 fun DsSwitch(on: Boolean, s: Float) {
-    Box(Modifier.width((34 * s).dp).height((20 * s).dp).clip(RoundedCornerShape(50)).background(if (on) Ds.On else Ds.OffTrack).padding((2.5f * s).dp)) {
+    val t = LocalTheme.current
+    val off = if (t.light) Color(0xFFC7C7CC) else if (t.glass) Color.White.copy(alpha = 0.26f) else Ds.OffTrack
+    Box(Modifier.width((34 * s).dp).height((20 * s).dp).clip(RoundedCornerShape(50)).background(if (on) Ds.On else off).padding((2.5f * s).dp)) {
         Box(Modifier.width((15 * s).dp).height((15 * s).dp).clip(RoundedCornerShape(50)).background(Color.White).align(if (on) Alignment.CenterEnd else Alignment.CenterStart))
     }
 }
@@ -253,7 +256,7 @@ fun DsSwitch(on: Boolean, s: Float) {
 /** A row's title above a page's content, the same on every page. */
 @Composable
 fun DsHeading(text: String, s: Float, modifier: Modifier = Modifier) {
-    Text(text, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold, modifier = modifier.padding(bottom = (6 * s).dp))
+    Text(text, color = LocalTheme.current.ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold, modifier = modifier.padding(bottom = (6 * s).dp))
 }
 
 /** Space between a row of controls. */

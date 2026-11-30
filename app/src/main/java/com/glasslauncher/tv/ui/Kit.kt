@@ -101,22 +101,8 @@ fun ThemePanel(modifier: Modifier = Modifier, radius: Dp = Ds.R_PANEL.dp, darken
     }
 }
 
-/** A button: the theme's plate, white (near-black on Light) with dark (white) text when selected. */
-@Composable
-fun ThemeButton(text: String, s: Float, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val t = LocalTheme.current
-    val shape = RoundedCornerShape((Ds.R_CONTROL * s).dp)
-    Row(
-        modifier.themeSelected(focused).themeSurface(shape, focused)
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick)
-            .padding(horizontal = (16 * s).dp, vertical = (9 * s).dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) { icon(); Box(Modifier.width((8 * s).dp)) }
-        Text(text, color = selColors(t, focused).second, fontSize = (14 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+/** Whether a control's plate is light (white when selected on a dark look, white at rest on the light one): green and red then take their darker shades. */
+fun onLightPlate(t: GlassioTheme, focused: Boolean): Boolean = focused != t.light
 
 /** A small tag (10+, HD, a genre): faint plate, quieter text. */
 @Composable
@@ -126,17 +112,6 @@ fun ThemeChip(text: String, s: Float, modifier: Modifier = Modifier) {
         text, color = t.ink, fontSize = (11 * s).sp, maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape((4 * s).dp)).background(t.surfaceHi).padding(horizontal = (6 * s).dp, vertical = (2 * s).dp),
     )
-}
-
-/** An on/off switch in the theme ([onSel]: drawn on a selected row, whose plate is the selection colour). */
-@Composable
-fun ThemeSwitch(on: Boolean, s: Float, onSel: Boolean = false) {
-    val t = LocalTheme.current
-    val knob by animateFloatAsState(if (on) 1f else 0f, tween(160), label = "themeSwitch")
-    val off = if (onSel) t.selInk.copy(alpha = 0.25f) else if (t.light) Color(0xFFD1D1D6) else Ds.OffTrack
-    Box(Modifier.width((38 * s).dp).height((22 * s).dp).clip(CircleShape).background(if (on) Ds.On else off)) {
-        Box(Modifier.padding((2 * s).dp).offset(x = (16 * s * knob).dp).size((18 * s).dp).clip(CircleShape).background(Color.White))
-    }
 }
 
 /** A hairline between rows. */

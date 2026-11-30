@@ -1650,17 +1650,18 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     BackHandler { if (rightFocused) runCatching { catFocus[cat].requestFocus() } else onClose() }
     LaunchedEffect(Unit) { delay150(); runCatching { firstCat.requestFocus() } }
 
-    Box(Modifier.fillMaxSize().background(Ds.Bg).padding(start = (34 * s).dp, end = (34 * s).dp, top = (22 * s).dp, bottom = (14 * s).dp)) {
+    val th = LocalTheme.current
+    ThemePage { Box(Modifier.fillMaxSize().padding(start = (34 * s).dp, end = (34 * s).dp, top = (22 * s).dp, bottom = (14 * s).dp)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
             Box(Modifier.width((200 * s).dp).fillMaxHeight()) {
                 // Scrolls when the list is taller than the screen (the last entry, About, was cut off).
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Settings", color = Color.White, fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (6 * s).dp, bottom = (8 * s).dp))
+                    Text("Settings", color = th.ink, fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (6 * s).dp, bottom = (8 * s).dp))
                     var searchFocused by remember { mutableStateOf(false) }
                     Text(
-                        query.ifBlank { "Search settings" }, color = if (searchFocused) Ds.Ink else Text2, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        query.ifBlank { "Search settings" }, color = if (searchFocused) th.selInk else Text2, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
-                            .background(if (searchFocused) Color.White else Ds.Surface)
+                            .background(if (searchFocused) th.sel else th.surface)
                             .onFocusChanged { searchFocused = it.isFocused }
                             .tvPress(onClick = { dialog = TextEntry("Search settings", query, "A setting's name, or what it does (empty: all pages)", action = "Search") { query = it.trim() } })
                             .padding(horizontal = (11 * s).dp, vertical = (6.5f * s).dp),
@@ -1668,11 +1669,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     categories.forEachIndexed { i, c ->
                         var f by remember { mutableStateOf(false) }
                         Text(
-                            c.title, color = if (f) Ds.Ink else if (cat == i) Color.White else Color(0xFFD0D0D4), fontSize = (12.5f * s).sp,
+                            c.title, color = if (f) th.selInk else if (cat == i) th.ink else th.ink.copy(alpha = 0.82f), fontSize = (12.5f * s).sp,
                             fontWeight = if (f || cat == i) FontWeight.SemiBold else FontWeight.Medium,
                             modifier = Modifier.fillMaxWidth().padding(vertical = (1 * s).dp)
                                 .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
-                                .background(if (f) Color.White else if (cat == i && query.isBlank()) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                                .background(if (f) th.sel else if (cat == i && query.isBlank()) th.surfaceHi else Color.Transparent)
                                 .focusRequester(catFocus[i])
                                 .then(if (i == initialCat) Modifier.focusRequester(firstCat) else Modifier)
                                 .onFocusChanged { f = it.isFocused; if (it.isFocused) { if (cat != i) query = ""; cat = i } }
@@ -1699,7 +1700,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 // A page that isn't there (asked for from outside by number, past About): the first one, not a crash.
                 val c = categories.getOrNull(shownCat) ?: categories.first()
                 Column(Modifier.fillMaxSize().paneEnter(if (query.isNotBlank()) -1 else shownCat)) {
-                    Text(if (query.isNotBlank()) "Results for “$query”" else c.title, color = Color.White, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (2 * s).dp, top = (4 * s).dp, bottom = (10 * s).dp))
+                    Text(if (query.isNotBlank()) "Results for “$query”" else c.title, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (2 * s).dp, top = (4 * s).dp, bottom = (10 * s).dp))
                     if (query.isNotBlank()) {
                         val found = categories.filter { it.kind == Kind.Rows }.flatMap { it.rows() }.filter { r ->
                             val text = when (r) {
@@ -1726,13 +1727,13 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
             }
         }
-    }
+    } }
     DialogHost(dialog) { dialog = null }
     if (phoneDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { phoneDialog = false }) {
             Box(
                 Modifier.width((520 * s).dp).height((380 * s).dp).clip(RoundedCornerShape((18 * s).dp))
-                    .background(Ds.Surface).padding((18 * s).dp)
+                    .background(if (th.glass) Color(0xF0181820) else th.surface).padding((18 * s).dp)
                     .focusable(),
             ) { PhonePane(app, s) }
         }
@@ -1779,14 +1780,17 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
                 }
             }, onFocus = { if (!it) editing = false }, onClick = { editing = !editing }) { f ->
                 Label(row.title, if (editing) "◀ ▶ to change · OK when done" else row.desc, s, Modifier.weight(1f), f)
-                if (editing) Text("‹  ${row.value()}  ›", color = Ds.Ink, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold)
-                else Text(row.value(), color = if (f) Ds.Ink else Text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
+                val th = LocalTheme.current
+                if (editing) Text("‹  ${row.value()}  ›", color = th.selInk, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold)
+                else Text(row.value(), color = if (f) th.selInk else Text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
             }
         }
         is Act -> Frame(s, onClick = row.onClick) { f ->
             Label(row.title, row.desc, s, Modifier.weight(1f), f)
+            val th = LocalTheme.current
+            val lightPlate = onLightPlate(th, f)
             if (row.value.isNotEmpty()) Text(if (row.ok == true) "✓  " + row.value else row.value,
-                color = when (row.ok) { true -> if (f) Ds.GoodOnWhite else Ds.Good; false -> if (f) Ds.BadOnWhite else Ds.Bad; else -> if (f) Ds.Ink else Text2 },
+                color = when (row.ok) { true -> if (lightPlate) Ds.GoodOnWhite else Ds.Good; false -> if (lightPlate) Ds.BadOnWhite else Ds.Bad; else -> if (f) th.selInk else Text2 },
                 fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
         }
         is AppItem -> {
@@ -1806,14 +1810,15 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
                     else -> false
                 }
             }, onFocus = { if (!it) moving = false }, onClick = { moving = !moving }, onLong = { onApp(e) }) { f ->
-                Box(Modifier.size((34 * s).dp).clip(RoundedCornerShape((8 * s).dp)).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                val th = LocalTheme.current
+                Box(Modifier.size((34 * s).dp).clip(RoundedCornerShape((8 * s).dp)).background(th.surfaceHi), contentAlignment = Alignment.Center) {
                     art?.let { Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((3 * s).dp)) }
                 }
                 Spacer(Modifier.width((10 * s).dp))
                 Label(e.label, e.pkg, s, Modifier.weight(1f), f)
                 val flags = listOfNotNull(if (hidden) "Hidden" else null, if (app.icons.has(e.pkg)) "Custom icon" else null).joinToString(" · ")
-                if (flags.isNotEmpty()) Text(flags, color = if (f) Ds.InkSoft else Text2, fontSize = (11 * s).sp)
-                Text(if (moving) "  ◀ ▶ · OK" else "", color = Ds.Ink, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold)
+                if (flags.isNotEmpty()) Text(flags, color = if (f) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (11 * s).sp)
+                Text(if (moving) "  ◀ ▶ · OK" else "", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1821,10 +1826,11 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
 
 @Composable
 private fun Label(title: String, desc: String, s: Float, modifier: Modifier, focused: Boolean) {
+    val th = LocalTheme.current
     Column(modifier) {
-        Text(title, color = if (focused) Ds.Ink else Color.White, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The selected row's whole description, wrapped: some are long, and this is when they're read.
-        if (desc.isNotBlank()) Text(desc, color = if (focused) Ds.InkSoft else Text2, fontSize = (10.5f * s).sp, maxLines = if (focused) 3 else 1, overflow = TextOverflow.Ellipsis)
+        if (desc.isNotBlank()) Text(desc, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (10.5f * s).sp, maxLines = if (focused) 3 else 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1840,12 +1846,13 @@ private fun Frame(
 ) {
     var focused by remember { mutableStateOf(false) }
     val k = liftOf(focused, 1.012f)
+    val th = LocalTheme.current
     Row(
         Modifier.fillMaxWidth()
             .then(Modifier.graphicsLayer { scaleX = k; scaleY = k })
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
             .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
-            .background(if (focused || editing) Color.White else Ds.Surface)
+            .background(if (focused || editing) th.sel else th.surface)
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
             .padding(horizontal = (13 * s).dp, vertical = (8 * s).dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1885,20 +1892,20 @@ private fun PhonePane(app: GlassApp, s: Float) {
     Column(Modifier.fillMaxSize().padding(start = (6 * s).dp)) {
         Text(
             "Scan the code with your phone (same Wi-Fi): a remote, typing and Live TV search from your phone, open and reorder apps, add-ons, app icons, tokens with a real keyboard, and backups.",
-            color = Color.White.copy(alpha = 0.7f), fontSize = (12.5f * s).sp,
+            color = LocalTheme.current.ink.copy(alpha = 0.7f), fontSize = (12.5f * s).sp,
         )
         Spacer(Modifier.height((14 * s).dp))
         val code = qr
         if (code != null) {
             Image(code, "QR code", Modifier.size((190 * s).dp).clip(RoundedCornerShape((14 * s).dp)))
             Spacer(Modifier.height((8 * s).dp))
-            Text(url ?: "", color = Color.White.copy(alpha = 0.6f), fontSize = (11 * s).sp)
+            Text(url ?: "", color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = (11 * s).sp)
         } else if (failed) {
             Text("The TV is not on a network, so the phone page can't start.", color = Color(0xFFFF8F9B), fontSize = (13 * s).sp)
         }
         Spacer(Modifier.height((10 * s).dp))
         Text(if (remote) "Phone remote is on: this page keeps running at this address (Settings › System)." else "The page stops when you leave this screen. For a remote that always works, turn on Phone remote (Settings › System).",
-            color = Color.White.copy(alpha = 0.45f), fontSize = (11 * s).sp)
+            color = LocalTheme.current.ink.copy(alpha = 0.45f), fontSize = (11 * s).sp)
     }
 }
 
@@ -1916,8 +1923,8 @@ private fun AboutPane(app: GlassApp, s: Float, onApp: (com.glasslauncher.tv.data
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(qr, "GitHub", Modifier.size((150 * s).dp).clip(RoundedCornerShape((12 * s).dp)))
             Spacer(Modifier.height((6 * s).dp))
-            Text("github.com/" + com.glasslauncher.tv.data.Updater.REPO, color = Color.White.copy(alpha = 0.75f), fontSize = (9.5f * s).sp)
-            Text("Scan with your phone", color = Color.White.copy(alpha = 0.5f), fontSize = (9 * s).sp)
+            Text("github.com/" + com.glasslauncher.tv.data.Updater.REPO, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = (9.5f * s).sp)
+            Text("Scan with your phone", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp)
         }
         val rows = buildList<SRow> {
             add(Note("Glassio Yahsun ${app.updater.current}"))

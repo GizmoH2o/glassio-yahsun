@@ -155,17 +155,17 @@ fun IconPicker(app: GlassApp, entry: AppEntry, onPhone: () -> Unit, onClose: () 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
             GlassPanel(Modifier.width((210 * s).dp).fillMaxHeight(), (18 * s).dp, style = resolveStyle(app.settings.panelStyle, LocalTheme.current), darken = 0.6f) {
                 Column(Modifier.padding((12 * s).dp)) {
-                    Text("Icon · ${entry.label}", color = Color.White, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium,
+                    Text("Icon · ${entry.label}", color = LocalTheme.current.ink, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = (6 * s).dp, bottom = (8 * s).dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy((2 * s).dp)) {
                         itemsIndexed(sources) { i, src ->
                             var f by remember { mutableStateOf(false) }
                             Text(
-                                src.title, color = Color.White, fontSize = (11.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                src.title, color = LocalTheme.current.ink, fontSize = (11.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 fontWeight = if (sel == i) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape((8 * s).dp))
-                                    .background(if (f) Color.White.copy(alpha = 0.28f) else if (sel == i) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                                    .background(if (f) LocalTheme.current.ink.copy(alpha = 0.28f) else if (sel == i) LocalTheme.current.ink.copy(alpha = 0.10f) else Color.Transparent)
                                     .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                                     .onFocusChanged { f = it.isFocused; if (it.isFocused && src.isBrowsable()) sel = i }
                                     .tvPress {
@@ -421,7 +421,7 @@ private fun PhotoGrid(app: GlassApp, s: Float, onPick: (Uri) -> Unit) {
 
 @Composable
 private fun Hint(text: String, s: Float) {
-    Text(text, color = Color.White.copy(alpha = 0.65f), fontSize = (12 * s).sp, modifier = Modifier.padding((18 * s).dp))
+    Text(text, color = LocalTheme.current.ink.copy(alpha = 0.65f), fontSize = (12 * s).sp, modifier = Modifier.padding((18 * s).dp))
 }
 
 @Composable
@@ -445,7 +445,7 @@ private fun PickTile(s: Float, label: String?, onClick: () -> Unit, content: @Co
         ) { content() }
         if (label != null) {
             Spacer(Modifier.height((3 * s).dp))
-            Text(label, color = Color.White.copy(alpha = if (focused) 1f else 0.55f), fontSize = (9 * s).sp, maxLines = 1,
+            Text(label, color = LocalTheme.current.ink.copy(alpha = if (focused) 1f else 0.55f), fontSize = (9 * s).sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
