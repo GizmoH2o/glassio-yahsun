@@ -17,6 +17,7 @@ import java.security.MessageDigest
  * request must carry the one-time token embedded in the QR code. Secrets (TMDB token) are write-only.
  */
 class PhoneServer(private val app: GlassApp, private val token: String) {
+    private val remoteApi = PhoneRemoteApi(app)
     @Volatile private var running = false
     private var socket: ServerSocket? = null
 
@@ -74,6 +75,14 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         if (!MessageDigest.isEqual(query(q, "t").toByteArray(), token.toByteArray())) { respond(c, 403, "text/plain", "Forbidden"); return }
         if (method == "GET" && path == "/") { respond(c, 200, "text/html", PAGE); return }
         if (method == "GET" && path == "/api/state") { respond(c, 200, "application/json", state().toString()); return }
+        // The Remote and Watch tabs.
+        if (method == "GET" && path == "/api/remote") { respond(c, 200, "application/json", remoteApi.remote().toString()); return }
+        if (method == "GET" && path == "/api/watch") { respond(c, 200, "application/json", remoteApi.watch().toString()); return }
+        if (method == "GET" && (path == "/api/app/icon" || path == "/api/now/art")) {
+            val png = runCatching { if (path == "/api/now/art") remoteApi.art() else remoteApi.icon(java.net.URLDecoder.decode(query(q, "pkg"), "UTF-8")) }.getOrNull()
+            if (png == null) respond(c, 404, "text/plain", "None") else respondBytes(c, "image/png", png)
+            return
+        }
         // The calendar (Settings › System › Calendar on the phone page): the feed a phone subscribes to, or one show's file.
         if (method == "GET" && (path == "/api/live/calendar.ics" || path == "/api/live/event.ics")) {
             val ics = runCatching {
@@ -241,6 +250,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         "back" to "BACK", "home" to "HOME", "menu" to "MENU", "playpause" to "MEDIA_PLAY_PAUSE", "rew" to "MEDIA_REWIND",
         "ff" to "MEDIA_FAST_FORWARD", "volup" to "VOLUME_UP", "voldown" to "VOLUME_DOWN", "mute" to "VOLUME_MUTE",
         "chup" to "CHANNEL_UP", "chdown" to "CHANNEL_DOWN", "info" to "INFO",
+        "power" to "POWER", "prev" to "MEDIA_PREVIOUS", "next" to "MEDIA_NEXT", "captions" to "CAPTIONS",
     )
 
     /** A command on the TV's shell; the TV asks once to allow USB debugging for Glassio (Always allow). */
@@ -251,6 +261,9 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
 
     private fun post(path: String, j: JSONObject): String = when (path) {
         // The phone remote: a button, typed text, Live TV's search, an app opened or moved on Home.
+        "/api/profile" -> remoteApi.profile(j.optString("id"))
+        "/api/cw/open" -> remoteApi.open(j.optString("key"))
+        "/api/ask" -> remoteApi.ask(j.optString("q"))
         "/api/key" -> { shell("input keyevent KEYCODE_" + (KEYS[j.optString("key")] ?: error("Unknown button"))); "" }
         "/api/text" -> {
             // Only what the TV's keyboard types plainly (letters, digits, simple punctuation); a space as %s.
@@ -463,6 +476,14 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
 
     private fun err(m: String) = JSONObject().put("ok", false).put("error", m).toString()
 
+    /** A picture (an app's icon, the music's cover): cached a day by the phone. */
+    private fun respondBytes(c: Socket, type: String, bytes: ByteArray) {
+        val head = "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: ${bytes.size}\r\nCache-Control: private, max-age=86400\r\n" +
+            "X-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
+        val out = c.getOutputStream()
+        out.write(head.toByteArray(Charsets.UTF_8)); out.write(bytes); out.flush()
+    }
+
     private fun respond(c: Socket, code: Int, type: String, body: String, extra: String = "") {
         val bytes = body.toByteArray(Charsets.UTF_8)
         val reason = when (code) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; else -> "Not Found" }
@@ -485,20 +506,80 @@ button.s{background:#2a2a2f;color:#fff;padding:8px 12px;font-size:13px;margin:0 
 .card{background:#1c1c1f;border-radius:14px;padding:12px 14px;margin-bottom:8px}.card b{display:block}.card small{color:#8a8a90;word-break:break-all}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:6px 0 4px}.pad button{height:64px;margin:0;font-size:20px}.pad .okb{border-radius:50%}.tag{font-size:11px;background:#2a2150;color:#c8bdff;border-radius:6px;padding:1px 6px;margin-left:6px}
-</style></head><body><main>
+
+:root{--fg:#fff;--fg2:rgba(255,255,255,.62);--glass:rgba(255,255,255,.11);--glass2:rgba(255,255,255,.18);--rim:rgba(255,255,255,.14);--sel:#fff;--selfg:#111114;--pill:#e9e9ee;--pillfg:#111114}
+body.light{--fg:#111114;--fg2:rgba(17,17,20,.58);--glass:rgba(255,255,255,.62);--glass2:rgba(255,255,255,.85);--rim:rgba(0,0,0,.08);--sel:#111114;--selfg:#fff;--pill:#111114;--pillfg:#fff}
+html{background:#141418;overflow-x:hidden}body{min-height:100vh;overflow-x:hidden;color:var(--fg);-webkit-tap-highlight-color:transparent;
+background:radial-gradient(120% 60% at 15% 10%,#4a3a3c 0%,transparent 60%),radial-gradient(90% 60% at 90% 45%,#3b4256 0%,transparent 65%),radial-gradient(100% 70% at 30% 100%,#4b4f66 0%,transparent 60%),#1d1d24;background-attachment:fixed}
+body.light{background:radial-gradient(120% 60% at 15% 10%,#f3e6e2 0%,transparent 60%),radial-gradient(90% 60% at 90% 45%,#dfe4f2 0%,transparent 65%),#f2f2f5;background-attachment:fixed}
+.tab.hide,.hide{display:none!important}
+.rt{max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 120px;user-select:none;-webkit-user-select:none}
+.g{background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+.top{display:flex;gap:10px;align-items:center;margin:6px 0 16px}
+.seg{display:flex;flex:1;min-width:0;overflow-x:auto;border-radius:999px;padding:4px;gap:2px;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:0 0 auto;margin:0;background:transparent;color:var(--fg);font-weight:600;padding:9px 16px;border-radius:999px;font-size:16px}
+.seg button.on{background:var(--glass2);box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.cb{width:48px;height:48px;flex:0 0 48px;border-radius:50%;margin:0;padding:0;display:grid;place-items:center;background:var(--glass);color:var(--fg);border:1px solid var(--rim);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.cb svg{width:22px;height:22px}.cb:active,.rk:active{transform:scale(.94);background:var(--glass2)}
+.now{display:flex;gap:14px;align-items:center;padding:4px 2px}.now img{width:66px;height:92px;border-radius:10px;object-fit:cover;background:var(--glass);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.now img.sq{height:66px}.now .t{flex:1;min-width:0}.now b{display:block;font-size:24px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now span{color:var(--fg2);font-size:16px}
+.bar{height:5px;border-radius:3px;background:var(--glass2);margin:16px 2px 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fg);border-radius:3px}
+.bl{display:flex;justify-content:space-between;color:var(--fg2);font-size:14px;margin:0 2px}
+.tr{display:flex;justify-content:space-between;margin:16px 0}.tr .cb{width:58px;height:58px;flex-basis:58px}.tr svg{width:24px;height:24px}
+.padz{position:relative;height:min(330px,40vh);border-radius:30px;margin:6px 0 14px;touch-action:none;overflow:hidden}
+.padz .ch{position:absolute;color:var(--fg2);width:22px;height:22px}.padz .c{position:absolute;left:50%;top:50%;width:122px;height:122px;margin:-61px 0 0 -61px;border-radius:50%;border:1.5px solid var(--rim)}
+.padz.hit{background:var(--glass2)}.dot{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.22);pointer-events:none;transition:opacity .25s}
+.bot{display:flex;gap:10px;align-items:center}.bot .cb{width:56px;height:56px;flex-basis:56px}
+.vol{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;height:56px;border-radius:999px;padding:0 4px}
+.vol button{margin:0;background:transparent;color:var(--fg);width:44px;height:44px;flex:0 0 44px;border-radius:50%;padding:0;font-size:26px;font-weight:400}.vol button:active{background:var(--glass2)}.vol span{display:flex;gap:5px;min-width:0;align-items:center;font-size:18px;color:var(--fg)}
+.ask{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;height:62px;border-radius:999px;background:var(--pill);color:var(--pillfg);font-size:20px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}.ask svg{width:22px;height:22px}
+h1.big{font-size:38px;margin:10px 2px 18px;letter-spacing:-.02em}h3{font-size:22px;margin:22px 2px 12px}h3 span{color:var(--fg2);font-weight:600}
+.hs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.po{flex:0 0 172px;scroll-snap-align:start}.po img{width:172px;height:258px;border-radius:14px;object-fit:cover;background:var(--glass);box-shadow:0 6px 18px rgba(0,0,0,.3);display:block}
+.po b{display:block;margin-top:8px;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.po span{color:var(--fg2);font-size:15px}.po .pb{height:4px;margin-top:-10px;margin-left:10px;margin-right:10px;position:relative;border-radius:2px;background:rgba(255,255,255,.35)}.po .pb i{display:block;height:100%;background:#fff;border-radius:2px}
+.ag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.ap{text-align:center;color:var(--fg2);font-size:14px}.ap img{width:100%;aspect-ratio:16/9;border-radius:14px;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(0,0,0,.28);background:var(--glass)}.ap div{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.tabs.g{background:rgba(34,34,40,.78)}body.light .tabs.g{background:rgba(255,255,255,.86)}
+.tabs button{margin:0;display:flex;gap:8px;align-items:center;background:transparent;color:var(--fg);font-size:17px;font-weight:600;padding:12px 18px;border-radius:999px}.tabs button.on{background:var(--glass2)}.tabs svg{width:18px;height:18px}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.sheet>div{width:100%;max-width:460px;margin:0 auto;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));background:var(--glass2);color:var(--fg);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+body.light .sheet>div{background:rgba(255,255,255,.92)}.sheet h4{margin:0 0 12px;font-size:18px}.sheet .row button{background:var(--glass);color:var(--fg);border:1px solid var(--rim)}
+.sheet input{background:var(--glass)!important;color:var(--fg)!important;border:1px solid var(--rim)!important}
+#msg{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:999px;background:rgba(20,20,24,.85);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);max-width:86vw;text-align:center;font-size:15px}#msg:empty{display:none}
+#manage{padding-bottom:120px}
+#manage input[type=search]{width:100%;box-sizing:border-box;background:#1c1c1f;color:#fff;border:1px solid #2a2a2f;border-radius:12px;padding:12px;font-size:15px;margin-top:10px}
+.sheet input{width:100%;box-sizing:border-box;font-size:17px!important;padding:14px!important;border-radius:14px!important;font-family:inherit!important}.sheet input::placeholder{color:var(--fg2)}
+body.light #manage{background:#0b0b0d;color:#fff;max-width:none;min-height:100vh;box-sizing:border-box;padding:22px max(16px,calc(50% - 294px)) 120px}
+</style></head><body>
+<div id="msg"></div>
+<div id="remote" class="tab rt">
+<div class="top"><div class="seg g" id="profs"></div>
+<button class="cb" aria-label="More buttons" onclick="sheet(true)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button class="cb" aria-label="Power" onclick="k('power')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg></button></div>
+<div id="nowbox" class="hide"><div class="now"><img id="nimg" alt=""><div class="t"><b id="nt"></b><span id="ns"></span></div></div>
+<div class="bar"><i id="nbar" style="width:0"></i></div><div class="bl"><span id="nl"></span><span id="nm"></span><span id="nr"></span></div></div>
+<div class="tr"><button class="cb" aria-label="Previous" onclick="k('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.6v12.8a.8.8 0 0 1-1.2.7L8.6 12.7a.8.8 0 0 1 0-1.4l9.2-6.4a.8.8 0 0 1 1.2.7z"/></svg></button><button class="cb" aria-label="Back" onclick="k('rew')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5v4h4"/><text x="12" y="15.2" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button><button class="cb" aria-label="Forward" onclick="k('ff')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 3.5v4h-4"/><text x="12" y="15.2" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button><button class="cb" aria-label="Next" onclick="k('next')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5.6v12.8a.8.8 0 0 0 1.2.7l9.2-6.4a.8.8 0 0 0 0-1.4L6.2 4.9A.8.8 0 0 0 5 5.6z"/></svg></button><button class="cb" aria-label="Subtitles" onclick="k('captions')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.5 10.3a2.2 2.2 0 1 0 0 3.4M17 10.3a2.2 2.2 0 1 0 0 3.4" stroke-linecap="round"/></svg></button></div>
+<div class="padz g" id="pad"><span class="ch" style="left:50%;top:22px;margin-left:-11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg></span><span class="ch" style="left:50%;bottom:22px;margin-left:-11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span>
+<span class="ch" style="left:22px;top:50%;margin-top:-11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></span><span class="ch" style="right:22px;top:50%;margin-top:-11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="c"></span></div>
+<div class="bot"><button class="cb" aria-label="Back" onclick="k('back')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="cb" aria-label="Home" onclick="k('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5V20h-5.5v-5h-5v5H4z"/></svg></button><button class="cb" aria-label="Play or pause" onclick="k('playpause')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg></button>
+<div class="vol g"><button aria-label="Volume down" onclick="k('voldown');vb(-1)">&minus;</button><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/></svg><b id="vv">&ndash;</b></span><button aria-label="Volume up" onclick="k('volup');vb(1)">+</button></div></div>
+<button class="ask" onclick="askOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Ask for a show</button>
+</div>
+<div id="watch" class="tab rt hide"><h1 class="big">Watch</h1>
+<div id="keepbox"><h3>Keep watching <span id="kwho"></span></h3><div class="hs" id="keep"></div></div>
+<h3>Apps</h3><div class="ag" id="appgrid"></div>
+<button class="ask" onclick="askOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Ask for a show</button></div>
+<div id="more" class="sheet hide" onclick="if(event.target==this)sheet(false)"><div>
+<h4>More buttons</h4>
+<div class="row"><button class="s" onclick="k('menu')">Menu</button><button class="s" onclick="k('info')">Info</button><button class="s" onclick="k('mute')">Mute</button><button class="s" onclick="k('chup')">CH +</button><button class="s" onclick="k('chdown')">CH &minus;</button></div>
+<input type="text" id="tx" placeholder="Type into the TV (the box that’s open there)" style="margin-top:14px"><button onclick="send('/api/text',{text:document.getElementById('tx').value},'tx')">Type on the TV</button>
+<input type="text" id="sq" placeholder="Channel or show" style="margin-top:12px"><button onclick="send('/api/search',{q:v('sq')},'sq')">Search Live TV</button>
+</div></div>
+<div id="asks" class="sheet hide" onclick="if(event.target==this)askClose()"><div>
+<h4>Ask for a show</h4><input type="text" id="askq" placeholder="A title, an actor or a genre (the keyboard’s mic works too)" enterkeyhint="search" onkeydown="if(event.key==&quot;Enter&quot;)askGo()">
+<button onclick="askGo()">Search on the TV</button></div></div>
+<main id="manage" class="tab hide">
 <h1>Glassio</h1><p class="lead">Manage your TV from here &middot; &#1573;&#1583;&#1575;&#1585;&#1577; &#1575;&#1604;&#1578;&#1604;&#1601;&#1586;&#1610;&#1608;&#1606; &#1605;&#1606; &#1607;&#1606;&#1575;</p>
 <input id="q" type="search" placeholder="Search" oninput="filt()">
-<div id="msg"></div>
-<h2>Remote</h2>
-<div class="pad"><span></span><button onclick="k('up')">&#9650;</button><span></span>
-<button onclick="k('left')">&#9664;</button><button class="okb" onclick="k('ok')">OK</button><button onclick="k('right')">&#9654;</button>
-<span></span><button onclick="k('down')">&#9660;</button><span></span></div>
-<div class="row"><button class="s" onclick="k('back')">Back</button><button class="s" onclick="k('home')">Home</button><button class="s" onclick="k('menu')">Menu</button><button class="s" onclick="k('info')">Info</button></div>
-<div class="row"><button class="s" onclick="k('rew')">&#9194;</button><button class="s" onclick="k('playpause')">&#9199;</button><button class="s" onclick="k('ff')">&#9193;</button>
-<button class="s" onclick="k('chup')">CH +</button><button class="s" onclick="k('chdown')">CH &minus;</button></div>
-<div class="row"><button class="s" onclick="k('voldown')">Vol &minus;</button><button class="s" onclick="k('mute')">Mute</button><button class="s" onclick="k('volup')">Vol +</button></div>
-<input type="text" id="tx" placeholder="Type into the TV (the box that's open there)" style="margin-top:12px"><button onclick="send('/api/text',{text:document.getElementById('tx').value},'tx')">Type on the TV</button>
-<input type="text" id="sq" placeholder="Channel or show" style="margin-top:12px"><button onclick="send('/api/search',{q:v('sq')},'sq')">Search Live TV</button>
+
 <div id="livebox" style="display:none"><h2>Live TV</h2><div class="row" id="ltabs"></div>
 <div id="lchq" style="margin-top:10px"><input type="text" id="lc" placeholder="Any channel: its name or number"><button class="s" style="margin-top:8px" onclick="lCh()">Find channel</button></div>
 <div id="lfind" style="display:none;margin-top:10px"><input type="text" id="lq" placeholder="A show or a team"><button onclick="lFind()">Find in the guide</button></div>
@@ -535,7 +616,7 @@ button.s{background:#2a2a2f;color:#fff;padding:8px 12px;font-size:13px;margin:0 
 <div class="row"><button onclick="send('/api/dav',{url:v('du'),user:v('dn'),pass:document.getElementById('dp').value},'dp')">Save</button><button class="s" onclick="send('/api/dav/now',{})">Back up now</button></div>
 <h2>Screensaver video links</h2><div id="aerial"></div>
 <input type="text" id="av" placeholder="https://.../video.mp4"><button onclick="send('/api/aerial/add',{url:v('av')},'av')">Add video</button>
-</main><script>
+</main><nav class="tabs g"><button id="tb-remote" class="on" onclick="tab('remote')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8" r="1.6" fill="currentColor"/></svg>Remote</button><button id="tb-watch" onclick="tab('watch')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Watch</button><button id="tb-manage" onclick="tab('manage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke-linecap="round"/></svg>Manage</button></nav><script>
 var T=new URLSearchParams(location.search).get('t')||'',D=null,mt=0;
 function v(i){return document.getElementById(i).value.trim()}
 function say(t,ok){var m=document.getElementById('msg');m.textContent=t;m.className=ok?'ok':'bad'}
@@ -638,6 +719,46 @@ var hb=document.getElementById('hab');hb.textContent=(d.haBase?'Address: '+d.haB
 var z=document.getElementById('aerial');z.textContent='';d.aerial.forEach(function(u){var c=el('div','card');c.appendChild(el('small','',u.replace(/^(https?:\/\/[^\/]+).*$/,'$1')));var r=el('div','row');var b=el('button','s d','Remove');b.onclick=function(){send('/api/aerial/remove',{url:u})};r.appendChild(b);c.appendChild(r);z.appendChild(c)})
 }).catch(function(){say('Cannot reach the TV',false)})}
 load();
+
+var TAB='remote',RV=null,WV=null,vol=-1,volMax=15;
+function tab(t){TAB=t;['remote','watch','manage'].forEach(function(n){document.getElementById(n).classList.toggle('hide',n!=t);document.getElementById('tb-'+n).classList.toggle('on',n==t)});window.scrollTo(0,0);if(t=='remote')rLoad();if(t=='watch')wLoad()}
+function img(p){return p+(p.indexOf('?')<0?'?':'&')+'t='+encodeURIComponent(T)}
+function mins(ms){var m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'}
+function rLoad(){get('/api/remote').then(function(d){RV=d;document.body.classList.toggle('light',d.look=='light');
+var P=document.getElementById('profs');P.textContent='';(d.profiles||[]).forEach(function(p){var b=el('button',p.on?'on':'',p.name);b.onclick=function(){if(p.on)return;say('...',true);api('/api/profile',{id:p.id}).then(function(r){say(r.ok?r.message:r.error,r.ok);rLoad()})};P.appendChild(b)});
+P.style.visibility=(d.profiles||[]).length>1?'':'hidden';
+var n=d.now,box=document.getElementById('nowbox');box.classList.toggle('hide',!n);if(n){var im=document.getElementById('nimg');
+im.className=n.kind=='music'?'sq':'';im.src=n.kind=='music'?(n.art?img('/api/now/art')+'&k='+encodeURIComponent(n.title):''):(n.poster||'');
+document.getElementById('nt').textContent=n.title;document.getElementById('ns').textContent=n.sub||'';
+var f=n.kind=='music'?(n.dur>0?n.pos/n.dur:0):Math.max(0,n.progress||0);document.getElementById('nbar').style.width=Math.round(f*100)+'%';
+document.getElementById('nl').textContent=n.kind=='music'?mins(n.pos)+' in':(f>0?Math.round(f*100)+'% watched':'');
+document.getElementById('nm').textContent=n.kind=='music'?(n.app||''):'Keep watching';document.getElementById('nr').textContent=n.kind=='music'&&n.dur>0?'about '+mins(n.dur-n.pos)+' left':'';
+box.onclick=n.kind=='watch'?function(){api('/api/cw/open',{key:n.key}).then(function(r){say(r.ok?'Opening '+r.message:r.error,r.ok)})}:null}
+if(d.volume){vol=d.volume.v;volMax=d.volume.max;document.getElementById('vv').textContent=vol}}).catch(function(){say('Cannot reach the TV',false)})}
+function vb(dir){if(vol<0)return;vol=Math.max(0,Math.min(volMax,vol+dir));document.getElementById('vv').textContent=vol;setTimeout(rLoad,700)}
+function wLoad(){get('/api/watch').then(function(d){WV=d;document.getElementById('kwho').textContent=d.profile?'· '+d.profile:'';
+var K=document.getElementById('keep');K.textContent='';document.getElementById('keepbox').classList.toggle('hide',!d.keep.length);
+d.keep.forEach(function(x){var c=el('div','po'),i=el('img');i.src=x.poster||'';i.alt=x.title;i.loading='lazy';c.appendChild(i);
+if(x.progress>0){var pb=el('div','pb'),pi=el('i');pi.style.width=Math.round(x.progress*100)+'%';pb.appendChild(pi);c.appendChild(pb)}
+c.appendChild(el('b','',x.title));c.appendChild(el('span','',x.live?'Live TV':(x.sub||'')));c.onclick=function(){say('...',true);api('/api/cw/open',{key:x.key}).then(function(r){say(r.ok?'Opening '+r.message:r.error,r.ok)})};K.appendChild(c)});
+var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));
+c.onclick=function(){say('...',true);api('/api/app/open',{pkg:a.pkg}).then(function(r){say(r.ok?r.message:r.error,r.ok)})};G.appendChild(c)})}).catch(function(){say('Cannot reach the TV',false)})}
+function sheet(on){document.getElementById('more').classList.toggle('hide',!on)}
+function askOpen(){document.getElementById('asks').classList.remove('hide');setTimeout(function(){document.getElementById('askq').focus()},60)}
+function askClose(){document.getElementById('asks').classList.add('hide')}
+function askGo(){var q=v('askq');if(!q)return;askClose();say('...',true);api('/api/ask',{q:q}).then(function(r){say(r.ok?r.message:r.error,r.ok);if(r.ok)document.getElementById('askq').value=''})}
+var msgT=0;var say0=say;say=function(t,ok){say0(t,ok);clearTimeout(msgT);if(t!='...')msgT=setTimeout(function(){document.getElementById('msg').textContent=''},2600)};
+(function(){var pad=document.getElementById('pad'),x0=0,y0=0,moved=false,down=false,dot=null,STEP=46;
+function buzz(){if(navigator.vibrate)navigator.vibrate(8)}
+pad.addEventListener('pointerdown',function(e){down=true;moved=false;x0=e.clientX;y0=e.clientY;pad.setPointerCapture(e.pointerId);var r=pad.getBoundingClientRect();
+dot=el('span','dot');dot.style.left=(e.clientX-r.left)+'px';dot.style.top=(e.clientY-r.top)+'px';pad.appendChild(dot)});
+pad.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-x0,dy=e.clientY-y0,r=pad.getBoundingClientRect();if(dot){dot.style.left=(e.clientX-r.left)+'px';dot.style.top=(e.clientY-r.top)+'px'}
+if(Math.abs(dx)<STEP&&Math.abs(dy)<STEP)return;moved=true;k(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));buzz();x0=e.clientX;y0=e.clientY});
+function end(){if(!down)return;down=false;if(!moved){k('ok');buzz();pad.classList.add('hit');setTimeout(function(){pad.classList.remove('hit')},120)}
+if(dot){var d=dot;d.style.opacity=0;setTimeout(function(){d.remove()},260);dot=null}}
+pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end)})();
+setInterval(function(){if(TAB=='remote'&&!document.hidden)rLoad()},4000);
+rLoad();
 </script></body></html>"""
     }
 }

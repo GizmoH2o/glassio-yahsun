@@ -1,0 +1,124 @@
+package com.glasslauncher.tv.net
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.glasslauncher.tv.GlassApp
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+
+/**
+ * The phone remote's Remote and Watch tabs: what the TV tells it (who's watching, what's on, the volume, Keep watching,
+ * the apps) and what it asks of the TV (another profile, a title opened, a show asked for). The buttons themselves are
+ * key presses ([PhoneServer]'s /api/key).
+ */
+internal class PhoneRemoteApi(private val app: GlassApp) {
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Run on the TV's main thread (the screens' state), and wait for it. */
+    private fun <T> onMain(f: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return f()
+        val box = java.util.concurrent.ArrayBlockingQueue<Result<T>>(1)
+        main.post { box.put(runCatching(f)) }
+        return box.poll(5, java.util.concurrent.TimeUnit.SECONDS)?.getOrThrow() ?: error("The TV is busy, try again")
+    }
+
+    /** Remote: the profiles (which is on), what's playing or the last thing watched, the volume, the theme's look. */
+    fun remote(): JSONObject {
+        val profiles = JSONArray()
+        val now = app.profiles.current()
+        app.profiles.all().forEach { profiles.put(JSONObject().put("id", it.id).put("name", it.name).put("kids", it.kids).put("on", it.id == now.id)) }
+        val out = JSONObject().put("profiles", profiles)
+        val track = com.glasslauncher.tv.data.NowPlaying.track.value
+        if (track != null && track.title.isNotBlank()) {
+            out.put("now", JSONObject().put("kind", "music").put("title", track.title).put("sub", track.artist)
+                .put("app", appName(track.pkg)).put("art", track.art != null)
+                .put("pos", track.positionNow()).put("dur", track.duration).put("playing", track.playing))
+        } else app.cw.items.value.firstOrNull { !com.glasslauncher.tv.data.LiveCards.isLive(it) }?.let { h ->
+            out.put("now", JSONObject().put("kind", "watch").put("key", h.key).put("title", h.name).put("sub", h.sub)
+                .put("poster", h.poster).put("progress", h.progress.toDouble()))
+        }
+        val am = app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        out.put("volume", JSONObject().put("v", am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
+            .put("max", am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)))
+        out.put("look", com.glasslauncher.tv.ui.lookOf(app.settings.theme, app.settings.dockStyle).name.lowercase())
+        return out
+    }
+
+    /** Watch: Keep watching (the current profile's) and the apps on Home, in their order. */
+    fun watch(): JSONObject {
+        val keep = JSONArray()
+        app.cw.items.value.take(20).forEach { h ->
+            keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster)
+                .put("progress", h.progress.toDouble()).put("live", com.glasslauncher.tv.data.LiveCards.isLive(h)))
+        }
+        val apps = JSONArray()
+        app.apps.ordered().forEach { apps.put(JSONObject().put("pkg", it.pkg).put("label", it.label)) }
+        return JSONObject().put("profile", app.profiles.current().name).put("keep", keep).put("apps", apps)
+    }
+
+    /** Another profile on: as Who's watching does on the TV. Leaving a kids profile needs its PIN: on the TV only. */
+    fun profile(id: String): String = onMain {
+        val p = app.profiles
+        val now = p.current()
+        val to = p.all().firstOrNull { it.id == id } ?: error("No such profile")
+        if (to.id == now.id) return@onMain to.name
+        require(!now.kids) { "Kids mode: switch on the TV (it asks for the PIN)" }
+        p.switchTo(to.id)
+        Thread { com.glasslauncher.tv.live.LiveHome.followProfile(app, to.name, to.kids) }.start()
+        app.cw.rebuild(); app.cw.syncNuvioNow(); app.cw.syncStremioNow(); app.cw.syncTraktNow()
+        app.shelf.rebuild()
+        app.homeRev.intValue++
+        to.name
+    }
+
+    /** A Keep watching title opened on the TV: as OK on its card (resumes in its app, or its page). */
+    fun open(key: String): String = onMain {
+        val item = app.cw.items.value.firstOrNull { it.key == key } ?: error("It's not in Keep watching any more")
+        bringHome()
+        if (com.glasslauncher.tv.data.LiveCards.isLive(item)) com.glasslauncher.tv.data.LiveCards.open(app, item)
+        else if (app.settings.cwOk == "resume" && com.glasslauncher.tv.data.NuvioLaunch.playable(app, app.settings))
+            com.glasslauncher.tv.data.NuvioLaunch.resume(app, app.settings, app.http, item)
+        else app.requestTitle.value = item
+        item.name
+    }
+
+    /** Ask for a show: the TV's Search, with what was typed or said. */
+    fun ask(q: String): String = onMain {
+        require(q.isNotBlank()) { "Type or say a show" }
+        bringHome()
+        app.requestSearchFilter = "all"
+        app.requestSearch.value = q.trim().take(120)
+        "Searching for " + q.trim()
+    }
+
+    /** An app's icon as a PNG (null: none). */
+    fun icon(pkg: String): ByteArray? {
+        val e = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg } ?: return null
+        val art = runBlocking { app.apps.artwork(e) } ?: return null
+        return png(art.bmp.asAndroidBitmap(), 160)
+    }
+
+    /** The music's cover as a PNG (null: none). */
+    fun art(): ByteArray? = com.glasslauncher.tv.data.NowPlaying.track.value?.art?.let { png(it, 240) }
+
+    private fun png(b: Bitmap, size: Int): ByteArray {
+        val k = size / maxOf(b.width, b.height).toFloat()
+        val s = if (k < 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true) else b
+        return ByteArrayOutputStream().also { s.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun appName(pkg: String) = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg }?.label ?: ""
+
+    /** Glassio to the front (it may be behind an app), for what opens on it. */
+    private fun bringHome() {
+        runCatching {
+            app.startActivity(android.content.Intent(app, com.glasslauncher.tv.MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        }
+    }
+}
