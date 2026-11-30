@@ -407,19 +407,19 @@ final class LiveShowPage extends LiveDialog {
                     new float[] {0, 0.45f, 1}, Shader.TileMode.CLAMP));
             shadeBottom = new Paint();
             shadeBottom.setShader(new LinearGradient(0, h * 0.4f, 0, h * 0.78f, pane & 0x00FFFFFF, pane, Shader.TileMode.CLAMP));
-            kicker = Ui.text(Ui.semibold, 26 * k, 0xB3FFFFFF);
-            title = Ui.text(Ui.displaySemibold, 76 * k, 0xFFF5F5F7);
-            meta = Ui.text(Ui.medium, 28 * k, 0xCCFFFFFF);
-            episode = Ui.text(Ui.medium, 30 * k, 0xF2FFFFFF);
-            pill = Ui.text(Ui.semibold, 22 * k, 0xFFFFFFFF);
+            kicker = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xB3FFFFFF));
+            title = Ui.text(Ui.displaySemibold, 76 * k, LiveTheme.pg(0xFFF5F5F7));
+            meta = Ui.text(Ui.medium, 28 * k, LiveTheme.pg(0xCCFFFFFF));
+            episode = Ui.text(Ui.medium, 30 * k, LiveTheme.pg(0xF2FFFFFF));
+            pill = Ui.text(Ui.semibold, 22 * k, LiveTheme.pg(0xFFFFFFFF));
             star = Ui.text(Ui.semibold, 28 * k, 0xFFF5C518);
-            aboutPaint = new TextPaint(Ui.text(Ui.regular, 28 * k, 0xD9FFFFFF));
-            body = Ui.text(Ui.regular, 24 * k, 0x99FFFFFF);
-            label = Ui.text(Ui.semibold, 26 * k, 0xFFF5F5F7);
+            aboutPaint = new TextPaint(Ui.text(Ui.regular, 28 * k, LiveTheme.pg(0xD9FFFFFF)));
+            body = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0x99FFFFFF));
+            label = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFF5F5F7));
             labelOn = Ui.text(Ui.semibold, 26 * k, LiveTheme.ink);
-            head = Ui.text(Ui.semibold, 30 * k, 0xFFF5F5F7);
-            airTime = Ui.text(Ui.semibold, 26 * k, 0xFFF5F5F7);
-            airName = Ui.text(Ui.regular, 26 * k, 0x99FFFFFF);
+            head = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xFFF5F5F7));
+            airTime = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFF5F5F7));
+            airName = Ui.text(Ui.regular, 26 * k, LiveTheme.pg(0x99FFFFFF));
             about = null;
             g3Shade = null;
             g3RingPaint = null;
@@ -462,16 +462,16 @@ final class LiveShowPage extends LiveDialog {
             g3Shades(w, LiveTheme.bg);
             g3Kicker = Ui.text(Ui.semibold, 18 * k, LiveTheme.accent);
             g3Kicker.setLetterSpacing(0.08f);
-            g3Where = Ui.text(Ui.semibold, 20 * k, 0xFFFFFFFF);
-            g3Title = Ui.text(Ui.displaySemibold, 66 * k, 0xFFFFFFFF);
-            g3Meta = Ui.text(Ui.medium, 21 * k, 0xFFD0D0D4);
-            g3About = new TextPaint(Ui.text(Ui.regular, 22.5f * k, 0xFFD0D0D4));
-            g3Button = Ui.text(Ui.medium, 24 * k, 0xFFFFFFFF);
+            g3Where = Ui.text(Ui.semibold, 20 * k, LiveTheme.pg(0xFFFFFFFF));
+            g3Title = Ui.text(Ui.displaySemibold, 66 * k, LiveTheme.pg(0xFFFFFFFF));
+            g3Meta = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4));
+            g3About = new TextPaint(Ui.text(Ui.regular, 22.5f * k, LiveTheme.pg(0xFFD0D0D4)));
+            g3Button = Ui.text(Ui.medium, 24 * k, LiveTheme.pg(0xFFFFFFFF));
             g3ButtonOn = Ui.text(Ui.semibold, 24 * k, LiveTheme.ink);
-            g3Head = Ui.text(Ui.semibold, 27 * k, 0xFFFFFFFF);
-            g3When = Ui.text(Ui.semibold, 18 * k, 0xFFB3B3B8);
-            g3Ep = Ui.text(Ui.medium, 21 * k, 0xFFFFFFFF);
-            g3Ch = Ui.text(Ui.regular, 18 * k, 0xFFB3B3B8);
+            g3Head = Ui.text(Ui.semibold, 27 * k, LiveTheme.pg(0xFFFFFFFF));
+            g3When = Ui.text(Ui.semibold, 18 * k, LiveTheme.pg(0xFFB3B3B8));
+            g3Ep = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFFFFFFF));
+            g3Ch = Ui.text(Ui.regular, 18 * k, LiveTheme.pg(0xFFB3B3B8));
             g3WhenOn = Ui.text(Ui.semibold, 18 * k, LiveTheme.inkSoft());
             g3EpOn = Ui.text(Ui.medium, 21 * k, LiveTheme.ink);
             g3ChOn = Ui.text(Ui.regular, 18 * k, LiveTheme.inkSoft());
@@ -552,7 +552,7 @@ final class LiveShowPage extends LiveDialog {
             float kx;
             if (onNow) {
                 // On now: a grey pill, the red LIVE one when it's a live broadcast; the channel after it in white.
-                float px = drawPillG3(c, shownTag == LiveTags.LIVE_TAG ? LiveTags.text(shownTag) : when, shownTag == LiveTags.LIVE_TAG ? LiveTheme.accent : 0x59FFFFFF, x, 72 * k, k) + 12 * k;
+                float px = drawPillG3(c, shownTag == LiveTags.LIVE_TAG ? LiveTags.text(shownTag) : when, shownTag == LiveTags.LIVE_TAG ? LiveTheme.accent : LiveTheme.pg(0x59FFFFFF), x, 72 * k, k) + 12 * k;
                 String line = ellipsize(where, g3Where, tw - (px - x) - LiveCountry.tagWidth(tag, g3Ch, tagPaint, k) - LiveBadge.width(badge, g3Ch, k));
                 c.drawText(line, px, 72 * k, g3Where);
                 kx = px + g3Where.measureText(line);
@@ -565,7 +565,7 @@ final class LiveShowPage extends LiveDialog {
             if (!tag.isEmpty()) kx = LiveCountry.drawTag(c, tag, kx + 12 * k, 72 * k, g3Ch, tagPaint, k);
             LiveBadge.drawInline(c, badge, kx + 12 * k, 72 * k, g3Ch, k);
             if (shownTag != 0 && !(onNow && shownTag == LiveTags.LIVE_TAG)) {       // NEW, REPEAT, PREMIERE…
-                float after = drawPillG3(c, LiveTags.text(shownTag), shownTag == LiveTags.REPEAT_TAG ? 0x59FFFFFF : shownTag >= LiveTags.PREMIERE_TAG ? 0xFF9A6A00 : LiveTheme.accent,
+                float after = drawPillG3(c, LiveTags.text(shownTag), shownTag == LiveTags.REPEAT_TAG ? LiveTheme.pg(0x59FFFFFF) : shownTag >= LiveTags.PREMIERE_TAG ? 0xFF9A6A00 : LiveTheme.accent,
                         kx + 12 * k + LiveBadge.width(badge, g3Ch, k) + (badge.isEmpty() ? 0 : 12 * k), 72 * k, k);
                 if (shownTag == LiveTags.REPEAT_TAG && !firstOn.isEmpty()) c.drawText(ellipsize(firstOn, g3Meta, 620 * k), after + 14 * k, 72 * k, g3Meta);
             }
@@ -631,7 +631,7 @@ final class LiveShowPage extends LiveDialog {
                 boolean on = row == 0 && i == button;
                 box.set(bx, by, bx + bw, by + bh);
                 fill.setShader(null);
-                fill.setColor(on ? LiveTheme.tile : 0x2EFFFFFF);
+                fill.setColor(on ? LiveTheme.tile : LiveTheme.pg(0x2EFFFFFF));
                 c.drawRoundRect(box, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill);
                 c.drawText(l, bx + 33 * k, by + bh / 2 + Ui.halfCap(g3Button), on ? g3ButtonOn : g3Button);
                 bx += bw + gap;
@@ -769,7 +769,7 @@ final class LiveShowPage extends LiveDialog {
             y += 62 * k;
             float px = x;
             px = drawPill(c, onNow ? Ui.tr("AGORA", "ON NOW") : past ? Ui.tr("REPRISE", "CATCH-UP") : Ui.tr("DEPOIS", "LATER"), px, y,
-                    onNow ? LiveTheme.accent : past ? 0xFF2F6FED : 0x40FFFFFF) + 14 * k;
+                    onNow ? LiveTheme.accent : past ? 0xFF2F6FED : LiveTheme.pg(0x40FFFFFF)) + 14 * k;
             int age = LiveTmdb.age(getContext(), show);
             if (age > 0) px = drawPill(c, age + "+", px, y, LiveTheme.chip()) + 14 * k;
             int tag = past && show.live ? 0 : LiveTags.tag(show, LiveOptions.guideTags(getContext()));
@@ -832,7 +832,7 @@ final class LiveShowPage extends LiveDialog {
                 box.set(bx, by, bx + bw, by + bh);
                 fill.setColor(on ? LiveTheme.tile : LiveTheme.surface | 0x0A000000);
                 c.drawRoundRect(box, bh / 2 * Math.min(1, LiveTheme.round), bh / 2 * Math.min(1, LiveTheme.round), fill);
-                Symbols.draw(getContext(), c, icons.get(i), bx + 46 * k, by + bh / 2, 30 * k, on ? LiveTheme.ink : 0xFFF5F5F7);
+                Symbols.draw(getContext(), c, icons.get(i), bx + 46 * k, by + bh / 2, 30 * k, on ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
                 c.drawText(l, bx + 76 * k, by + bh / 2 + Ui.halfCap(label), on ? labelOn : label);
                 bx += bw + 18 * k;
                 if (bx > 1800 * k) break;
@@ -909,7 +909,7 @@ final class LiveShowPage extends LiveDialog {
         IMDB_BOX.setColor(0xFFF5C518);
         IMDB_SCORE.setTypeface(Ui.semibold);
         IMDB_SCORE.setTextSize(size);
-        IMDB_SCORE.setColor(0xFFFFFFFF);
+        IMDB_SCORE.setColor(LiveTheme.pg(0xFFFFFFFF));
         float padX = 6 * k, w = IMDB_WORD.measureText("IMDb") + padX * 2, cap = size * 0.72f, h = cap + 8 * k;
         float top = baseline - cap - (h - cap) / 2;
         c.drawRoundRect(x, top, x + w, top + h, 5 * k, 5 * k, IMDB_BOX);
@@ -928,7 +928,7 @@ final class LiveShowPage extends LiveDialog {
         LIVE_WORD.setFakeBoldText(true);
         LIVE_WORD.setTextSize(15 * k);
         LIVE_WORD.setLetterSpacing(0.06f);
-        LIVE_WORD.setColor(0xFFFFFFFF);
+        LIVE_WORD.setColor(LiveTheme.pg(0xFFFFFFFF));
         float padX = 9 * k, h = 26 * k, cap = 15 * k * 0.72f, wd = LIVE_WORD.measureText(w) + padX * 2;
         float top = baseline - cap - (h - cap) / 2;
         c.drawRoundRect(x, top, x + wd, top + h, 6 * k, 6 * k, LIVE_FILL);
