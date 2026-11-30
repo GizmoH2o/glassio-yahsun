@@ -39,6 +39,12 @@ data class GlassioTheme(
     val rim: Color,
 ) {
     val glass: Boolean get() = look == ThemeLook.GLASS
+    /** A dialog's or a floating panel's card: dark glass (the page blurs behind it), solid grey, or white. */
+    val sheet: Color get() = when (look) {
+        ThemeLook.GLASS -> Color(0xE6232327)
+        ThemeLook.BLACK -> Color(0xFF1C1C1F)
+        ThemeLook.LIGHT -> Color.White
+    }
     val light: Boolean get() = look == ThemeLook.LIGHT
 }
 

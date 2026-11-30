@@ -66,9 +66,9 @@ fun dialogsModern(ctx: Context): Boolean =
 @Composable
 fun rememberDialogsModern(): Boolean = dialogsModern(LocalContext.current)
 
-private val SheetFill = Color(0xFF232327)
-private val SheetRim = Color.White.copy(alpha = 0.10f)
-private val Soft = Color(0xFFA1A1A6)
+private val SheetFill: Color @Composable get() = LocalTheme.current.sheet
+private val SheetRim: Color @Composable get() = LocalTheme.current.rim
+private val Soft: Color @Composable get() = LocalTheme.current.text2
 private val Red = Color(0xFFFF6961)
 private val RedOnWhite = Color(0xFFD70015)
 
@@ -107,7 +107,7 @@ fun ModernSheet(width: Int, modifier: Modifier = Modifier, center: Boolean = tru
 /** The sheet's title, centred, and an optional quieter line under it. */
 @Composable
 fun SheetTitle(title: String, sub: String = "") {
-    if (title.isNotBlank()) Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+    if (title.isNotBlank()) Text(title, color = LocalTheme.current.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
     if (sub.isNotBlank()) {
         Spacer(Modifier.height(4.dp))
@@ -122,11 +122,12 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
     var focused by remember { mutableStateOf(false) }
     val still = LocalReduceMotion.current
     val k by animateFloatAsState(if (focused && !still) 1.035f else 1f, tween(140), label = "sheetButton")
-    val ink = when { focused && destructive -> RedOnWhite; focused -> Ds.Ink; destructive -> Red; else -> Color.White }
+    val th = LocalTheme.current
+    val ink = when { destructive -> if (onLightPlate(th, focused)) RedOnWhite else Red; focused -> th.selInk; else -> th.ink }
     Row(
         modifier.fillMaxWidth().graphicsLayer { scaleX = k; scaleY = k }
             .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) Color.White else Color.White.copy(alpha = 0.08f))
+            .background(if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.08f))
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 11.dp),
@@ -136,7 +137,7 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
         Text(text, color = ink, fontSize = 14.sp, fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = if (center) TextAlign.Center else TextAlign.Start,
             modifier = if (center) Modifier else Modifier.weight(1f))
-        if (trailing.isNotEmpty()) Text(trailing, color = if (focused) Ds.Ink else Soft, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+        if (trailing.isNotEmpty()) Text(trailing, color = if (focused) LocalTheme.current.selInk else Soft, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
@@ -191,13 +192,13 @@ fun GlassKeyboardEntry(
         SheetTitle(title, hint)
         // The field.
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.10f))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.ink.copy(alpha = 0.10f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val shown = if (secret) "•".repeat(text.length) else text
-            Text(shown.takeLast(48), color = Color.White, fontSize = 17.sp, maxLines = 1)
-            Box(Modifier.width(2.dp).height(20.dp).background(if (now.intValue % 2 == 0) Color.White else Color.Transparent))
+            Text(shown.takeLast(48), color = LocalTheme.current.ink, fontSize = 17.sp, maxLines = 1)
+            Box(Modifier.width(2.dp).height(20.dp).background(if (now.intValue % 2 == 0) LocalTheme.current.ink else Color.Transparent))
         }
         Spacer(Modifier.height(14.dp))
         val rows = if (symbols) listOf(SYMBOLS1, SYMBOLS2, SYMBOLS3, DIGITS)
@@ -231,10 +232,10 @@ private fun Key(label: String, modifier: Modifier, lit: Boolean = false, onClick
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier.height(42.dp).clip(RoundedCornerShape(10.dp))
-            .background(when { focused -> Color.White; lit -> Color.White.copy(alpha = 0.28f); else -> Color.White.copy(alpha = 0.10f) })
+            .background(when { focused -> LocalTheme.current.ink; lit -> LocalTheme.current.ink.copy(alpha = 0.28f); else -> LocalTheme.current.ink.copy(alpha = 0.10f) })
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (focused) Ds.Ink else Color.White, fontSize = if (label.length > 1) 12.sp else 16.sp, fontWeight = FontWeight.Medium) }
+    ) { Text(label, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = if (label.length > 1) 12.sp else 16.sp, fontWeight = FontWeight.Medium) }
 }
 
 // MARK: - Code pad
@@ -273,7 +274,7 @@ fun CodePad(title: String, sub: String, onCode: (String) -> Boolean, onCancel: (
         SheetTitle(title, sub)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             for (i in 0 until 4) Box(Modifier.size(14.dp).clip(CircleShape)
-                .background(if (i < code.length) Color.White else Color.Transparent).border(1.5.dp, if (i < code.length) Color.White else Soft, CircleShape))
+                .background(if (i < code.length) LocalTheme.current.ink else Color.Transparent).border(1.5.dp, if (i < code.length) LocalTheme.current.ink else Soft, CircleShape))
         }
         Spacer(Modifier.height(18.dp))
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "✕", "0", "⌫")
@@ -296,10 +297,10 @@ private fun RoundKey(label: String, modifier: Modifier, onClick: () -> Unit) {
     val k by animateFloatAsState(if (focused && !still) 1.08f else 1f, tween(120), label = "roundKey")
     Box(
         modifier.size(62.dp).graphicsLayer { scaleX = k; scaleY = k }.clip(CircleShape)
-            .background(if (focused) Color.White else Color.White.copy(alpha = 0.10f))
+            .background(if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.10f))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (focused) Ds.Ink else Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium) }
+    ) { Text(label, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium) }
 }
 
 // MARK: - Notices
@@ -339,7 +340,7 @@ fun NoticeHost() {
     }
     val msg = shown ?: return
     Box(Modifier.fillMaxSize().padding(top = 84.dp), contentAlignment = Alignment.TopCenter) {
-        Text(msg, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 3,
+        Text(msg, color = LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 3,
             modifier = Modifier.graphicsLayer { alpha = a.value; translationY = -(1f - a.value) * 22 * density }
                 .clip(RoundedCornerShape(50)).background(SheetFill).border(0.6.dp, SheetRim, RoundedCornerShape(50))
                 .padding(horizontal = 22.dp, vertical = 11.dp))
@@ -369,8 +370,8 @@ fun OfflineBanner(app: com.glasslauncher.tv.GlassApp) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF6B5E)))
-            Text("No connection", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("What's saved still works", color = Color(0xFF9C9CA3), fontSize = 12.sp)
+            Text("No connection", color = LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("What's saved still works", color = LocalTheme.current.text2, fontSize = 12.sp)
         }
     }
 }

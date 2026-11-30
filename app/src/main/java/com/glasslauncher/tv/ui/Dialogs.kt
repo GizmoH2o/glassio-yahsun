@@ -111,11 +111,11 @@ private fun WhatsNewView(d: WhatsNew, onDismiss: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         DialogSurface(width = 560, modern = true) {
-            Text("What's new in ${d.version}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("What's new in ${d.version}", color = LocalTheme.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.height(300.dp).verticalScroll(scroll)) {
                 d.lines.forEachIndexed { i, l ->
-                    Text(l.text, color = if (l.heading) Color.White else Color(0xFFD0D0D4), fontSize = if (l.heading) 13.sp else 12.sp,
+                    Text(l.text, color = if (l.heading) LocalTheme.current.ink else LocalTheme.current.text2, fontSize = if (l.heading) 13.sp else 12.sp,
                         fontWeight = if (l.heading) FontWeight.Bold else FontWeight.Medium,
                         modifier = Modifier.padding(top = if (l.heading && i > 0) 10.dp else 3.dp))
                 }
@@ -145,7 +145,7 @@ private fun DialogSurface(width: Int = 420, modifier: Modifier = Modifier, moder
     }
     Column(
         modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k }
-            .width(width.dp).clip(RoundedCornerShape(14.dp)).background(Ds.Surface).padding(14.dp),
+            .width(width.dp).clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.sheet).padding(14.dp),
     ) { content() }
 }
 
@@ -154,9 +154,9 @@ private fun DialogButton(text: String, modifier: Modifier = Modifier, onClick: (
     if (rememberDialogsModern()) { SheetButton(text, modifier, destructive = destructiveChoice(text), onClick = onClick); return }
     var focused by remember { mutableStateOf(false) }
     Text(
-        text, color = if (focused) Ds.Ink else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        text, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         modifier = modifier.clip(RoundedCornerShape(9.dp))
-            .background(if (focused) Color.White else Ds.SurfaceHi)
+            .background(if (focused) LocalTheme.current.ink else LocalTheme.current.surfaceHi)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -180,13 +180,13 @@ private fun TextEntryDialog(d: TextEntry, onDismiss: () -> Unit) {
     var boxFocused by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss) {
         DialogSurface {
-            Text(d.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(d.title, color = LocalTheme.current.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
-            Text(d.hint, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+            Text(d.hint, color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 11.sp)
             Spacer(Modifier.height(10.dp))
             BasicTextField(
                 value = text, onValueChange = { text = it }, singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = LocalTheme.current.ink, fontSize = 14.sp), cursorBrush = SolidColor(LocalTheme.current.ink),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done,
                     keyboardType = if (d.secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Text),
                 visualTransformation = if (d.secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -194,7 +194,7 @@ private fun TextEntryDialog(d: TextEntry, onDismiss: () -> Unit) {
                 // Selected: an outline, so you can see where you are with the keyboard closed. Down: straight to Save (a text
                 // box keeps the arrows otherwise, and Save couldn't be reached with the remote).
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                    .background(Ds.SurfaceHi).border(if (boxFocused) 2.dp else 0.dp, if (boxFocused) Color.White else Color.Transparent, RoundedCornerShape(9.dp))
+                    .background(LocalTheme.current.surfaceHi).border(if (boxFocused) 2.dp else 0.dp, if (boxFocused) LocalTheme.current.ink else Color.Transparent, RoundedCornerShape(9.dp))
                     .padding(10.dp).focusRequester(fr).onFocusChanged { boxFocused = it.isFocused }
                     .onPreviewKeyEvent { ev ->
                         if (ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { if (ev.type == KeyEventType.KeyDown) runCatching { saveFocus.requestFocus() }; true } else false
@@ -230,8 +230,8 @@ private fun MenuDialogView(d: MenuDialog, onDismiss: () -> Unit) {
                     coil3.compose.AsyncImage(sized(d.picture, "w342"), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.width(40.dp).height(60.dp).clip(RoundedCornerShape(6.dp)))
                     Column {
-                        RawText(d.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                        if (d.sub.isNotBlank()) Text(d.sub, color = Color(0xFF9C9CA3), fontSize = 12.sp)
+                        RawText(d.title, color = LocalTheme.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        if (d.sub.isNotBlank()) Text(d.sub, color = LocalTheme.current.text2, fontSize = 12.sp)
                     }
                 } else SheetTitle(d.title, d.sub)
                 if (confirm) {
@@ -259,7 +259,7 @@ private fun MenuDialogView(d: MenuDialog, onDismiss: () -> Unit) {
                 else true
             },
         ) {
-            Text(d.title, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            Text(d.title, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
             // Long lists (Home Assistant sensors, cameras…) scroll with the focus instead of running off the screen.
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
@@ -291,8 +291,8 @@ private fun KeyCaptureView(d: KeyCaptureDialog, onDismiss: () -> Unit) {
             }
             true
         }.focusable()) {
-            Text(d.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
-            Text(hint, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp))
+            Text(d.title, color = LocalTheme.current.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
+            Text(hint, color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp))
         }
     }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(400); armed = true; runCatching { fr.requestFocus() } }
@@ -319,8 +319,8 @@ private fun ReorderDialogView(d: ReorderDialog, onDismiss: () -> Unit) {
     var armed by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = { d.onDone(order.toList()); onDismiss() }) {
         DialogSurface(width = 300) {
-            Text(d.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
-            Text(if (held == null) "OK picks a row up · Back saves" else "▲ ▼ move it · OK puts it down", color = Color.White.copy(alpha = 0.55f), fontSize = 10.5f.sp,
+            Text(d.title, color = LocalTheme.current.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
+            Text(if (held == null) "OK picks a row up · Back saves" else "▲ ▼ move it · OK puts it down", color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = 10.5f.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 10.dp))
             order.forEachIndexed { i, k ->
                 val fr = frs.getOrPut(k) { FocusRequester() }
@@ -329,7 +329,7 @@ private fun ReorderDialogView(d: ReorderDialog, onDismiss: () -> Unit) {
                 Row(
                     Modifier.fillMaxWidth().padding(bottom = 3.dp).focusRequester(fr).onFocusChanged { f = it.isFocused }
                         .clip(RoundedCornerShape(9.dp))
-                        .background(when { lifted -> editAccent(); f -> Color.White.copy(alpha = 0.92f); else -> Color.White.copy(alpha = 0.06f) })
+                        .background(when { lifted -> editAccent(); f -> LocalTheme.current.ink.copy(alpha = 0.92f); else -> LocalTheme.current.ink.copy(alpha = 0.06f) })
                         .onPreviewKeyEvent { ev ->
                             if (ev.isSelect) {
                                 if (ev.type == KeyEventType.KeyDown) armed = true
@@ -346,9 +346,9 @@ private fun ReorderDialogView(d: ReorderDialog, onDismiss: () -> Unit) {
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("${i + 1}", color = (if (f && !lifted) Color.Black else Color.White).copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.width(22.dp))
-                    Text(names[k] ?: k, color = if (f && !lifted) Color.Black else Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    if (lifted) Text("↕", color = Color.White, fontSize = 13.sp)
+                    Text("${i + 1}", color = (if (f && !lifted) LocalTheme.current.selInk else LocalTheme.current.ink).copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.width(22.dp))
+                    Text(names[k] ?: k, color = if (f && !lifted) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    if (lifted) Text("↕", color = LocalTheme.current.ink, fontSize = 13.sp)
                 }
             }
         }
@@ -367,23 +367,23 @@ private fun QrCodeDialogView(d: QrCodeDialog, onDismiss: () -> Unit) {
     val fr = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         DialogSurface(width = 460) {
-            Text(d.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(d.title, color = LocalTheme.current.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 androidx.compose.foundation.Image(qr, null, Modifier.width(150.dp).height(150.dp).clip(RoundedCornerShape(10.dp)))
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text("Scan with your phone, or open", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                    Text("Scan with your phone, or open", color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 11.sp)
                     // (long links wrap)
-                    Text(d.url.removePrefix("https://"), color = Color.White, fontSize = 13.sp)
+                    Text(d.url.removePrefix("https://"), color = LocalTheme.current.ink, fontSize = 13.sp)
                     Spacer(Modifier.height(10.dp))
                     // An empty code: the link itself signs in (Nuvio), nothing to type.
                     if (code != "") {
-                        Text("and enter", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
-                        Text(code ?: "…", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
+                        Text("and enter", color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 11.sp)
+                        Text(code ?: "…", color = LocalTheme.current.ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text(d.note, color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+                    Text(d.note, color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = 10.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -403,7 +403,7 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
         val pictures = d.items.any { it.thumb != null }
         DialogSurface(width = 520) {
             if (modern) SheetTitle(d.title)
-            else Text(d.title, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            else Text(d.title, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
             androidx.compose.foundation.lazy.LazyColumn(if (modern) Modifier.heightIn(max = 420.dp) else Modifier.height(380.dp)) {
                 items(d.items.size) { i ->
@@ -411,14 +411,14 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
                     var focused by remember { mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (focused) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.05f))
+                            .background(if (focused) LocalTheme.current.ink.copy(alpha = 0.92f) else LocalTheme.current.ink.copy(alpha = 0.05f))
                             .let { m -> if (i == 0) m.focusRequester(fr) else m }
                             .onFocusChanged { f -> focused = f.isFocused }
                             .clickable { onDismiss(); it.onClick() }
                             .padding(6.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        if (pictures || !modern) androidx.compose.foundation.layout.Box(Modifier.width(96.dp).height(54.dp).clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = 0.08f))) {
+                        if (pictures || !modern) androidx.compose.foundation.layout.Box(Modifier.width(96.dp).height(54.dp).clip(RoundedCornerShape(7.dp)).background(LocalTheme.current.ink.copy(alpha = 0.08f))) {
                             if (it.thumb is androidx.compose.ui.graphics.ImageBitmap) androidx.compose.foundation.Image(it.thumb, null,
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(54.dp))
                             else if (it.thumb != null) coil3.compose.AsyncImage(model = it.thumb, contentDescription = null,
@@ -426,10 +426,10 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
                         }
                         Spacer(Modifier.width(if (pictures || !modern) 12.dp else 8.dp))
                         Column(Modifier.weight(1f).padding(vertical = if (pictures || !modern) 0.dp else 6.dp)) {
-                            Text(it.label, color = if (focused) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                            if (it.sub.isNotBlank()) Text(it.sub, color = (if (focused) Color.Black else Color.White).copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1)
+                            Text(it.label, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                            if (it.sub.isNotBlank()) Text(it.sub, color = (if (focused) LocalTheme.current.selInk else LocalTheme.current.ink).copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1)
                         }
-                        if (it.checked) Text("✓", color = if (focused) Color.Black else Color.White, fontSize = 15.sp, modifier = Modifier.padding(end = 8.dp))
+                        if (it.checked) Text("✓", color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 15.sp, modifier = Modifier.padding(end = 8.dp))
                     }
                 }
             }
@@ -454,7 +454,7 @@ private fun CommonLines(onDismiss: () -> Unit, row: String = "") {
     // The row the card is in: moved or hidden from right here, without going to Settings › Home › Home rows.
     if (row.isNotEmpty() && row != "Apps") {
         val st = app.settings
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(LocalTheme.current.ink.copy(alpha = 0.1f)))
         // The whole row as a page (filters, sort), for a row of titles.
         val all = RowHere.items
         if (all.size > 1) SheetButton(Lang.tr("See all in this row") + "   ·   ${all.size}") { onDismiss(); RowHere.open.value = RowPageAsk(RowHere.title, all) }
@@ -467,7 +467,7 @@ private fun CommonLines(onDismiss: () -> Unit, row: String = "") {
         }
     }
     var at by remember { mutableStateOf(com.glasslauncher.tv.data.HomeSleep.at(ctx)) }
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(LocalTheme.current.ink.copy(alpha = 0.1f)))
     val left = if (at == 0L) "" else "${((at - System.currentTimeMillis()) / 60_000L + 1)} min"
     SheetButton(Lang.tr("Sleep timer") + "   ·   " + (if (left.isEmpty()) Lang.tr("Off") else left)) {
         val minsLeft = if (at == 0L) 0 else ((at - System.currentTimeMillis()) / 60_000L).toInt()

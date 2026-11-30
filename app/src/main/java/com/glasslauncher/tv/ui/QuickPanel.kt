@@ -88,7 +88,7 @@ internal fun QuickPanelView(onDismiss: () -> Unit) {
     }
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         QuickSurface {
-            Text("Quick settings", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Quick settings", color = LocalTheme.current.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (inputs.isNotEmpty()) {
                 Label("Input")
                 Chips {
@@ -131,13 +131,13 @@ internal fun QuickPanelView(onDismiss: () -> Unit) {
 @Composable
 private fun QuickSurface(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (rememberDialogsModern()) ModernSheet(560, center = false, content = content)
-    else Column(Modifier.width(560.dp).clip(RoundedCornerShape(14.dp)).background(Ds.Surface).padding(18.dp), content = content)
+    else Column(Modifier.width(560.dp).clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.sheet).padding(18.dp), content = content)
 }
 
 @Composable
 private fun Label(text: String) {
     Spacer(Modifier.height(14.dp))
-    Text(text, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
+    Text(text, color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
 }
 
 /** A row of chips, onto a second line when they don't fit (never squeezed). */
@@ -152,10 +152,10 @@ private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onCli
     var focused by remember { mutableStateOf(false) }
     val modern = rememberDialogsModern()
     Text(
-        text, color = if (focused) Ds.Ink else Color.White, fontSize = 13.sp, fontWeight = if (focused || on) FontWeight.SemiBold else FontWeight.Normal,
+        text, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = if (focused || on) FontWeight.SemiBold else FontWeight.Normal,
         maxLines = 1, softWrap = false,
         modifier = modifier.clip(RoundedCornerShape(50))
-            .background(when { focused -> Color.White.copy(alpha = 0.95f); on -> Color.White.copy(alpha = 0.26f); modern -> Color.White.copy(alpha = 0.10f); else -> Ds.SurfaceHi })
+            .background(when { focused -> LocalTheme.current.ink.copy(alpha = 0.95f); on -> LocalTheme.current.ink.copy(alpha = 0.26f); modern -> LocalTheme.current.ink.copy(alpha = 0.10f); else -> LocalTheme.current.surfaceHi })
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),

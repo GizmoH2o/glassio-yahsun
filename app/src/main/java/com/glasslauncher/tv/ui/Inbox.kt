@@ -126,12 +126,12 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.TopEnd) {
         Column(
             Modifier.padding(top = (40 * s).dp, end = (20 * s).dp, bottom = (20 * s).dp).width((280 * s).dp).fillMaxHeight()
-                .clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(Ds.Surface.copy(alpha = 0.96f)).padding((11 * s).dp)
+                .clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(LocalTheme.current.sheet).padding((11 * s).dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(start = (4 * s).dp, bottom = (4 * s).dp), verticalAlignment = Alignment.Bottom) {
-                Text("Inbox", color = Color.White, fontSize = (14 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text("Inbox", color = LocalTheme.current.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             }
             val list = Inbox.entries.value
             if (list.isEmpty()) {
@@ -151,18 +151,18 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
                                 e.channel >= 0 -> runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, e.channel, false)) }
                             }
                         })
-                        .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) Color.White else Color.Transparent)
+                        .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) LocalTheme.current.sel else Color.Transparent)
                         .padding((6 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((7 * s).dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size((30 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(Ds.SurfaceHi)) {
+                    Box(Modifier.size((30 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(LocalTheme.current.surfaceHi)) {
                         if (e.picture.isNotBlank()) AsyncImage(sized(e.picture, "w342"), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(e.kind, color = if (e.red) (if (focused) Ds.BadOnWhite else Color(0xFFFF6B5E)) else if (focused) Ds.InkSoft else Text2,
+                        Text(e.kind, color = if (e.red) (if (onLightPlate(LocalTheme.current, focused)) Ds.BadOnWhite else Color(0xFFFF6B5E)) else if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2,
                             fontSize = (6 * s).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (0.5f * s).sp)
-                        RawText(e.title, color = if (focused) Ds.Ink else Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        RawText(e.sub, color = if (focused) Ds.InkSoft else Text2, fontSize = (7 * s).sp, maxLines = 1)
+                        RawText(e.title, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        RawText(e.sub, color = if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2, fontSize = (7 * s).sp, maxLines = 1)
                     }
                 }
             }

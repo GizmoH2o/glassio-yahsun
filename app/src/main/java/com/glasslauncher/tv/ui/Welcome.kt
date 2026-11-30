@@ -65,7 +65,7 @@ fun Welcome(app: GlassApp, s: Float, stepState: MutableIntState, onSettings: (ca
     }
     val first = remember { FocusRequester() }
     LaunchedEffect(step) { delay(150); runCatching { first.requestFocus() } }
-    Box(Modifier.fillMaxSize().background(Ds.Bg)) {
+    Box(Modifier.fillMaxSize().background(LocalTheme.current.bg)) {
     WelcomeBackdrop(app, step)
     Row(Modifier.fillMaxSize().focusGroup().padding(horizontal = (54 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((30 * s).dp)) {
         // Each step's words and choices come in as a pane does elsewhere (a fade, settling from the side).
@@ -78,7 +78,7 @@ fun Welcome(app: GlassApp, s: Float, stepState: MutableIntState, onSettings: (ca
             }
             Spacer(Modifier.height((12 * s).dp))
             Row(horizontalArrangement = Arrangement.spacedBy((4 * s).dp)) {
-                repeat(4) { i -> Box(Modifier.width((24 * s).dp).height((2.5f * s).dp).clip(RoundedCornerShape(50)).background(if (i <= step) Color.White else Color.White.copy(alpha = 0.25f))) }
+                repeat(4) { i -> Box(Modifier.width((24 * s).dp).height((2.5f * s).dp).clip(RoundedCornerShape(50)).background(if (i <= step) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.25f))) }
             }
         }
         Column(Modifier.weight(0.58f).paneEnter(step), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
@@ -131,17 +131,17 @@ private fun WelcomeBackdrop(app: GlassApp, step: Int) {
     }
     // The shade: dark at the left where the words are, the picture showing at the right; darker at the foot.
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-        0f to Ds.Bg.copy(alpha = 0.96f), 0.45f to Ds.Bg.copy(alpha = 0.82f), 1f to Ds.Bg.copy(alpha = 0.35f))))
-    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.6f to Color.Transparent, 1f to Ds.Bg.copy(alpha = 0.8f))))
+        0f to LocalTheme.current.bg.copy(alpha = 0.96f), 0.45f to LocalTheme.current.bg.copy(alpha = 0.82f), 1f to LocalTheme.current.bg.copy(alpha = 0.35f))))
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.6f to Color.Transparent, 1f to LocalTheme.current.bg.copy(alpha = 0.8f))))
 }
 
 private data class WelcomeStatus(val nuvio: Boolean = false, val stremio: Boolean = false, val home: Boolean = false, val adb: Boolean = false)
 
 @Composable
 private fun Intro(title: String, text: String, s: Float) {
-    Text(title, color = Color.White, fontSize = (27 * s).sp, lineHeight = (31 * s).sp, fontWeight = FontWeight.Bold)
+    Text(title, color = LocalTheme.current.ink, fontSize = (27 * s).sp, lineHeight = (31 * s).sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height((8 * s).dp))
-    Text(text, color = Color(0xFFD0D0D4), fontSize = (11 * s).sp, lineHeight = (16 * s).sp)
+    Text(text, color = LocalTheme.current.text2, fontSize = (11 * s).sp, lineHeight = (16 * s).sp)
 }
 
 @Composable
@@ -153,14 +153,14 @@ private fun StepRow(title: String, about: String, done: Boolean?, s: Float, modi
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onClick = onClick)
             .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
-            .background(if (focused) Color.White else Ds.Surface)
+            .background(if (focused) LocalTheme.current.sel else LocalTheme.current.surface)
             .padding(horizontal = (14 * s).dp, vertical = (10 * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (focused) Ds.Ink else Color.White, fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold)
-            Text(about, color = if (focused) Ds.InkSoft else Text2, fontSize = (9.5f * s).sp)
+            Text(title, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold)
+            Text(about, color = if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2, fontSize = (9.5f * s).sp)
         }
-        if (done == true) Text("Done", color = if (focused) Ds.GoodOnWhite else Ds.Good, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold)
+        if (done == true) Text("Done", color = if (onLightPlate(LocalTheme.current, focused)) Ds.GoodOnWhite else Ds.Good, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold)
     }
 }
