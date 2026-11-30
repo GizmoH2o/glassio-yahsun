@@ -318,6 +318,13 @@ class Settings(private val ctx: Context) {
      * Once, on the version that made the theme style the whole app: the surfaces with their own look follow the theme,
      * and Live TV takes its Glassio theme design (the one it had is kept to go back to, as Live TV matches Glassio does).
      */
+    /** Once, as the top bar became Apple TV's (out of the way until you go up to it): on for everyone. */
+    fun migrateTopBar() {
+        if (b("topBarAppleV1", false)) return
+        topAutoHide = true
+        putB("topBarAppleV1", true)
+    }
+
     fun migrateThemeEverywhere() {
         if (b("themeEverywhereV1", false)) return
         panelStyle = "theme"

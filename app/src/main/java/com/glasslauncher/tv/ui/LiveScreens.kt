@@ -168,10 +168,12 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     val backScope = androidx.compose.runtime.rememberCoroutineScope()
     BackHandler {
-        if (topHasFocus) onClose()
+        // From its top card, or up in the tab bar: out (onClose: up to the tabs first, then Home).
+        if (topHasFocus || TabHandoff.barFocused) onClose()
         else backScope.launch { list.animateScrollToItem(0); kotlinx.coroutines.delay(40); runCatching { first.requestFocus() } }
     }
-    LaunchedEffect(ready, page != null) { if (ready != null) focusFirst(first) }
+    // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes into the page.
+    LaunchedEffect(ready, page != null) { if (ready != null && !TabHandoff.barFocused) focusFirst(first) }
     LaunchedEffect(downAsk) { if (downAsk > 0) runCatching { first.requestFocus() } }     // Down from the tabs
     val r = ready
     val p = page
@@ -321,7 +323,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         val back = cameFrom
         if (team == null && back != null && data?.terms?.contains(back) == true) focusFirst(chip)
         // On My List the focus stays on its filters as it opens (Down goes in); a team's page still takes it.
-        else if (!embedded || team != null) focusFirst(first)
+        else if ((!embedded || team != null) && !(team == null && TabHandoff.barFocused)) focusFirst(first)
     }
     val follow: () -> Unit = {
         dialog = TextEntry("Follow a team or a show", "", "Every match and episode in the guide shows here, with reminders when it starts.") { name ->

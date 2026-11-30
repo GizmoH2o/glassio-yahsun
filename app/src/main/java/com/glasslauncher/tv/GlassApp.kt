@@ -185,6 +185,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         settings = Settings(this)
         settings.writeDialogFile()
         settings.migrateThemeEverywhere()
+        settings.migrateTopBar()
         settings.writeThemeFile()
         profiles = com.glasslauncher.tv.data.HomeProfiles(this, settings)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

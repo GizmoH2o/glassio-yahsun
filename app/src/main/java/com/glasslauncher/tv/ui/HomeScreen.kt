@@ -659,7 +659,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     restoreFocus = restoreFocus,
                     onToday = { onScreen(Screen.Today) },
                 ) }
-                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).graphicsLayer { alpha = 1f - pageDown.floatValue }) {
+                // Settings › Home › Hide the top bar: out of the way on Home until you go up to it, as on Apple TV.
+                val barShown = TopBarRules.shown(settings.topAutoHide, topBarFocused || tabFocused)
+                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).topBarReveal(barShown, s).graphicsLayer { alpha = 1f - pageDown.floatValue }) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
                     TopBar(app, s, gearReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
@@ -669,9 +671,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     }, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
                         onProfile = { dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } },
                         onQuick = { dialog = QuickPanelState }, keepShown = tabFocused, onInbox = { inboxOpen = true })
-                    val tabsShown = !settings.topAutoHide || tabFocused
-                    TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp).graphicsLayer { alpha = if (tabsShown) 1f else 0f },
-                        onFocus = { tabFocused = it }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
+                    TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
+                        // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
+                        onFocus = { tabFocused = it }, onDown = { runCatching { heroFocus.requestFocus() } }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
                     // A followed team playing now: its score under the tabs, going with them as the page scrolls
                     // (Settings › Home › Live match ticker).
                     if (settings.homeTicker) MatchTicker(app, s, Modifier.align(Alignment.TopCenter).padding(top = (50 * s).dp))
@@ -750,21 +752,27 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 Modifier.fillMaxSize().themeGround().drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
             ) {
                 val onTop = screen != Screen.Title
+                var pageBarFocused by remember { mutableStateOf(false) }
+                val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused)
+                val backFromPage: () -> Unit = {
+                    if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
+                }
                 // Live TV's picture runs up behind the tabs; the others start under them.
                 Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv) 0.dp else (48 * s).dp)) {
-                    if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) onScreen(Screen.Home) }
-                    if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = { onScreen(Screen.Home) }, onFollowing = { onScreen(Screen.Following) },
+                    if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
+                    if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
-                    if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { onScreen(Screen.Home) }
-                    if (tabPage == Screen.Search) SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = { onScreen(Screen.Home) }, onTitle = openTitle)
+                    if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
+                    if (tabPage == Screen.Search) SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle)
                 }
                 // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the
                 // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
-                if (onTop) Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).drawBehind {
+                if (onTop) Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).topBarReveal(pageBarShown, s).drawBehind {
                     drawRect(if (tabPage == Screen.LiveTv || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
                         else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
                 })
-                if (onTop) TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp), onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; onScreen(to) }
+                if (onTop) TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
+                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; onScreen(to) }
             } }
             // A row opened as a page (the card sheet's See all), over Home; a title opens over it, and Back from that comes back here.
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
@@ -1370,10 +1378,8 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, onSettings:
     var barFocused by remember { mutableStateOf(false) }
     // Auto-hide: the clock and the settings button stay hidden while you move around the home screen
     // and only appear when focus goes up to the settings button. (A few seconds at first, so you see where it is.)
-    var intro by remember { mutableStateOf(true) }
-    LaunchedEffect(settings.topAutoHide, settings.topHideSec) { intro = true; delay(settings.topHideSec * 1000L); intro = false }
-    val visible = !settings.topAutoHide || barFocused || intro || keepShown
-    val a by animateFloatAsState(if (visible) 1f else 0f, tween(if (visible) 140 else 350), label = "topAlpha")
+    // Shown and hidden with the whole bar (topBarReveal, where it's used): nothing of its own here.
+    val a = 1f
     val date by produceState(dateText(), Unit) { while (true) { value = dateText(); delay(60_000) } }
     val wx by app.weather.now.collectAsState()
     val shade = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), blurRadius = 8f))

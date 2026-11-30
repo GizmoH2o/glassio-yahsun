@@ -17,6 +17,11 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - The same selection, corners and lettering on every screen; red only for what's live, new or in progress.
 - **One set of shapes, the phone remote's too**: buttons, chips and fields are pills, buttons with only an icon are round, rows and keys share one corner and sheets another: Home's buttons, Settings, Search, the keyboard, dialogs, the Inbox, Quick settings, title pages and Live TV's Glassio theme design.
 
+**The top bar, as on Apple TV**
+- **Out of the way**: the tabs, the clock, the weather and the buttons stay hidden while you're in a page, come down when you go up to them, and slide away again as you go down. On Home, Live TV, My List, Sport and Search.
+- **Opening a page from its tab** leaves the selection on the tab; Down goes into the page.
+- **Back** from a page goes up to the tabs first, then Home. Settings › Home › Hide the top bar (on for everyone).
+
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.
 - **Ask for a show**: type or dictate a title, an actor or a genre, and the TV's Search opens with it.
