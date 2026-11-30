@@ -97,3 +97,13 @@ fun resolveStyle(choice: String, t: GlassioTheme): String = if (choice != "theme
 
 /** What Live TV (its own process) reads to follow the theme: "glass,liquid", "black,amoled", "light,bow". Pure. */
 fun themeFileText(t: GlassioTheme): String = t.look.name.lowercase() + "," + t.style
+
+/**
+ * Home's own page (the big picture and the rows over it): cinematic and dark in every look, as Apple TV's top shelf
+ * is in its light mode. On the light look it takes the black look's colours; the others keep their own.
+ */
+@Composable
+fun homeTheme(): GlassioTheme {
+    val t = LocalTheme.current
+    return if (t.light) themeFor("amoled", "amoled", LocalHighContrast.current) else t
+}

@@ -344,7 +344,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val armed = stopArmedAt != 0L && System.currentTimeMillis() - stopArmedAt < 5_000
 
     // On My List, under its heading: its colour shows through.
-    LivePage(s, top = top, bg = if (embedded) Color.Transparent else Ds.Bg) {
+    LivePage(s, top = top, bg = Color.Transparent) {
         if (todayShown) {
             header("Today in sport", "Live matches in the guide for the rest of today", s)
             val list = today
@@ -489,9 +489,9 @@ private fun day(at: Long): String = Dates.shortDay(at)
 @Composable
 private fun InfoRow(s: Float, left: String, middle: String, right: String) {
     Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (9 * s).dp, onClick = {}, look = Look.ROW) { _ ->
-        RawText(left, color = Color.White, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = (14 * s).dp))
-        RawText(middle, color = AppleSecondary, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.Center))
-        RawText(right, color = Color.White, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = (14 * s).dp))
+        RawText(left, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = (14 * s).dp))
+        RawText(middle, color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.Center))
+        RawText(right, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = (14 * s).dp))
     }
 }
 
@@ -499,8 +499,8 @@ private fun InfoRow(s: Float, left: String, middle: String, right: String) {
 private fun InfoTextRow(s: Float, label: String, text: String) {
     Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (9 * s).dp, onClick = {}, look = Look.ROW) { _ ->
         Row(Modifier.align(Alignment.CenterStart).padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            RawText(label, color = AppleSecondary, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((90 * s).dp))
-            RawText(text, color = Color.White, fontSize = (11 * s).sp, maxLines = 1)
+            RawText(label, color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((90 * s).dp))
+            RawText(text, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1)
         }
     }
 }
@@ -509,11 +509,11 @@ private fun InfoTextRow(s: Float, label: String, text: String) {
 private fun TableRowView(s: Float, rank: String, team: String, numbers: Array<String>, mine: Boolean, selectable: Boolean) {
     val row: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            RawText(rank, color = AppleSecondary, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((30 * s).dp))
-            RawText(team, color = if (mine || !selectable) Color.White else AppleSecondary, fontSize = (11 * s).sp,
+            RawText(rank, color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((30 * s).dp))
+            RawText(team, color = if (mine || !selectable) LocalTheme.current.ink else LocalTheme.current.text2, fontSize = (11 * s).sp,
                 fontWeight = if (mine) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
             numbers.forEach { n ->
-                RawText(n, color = if (selectable) Color.White else AppleSecondary, fontSize = (10.5f * s).sp, maxLines = 1, modifier = Modifier.width((46 * s).dp))
+                RawText(n, color = if (selectable) LocalTheme.current.ink else LocalTheme.current.text2, fontSize = (10.5f * s).sp, maxLines = 1, modifier = Modifier.width((46 * s).dp))
             }
         }
     }
@@ -528,8 +528,8 @@ private fun TableRowView(s: Float, rank: String, team: String, numbers: Array<St
 /** The graphite page: one scrolling column, the selected row kept at the same height (as the Library does). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LivePage(s: Float, top: Float = 34f, state: androidx.compose.foundation.lazy.LazyListState? = null, bg: Color = Ds.Bg, content: LazyListScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
+private fun LivePage(s: Float, top: Float = 34f, state: androidx.compose.foundation.lazy.LazyListState? = null, bg: Color? = null, content: LazyListScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (bg == null) Modifier.themeGround() else Modifier.background(bg))) {
         val rowScroll = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivot, LocalRowScroll provides rowScroll) {
             LazyColumn(
@@ -552,7 +552,7 @@ private fun Favorites(app: GlassApp, onClose: () -> Unit) {
     val list = all
     when {
         byCategory || list != null && list.isEmpty() -> FavoritesPicker(app, onClose)
-        list == null -> { BackHandler { onClose() }; Box(Modifier.fillMaxSize().background(Ds.Bg)) }
+        list == null -> { BackHandler { onClose() }; Box(Modifier.fillMaxSize().themeGround()) }
         else -> Suggested(app, list, { byCategory = true }, onClose)
     }
 }
@@ -567,10 +567,10 @@ private fun Suggested(app: GlassApp, list: List<com.glasslauncher.tv.live.LiveSu
     var chosen by remember { mutableStateOf(list.filter { it.why != "Shows your team" }.map { it.id }.toSet()) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusFirst(first) }
-    Column(Modifier.fillMaxSize().background(Ds.Bg).padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (82 * s).dp)) {
-        Text("Suggested for you", color = Color.White, fontSize = (22 * s).sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().themeGround().padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (82 * s).dp)) {
+        Text("Suggested for you", color = LocalTheme.current.ink, fontSize = (22 * s).sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height((3 * s).dp))
-        Text("From what you watch and the teams you follow. OK takes one out or puts it back.", color = AppleSecondary, fontSize = (10.5f * s).sp)
+        Text("From what you watch and the teams you follow. OK takes one out or puts it back.", color = LocalTheme.current.text2, fontSize = (10.5f * s).sp)
         Spacer(Modifier.height((16 * s).dp))
         list.chunked(4).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
@@ -583,15 +583,15 @@ private fun Suggested(app: GlassApp, list: List<com.glasslauncher.tv.live.LiveSu
                         look = Look.ROW,
                     ) { _ ->
                         Row(Modifier.fillMaxSize().padding((10 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size((72 * s).dp, (50 * s).dp).background(Color(0xFF28282D), androidx.compose.foundation.shape.RoundedCornerShape((7 * s).dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size((72 * s).dp, (50 * s).dp).background(LocalTheme.current.surfaceHi, androidx.compose.foundation.shape.RoundedCornerShape((7 * s).dp)), contentAlignment = Alignment.Center) {
                                 if (ch.logo.isNotEmpty()) Logo(ch.logo, Modifier.fillMaxSize().padding((7 * s).dp))
-                                else RawText(ch.name.take(3).uppercase(), color = AppleSecondary, fontSize = (10 * s).sp, maxLines = 1)
+                                else RawText(ch.name.take(3).uppercase(), color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1)
                             }
                             Spacer(Modifier.width((10 * s).dp))
                             Column(Modifier.weight(1f)) {
-                                RawText((if (ch.num > 0) "${ch.num}  " else "") + ch.name, color = Color.White, fontSize = (10.5f * s).sp, maxLines = 2, fontWeight = FontWeight.Medium)
-                                Text(ch.why, color = AppleSecondary, fontSize = (9 * s).sp, maxLines = 1)
-                                Text(if (on) "✓  In" else "Not in", color = if (on) Color.White else AppleSecondary, fontSize = (9 * s).sp, maxLines = 1)
+                                RawText((if (ch.num > 0) "${ch.num}  " else "") + ch.name, color = LocalTheme.current.ink, fontSize = (10.5f * s).sp, maxLines = 2, fontWeight = FontWeight.Medium)
+                                Text(ch.why, color = LocalTheme.current.text2, fontSize = (9 * s).sp, maxLines = 1)
+                                Text(if (on) "✓  In" else "Not in", color = if (on) LocalTheme.current.ink else LocalTheme.current.text2, fontSize = (9 * s).sp, maxLines = 1)
                             }
                         }
                     }
@@ -643,14 +643,14 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
     LaunchedEffect(names.isNotEmpty()) { if (names.isNotEmpty()) focusFirst(firstCategory) }
     val p = picker
     val count = rev.let { p?.count() ?: 0 }
-    Column(Modifier.fillMaxSize().background(Ds.Bg).padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (82 * s).dp)) {
-        Text("Favorite channels", color = Color.White, fontSize = (22 * s).sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().themeGround().padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (82 * s).dp)) {
+        Text("Favorite channels", color = LocalTheme.current.ink, fontSize = (22 * s).sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height((3 * s).dp))
-        Text("OK adds or removes a channel · Back when you're done · %d chosen".format(count), color = AppleSecondary, fontSize = (10.5f * s).sp)
+        Text("OK adds or removes a channel · Back when you're done · %d chosen".format(count), color = LocalTheme.current.text2, fontSize = (10.5f * s).sp)
         Spacer(Modifier.height((14 * s).dp))
         if (p == null) return@Column
         if (names.isEmpty()) {
-            Text("Nothing to choose from yet: open Live TV once so it can load your channels.", color = AppleSecondary, fontSize = (11 * s).sp)
+            Text("Nothing to choose from yet: open Live TV once so it can load your channels.", color = LocalTheme.current.text2, fontSize = (11 * s).sp)
             return@Column
         }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((18 * s).dp)) {
@@ -676,7 +676,7 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
                         },
                         look = Look.ROW,
                     ) { f ->
-                        RawText(names[i], color = lerp(if (i == at) Color.White else AppleSecondary, Color.White, f), fontSize = (10.5f * s).sp,
+                        RawText(names[i], color = lerp(if (i == at) LocalTheme.current.ink else LocalTheme.current.text2, LocalTheme.current.ink, f), fontSize = (10.5f * s).sp,
                             maxLines = 1, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = (12 * s).dp))
                     }
                 }
@@ -704,10 +704,10 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
                     ) { f ->
                         Row(Modifier.align(Alignment.CenterStart).padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                             if (ch.num > 0) {
-                                RawText(ch.num.toString(), color = AppleSecondary, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((44 * s).dp))
+                                RawText(ch.num.toString(), color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((44 * s).dp))
                             }
-                            RawText(ch.name, color = Color.White, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.weight(1f))
-                            if (on) Text("Favorite", color = Color.White, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                            RawText(ch.name, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            if (on) Text("Favorite", color = LocalTheme.current.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
                 }
@@ -740,19 +740,19 @@ private fun EdgeRow(s: Float, gap: Dp, vertical: Dp, content: androidx.compose.f
 
 private fun LazyListScope.header(title: String, sub: String, s: Float) = item(key = "header") {
     Column(Modifier.padding(bottom = (6 * s).dp)) {
-        Text(title, color = Color.White, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height((4 * s).dp))
-        Text(sub, color = Color.White.copy(alpha = 0.55f), fontSize = (10 * s).sp)
+        Text(sub, color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (10 * s).sp)
     }
 }
 
 private fun LazyListScope.section(title: String, s: Float, key: String = "s:$title") = item(key = key) {
-    Text(title, color = Color.White.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,
+    Text(title, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = (10 * s).dp))
 }
 
 private fun LazyListScope.hint(text: String, s: Float) = item(key = "hint") {
-    Text(text, color = AppleSecondary, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
+    Text(text, color = LocalTheme.current.text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
 }
 
 private fun LazyListScope.cardRow(title: String, list: List<LiveHome.Airing>, s: Float, now: Boolean, rev: Int, onOpen: (LiveHome.Airing) -> Unit) {
@@ -798,12 +798,12 @@ private fun Focusable(
         modifier
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer { val k = 1f + ((if (look == Look.ROW) 1f else grow) - 1f) * f; scaleX = k; scaleY = k }
-            .then(if (look == Look.LIFT && focused) Modifier.border((1.6f * LocalScale.current).dp, Color.White, shape) else Modifier)
+            .then(if (look == Look.LIFT && focused) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
             .clip(shape)
             .background(when (look) {
-                Look.PLATE -> lerp(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.95f), f)
-                Look.ROW -> lerp(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.26f), f)
-                Look.LIFT -> CW_CARD
+                Look.PLATE -> lerp(LocalTheme.current.ink.copy(alpha = 0.08f), LocalTheme.current.sel.copy(alpha = 0.95f), f)
+                Look.ROW -> lerp(LocalTheme.current.ink.copy(alpha = 0.06f), LocalTheme.current.ink.copy(alpha = 0.26f), f)
+                Look.LIFT -> CW_CARD      // picture cards (logos, crests, art): dark in every look, as posters are
             })
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onLong = onLong, onClick = onClick),
@@ -822,7 +822,7 @@ private fun CrestChip(text: String, icon: String, s: Float, modifier: Modifier, 
                 AsyncImage(icon, null, contentScale = ContentScale.Fit, modifier = Modifier.size((16 * s).dp))
                 Spacer(Modifier.width((7 * s).dp))
             }
-            Text(text, color = lerp(Color.White, INK, f), fontSize = (11 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text, color = lerp(LocalTheme.current.ink, LocalTheme.current.selInk, f), fontSize = (11 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -831,11 +831,11 @@ private fun CrestChip(text: String, icon: String, s: Float, modifier: Modifier, 
 private fun EmptyCardView(title: String, sub: String, s: Float, modifier: Modifier, onClick: () -> Unit) {
     Focusable(modifier, (18 * s).dp, onClick = onClick, look = Look.ROW) { _ ->
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = (26 * s).dp)) {
-            Text(title, color = Color.White, fontSize = (17 * s).sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = LocalTheme.current.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height((6 * s).dp))
-            Text(sub, color = AppleSecondary, fontSize = (10.5f * s).sp, maxLines = 3)
+            Text(sub, color = LocalTheme.current.text2, fontSize = (10.5f * s).sp, maxLines = 3)
             Spacer(Modifier.height((10 * s).dp))
-            Text("OK", color = Color.White.copy(alpha = 0.5f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp)
+            Text("OK", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp)
         }
     }
 }
@@ -850,23 +850,23 @@ private fun LiveHero(a: LiveHome.Airing?, s: Float, rev: Int, first: FocusReques
     Box(Modifier.requiredWidth((960 * s).dp).height((290 * s).dp)) {
         if (a != null && a.art.isNotEmpty()) {
             Picture(a.art, Modifier.fillMaxSize(), 1280, 720)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.1f to Ds.Bg, 0.6f to Ds.Bg.copy(alpha = 0.55f), 1f to Color.Transparent)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Ds.Bg)))
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.1f to LocalTheme.current.bg, 0.6f to LocalTheme.current.bg.copy(alpha = 0.55f), 1f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to LocalTheme.current.bg)))
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, bottom = (8 * s).dp)) {
             if (a != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 LivePill(s, Modifier)
                 Spacer(Modifier.width((8 * s).dp))
                 if (a.logo.isNotEmpty()) { Logo(a.logo, Modifier.size((30 * s).dp, (16 * s).dp)); Spacer(Modifier.width((8 * s).dp)) }
-                RawText(channelLine(a), color = Color(0xFFE8E8EC), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RawText(channelLine(a), color = LocalTheme.current.ink.copy(alpha = 0.9f), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (a.country.isNotEmpty()) { Spacer(Modifier.width((6 * s).dp)); CountryTag(a.country, s) }
             }
             Spacer(Modifier.height((6 * s).dp))
-            RawText(when { a == null -> Lang.tr("Live TV"); a.title.isNotEmpty() -> a.title; else -> a.channelName }, color = Color.White, fontSize = (26 * s).sp,
+            RawText(when { a == null -> Lang.tr("Live TV"); a.title.isNotEmpty() -> a.title; else -> a.channelName }, color = LocalTheme.current.ink, fontSize = (26 * s).sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width((640 * s).dp))
             if (a != null && a.end > a.start) {
                 Spacer(Modifier.height((5 * s).dp))
-                RawText(LiveHome.time(a.start) + " – " + LiveHome.time(a.end), color = Color(0xFFD0D0D4), fontSize = (10.5f * s).sp, fontWeight = FontWeight.Medium)
+                RawText(LiveHome.time(a.start) + " – " + LiveHome.time(a.end), color = LocalTheme.current.text2, fontSize = (10.5f * s).sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height((6 * s).dp))
                 Progress(a, s, Modifier.width((180 * s).dp), LocalAccent.current)
             }
@@ -936,7 +936,7 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
             }
         }
         Spacer(Modifier.height((8 * s).dp))
-        Text(a.title.ifEmpty { a.channelName }, color = Color.White.copy(alpha = if (focused) 0.95f else 0.75f), fontSize = (10 * s).sp,
+        Text(a.title.ifEmpty { a.channelName }, color = LocalTheme.current.ink.copy(alpha = if (focused) 0.95f else 0.75f), fontSize = (10 * s).sp,
             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (now) channelLine(a) else "${LiveHome.time(a.start)} · ${LiveHome.until(a.start - System.currentTimeMillis())} · ${a.channelName}",
@@ -1025,28 +1025,29 @@ private fun EventRowView(a: LiveHome.Airing, s: Float, rev: Int, actions: Boolea
         Focusable(Modifier.weight(1f).fillMaxHeight().then(modifier), (14 * s).dp, onClick = onOpen, look = Look.ROW) { _ ->
             Row(Modifier.fillMaxSize().padding(horizontal = (18 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.width((96 * s).dp)) {
-                    Text(LiveHome.day(a.start, now).uppercase(), color = Color.White.copy(alpha = 0.6f), fontSize = (8 * s).sp,
+                    Text(LiveHome.day(a.start, now).uppercase(), color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = (8 * s).sp,
                         fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp, maxLines = 1)
-                    Text(LiveHome.time(a.start), color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(LiveHome.time(a.start), color = LocalTheme.current.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
-                Box(Modifier.padding(vertical = (12 * s).dp).width(0.6.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.16f)))
+                Box(Modifier.padding(vertical = (12 * s).dp).width(0.6.dp).fillMaxHeight().background(LocalTheme.current.ink.copy(alpha = 0.16f)))
                 Spacer(Modifier.width((16 * s).dp))
                 Column(Modifier.weight(1f)) {
-                    Text(a.teams.ifEmpty { a.title }, color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.Medium,
+                    Text(a.teams.ifEmpty { a.title }, color = LocalTheme.current.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (a.sub.isNotEmpty()) RawText(a.sub, color = AppleSecondary, fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (a.sub.isNotEmpty()) RawText(a.sub, color = LocalTheme.current.text2, fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (a.logo.isNotEmpty()) { Logo(a.logo, Modifier.size((34 * s).dp, (16 * s).dp)); Spacer(Modifier.width((8 * s).dp)) }
                 Row(Modifier.width((130 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                    RawText(a.channelName, color = Color.White.copy(alpha = 0.8f), fontSize = (10 * s).sp, maxLines = 1,
+                    RawText(a.channelName, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (10 * s).sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (a.country.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(a.country, s) }
                 }
                 if (on) {
                     LivePill(s)
-                    if (a.score.isNotEmpty()) { Spacer(Modifier.width((8 * s).dp)); Text(a.score, color = Color.White, fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold) }
+                    if (a.score.isNotEmpty()) { Spacer(Modifier.width((8 * s).dp)); Text(a.score, color = LocalTheme.current.ink, fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold) }
                 } else if (!ahead && (a.remind || a.record)) {
-                    Canvas(Modifier.size((14 * s).dp)) { liveGlyph(if (a.record) "recordOn" else "bell", if (a.record) LIVE_RED else Color.White) }
+                    val glyphInk = LocalTheme.current.ink
+                    Canvas(Modifier.size((14 * s).dp)) { liveGlyph(if (a.record) "recordOn" else "bell", if (a.record) LIVE_RED else glyphInk) }
                 }
             }
         }
@@ -1062,7 +1063,7 @@ private fun EventRowView(a: LiveHome.Airing, s: Float, rev: Int, actions: Boolea
 private fun RoundAction(glyph: String, on: Boolean, s: Float, onClick: () -> Unit) {
     Focusable(Modifier.size((50 * s).dp), (25 * s).dp, onClick = onClick, grow = 1.08f, look = Look.PLATE) { f ->
         val rec = glyph == "record" && on
-        val c = if (rec) LIVE_RED else lerp(if (on) Color.White else Color.White.copy(alpha = 0.7f), INK, f)
+        val c = if (rec) LIVE_RED else lerp(if (on) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.7f), LocalTheme.current.selInk, f)
         Canvas(Modifier.align(Alignment.Center).size((18 * s).dp)) { liveGlyph(if (rec) "recordOn" else glyph, c) }
     }
 }
@@ -1219,9 +1220,9 @@ fun TodayScreen(app: GlassApp, active: Boolean, onTitle: (com.glasslauncher.tv.d
     LivePage(s) {
         item(key = "header") {
             Column(Modifier.padding(bottom = (6 * s).dp)) {
-                Text(greeting, color = Color.White, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(greeting, color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.height((4 * s).dp))
-                RawText(date + if (weatherLine.isEmpty()) "" else "  ·  $weatherLine", color = Color.White.copy(alpha = 0.6f), fontSize = (11 * s).sp,
+                RawText(date + if (weatherLine.isEmpty()) "" else "  ·  $weatherLine", color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = (11 * s).sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -1270,16 +1271,16 @@ private fun TodayRow(s: Float, label: String, line: String, title: String, where
     Focusable(Modifier.fillMaxWidth().height((50 * s).dp).then(modifier), (14 * s).dp, onClick = onClick, look = Look.ROW) { _ ->
         Row(Modifier.fillMaxSize().padding(horizontal = (18 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width((96 * s).dp)) {
-                Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold,
+                Text(label, color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (0.8f * s).sp, maxLines = 1)
-                RawText(line, color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                RawText(line, color = LocalTheme.current.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
-            Box(Modifier.padding(vertical = (12 * s).dp).width(0.6.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.16f)))
+            Box(Modifier.padding(vertical = (12 * s).dp).width(0.6.dp).fillMaxHeight().background(LocalTheme.current.ink.copy(alpha = 0.16f)))
             Spacer(Modifier.width((16 * s).dp))
-            RawText(title, color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1,
+            RawText(title, color = LocalTheme.current.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Row(Modifier.width((170 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-                RawText(where, color = Color.White.copy(alpha = 0.8f), fontSize = (10 * s).sp, maxLines = 1,
+                RawText(where, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (10 * s).sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (country.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(country, s) }
             }

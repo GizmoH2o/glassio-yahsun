@@ -631,9 +631,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 // A kids profile: its own Home (mockup 34); the grown-ups' way out is the profile menu, behind the PIN.
                 if (settings.kidsMode && settings.kidsHome) {
                     LaunchedEffect(Unit) { backdrop = null; trailer = null; trailerItem = null }
+                    CompositionLocalProvider(LocalTheme provides homeTheme()) {
                     KidsHome(app, s, heroFocus, active = screen == Screen.Home && !folderOpen && !menuOpen && dialog == null, onTitle = openTitle,
                         onGrownUps = { dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } })
-                } else HomePage(
+                    }
+                } else CompositionLocalProvider(LocalTheme provides homeTheme()) { HomePage(
                     app, s, screenHdp, visible = screen == Screen.Home && !folderOpen, paused = screen != Screen.Home,
                     heroFocus = heroFocus, appsFocus = appsFocus, folderFocus = folderFocus, tileFocus = tileFocus,
                     movingPkg = movingPkg, onMoveKey = onMoveKey, shownUrl = shownUrl, tint = pageTint, onBackdrop = { backdrop = it },
@@ -656,7 +658,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     onTitle = openTitle,
                     restoreFocus = restoreFocus,
                     onToday = { onScreen(Screen.Today) },
-                )
+                ) }
                 if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).graphicsLayer { alpha = 1f - pageDown.floatValue }) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
