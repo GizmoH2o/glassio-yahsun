@@ -274,15 +274,15 @@ final class LiveSheet extends LiveDialog {
             fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
             shadow.setShadowLayer(40 * k, 0, 16 * k, 0x80000000);
-            titlePaint = Ui.text(Ui.displaySemibold, 40 * k, 0xFFF5F5F7);
-            messagePaint = new TextPaint(Ui.text(Ui.regular, 27 * k, 0xA6FFFFFF));
-            label = Ui.text(Ui.medium, 24 * k, 0x99FFFFFF);
+            titlePaint = Ui.text(Ui.displaySemibold, 40 * k, LiveTheme.pg(0xFFF5F5F7));
+            messagePaint = new TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xA6FFFFFF)));
+            label = Ui.text(Ui.medium, 24 * k, LiveTheme.pg(0x99FFFFFF));
             label.setTextAlign(Paint.Align.CENTER);
-            labelOn = Ui.text(Ui.semibold, 25 * k, 0xFFF5F5F7);
+            labelOn = Ui.text(Ui.semibold, 25 * k, LiveTheme.pg(0xFFF5F5F7));
             labelOn.setTextAlign(Paint.Align.CENTER);
-            inside = Ui.text(Ui.medium, 27 * k, 0xD9FFFFFF);
+            inside = Ui.text(Ui.medium, 27 * k, LiveTheme.pg(0xD9FFFFFF));
             inside.setTextAlign(Paint.Align.CENTER);
-            insideOn = Ui.text(Ui.semibold, 27 * k, 0xFFF5F5F7);
+            insideOn = Ui.text(Ui.semibold, 27 * k, LiveTheme.pg(0xFFF5F5F7));
             insideOn.setTextAlign(Paint.Align.CENTER);
             layout = null;
         }
@@ -320,7 +320,7 @@ final class LiveSheet extends LiveDialog {
                 c.drawRoundRect(card, cr, cr, fill);
                 fill.setStyle(Paint.Style.FILL);
             } else {
-                fill.setColor(0x14FFFFFF);      // a fine light edge along the top, as frosted glass has
+                fill.setColor(LiveTheme.pg(0x14FFFFFF));      // a fine light edge along the top, as frosted glass has
                 c.drawRect(card.left + cr, card.top, card.right - cr, card.top + 1.5f * k, fill);
             }
             float x0 = (LEFT + PAD) * k, y = top + PAD * k;
@@ -356,11 +356,11 @@ final class LiveSheet extends LiveDialog {
                     c.drawRoundRect(tile, 26 * k * Math.min(1.3f, LiveTheme.round), 26 * k * Math.min(1.3f, LiveTheme.round), fill);
                     String text = labels[i].toString();
                     if (isChecked(i)) {     // the current one: a check at the tile's corner
-                        Symbols.draw(getContext(), c, "check", tile.right - 26 * k, tile.top + 26 * k, 20 * k, LiveTheme.onTile(0xFFF5F5F7, on));
+                        Symbols.draw(getContext(), c, "check", tile.right - 26 * k, tile.top + 26 * k, 20 * k, LiveTheme.onTile(LiveTheme.pg(0xFFF5F5F7), on));
                     }
                     if (icons) {
                         if (icons_(i) != null) Symbols.draw(getContext(), c, icons_(i), tile.centerX(), tile.centerY(), 46 * k,
-                                LiveTheme.onTile(0xCCFFFFFF, on));
+                                LiveTheme.onTile(LiveTheme.pg(0xCCFFFFFF), on));
                         Paint p = i == focus ? labelOn : label;
                         float lw = tw + 40 * k;
                         int cut = p.measureText(text) > lw ? splitAt(text) : -1;

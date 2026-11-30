@@ -165,10 +165,10 @@ final class LivePlaylistsPage extends LiveDialog {
             fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             line = new Paint(Paint.ANTI_ALIAS_FLAG);
             line.setStyle(Paint.Style.STROKE);
-            title = Ui.text(Ui.displaySemibold, 54 * k, 0xFFF5F5F7);
-            name = Ui.text(Ui.semibold, 34 * k, 0xFFF5F5F7);
-            sub = Ui.text(Ui.regular, 24 * k, 0xFFB3B3B8);
-            state = Ui.text(Ui.medium, 26 * k, 0xFFF5F5F7);
+            title = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(0xFFF5F5F7));
+            name = Ui.text(Ui.semibold, 34 * k, LiveTheme.pg(0xFFF5F5F7));
+            sub = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0xFFB3B3B8));
+            state = Ui.text(Ui.medium, 26 * k, LiveTheme.pg(0xFFF5F5F7));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -188,9 +188,9 @@ final class LivePlaylistsPage extends LiveDialog {
                     line.setColor(LiveTheme.tile);
                     c.drawRoundRect(r, rr, rr, line);
                 }
-                name.setColor(dark ? LiveTheme.ink : 0xFFF5F5F7);
-                state.setColor(dark ? LiveTheme.ink : 0xFFF5F5F7);
-                sub.setColor(dark ? LiveTheme.inkSoft() : 0xFFB3B3B8);
+                name.setColor(dark ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
+                state.setColor(dark ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
+                sub.setColor(dark ? LiveTheme.inkSoft() : LiveTheme.pg(0xFFB3B3B8));
                 if (i == list.size()) {
                     String t = "+  " + Ui.tr("Adicionar uma lista", "Add a playlist");
                     c.drawText(t, r.centerX() - state.measureText(t) / 2, r.centerY() + Ui.halfCap(state), state);

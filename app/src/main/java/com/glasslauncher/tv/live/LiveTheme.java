@@ -28,6 +28,90 @@ final class LiveTheme {
 
     private LiveTheme() {}
 
+    /**
+     * Glassio's theme, which the Glassio theme design (CINEMA) follows: the main app writes it to a small file
+     * ("glass,liquid", "black,amoled", "light,bow"); Live TV reads it as it opens and when it comes back.
+     */
+    static final int LOOK_GLASS = 0, LOOK_BLACK = 1, LOOK_LIGHT = 2;
+    static volatile int look = LOOK_GLASS;
+    /** The glass theme's own style (liquid, clear, water_still, water). */
+    static volatile String glassStyle = "water_still";
+
+    /** The look in the theme file's text; the glass look for none or one not understood. Pure. */
+    static int lookOf(String fileText) {
+        if (fileText == null) return LOOK_GLASS;
+        String l = fileText.trim();
+        int comma = l.indexOf(',');
+        if (comma >= 0) l = l.substring(0, comma);
+        switch (l.trim()) {
+            case "light": return LOOK_LIGHT;
+            case "black": return LOOK_BLACK;
+            default: return LOOK_GLASS;
+        }
+    }
+
+    /** The style in the theme file's text ("water_still" when there's none). Pure. */
+    static String styleOf(String fileText) {
+        if (fileText == null) return "water_still";
+        int comma = fileText.indexOf(',');
+        String st = comma < 0 ? "" : fileText.substring(comma + 1).trim();
+        return st.isEmpty() ? "water_still" : st;
+    }
+
+    /** Text on the page, the guide or a panel: near-black on the light look, else near-white. */
+    static int fg() {
+        return look == LOOK_LIGHT && !highContrast ? 0xFF111114 : 0xFFF5F5F7;
+    }
+
+    /** Quieter text on the page. */
+    static int fg2() {
+        return look == LOOK_LIGHT && !highContrast ? 0xFF5A5A60 : 0xFFB3B3B8;
+    }
+
+    /**
+     * A white (or see-through white) drawn on the page, the guide or a panel, for the look on screen: on the light look
+     * the same in near-black, so it reads on white; otherwise as it is. Colours that aren't white stay as they are.
+     */
+    static int pg(int c) {
+        if (!lightPage()) return c;
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        if (r >= 0xE0 && g >= 0xE0 && b >= 0xE0) return (c & 0xFF000000) | 0x111114;
+        // A light grey (quieter text): the matching dark grey, as far from black as it was from white.
+        if (r >= 0xA0 && Math.abs(r - g) < 12 && Math.abs(r - b) < 12) {
+            int v = Math.max(0x10, 0xFF - r + 0x10);
+            return (c & 0xFF000000) | (v << 16) | (v << 8) | v;
+        }
+        return c;
+    }
+
+    /** Text over the video or a picture: always white. */
+    static int fgOver() {
+        return 0xFFFFFFFF;
+    }
+
+    /** The light look is on screen: the Glassio theme design is shown, and Glassio's theme is Black on white. */
+    static boolean lightPage() {
+        return look == LOOK_LIGHT && part(COLORS) == CINEMA && !highContrast;
+    }
+
+    private static File themeFile(Context c) {
+        return new File(c.getApplicationContext().getFilesDir(), "glassio_theme");
+    }
+
+    private static long themeLoadedAt = -1;
+
+    private static void readThemeFile(Context c) {
+        File f = themeFile(c);
+        themeLoadedAt = f.lastModified();
+        String text = null;
+        if (f.exists()) {
+            try (FileInputStream in = new FileInputStream(f)) { text = Xtream.read(in); }
+            catch (IOException ignored) { }
+        }
+        look = lookOf(text);
+        glassStyle = styleOf(text);
+    }
+
     /** Each theme: the tile (dark enough for white text on it) and its text color (on the dark background). */
     private static final int[] TILES = {0xFF8C1D18, 0xFF6B5314, 0xFF1F4E9C, 0xFF1E6B3A, 0xFF5B2A86, 0xFF4A4A4F, 0xFFF2F2F7};
     private static final int[] TEXTS = {0xFFFF6B5E, 0xFFF2C14E, 0xFF6FA8FF, 0xFF5FD38A, 0xFFC08CFF, 0xFFE5E5EA, 0xFFFFFFFF};
@@ -233,18 +317,21 @@ final class LiveTheme {
     /** An info tag's color (10+, 1080p, Dolby): Glassio's faint white, the other designs' accent, faint. */
     static int chip() {
         if (highContrast) return 0xFF2E2E2E;
+        if (lightPage()) return 0x14000000;
         return glassio() ? 0x33FFFFFF : 0x47000000 | (text & 0x00FFFFFF);
     }
 
     /** A menu's or a dialog's card: Glassio's dark glass in its own colors (as its home screen's dialogs), else [panel]. */
     static int sheet() {
         if (highContrast) return panel;
+        if (lightPage()) return 0xF8FFFFFF;
         return glassio() ? 0xF0181820 : panel;
     }
 
     /** That card's light edge (0: none): Glassio's a little brighter than a tile's, as its dialogs have. */
     static int sheetRim() {
         if (highContrast) return rim;
+        if (lightPage()) return 0x14000000;
         return glassio() ? 0x38FFFFFF : rim;
     }
 
@@ -511,7 +598,7 @@ final class LiveTheme {
             case MAX: return "Max";
             case PLEX: return "Plex";
             case PLUTO: return "Pluto TV";
-            case CINEMA: return "Glassio 3";
+            case CINEMA: return Ui.tr("Tema do Glassio", "Glassio theme");
             case -1: return Ui.tr("Desligado", "Off");
             default: return "Glassio";
         }
@@ -520,8 +607,8 @@ final class LiveTheme {
     /** What a design looks like, in a few words (the setting's line). */
     static String styleAbout(int i) {
         switch (i) {
-            case CINEMA: return Ui.tr("Como a tela inicial: quase preto, seleção branca, cantos redondos, botões com nome no player.",
-                    "Like the home screen: near-black, a white selection, round corners, named buttons in the player.");
+            case CINEMA: return Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos, botões com nome no player.",
+                    "Follows Glassio's theme (glass, black or light): a white selection, round corners, named buttons in the player.");
             case APPLE: return Ui.tr("Vidro claro sobre azul profundo, foco branco, cantos bem redondos; a barra num cartão de vidro.",
                     "Clear glass over deep blue, a white focus, very round corners; the info bar on a floating glass card.");
             case YOUTUBE: return Ui.tr("Quase preto, foco branco, detalhes vermelhos, letras Roboto.",
@@ -758,13 +845,14 @@ final class LiveTheme {
 
     /** Whether the design file changed since it was read here. */
     static boolean changedElsewhere(Context c) {
-        return file(c).lastModified() != loadedAt;
+        return file(c).lastModified() != loadedAt || themeFile(c).lastModified() != themeLoadedAt;
     }
 
     static void load(Context c) {
         int i = WHITE, s = CINEMA;      // a new install; one with a file keeps what it chose
         File f = file(c);
         loadedAt = f.lastModified();
+        readThemeFile(c);
         if (f.exists()) {
             s = ZERO;
             try (FileInputStream in = new FileInputStream(f)) {
@@ -904,12 +992,28 @@ final class LiveTheme {
     private static void colors(int d) {
         rim = 0;
         switch (d) {
-            case CINEMA:    // the home screen's: near-black, its two greys
-                bg = bgTop = 0xFF0B0B0D;
-                surface = 0x1FFFFFFF;
-                cellNow = 0xFF2A2A2F;
-                cellLater = 0xFF1C1C1F;
-                cellPast = 0xFF141416;
+            case CINEMA:    // Glassio's theme: the glass looks near-black with a glass edge, Black black, Black on white light
+                if (look == LOOK_LIGHT) {
+                    bg = bgTop = 0xFFF2F2F5;
+                    surface = 0x14000000;
+                    cellNow = 0xFFFFFFFF;
+                    cellLater = 0xFFEAEAEE;
+                    cellPast = 0xFFDCDCE0;
+                    rim = 0x14000000;
+                } else if (look == LOOK_BLACK) {
+                    bg = bgTop = 0xFF000000;
+                    surface = 0x1FFFFFFF;
+                    cellNow = 0xFF2A2A2F;
+                    cellLater = 0xFF1C1C1F;
+                    cellPast = 0xFF141416;
+                } else {
+                    bg = bgTop = 0xFF0B0B0D;
+                    surface = 0x1FFFFFFF;
+                    cellNow = 0xFF2A2A2F;
+                    cellLater = 0xFF1C1C1F;
+                    cellPast = 0xFF141416;
+                    rim = 0x1AFFFFFF;
+                }
                 break;
             case APPLE:     // Liquid Glass: light glass tiles with a bright edge over deep blue
                 bgTop = 0xFF1C2742;
@@ -1032,7 +1136,10 @@ final class LiveTheme {
             case MAX: tile = 0xFF002BE7; ink = 0xFFFFFFFF; text = 0xFF7D96FF; break;       // Max's blue
             case PLEX: tile = 0xFFE5A00D; ink = 0xFF1F1F1F; text = 0xFFF0B429; break;      // amber
             case PLUTO: tile = 0xFFFFF200; ink = 0xFF000000; text = 0xFFFFF200; break;     // yellow
-            case CINEMA: tile = 0xFFFFFFFF; ink = 0xFF0B0B0D; text = 0xFFD0D0D4; break;    // white; red only for what's live
+            case CINEMA:    // white (near-black on the light look); red only for what's live
+                if (look == LOOK_LIGHT) { tile = 0xFF111114; ink = 0xFFFFFFFF; text = 0xFF3A3A40; }
+                else { tile = 0xFFFFFFFF; ink = 0xFF0B0B0D; text = 0xFFD0D0D4; }
+                break;
             default: {      // the color picked; a light one (white) takes dark text on it
                 int lum = ((tile >> 16) & 255) * 3 + ((tile >> 8) & 255) * 6 + (tile & 255);
                 ink = lum > 1700 ? 0xFF1C1C1E : 0xFFF5F5F7;

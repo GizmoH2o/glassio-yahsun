@@ -194,16 +194,16 @@ final class LiveProfilesPage extends LiveDialog {
             ring = new Paint(Paint.ANTI_ALIAS_FLAG);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(6 * k);
-            title = Ui.text(Ui.displaySemibold, 64 * k, 0xFFF5F5F7);
+            title = Ui.text(Ui.displaySemibold, 64 * k, LiveTheme.pg(0xFFF5F5F7));
             title.setTextAlign(Paint.Align.CENTER);
-            initial = Ui.text(Ui.displaySemibold, 92 * k, 0xFFFFFFFF);
+            initial = Ui.text(Ui.displaySemibold, 92 * k, LiveTheme.pg(0xFFFFFFFF));
             initial.setTextAlign(Paint.Align.CENTER);
-            name = Ui.text(Ui.medium, 30 * k, 0x99FFFFFF);
+            name = Ui.text(Ui.medium, 30 * k, LiveTheme.pg(0x99FFFFFF));
             name.setTextAlign(Paint.Align.CENTER);
-            nameOn = Ui.text(Ui.semibold, 30 * k, 0xFFF5F5F7);
+            nameOn = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xFFF5F5F7));
             nameOn.setTextAlign(Paint.Align.CENTER);
-            pill = Ui.text(Ui.semibold, 18 * k, 0xFFFFFFFF);
-            hint = Ui.text(Ui.regular, 24 * k, 0x80FFFFFF);
+            pill = Ui.text(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF));
+            hint = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0x80FFFFFF));
             hint.setTextAlign(Paint.Align.CENTER);
         }
 
@@ -235,7 +235,7 @@ final class LiveProfilesPage extends LiveDialog {
                     c.drawCircle(cx, cy, r + 10 * k, ring);
                 }
                 if (add) {
-                    Symbols.draw(getContext(), c, "add", cx, cy, 72 * k, 0xE6FFFFFF);
+                    Symbols.draw(getContext(), c, "add", cx, cy, 72 * k, LiveTheme.pg(0xE6FFFFFF));
                 } else {
                     String letter = p.name.isEmpty() ? "?" : p.name.substring(0, 1).toUpperCase(Ui.locale());
                     c.drawText(letter, cx, cy + Ui.halfCap(initial), initial);
@@ -245,7 +245,7 @@ final class LiveProfilesPage extends LiveDialog {
                 c.drawText(ellipsize(label, np, (D + GAP - 10) * k), cx, cy + r + 56 * k, np);
                 float tagY = cy + r + 76 * k;
                 if (!add && p.kids) tagY = drawPill(c, Ui.tr("INFANTIL", "KIDS"), cx, tagY, 0xFFF2A100);
-                if (!add && p.id.equals(active)) drawPill(c, Ui.tr("ASSISTINDO", "WATCHING"), cx, tagY, 0x33FFFFFF);
+                if (!add && p.id.equals(active)) drawPill(c, Ui.tr("ASSISTINDO", "WATCHING"), cx, tagY, LiveTheme.pg(0x33FFFFFF));
             }
             c.drawText(Ui.tr("Segure OK num perfil para renomear ou remover", "Hold OK on a profile to rename or remove it"),
                     w / 2, 960 * k, hint);

@@ -550,14 +550,14 @@ final class LiveRecordingsPage extends LiveDialog {
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             k = w / 1920f;
             fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-            title = Ui.text(Ui.displaySemibold, 54 * k, 0xFFF5F5F7);
-            meta = Ui.text(Ui.regular, 26 * k, 0x8CFFFFFF);
-            heading = Ui.text(Ui.semibold, 30 * k, 0xE6FFFFFF);
-            name = Ui.text(Ui.medium, 26 * k, 0xB3FFFFFF);
-            nameOn = Ui.text(Ui.semibold, 26 * k, 0xFFF5F5F7);
-            sub = Ui.text(Ui.regular, 22 * k, 0x80FFFFFF);
-            empty = Ui.text(Ui.regular, 30 * k, 0x99FFFFFF);
-            pill = Ui.text(Ui.semibold, 18 * k, 0xFFFFFFFF);
+            title = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(0xFFF5F5F7));
+            meta = Ui.text(Ui.regular, 26 * k, LiveTheme.pg(0x8CFFFFFF));
+            heading = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xE6FFFFFF));
+            name = Ui.text(Ui.medium, 26 * k, LiveTheme.pg(0xB3FFFFFF));
+            nameOn = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFF5F5F7));
+            sub = Ui.text(Ui.regular, 22 * k, LiveTheme.pg(0x80FFFFFF));
+            empty = Ui.text(Ui.regular, 30 * k, LiveTheme.pg(0x99FFFFFF));
+            pill = Ui.text(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -582,7 +582,7 @@ final class LiveRecordingsPage extends LiveDialog {
             long room = LiveRecordings.folder(getContext()).getTotalSpace();
             if (room > 0) {
                 float bw = 240 * k, bx = R * k - bw, by = TITLE_Y * k - 16 * k;
-                fill.setColor(0x26FFFFFF);
+                fill.setColor(LiveTheme.pg(0x26FFFFFF));
                 c.drawRoundRect(bx, by, bx + bw, by + 10 * k, 5 * k, 5 * k, fill);
                 fill.setColor(free < 2_000_000_000L ? 0xFFFFB340 : 0xFF8E8E93);
                 c.drawRoundRect(bx, by, bx + Math.max(10 * k, bw * Ui.clamp(1 - free / (float) room)), by + 10 * k, 5 * k, 5 * k, fill);
@@ -590,7 +590,7 @@ final class LiveRecordingsPage extends LiveDialog {
             if (rows.isEmpty()) {
                 // In the middle of the page: what's missing and how to get it.
                 float mid = getWidth() / 2f, top = getHeight() * 0.36f;
-                Symbols.draw(getContext(), c, "recordings", mid, top, 72 * k, 0x99FFFFFF);
+                Symbols.draw(getContext(), c, "recordings", mid, top, 72 * k, LiveTheme.pg(0x99FFFFFF));
                 String none = Ui.tr("Nenhuma gravação ainda.", "No recordings yet.");
                 c.drawText(none, mid - empty.measureText(none) / 2, top + 96 * k, empty);
                 String how = Ui.tr("No guia, aperte OK num programa e escolha Gravar; ou o botão vermelho do player.",
@@ -710,7 +710,7 @@ final class LiveRecordingsPage extends LiveDialog {
                 } else if (recording && whole.fetch) {
                     drawPill(c, Ui.tr("REPRISE", "CATCH-UP"), r.left + 16 * k, r.top + 16 * k, 0xCC3A3A3C);
                     bar(c, 0, 1, 0x66000000);
-                    bar(c, 0, Ui.clamp(whole.got / (float) Math.max(1, end - start)), 0xFFF5F5F7);
+                    bar(c, 0, Ui.clamp(whole.got / (float) Math.max(1, end - start)), LiveTheme.pg(0xFFF5F5F7));
                 } else if (recording && !whole.gaps.isEmpty()) {
                     drawPill(c, "REC", r.left + 16 * k, r.top + 16 * k, 0xFFFF453A);
                     drawHoles(c, whole, start, end);

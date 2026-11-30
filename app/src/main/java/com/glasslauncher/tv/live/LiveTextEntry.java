@@ -30,6 +30,8 @@ final class LiveTextEntry {
     private LiveTextEntry() {}
 
     private static final int INK = 0xFF111114, SECONDARY = 0xFFB3B3B8;
+    /** Text on the selected (white, or near-black on the light look) button. */
+    private static int focusInk() { return LiveTheme.lightPage() ? 0xFFFFFFFF : INK; }
 
     /**
      * Shows `input` (its text, hint and keyboard type already set) under `title` and `message` (null for none); OK, or
@@ -54,10 +56,10 @@ final class LiveTextEntry {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF0181820);
         bg.setCornerRadius(dp(c, 20));
-        bg.setStroke(Math.max(1, dp(c, 0.8f)), 0x38FFFFFF);
+        bg.setStroke(Math.max(1, dp(c, 0.8f)), LiveTheme.pg(0x38FFFFFF));
         card.setBackground(bg);
 
-        TextView head = text(c, title, 17, Color.WHITE, Ui.semibold);
+        TextView head = text(c, title, 17, LiveTheme.pg(Color.WHITE), Ui.semibold);
         card.addView(head);
         if (message != null && !message.isEmpty()) {
             TextView line = text(c, message, 11.5f, SECONDARY, Ui.medium);
@@ -67,8 +69,8 @@ final class LiveTextEntry {
 
         // The field: frosted, rounded; a little brighter with a light rim while it has the focus.
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(0x73FFFFFF);
+        input.setTextColor(LiveTheme.pg(Color.WHITE));
+        input.setHintTextColor(LiveTheme.pg(0x73FFFFFF));
         if (Ui.medium != null) input.setTypeface(Ui.medium);
         // (Single line is the caller's to set, before the keyboard type: set again here, it dropped a password's dots.)
         int variation = input.getInputType() & android.text.InputType.TYPE_MASK_VARIATION;
@@ -80,10 +82,10 @@ final class LiveTextEntry {
         input.setBackground(field(c));
         if (Build.VERSION.SDK_INT >= 29) {
             GradientDrawable caret = new GradientDrawable();
-            caret.setColor(Color.WHITE);
+            caret.setColor(LiveTheme.pg(Color.WHITE));
             caret.setSize(dp(c, 2), dp(c, 20));
             input.setTextCursorDrawable(caret);
-            input.setHighlightColor(0x55FFFFFF);
+            input.setHighlightColor(LiveTheme.pg(0x55FFFFFF));
         }
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -150,7 +152,7 @@ final class LiveTextEntry {
 
     /** A button: a faint glass pill, the white plate with dark text when selected (Glassio's dialog buttons). */
     private static TextView button(Context c, String label) {
-        TextView b = text(c, label, 13, Color.WHITE, Ui.semibold);
+        TextView b = text(c, label, 13, LiveTheme.pg(Color.WHITE), Ui.semibold);
         b.setMaxLines(1);
         b.setFocusable(true);
         b.setClickable(true);
@@ -159,10 +161,10 @@ final class LiveTextEntry {
         b.setPadding(dp(c, 18), dp(c, 8), dp(c, 18), dp(c, 8));
         float r = dp(c, 10);
         GradientDrawable on = new GradientDrawable();
-        on.setColor(0xF2FFFFFF);
+        on.setColor(LiveTheme.pg(0xF2FFFFFF));
         on.setCornerRadius(r);
         GradientDrawable off = new GradientDrawable();
-        off.setColor(0x14FFFFFF);
+        off.setColor(LiveTheme.pg(0x14FFFFFF));
         off.setCornerRadius(r);
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[] {android.R.attr.state_focused}, on);
@@ -170,7 +172,7 @@ final class LiveTextEntry {
         s.addState(new int[0], off);
         b.setBackground(s);
         b.setTextColor(new android.content.res.ColorStateList(new int[][] {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
-                new int[] {INK, INK, Color.WHITE}));
+                new int[] {focusInk(), focusInk(), LiveTheme.pg(Color.WHITE)}));
         b.setOnFocusChangeListener((v, has) -> v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(140).start());
         return b;
     }
@@ -179,11 +181,11 @@ final class LiveTextEntry {
     private static StateListDrawable field(Context c) {
         float r = dp(c, 12);
         GradientDrawable on = new GradientDrawable();
-        on.setColor(0x29FFFFFF);
+        on.setColor(LiveTheme.pg(0x29FFFFFF));
         on.setCornerRadius(r);
-        on.setStroke(Math.max(1, dp(c, 1)), 0x8CFFFFFF);
+        on.setStroke(Math.max(1, dp(c, 1)), LiveTheme.pg(0x8CFFFFFF));
         GradientDrawable off = new GradientDrawable();
-        off.setColor(0x1AFFFFFF);
+        off.setColor(LiveTheme.pg(0x1AFFFFFF));
         off.setCornerRadius(r);
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[] {android.R.attr.state_focused}, on);

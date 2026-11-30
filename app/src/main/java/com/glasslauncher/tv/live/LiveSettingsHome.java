@@ -49,11 +49,11 @@ final class LiveSettingsHome {
 
     void size(float scale) {
         k = scale;
-        title = Ui.text(Ui.displaySemibold, 62 * k, 0xFFFFFFFF);
-        big = Ui.text(Ui.semibold, 34 * k, 0xFFFFFFFF);
-        name = Ui.text(Ui.semibold, 32 * k, 0xFFFFFFFF);
-        note = Ui.text(Ui.medium, 25 * k, 0xFFFFFFFF);
-        head = Ui.text(Ui.semibold, 25 * k, 0xFFFFFFFF);
+        title = Ui.text(Ui.displaySemibold, 62 * k, LiveTheme.pg(0xFFFFFFFF));
+        big = Ui.text(Ui.semibold, 34 * k, LiveTheme.pg(0xFFFFFFFF));
+        name = Ui.text(Ui.semibold, 32 * k, LiveTheme.pg(0xFFFFFFFF));
+        note = Ui.text(Ui.medium, 25 * k, LiveTheme.pg(0xFFFFFFFF));
+        head = Ui.text(Ui.semibold, 25 * k, LiveTheme.pg(0xFFFFFFFF));
     }
 
     /** `status`: {head, big, small} three times; `dots` their colors; `names`, `notes` the sections'. */
@@ -61,7 +61,7 @@ final class LiveSettingsHome {
         c.drawText(Ui.tr("Ajustes", "Settings"), X * k, 112 * k, title);
         r.set((R - 400) * k, 52 * k, R * k, 124 * k);
         card(c, r, focus == SEARCH, 18);
-        note.setColor(focus == SEARCH ? LiveTheme.ink : 0xFFFFFFFF);
+        note.setColor(focus == SEARCH ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
         c.drawText(Ui.tr("Buscar nos ajustes", "Search settings"), r.left + 30 * k, r.centerY() + Ui.halfCap(note), note);
         for (int i = 0; i < 3; i++) {
             float x = X + i * (COLUMN + GAP);
@@ -69,9 +69,9 @@ final class LiveSettingsHome {
             boolean on = i == focus;
             card(c, r, on, 22);
             float tx = r.left + 30 * k, room = r.width() - 60 * k;
-            head.setColor(on ? onFocus() : 0xE6FFFFFF);
+            head.setColor(on ? onFocus() : LiveTheme.pg(0xE6FFFFFF));
             c.drawText(ellipsize(status[i][0], head, room), tx, r.top + 52 * k, head);
-            big.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
+            big.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
             float bx = tx;
             if (dots[i] != NONE) {
                 fill.setColor(on ? LiveTheme.ink : dots[i]);
@@ -79,7 +79,7 @@ final class LiveSettingsHome {
                 bx += 34 * k;
             }
             c.drawText(ellipsize(status[i][1], big, room - (bx - tx)), bx, r.top + 112 * k, big);
-            note.setColor(on ? onFocus() : 0xE6FFFFFF);
+            note.setColor(on ? onFocus() : LiveTheme.pg(0xE6FFFFFF));
             c.drawText(ellipsize(status[i][2], note, room), tx, r.top + 154 * k, note);
         }
         for (int i = 0; i < names.length; i++) {
@@ -87,8 +87,8 @@ final class LiveSettingsHome {
             r.set(x * k, y * k, (x + COLUMN) * k, (y + CELL_H) * k);
             boolean on = i + FIRST_SECTION == focus;
             card(c, r, on, 22);
-            name.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
-            note.setColor(on ? onFocus() : 0xE6FFFFFF);
+            name.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
+            note.setColor(on ? onFocus() : LiveTheme.pg(0xE6FFFFFF));
             float room = r.width() - 60 * k;
             c.drawText(ellipsize(names[i], name, room), r.left + 30 * k, r.centerY() - 6 * k, name);
             c.drawText(ellipsize(notes[i], note, room), r.left + 30 * k, r.centerY() + 38 * k, note);
@@ -114,7 +114,7 @@ final class LiveSettingsHome {
         }
         fill.setColor((LiveTheme.card & 0x00FFFFFF) | 0xF0000000);
         c.drawRoundRect(box, rr, rr, fill);
-        fill.setColor(0x14FFFFFF);
+        fill.setColor(LiveTheme.pg(0x14FFFFFF));
         c.drawRoundRect(box, rr, rr, fill);
         if (LiveTheme.sheetRim() != 0) {
             edge.setStrokeWidth(1.5f * k);

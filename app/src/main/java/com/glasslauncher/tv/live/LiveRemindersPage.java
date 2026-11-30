@@ -243,12 +243,12 @@ final class LiveRemindersPage extends LiveDialog {
             line = new Paint(Paint.ANTI_ALIAS_FLAG);
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(3 * k);
-            title = Ui.text(Ui.displaySemibold, 54 * k, 0xFFF5F5F7);
-            meta = Ui.text(Ui.regular, 26 * k, 0x8CFFFFFF);
-            heading = Ui.text(Ui.semibold, 28 * k, 0xE6FFFFFF);
-            name = Ui.text(Ui.semibold, 28 * k, 0xFFF5F5F7);
-            sub = Ui.text(Ui.regular, 23 * k, 0xFFB3B3B8);
-            time = Ui.numbers(Ui.medium, 27 * k, 0xFFF5F5F7);
+            title = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(0xFFF5F5F7));
+            meta = Ui.text(Ui.regular, 26 * k, LiveTheme.pg(0x8CFFFFFF));
+            heading = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(0xE6FFFFFF));
+            name = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(0xFFF5F5F7));
+            sub = Ui.text(Ui.regular, 23 * k, LiveTheme.pg(0xFFB3B3B8));
+            time = Ui.numbers(Ui.medium, 27 * k, LiveTheme.pg(0xFFF5F5F7));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -299,9 +299,9 @@ final class LiveRemindersPage extends LiveDialog {
                     line.setColor(LiveTheme.tile);
                     c.drawRoundRect(r, rr, rr, line);
                 }
-                name.setColor(dark ? LiveTheme.ink : 0xFFF5F5F7);
-                time.setColor(dark ? LiveTheme.ink : 0xFFF5F5F7);
-                sub.setColor(dark ? LiveTheme.inkSoft() : 0xFFB3B3B8);
+                name.setColor(dark ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
+                time.setColor(dark ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
+                sub.setColor(dark ? LiveTheme.inkSoft() : LiveTheme.pg(0xFFB3B3B8));
                 float mid = r.centerY();
                 c.drawText(Ui.time(it.start), r.left + 28 * k, mid + Ui.halfCap(time), time);
                 String told = lead(getContext(), it);
@@ -318,7 +318,7 @@ final class LiveRemindersPage extends LiveDialog {
                 r.set((getWidth() - tw) / 2 - 36 * k, 968 * k, (getWidth() + tw) / 2 + 36 * k, 1036 * k);
                 fill.setColor(0xF22C2C30);
                 c.drawRoundRect(r, 34 * k, 34 * k, fill);
-                name.setColor(0xFFF5F5F7);
+                name.setColor(LiveTheme.pg(0xFFF5F5F7));
                 c.drawText(t, r.left + 36 * k, r.centerY() + Ui.halfCap(name), name);
             }
             if (moving) postInvalidateOnAnimation(); else last = 0;

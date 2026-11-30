@@ -53,13 +53,13 @@ final class LiveSettingsPages {
 
     void size(float scale) {
         k = scale;
-        title = Ui.text(Ui.displaySemibold, 62 * k, 0xFFFFFFFF);
-        big = Ui.text(Ui.displaySemibold, 74 * k, 0xFFFFFFFF);
-        label = Ui.text(Ui.semibold, 30 * k, 0xFFFFFFFF);
-        value = Ui.text(Ui.medium, 28 * k, 0xFFFFFFFF);
+        title = Ui.text(Ui.displaySemibold, 62 * k, LiveTheme.pg(0xFFFFFFFF));
+        big = Ui.text(Ui.displaySemibold, 74 * k, LiveTheme.pg(0xFFFFFFFF));
+        label = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xFFFFFFFF));
+        value = Ui.text(Ui.medium, 28 * k, LiveTheme.pg(0xFFFFFFFF));
         value.setTextAlign(Paint.Align.RIGHT);
-        small = Ui.text(Ui.medium, 26 * k, 0xE6FFFFFF);
-        words = new TextPaint(Ui.text(Ui.regular, 28 * k, 0xFFFFFFFF));
+        small = Ui.text(Ui.medium, 26 * k, LiveTheme.pg(0xE6FFFFFF));
+        words = new TextPaint(Ui.text(Ui.regular, 28 * k, LiveTheme.pg(0xFFFFFFFF)));
     }
 
     /** The guide's numbers, off the main thread; the home screen's card reads them too. */
@@ -150,7 +150,7 @@ final class LiveSettingsPages {
         String head = a.good ? Ui.tr("Tudo certo", "All good") : Ui.tr("Sugerimos uma mudança", "We suggest a change");
         label.setColor(a.good ? LiveSettingsHome.GOOD : LiveSettingsHome.WARN);
         c.drawText(head, x, r.top + 66 * k, label);
-        label.setColor(0xFFFFFFFF);
+        label.setColor(LiveTheme.pg(0xFFFFFFFF));
         String text = a.good ? Ui.tr("O sinal ficou estável. Nada a mudar.", "The stream stayed steady. There's nothing to change.")
                 : LiveCheck.troubleNow(check.stopsNow(), check.lowest())
                 ? Ui.tr("O canal parou ou ficou com pouca reserva. Mais buffer ajuda, com uma espera um pouco maior ao trocar de canal.",
@@ -190,9 +190,9 @@ final class LiveSettingsPages {
     private void button(Canvas c, String text, float x, float y, float width, boolean on) {
         r.set(x, y, x + width, y + 72 * k);
         cards.card(c, r, on, 16);
-        label.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
+        label.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
         c.drawText(text, r.centerX() - label.measureText(text) / 2, r.centerY() + Ui.halfCap(label), label);
-        label.setColor(0xFFFFFFFF);
+        label.setColor(LiveTheme.pg(0xFFFFFFFF));
     }
 
     private static String bufferName(int b) {
@@ -281,13 +281,13 @@ final class LiveSettingsPages {
             r.set(740 * k, top * k, 1824 * k, (top + 96) * k);
             boolean on = i == focus;
             cards.card(c, r, on, 16);
-            label.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
-            value.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
+            label.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
+            value.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
             c.drawText(names[i], r.left + 30 * k, r.centerY() + Ui.halfCap(label), label);
             c.drawText(values[i], r.right - 30 * k, r.centerY() + Ui.halfCap(value), value);
         }
-        label.setColor(0xFFFFFFFF);
-        value.setColor(0xFFFFFFFF);
+        label.setColor(LiveTheme.pg(0xFFFFFFFF));
+        value.setColor(LiveTheme.pg(0xFFFFFFFF));
         if (XmltvStore.running()) view.postInvalidateDelayed(500);
     }
 

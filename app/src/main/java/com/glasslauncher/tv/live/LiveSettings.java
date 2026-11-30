@@ -386,30 +386,30 @@ final class LiveSettings {
         pages.size(scale);
         gallery.size(scale);
         frame();
-        panelTitle = Ui.text(Ui.displaySemibold, 36 * k, WHITE);
-        panelText = new TextPaint(Ui.text(Ui.regular, 27 * k, 0xF2FFFFFF));
+        panelTitle = Ui.text(Ui.displaySemibold, 36 * k, LiveTheme.pg(WHITE));
+        panelText = new TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xF2FFFFFF)));
         panelLayout = null;
         styleHint = null;       // the style's lettering may have changed
         styleHintLayout = null;
         plainHint = null;
         plainHintLayout = null;
-        heading = Ui.text(Ui.displaySemibold, 44 * k, WHITE);
-        label = Ui.text(Ui.medium, 28 * k, 0xF2FFFFFF);
-        labelOn = Ui.text(Ui.semibold, 28 * k, WHITE);
-        value = Ui.text(Ui.medium, 26 * k, 0xBFFFFFFF);
+        heading = Ui.text(Ui.displaySemibold, 44 * k, LiveTheme.pg(WHITE));
+        label = Ui.text(Ui.medium, 28 * k, LiveTheme.pg(0xF2FFFFFF));
+        labelOn = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(WHITE));
+        value = Ui.text(Ui.medium, 26 * k, LiveTheme.pg(0xBFFFFFFF));
         value.setTextAlign(Paint.Align.RIGHT);
-        valueOn = Ui.text(Ui.semibold, 26 * k, 0xEBFFFFFF);
+        valueOn = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xEBFFFFFF));
         valueOn.setTextAlign(Paint.Align.RIGHT);
-        hint = Ui.text(Ui.regular, 24 * k, 0xB3FFFFFF);
+        hint = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0xB3FFFFFF));
         fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         glow.setColor(WHITE);
         glow.setShadowLayer(26 * k, 0, 10 * k, 0x80000000);
-        railLabel = Ui.text(Ui.semibold, 28 * k, WHITE);
-        detailTitle = Ui.text(Ui.displaySemibold, 54 * k, WHITE);
-        detailText = new TextPaint(Ui.text(Ui.regular, 29 * k, 0xCCFFFFFF));
-        previewLabel = Ui.text(Ui.regular, 27 * k, 0xE6FFFFFF);
-        previewValue = Ui.text(Ui.regular, 27 * k, 0xB3FFFFFF);
+        railLabel = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(WHITE));
+        detailTitle = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(WHITE));
+        detailText = new TextPaint(Ui.text(Ui.regular, 29 * k, LiveTheme.pg(0xCCFFFFFF)));
+        previewLabel = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xE6FFFFFF));
+        previewValue = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF));
         previewValue.setTextAlign(Paint.Align.RIGHT);
     }
 
@@ -1102,11 +1102,11 @@ final class LiveSettings {
         p.setColor(LiveTheme.bg);
         cv.drawRect(r, p);
         String family = LiveTheme.family(d);
-        p.setColor(0xFFF5F5F7);
+        p.setColor(LiveTheme.pg(0xFFF5F5F7));
         p.setTypeface(Ui.sample(c, family, 600 + LiveTheme.bolder(d)));
         p.setTextSize(r.height() * 0.34f);
         cv.drawText("Aa", r.left + r.width() * 0.08f, r.top + r.height() * 0.5f, p);
-        p.setColor(0xB3FFFFFF);
+        p.setColor(LiveTheme.pg(0xB3FFFFFF));
         p.setTypeface(Ui.sample(c, family, 400 + LiveTheme.bolder(d)));
         p.setTextSize(r.height() * 0.13f);
         cv.drawText(Ui.time(System.currentTimeMillis()) + "  " + Ui.tr("Notícias", "News"), r.left + r.width() * 0.08f,
@@ -1637,7 +1637,7 @@ final class LiveSettings {
         LiveTheme.background(c, Math.round(w + 180 * k), h, opacity / 100f);
         c.restore();
         fill.setShader(null);
-        fill.setColor(0xB3000000);      // whatever's playing stays behind, dim enough to read over
+        fill.setColor(LiveTheme.lightPage() ? 0xC7F2F2F5 : 0xB3000000);      // whatever's playing stays behind, dim enough to read over
         c.drawRect(-90 * k, 0, w + 90 * k, h, fill);
         c.restore();
         if (screen == GALLERY) {
@@ -1756,7 +1756,7 @@ final class LiveSettings {
         r.set(cx - 150 * k, top, cx + 150 * k, 1000 * k);
         fill.setColor((LiveTheme.card & 0x00FFFFFF) | 0xF0000000);
         c.drawRoundRect(r, 70 * k, 70 * k, fill);
-        fill.setColor(0x24FFFFFF);
+        fill.setColor(LiveTheme.pg(0x24FFFFFF));
         c.drawCircle(cx, top + 170 * k, 120 * k, fill);
         String slot = focus < LiveKeys.SLOTS.length ? LiveKeys.SLOTS[focus].replace("long_", "") : "";
         remoteKey(c, "OK", "ok", cx, top + 170 * k, slot, 0);
@@ -1787,7 +1787,7 @@ final class LiveSettings {
         fill.setColor(color != 0 ? color : on ? LiveTheme.tile : 0xFF3A3A40);
         c.drawCircle(x, y, rad, fill);
         if (mark.isEmpty()) return;
-        labelOn.setColor(on ? LiveTheme.ink : WHITE);
+        labelOn.setColor(on ? LiveTheme.ink : LiveTheme.pg(WHITE));
         c.drawText(mark, x - labelOn.measureText(mark) / 2, y + Ui.halfCap(labelOn), labelOn);
     }
 
@@ -1859,7 +1859,7 @@ final class LiveSettings {
                 float rr = LiveTheme.panelRound(14 * k);
                 c.drawRoundRect(r, rr, rr, fill);
             }
-            railLabel.setColor(on ? (onRail ? LiveTheme.ink : WHITE) : 0xCCFFFFFF);
+            railLabel.setColor(on ? (onRail ? LiveTheme.ink : LiveTheme.pg(WHITE)) : LiveTheme.pg(0xCCFFFFFF));
             c.drawText(ellipsize(sectionName(i), railLabel, r.width() - 44 * k), r.left + 22 * k, r.centerY() + Ui.halfCap(railLabel), railLabel);
         }
     }
@@ -1871,7 +1871,7 @@ final class LiveSettings {
         for (int i = first; i < last; i++) {
             rowRect(i, r);
             if (screen == ROWS && head(shown()[i])) {       // a group's heading: never focused
-                hint.setColor(0xCCFFFFFF);
+                hint.setColor(LiveTheme.pg(0xCCFFFFFF));
                 c.drawText(rowLabel(shown()[i]), r.left + 22 * k, r.bottom - 14 * k, hint);
                 continue;
             }
@@ -2023,7 +2023,7 @@ final class LiveSettings {
         float w = 76 * k * scale, h = 44 * k * scale, pad = 6 * k * scale, knob = h - 2 * pad;
         switchRect.set(right - w, cy - h / 2, right, cy + h / 2);
         boolean lightPlate = ink && ((LiveTheme.ink >>> 16 & 255) < 128);     // dark text on the focus: a light plate
-        int off = lightPlate ? 0x33000000 : 0x38FFFFFF;
+        int off = lightPlate ? 0x33000000 : LiveTheme.pg(0x38FFFFFF);
         int track = on ? switchOn() : off;
         if (!usable) track = (track & 0x00FFFFFF) | 0x59000000;
         switchPaint.setStyle(Paint.Style.FILL);
@@ -2471,9 +2471,9 @@ final class LiveSettings {
                         float y = r.top + h * (0.8f + j * 1.3f);
                         int tile = LiveTheme.tileOf(i);
                         int lum = ((tile >> 16) & 255) * 3 + ((tile >> 8) & 255) * 6 + (tile & 255);
-                        p.setColor(j == 1 ? tile : 0x1FFFFFFF);
+                        p.setColor(j == 1 ? tile : LiveTheme.pg(0x1FFFFFFF));
                         cv.drawRoundRect(r.left + u, y, r.right - u, y + h, h / 3, h / 3, p);
-                        p.setColor(j == 1 ? (lum > 1700 ? 0xFF1C1C1E : 0xFFF5F5F7) : 0x99FFFFFF);
+                        p.setColor(j == 1 ? (lum > 1700 ? 0xFF1C1C1E : LiveTheme.pg(0xFFF5F5F7)) : LiveTheme.pg(0x99FFFFFF));
                         cv.drawRoundRect(r.left + u * 1.6f, y + h * 0.4f, r.left + u * 6, y + h * 0.6f, h / 10, h / 10, p);
                     }
                 }, i -> {

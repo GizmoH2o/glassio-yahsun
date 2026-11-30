@@ -53,10 +53,10 @@ final class LiveRail {
 
     void size(float scale) {
         k = scale;
-        name = Ui.text(Ui.medium, 24 * k, 0xFFFFFFFF);
-        show = Ui.text(Ui.semibold, 30 * k, 0xFFFFFFFF);
-        note = Ui.text(Ui.medium, 25 * k, 0xFFFFFFFF);
-        chip = Ui.text(Ui.semibold, 26 * k, 0xFFFFFFFF);
+        name = Ui.text(Ui.medium, 24 * k, LiveTheme.pg(0xFFFFFFFF));
+        show = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xFFFFFFFF));
+        note = Ui.text(Ui.medium, 25 * k, LiveTheme.pg(0xFFFFFFFF));
+        chip = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFFFFFFF));
         fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     }
 
@@ -168,7 +168,7 @@ final class LiveRail {
             boolean on = i == filter;
             fill.setColor(on ? LiveTheme.tile : LiveTheme.chip());
             c.drawRoundRect(r, 24 * k * Math.min(1, LiveTheme.round), 24 * k * Math.min(1, LiveTheme.round), fill);
-            chip.setColor(on ? LiveTheme.ink : 0xFFFFFFFF);
+            chip.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF));
             c.drawText(t, x + 22 * k, CHIP_Y * k + Ui.halfCap(chip), chip);
             x = r.right + 12 * k;
         }
@@ -183,7 +183,7 @@ final class LiveRail {
         }
         r.set(left, top, left + wd, top + ht);
         float rr = LiveTheme.panelRound(20 * k);
-        int ink = on ? LiveTheme.ink : 0xFFFFFFFF;
+        int ink = on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF);
         if (on) fill.setShadowLayer(24 * k, 0, 10 * k, 0x99000000);
         fill.setColor(on ? LiveTheme.tile : (LiveTheme.card & 0x00FFFFFF) | 0xE6000000);
         c.drawRoundRect(r, rr, rr, fill);
@@ -214,7 +214,7 @@ final class LiveRail {
             String left2 = LiveView.minutesLeft((int) Math.max(1, Math.round((p.end - now) / 60_000.0)));
             c.drawText(ellipsize(here ? Ui.tr("Assistindo", "Watching") + "  ·  " + left2 : left2, note, inner), left + pad, top + 158 * k, note);
             float y = top + 182 * k, end = left + pad + inner * Ui.clamp((now - p.start) / (float) Math.max(1, p.end - p.start));
-            fill.setColor(on ? (LiveTheme.ink & 0x00FFFFFF) | 0x33000000 : 0x40FFFFFF);
+            fill.setColor(on ? (LiveTheme.ink & 0x00FFFFFF) | 0x33000000 : LiveTheme.pg(0x40FFFFFF));
             c.drawRoundRect(left + pad, y, left + pad + inner, y + 6 * k, 3 * k, 3 * k, fill);
             fill.setColor(on ? LiveTheme.ink : LiveTheme.text);
             c.drawRoundRect(left + pad, y, Math.max(left + pad + 6 * k, end), y + 6 * k, 3 * k, 3 * k, fill);
@@ -231,7 +231,7 @@ final class LiveRail {
     private void later(Canvas c, Xtream.Channel ch) {
         long now = System.currentTimeMillis();
         float x = X * k, base = LATER_Y * k + Ui.halfCap(chip);
-        chip.setColor(0xFFFFFFFF);
+        chip.setColor(LiveTheme.pg(0xFFFFFFFF));
         String head = Ui.tr("Depois em ", "Later on ") + view.nameWithCountry(ch);
         head = ellipsize(head, chip, 460 * k);
         c.drawText(head, x, base, chip);
@@ -249,12 +249,12 @@ final class LiveRail {
             fill.setColor(LiveTheme.chip());
             float rr = LiveTheme.panelRound(14 * k);
             c.drawRoundRect(r, rr, rr, fill);
-            note.setColor(0xFFFFFFFF);
+            note.setColor(LiveTheme.pg(0xFFFFFFFF));
             c.drawText(t, x + 20 * k, LATER_Y * k + Ui.halfCap(note), note);
             x = r.right + 14 * k;
             shown++;
         }
-        note.setColor(0xFFFFFFFF);
+        note.setColor(LiveTheme.pg(0xFFFFFFFF));
         note.setTextAlign(Paint.Align.RIGHT);
         c.drawText(Ui.tr("OK para assistir  ·  Voltar fecha", "OK tunes  ·  Back closes"), (1920 - X) * k, base, note);
         note.setTextAlign(Paint.Align.LEFT);

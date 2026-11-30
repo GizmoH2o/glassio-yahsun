@@ -539,17 +539,17 @@ final class LiveSearch extends LiveDialog {
             stroke.setStyle(Paint.Style.STROKE);
             stroke.setStrokeWidth(3 * k);
             stroke.setStrokeJoin(Paint.Join.ROUND);
-            barText = Ui.text(Ui.medium, 38 * k, 0xFFF5F5F7);
-            barHint = Ui.text(Ui.regular, 36 * k, 0x80FFFFFF);
-            keyText = Ui.text(Ui.medium, 32 * k, 0xD9FFFFFF);
+            barText = Ui.text(Ui.medium, 38 * k, LiveTheme.pg(0xFFF5F5F7));
+            barHint = Ui.text(Ui.regular, 36 * k, LiveTheme.pg(0x80FFFFFF));
+            keyText = Ui.text(Ui.medium, 32 * k, LiveTheme.pg(0xD9FFFFFF));
             keyText.setTextAlign(Paint.Align.CENTER);
-            keyTextOn = Ui.text(Ui.semibold, 34 * k, 0xFFFFFFFF);
+            keyTextOn = Ui.text(Ui.semibold, 34 * k, LiveTheme.pg(0xFFFFFFFF));
             keyTextOn.setTextAlign(Paint.Align.CENTER);
-            heading = Ui.text(Ui.semibold, 30 * k, 0xE6FFFFFF);
-            name = Ui.text(Ui.medium, 24 * k, 0x99FFFFFF);
-            nameOn = Ui.text(Ui.semibold, 24 * k, 0xFFF5F5F7);
-            sub = Ui.text(Ui.regular, 22 * k, 0x80FFFFFF);
-            empty = Ui.text(Ui.regular, 27 * k, 0x80FFFFFF);
+            heading = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xE6FFFFFF));
+            name = Ui.text(Ui.medium, 24 * k, LiveTheme.pg(0x99FFFFFF));
+            nameOn = Ui.text(Ui.semibold, 24 * k, LiveTheme.pg(0xFFF5F5F7));
+            sub = Ui.text(Ui.regular, 22 * k, LiveTheme.pg(0x80FFFFFF));
+            empty = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0x80FFFFFF));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -580,18 +580,18 @@ final class LiveSearch extends LiveDialog {
                 float cw = barText.measureText(label) / k + 110;
                 r.set((chipR - cw) * k, BAR_TOP * k, chipR * k, (BAR_TOP + BAR_H) * k);
                 if (on) r.inset(-4 * k, -4 * k);
-                fill.setColor(on ? LiveTheme.tile : following ? 0x33FFFFFF : LiveTheme.surface);
+                fill.setColor(on ? LiveTheme.tile : following ? LiveTheme.pg(0x33FFFFFF) : LiveTheme.surface);
                 c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill);
-                Symbols.draw(getContext(), c, following ? "check" : "add", r.left + 44 * k, r.centerY(), 30 * k, on ? LiveTheme.ink : 0xE6FFFFFF);
-                barText.setColor(on ? LiveTheme.ink : 0xFFF5F5F7);
+                Symbols.draw(getContext(), c, following ? "check" : "add", r.left + 44 * k, r.centerY(), 30 * k, on ? LiveTheme.ink : LiveTheme.pg(0xE6FFFFFF));
+                barText.setColor(on ? LiveTheme.ink : LiveTheme.pg(0xFFF5F5F7));
                 c.drawText(label, r.left + 74 * k, r.centerY() + Ui.halfCap(barText), barText);
-                barText.setColor(0xFFF5F5F7);
+                barText.setColor(LiveTheme.pg(0xFFF5F5F7));
                 chipR -= cw + 20;
             }
             r.set(X * k, BAR_TOP * k, chipR * k, (BAR_TOP + BAR_H) * k);
-            fill.setColor(0x1FFFFFFF);
+            fill.setColor(LiveTheme.pg(0x1FFFFFFF));
             c.drawRoundRect(r, BAR_H / 2 * k, BAR_H / 2 * k, fill);
-            Symbols.draw(getContext(), c, "search", r.left + 52 * k, r.centerY(), 34 * k, 0xB3FFFFFF);
+            Symbols.draw(getContext(), c, "search", r.left + 52 * k, r.centerY(), 34 * k, LiveTheme.pg(0xB3FFFFFF));
             float tx = r.left + 96 * k, room = r.width() - 130 * k;
             if (query.isEmpty()) {
                 c.drawText(Ui.tr("Busque canais e programas", "Search channels and shows"), tx, r.centerY() + Ui.halfCap(barHint), barHint);
@@ -611,7 +611,7 @@ final class LiveSearch extends LiveDialog {
             boolean on = zone == BAR && !(onFollow && followable());
             fill.setColor(on ? LiveTheme.tile : LiveTheme.surface);
             c.drawCircle(mx, my, (on ? BAR_H / 2 + 6 : BAR_H / 2) * k, fill);
-            Symbols.draw(getContext(), c, "mic", mx, my, 36 * k, on ? LiveTheme.ink : 0xCCFFFFFF);
+            Symbols.draw(getContext(), c, "mic", mx, my, 36 * k, on ? LiveTheme.ink : LiveTheme.pg(0xCCFFFFFF));
             if (on) {
                 sub.setTextAlign(Paint.Align.RIGHT);
                 c.drawText(Ui.tr("Busca por voz", "Voice search"), (R - micW - 40) * k, (BAR_TOP + BAR_H + 40) * k, sub);
@@ -632,7 +632,7 @@ final class LiveSearch extends LiveDialog {
                     if (on) r.inset(-4 * k, -4 * k);
                     fill.setColor(on ? LiveTheme.tile : LiveTheme.surface);
                     c.drawRoundRect(r, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, fill);
-                    int color = on ? LiveTheme.ink : 0xD9FFFFFF;
+                    int color = on ? LiveTheme.ink : LiveTheme.pg(0xD9FFFFFF);
                     Paint p = on ? keyTextOn : keyText;
                     keyTextOn.setColor(LiveTheme.ink);
                     if (index < CHARS) {

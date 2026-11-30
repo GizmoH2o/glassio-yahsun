@@ -989,17 +989,17 @@ final class LiveView extends View {
     /** The categories and channels on one dark panel at the left; the channel playing shows at the right, and what OK does. */
     private void drawListGlassio3(Canvas c) {
         if (c3Group == null) {
-            c3Group = Ui.text(Ui.medium, 21 * k, WHITE);
-            c3GroupOn = Ui.text(Ui.semibold, 21 * k, WHITE);
-            c3GroupHead = Ui.text(Ui.semibold, 19.5f * k, 0xFFB3B3B8);
-            c3Head = Ui.text(Ui.displaySemibold, 33 * k, WHITE);
-            c3Name = Ui.text(Ui.semibold, 22.5f * k, WHITE);
-            c3Sub = Ui.text(Ui.regular, 18 * k, 0xFFB3B3B8);
-            c3Num = Ui.numbers(Ui.medium, 19.5f * k, 0xFFB3B3B8);
-            c3Pill = Ui.text(Ui.semibold, 16.5f * k, 0xFFFFFFFF);
-            c3Playing = Ui.text(Ui.medium, 19.5f * k, 0xFFE8E8EC);
-            c3Title = Ui.text(Ui.displaySemibold, 45 * k, WHITE);
-            c3Hint = Ui.text(Ui.regular, 21 * k, 0xFFD0D0D4);
+            c3Group = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(WHITE));
+            c3GroupOn = Ui.text(Ui.semibold, 21 * k, LiveTheme.pg(WHITE));
+            c3GroupHead = Ui.text(Ui.semibold, 19.5f * k, LiveTheme.pg(0xFFB3B3B8));
+            c3Head = Ui.text(Ui.displaySemibold, 33 * k, LiveTheme.pg(WHITE));
+            c3Name = Ui.text(Ui.semibold, 22.5f * k, LiveTheme.pg(WHITE));
+            c3Sub = Ui.text(Ui.regular, 18 * k, LiveTheme.pg(0xFFB3B3B8));
+            c3Num = Ui.numbers(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFB3B3B8));
+            c3Pill = Ui.text(Ui.semibold, 16.5f * k, LiveTheme.pg(0xFFFFFFFF));
+            c3Playing = Ui.text(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFE8E8EC));
+            c3Title = Ui.text(Ui.displaySemibold, 45 * k, LiveTheme.pg(WHITE));
+            c3Hint = Ui.text(Ui.regular, 21 * k, LiveTheme.pg(0xFFD0D0D4));
         }
         float a = Ui.clamp(appear.value);
         int save = a < 0.995f ? c.saveLayerAlpha(0, 0, w, h, Math.round(255 * a)) : c.save();
@@ -1046,7 +1046,7 @@ final class LiveView extends View {
         float top = lCatTop.value;
         int first = Math.max(0, (int) Math.floor(top)), last = Math.min(n, first + catRows() + 2);
         catRow(0, lCat.value, top, focusRect);
-        fill.setColor(column == 0 ? LiveTheme.tile : 0x33FFFFFF);
+        fill.setColor(column == 0 ? LiveTheme.tile : LiveTheme.pg(0x33FFFFFF));
         float rr = 15 * k * LiveTheme.rounding();
         if (focusRect.bottom > 70 * k) c.drawRoundRect(focusRect, rr, rr, fill);
         for (int i = first; i < last; i++) {
@@ -1054,7 +1054,7 @@ final class LiveView extends View {
             if (r.top < 72 * k) continue;      // scrolled up under the heading
             boolean chosen = i == cat;
             Paint p = chosen ? c3GroupOn : c3Group;
-            p.setColor(chosen && column == 0 ? LiveTheme.ink : WHITE);
+            p.setColor(chosen && column == 0 ? LiveTheme.ink : LiveTheme.pg(WHITE));
             Xtream.Category cg = lineup.categories.get(i);
             float tx = r.left + 18 * k;
             if (cg == search) {
@@ -1076,7 +1076,7 @@ final class LiveView extends View {
         }
         if (!list.isEmpty()) {
             chRow(cx, lCh.value, top, focusRect);
-            fill.setColor(column == 1 ? LiveTheme.tile : column == 2 ? 0x26FFFFFF : LiveTheme.cellLater);
+            fill.setColor(column == 1 ? LiveTheme.tile : column == 2 ? LiveTheme.pg(0x26FFFFFF) : LiveTheme.cellLater);
             c.drawRoundRect(focusRect, rr, rr, fill);
         }
         Xtream.Channel playing = live.playing();
@@ -1085,7 +1085,7 @@ final class LiveView extends View {
             Xtream.Channel channel = list.get(i);
             chRow(cx, i, top, r);
             boolean on = column == 1 && i == ch;
-            int ink = on ? LiveTheme.ink : 0xFFFFFFFF, sub = on ? LiveTheme.inkSoft() : 0xFFB3B3B8;
+            int ink = on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF), sub = on ? LiveTheme.inkSoft() : LiveTheme.pg(0xFFB3B3B8);
             c3Name.setColor(ink);
             c3Sub.setColor(sub);
             c3Num.setColor(sub);
@@ -1304,17 +1304,17 @@ final class LiveView extends View {
     }
 
     private void makeListPaints() {
-        lName = Ui.text(Ui.medium, 30 * k, WHITE);
+        lName = Ui.text(Ui.medium, 30 * k, LiveTheme.pg(WHITE));
         lShow = Ui.text(Ui.regular, 27 * k, LiveTheme.text);
-        lHead = Ui.text(Ui.semibold, 30 * k, WHITE);
-        lSmall = Ui.text(Ui.regular, 24 * k, DIM);
-        lNum = Ui.numbers(Ui.medium, 24 * k, 0x80FFFFFF);
-        lGroup = Ui.text(Ui.medium, 32 * k, 0xE6FFFFFF);
-        lTime = Ui.numbers(Ui.regular, 27 * k, 0x99FFFFFF);
-        lTitle = Ui.text(Ui.regular, 27 * k, 0xE6FFFFFF);
-        lCardTitle = new TextPaint(Ui.text(Ui.semibold, 38 * k, WHITE));
-        lCardAbout = new TextPaint(Ui.text(Ui.regular, 26 * k, 0xB3FFFFFF));
-        lCardEpisode = Ui.text(Ui.medium, 27 * k, 0xE6FFFFFF);
+        lHead = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(WHITE));
+        lSmall = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(DIM));
+        lNum = Ui.numbers(Ui.medium, 24 * k, LiveTheme.pg(0x80FFFFFF));
+        lGroup = Ui.text(Ui.medium, 32 * k, LiveTheme.pg(0xE6FFFFFF));
+        lTime = Ui.numbers(Ui.regular, 27 * k, LiveTheme.pg(0x99FFFFFF));
+        lTitle = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xE6FFFFFF));
+        lCardTitle = new TextPaint(Ui.text(Ui.semibold, 38 * k, LiveTheme.pg(WHITE)));
+        lCardAbout = new TextPaint(Ui.text(Ui.regular, 26 * k, LiveTheme.pg(0xB3FFFFFF)));
+        lCardEpisode = Ui.text(Ui.medium, 27 * k, LiveTheme.pg(0xE6FFFFFF));
         cardTitle = cardAbout = null;
         cardTitleText = cardAboutText = "";
     }
@@ -1336,21 +1336,21 @@ final class LiveView extends View {
         for (int i = first; i < last; i++) {
             catRow(gx, i, top, r);
             boolean onTile = column == 0 && i == cat && !ring;
-            lGroup.setColor(onTile ? LiveTheme.ink : 0xE6FFFFFF);
-            lNum.setColor(onTile ? Ui.alpha(LiveTheme.ink, 0.6f) : 0x80FFFFFF);
+            lGroup.setColor(onTile ? LiveTheme.ink : LiveTheme.pg(0xE6FFFFFF));
+            lNum.setColor(onTile ? Ui.alpha(LiveTheme.ink, 0.6f) : LiveTheme.pg(0x80FFFFFF));
             float base = r.centerY() + Ui.halfCap(lGroup);
             Xtream.Category cg = lineup.categories.get(i);
             String size = cg == search && query.trim().isEmpty() ? "" : String.valueOf(cg.channels.size());
             c.drawText(size, r.right - 24 * k - lNum.measureText(size), r.centerY() + Ui.halfCap(lNum), lNum);
             float tx = r.left + 28 * k;
             if (cg == search) {
-                drawMagnifier(c, tx + 12 * k, r.centerY(), 13 * k, 0xE6FFFFFF);
+                drawMagnifier(c, tx + 12 * k, r.centerY(), 13 * k, LiveTheme.pg(0xE6FFFFFF));
                 tx += 40 * k;
             }
             textAndTag(c, nameOfCategory(cg.name), tagOfCategory(cg.name), tx, base, lGroup, r.right - 24 * k - tx - 20 * k - lNum.measureText(size));
         }
-        lGroup.setColor(0xE6FFFFFF);
-        lNum.setColor(0x80FFFFFF);
+        lGroup.setColor(LiveTheme.pg(0xE6FFFFFF));
+        lNum.setColor(LiveTheme.pg(0x80FFFFFF));
     }
 
     /**
@@ -1367,7 +1367,7 @@ final class LiveView extends View {
             chRow(cx, lCh.value, top, focusRect);
             if (column == 2) {
                 fill.setShader(null);
-                fill.setColor(Ui.alpha(0x33FFFFFF, col));
+                fill.setColor(Ui.alpha(LiveTheme.pg(0x33FFFFFF), col));
                 c.drawRoundRect(focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill);
             } else {
                 drawFocus(c, focusRect, 14 * k * LiveTheme.round, col);
@@ -1379,8 +1379,8 @@ final class LiveView extends View {
             Xtream.Channel channel = list.get(i);
             chRow(cx, i, top, r);
             float onTile = column != 2 && i == ch && !ring ? col : 0;     // on a ring, the text stays as it is
-            lName.setColor(LiveTheme.onTile(WHITE, onTile));
-            lNum.setColor(LiveTheme.onTile(0x80FFFFFF, onTile));
+            lName.setColor(LiveTheme.onTile(LiveTheme.pg(WHITE), onTile));
+            lNum.setColor(LiveTheme.onTile(LiveTheme.pg(0x80FFFFFF), onTile));
             lShow.setColor(LiveTheme.onTile(LiveTheme.text, onTile));
             float rs = C_STEP / 126f, half = Math.min(34, 34 * rs);
             dst.set(r.left + 20 * k, r.centerY() - half * k, r.left + (20 + half * 104 / 34) * k, r.centerY() + half * k);
@@ -1393,7 +1393,7 @@ final class LiveView extends View {
                 mx -= 40 * k;
             }
             if (channel.archive > 0 && channel.id > 0) {
-                drawReplay(c, mx, my, 13 * k, 0xCCFFFFFF);
+                drawReplay(c, mx, my, 13 * k, LiveTheme.pg(0xCCFFFFFF));
                 mx -= 40 * k;
             }
             if (Xtream.isFavorite(lineup, channel.id)) {
@@ -1422,9 +1422,9 @@ final class LiveView extends View {
             else if (two) c.drawText(ellipsize(second, lShow, right - x), x, r.top + 86 * rs * k, lShow);
             if (f >= 0) {
                 float by = r.top + 104 * rs * k;
-                fill.setColor(0x33FFFFFF);
+                fill.setColor(LiveTheme.pg(0x33FFFFFF));
                 c.drawRect(x, by, right, by + 4 * k, fill);
-                fill.setColor(LiveTheme.cinema() ? LIVE_RED : 0xB3FFFFFF);
+                fill.setColor(LiveTheme.cinema() ? LIVE_RED : LiveTheme.pg(0xB3FFFFFF));
                 c.drawRect(x, by, x + (right - x) * f, by + 4 * k, fill);
             }
         }
@@ -1496,12 +1496,12 @@ final class LiveView extends View {
             }
             boolean on = i == nowAt;
             lShow.setColor(focusHere ? LiveTheme.ink : LiveTheme.text);
-            lTime.setColor(focusHere ? LiveTheme.ink : 0x99FFFFFF);
-            lTitle.setColor(focusHere ? LiveTheme.ink : 0xE6FFFFFF);
+            lTime.setColor(focusHere ? LiveTheme.ink : LiveTheme.pg(0x99FFFFFF));
+            lTitle.setColor(focusHere ? LiveTheme.ink : LiveTheme.pg(0xE6FFFFFF));
             Paint tp = on ? lShow : lTime, np = on ? lShow : lTitle;
             float end = x0 + sw - 24 * k;
             if (p.end <= now && replayable(channel, p, now)) {      // over, in the catch-up: it plays
-                drawReplay(c, end - 12 * k, y - 10 * k, 12 * k, 0xB3FFFFFF);
+                drawReplay(c, end - 12 * k, y - 10 * k, 12 * k, LiveTheme.pg(0xB3FFFFFF));
                 end -= 40 * k;
             }
             c.drawText(Ui.time(p.start), x0 + 28 * k, y, tp);
@@ -4142,9 +4142,9 @@ final class LiveView extends View {
         c.drawRect(P_X, P_Y + P_H + 4, P_X + P_W * 0.4f, P_Y + P_H + 12, mini);
         // The details: title, time, synopsis.
         float ix = G_INFO_X, iw = Math.min(G_INFO_R - G_INFO_X, 1100);
-        mini.setColor(0xF2FFFFFF);
+        mini.setColor(LiveTheme.pg(0xF2FFFFFF));
         c.drawRoundRect(ix, 66, ix + iw * 0.5f, 110, 12, 12, mini);
-        mini.setColor(0x80FFFFFF);
+        mini.setColor(LiveTheme.pg(0x80FFFFFF));
         c.drawRoundRect(ix, 140, ix + iw * 0.35f, 164, 10, 10, mini);
         for (int i = 0; i < G_ABOUT_LINES; i++) c.drawRoundRect(ix, 196 + i * 40, ix + iw * (i == G_ABOUT_LINES - 1 ? 0.6f : 0.95f), 216 + i * 40, 8, 8, mini);
         // The rows: a logo, the name, the programs; the focus on the fourth row's first one.
@@ -4157,7 +4157,7 @@ final class LiveView extends View {
             float colMid = (G_LOGO_X + G_COL_R - G_MARKS_W) / 2;
             mini.setColor(LiveTheme.surface);
             c.drawRoundRect(colMid - 60, y + 8, colMid + 60, y + G_ROW_H - 30, 10, 10, mini);
-            mini.setColor(r == 3 ? LiveTheme.text : 0x99FFFFFF);
+            mini.setColor(r == 3 ? LiveTheme.text : LiveTheme.pg(0x99FFFFFF));
             c.drawRoundRect(colMid - 70, y + G_ROW_H - 20, colMid + 70, y + G_ROW_H - 10, 5, 5, mini);
             float x = G_GRID_X;
             int i = 0;
@@ -4168,7 +4168,7 @@ final class LiveView extends View {
                 mini.setColor(focus ? LiveTheme.tile : i == 0 ? LiveTheme.cellNow : LiveTheme.cellLater);
                 miniRect.set(x, y, right, y + G_ROW_H);
                 c.drawRoundRect(miniRect, rr, rr, mini);
-                mini.setColor(focus ? LiveTheme.ink : 0xB3FFFFFF);
+                mini.setColor(focus ? LiveTheme.ink : LiveTheme.pg(0xB3FFFFFF));
                 c.drawRoundRect(x + 20, y + G_ROW_H / 2 - 9, x + Math.min(cw - 40, 220), y + G_ROW_H / 2 + 9, 8, 8, mini);
                 x += cw + 4;
                 i++;
@@ -4377,34 +4377,34 @@ final class LiveView extends View {
         readGuideLook();
         if (LiveTheme.cinema()) {
             float s3 = compact ? 0.92f : 1;
-            gTitle = Ui.text(Ui.displaySemibold, 54 * k, WHITE);
-            gClock = Ui.text(Ui.semibold, 19.5f * k, WHITE);
-            gMeta = Ui.text(Ui.medium, 21 * k, 0xFFD0D0D4);
-            gAboutPaint = new TextPaint(Ui.text(Ui.regular, 21 * k, 0xFFB3B3B8));
-            gEpisode = Ui.text(Ui.medium, 21 * k, 0xFFD0D0D4);
-            gCell = Ui.text(Ui.medium, 21 * s3 * k, WHITE);
+            gTitle = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(WHITE));
+            gClock = Ui.text(Ui.semibold, 19.5f * k, LiveTheme.pg(WHITE));
+            gMeta = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4));
+            gAboutPaint = new TextPaint(Ui.text(Ui.regular, 21 * k, LiveTheme.pg(0xFFB3B3B8)));
+            gEpisode = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4));
+            gCell = Ui.text(Ui.medium, 21 * s3 * k, LiveTheme.pg(WHITE));
             gCellOn = Ui.text(Ui.medium, 21 * s3 * k, LiveTheme.ink);
-            gTimeText = Ui.numbers(Ui.medium, 19.5f * k, 0xFFB3B3B8);
+            gTimeText = Ui.numbers(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFB3B3B8));
             gLeft = Ui.text(Ui.semibold, 18 * k, LIVE_RED);
             gLeft.setLetterSpacing(0.08f);
-            gName = Ui.text(Ui.semibold, 21 * s3 * k, WHITE);
-            gSub = Ui.text(Ui.regular, 18 * s3 * k, 0xFFB3B3B8);
+            gName = Ui.text(Ui.semibold, 21 * s3 * k, LiveTheme.pg(WHITE));
+            gSub = Ui.text(Ui.regular, 18 * s3 * k, LiveTheme.pg(0xFFB3B3B8));
             gSubOn = Ui.text(Ui.regular, 18 * s3 * k, LiveTheme.inkSoft());
             makeGuideRest();
             return;
         }
-        gTitle = Ui.text(Ui.displaySemibold, 46 * k, WHITE);
+        gTitle = Ui.text(Ui.displaySemibold, 46 * k, LiveTheme.pg(WHITE));
         gClock = Ui.numbers(Ui.medium, 24 * k, LiveTheme.text);
-        gMeta = Ui.text(Ui.regular, 27 * k, 0xB3FFFFFF);
-        gAboutPaint = new TextPaint(Ui.text(Ui.regular, 27 * k, 0x99FFFFFF));
-        gEpisode = Ui.text(Ui.medium, 27 * k, 0xE6FFFFFF);
+        gMeta = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF));
+        gAboutPaint = new TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0x99FFFFFF)));
+        gEpisode = Ui.text(Ui.medium, 27 * k, LiveTheme.pg(0xE6FFFFFF));
         float cs = compact ? 0.88f : 1;     // compact rows: smaller lettering in the grid
-        gCell = Ui.text(Ui.regular, 26 * cs * k, 0xCCFFFFFF);
+        gCell = Ui.text(Ui.regular, 26 * cs * k, LiveTheme.pg(0xCCFFFFFF));
         gCellOn = Ui.text(Ui.medium, 26 * cs * k, LiveTheme.ink);      // over the focus
-        gTimeText = Ui.numbers(Ui.regular, 27 * k, 0xB3FFFFFF);
-        gLeft = Ui.text(Ui.regular, 27 * k, 0xB3FFFFFF);
-        gName = Ui.text(Ui.medium, 19 * cs * k, 0xB3FFFFFF);
-        gSub = Ui.text(Ui.regular, 21 * cs * k, 0x99FFFFFF);
+        gTimeText = Ui.numbers(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF));
+        gLeft = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF));
+        gName = Ui.text(Ui.medium, 19 * cs * k, LiveTheme.pg(0xB3FFFFFF));
+        gSub = Ui.text(Ui.regular, 21 * cs * k, LiveTheme.pg(0x99FFFFFF));
         gSubOn = Ui.text(Ui.regular, 21 * cs * k, Ui.alpha(LiveTheme.ink, 0.75f));
         makeGuideRest();
     }
@@ -4417,7 +4417,7 @@ final class LiveView extends View {
         artFadeDown = new LinearGradient(0, (ART_H - 150) * k, 0, ART_H * k, top & 0x00FFFFFF, top, Shader.TileMode.CLAMP);
         artFadeTop = new LinearGradient(0, 0, 0, 110 * k, (top & 0x00FFFFFF) | 0xCC000000, top & 0x00FFFFFF, Shader.TileMode.CLAMP);
         gNameOn = Ui.text(Ui.medium, 19 * cs * k, LiveTheme.text);
-        gBadge = Ui.text(Ui.semibold, 16 * cs * k, WHITE);
+        gBadge = Ui.text(Ui.semibold, 16 * cs * k, LiveTheme.pg(WHITE));
         badgeRepeat = Ui.tr("REPRISE", "REPEAT");
         guideTags = LiveOptions.guideTags(getContext());
         badgeNew = Ui.tr("NOVO", "NEW");
@@ -4918,15 +4918,15 @@ final class LiveView extends View {
             groupRow(x0 + GP_RAIL * k, i, top, r);
             r.right = dx - 24 * k;
             boolean onTile = !gRail && i == Math.round(gGroupRow.value);
-            lGroup.setColor(onTile ? LiveTheme.ink : 0xE6FFFFFF);
-            lNum.setColor(onTile ? Ui.alpha(LiveTheme.ink, 0.6f) : 0x80FFFFFF);
+            lGroup.setColor(onTile ? LiveTheme.ink : LiveTheme.pg(0xE6FFFFFF));
+            lNum.setColor(onTile ? Ui.alpha(LiveTheme.ink, 0.6f) : LiveTheme.pg(0x80FFFFFF));
             String size = String.valueOf(cg.channels.size());
             c.drawText(size, r.right - 24 * k - lNum.measureText(size), r.centerY() + Ui.halfCap(lNum), lNum);
             textAndTag(c, nameOfCategory(cg.name), tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(lGroup), lGroup,
                     r.width() - 80 * k - lNum.measureText(size));
         }
-        lGroup.setColor(0xE6FFFFFF);
-        lNum.setColor(0x80FFFFFF);
+        lGroup.setColor(LiveTheme.pg(0xE6FFFFFF));
+        lNum.setColor(LiveTheme.pg(0x80FFFFFF));
         drawRail(c, x0);
         c.restoreToCount(save);
     }
@@ -4945,7 +4945,7 @@ final class LiveView extends View {
         }
         fill.setColor(LiveTheme.railColor);
         c.drawRect(x0, 0, x0 + wide, h, fill);
-        fill.setColor(0x14FFFFFF);
+        fill.setColor(LiveTheme.pg(0x14FFFFFF));
         c.drawRect(x0 + wide - 1.5f * k, 0, x0 + wide, h, fill);
         String[] names = {Ui.tr("Início", "Home"), Ui.tr("Buscar", "Search"), Ui.tr("Lista de canais", "Channels list"),
                 Ui.tr("Gravações", "Recordings"), Ui.tr("Histórico", "History"), Ui.tr("Ajustes", "Settings")};
@@ -4958,7 +4958,7 @@ final class LiveView extends View {
         for (int i = 0; i < RAIL_ICONS.length; i++) {
             float cy = railY(i), cx = x0 + GP_RAIL / 2 * k;
             boolean on = gRail && i == gRailIdx;
-            Symbols.draw(getContext(), c, RAIL_ICONS[i], cx, cy, 30 * k, on ? LiveTheme.ink : 0xB3FFFFFF);
+            Symbols.draw(getContext(), c, RAIL_ICONS[i], cx, cy, 30 * k, on ? LiveTheme.ink : LiveTheme.pg(0xB3FFFFFF));
             if (open > 0.05f) {
                 int was = lGroup.getColor();
                 lGroup.setColor(on ? LiveTheme.ink : was);      // on the focus: its ink (dark on a white one)
@@ -5228,7 +5228,7 @@ final class LiveView extends View {
         }
         fill.setShader(null);
         if (!c3) {
-            fill.setColor(0x26FFFFFF);
+            fill.setColor(LiveTheme.pg(0x26FFFFFF));
             c.drawRect(G_LOGO_X * k, (G_TIMES_BASE + 16) * k, w, (G_TIMES_BASE + 18) * k, fill);
         }
         // The rows: the logos' focus (fading out as it moves into the programs), the logos and the cells.
@@ -5261,7 +5261,7 @@ final class LiveView extends View {
             cell.set(left + 8 * k, y + 5 * k, right - 8 * k, y + (G_ROW_H - (compact ? 23 : 28)) * k);
             drawLogoBare(c, channel, cell, 1, onTile > 0.5f && LiveTheme.lightFocus(), atLeft);
             Paint np = r == gRow ? gNameOn : gName;
-            np.setColor(r == gRow ? LiveTheme.onTile(LiveTheme.text, onTile) : 0xB3FFFFFF);
+            np.setColor(r == gRow ? LiveTheme.onTile(LiveTheme.text, onTile) : LiveTheme.pg(0xB3FFFFFF));
             String nm = nameOf(channel), label = channel.num > 0 ? channel.num + "  " + nm : nm, tag = tagOf(channel);
             String badge = badgeOf(channel);
             boolean tail = !tag.isEmpty() || !badge.isEmpty();
@@ -5297,7 +5297,7 @@ final class LiveView extends View {
                 my += gap;
             }
             if (channel.archive > 0) {
-                drawReplay(c, mx, my, 10 * k * ms, LiveTheme.onTile(0xCCFFFFFF, onTile));
+                drawReplay(c, mx, my, 10 * k * ms, LiveTheme.onTile(LiveTheme.pg(0xCCFFFFFF), onTile));
                 my += gap;
             }
             if (Xtream.isFavorite(lineup, channel.id)) drawHeart(c, mx, my, 17 * k * ms, LIVE_RED);
@@ -5374,7 +5374,7 @@ final class LiveView extends View {
             drawChannelBig(c, channel, on, playing);
             return;
         }
-        int ink = on ? LiveTheme.ink : 0xFFFFFFFF, sub = on ? LiveTheme.inkSoft() : 0xFFB3B3B8;
+        int ink = on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF), sub = on ? LiveTheme.inkSoft() : 0xFFB3B3B8;
         String tag = tagOf(channel), badge = badgeOf(channel);
         boolean isPlaying = playing != null && playing.id == channel.id, fav = Xtream.isFavorite(lineup, channel.id);
         boolean second = !tag.isEmpty() || !badge.isEmpty() || isPlaying || fav || channel.archive > 0;
@@ -5392,7 +5392,7 @@ final class LiveView extends View {
         float nx = num.isEmpty() ? x : x + gSub.measureText(num) + 12 * k;
         gName.setColor(ink);
         c.drawText(ellipsize(nameOf(channel), gName, right - nx), nx, base, gName);
-        gSub.setColor(0xFFB3B3B8);
+        gSub.setColor(LiveTheme.pg(0xFFB3B3B8));
         if (!second) return;
         float my = cy + 21 * k, mx = x;
         if (!tag.isEmpty()) {
@@ -5426,12 +5426,12 @@ final class LiveView extends View {
             float pad = 7 * k, s = Math.min((markBox.width() - 2 * pad) / b.getWidth(), (markBox.height() - 2 * pad) / b.getHeight());
             float dw = b.getWidth() * s, dh = b.getHeight() * s;
             logoRect.set(markBox.centerX() - dw / 2, cy - dh / 2, markBox.centerX() + dw / 2, cy + dh / 2);
-            fill.setColor(0xFFFFFFFF);
+            fill.setColor(LiveTheme.pg(0xFFFFFFFF));
             c.drawBitmap(b, null, logoRect, fill);
         } else {
             drawLogoBare(c, channel, markBox, 1, false, false);      // another source's, else its letters
         }
-        int ink = on ? LiveTheme.ink : 0xFFFFFFFF, sub = on ? LiveTheme.inkSoft() : 0xFFB3B3B8;
+        int ink = on ? LiveTheme.ink : LiveTheme.pg(0xFFFFFFFF), sub = on ? LiveTheme.inkSoft() : 0xFFB3B3B8;
         float x = markBox.right + 12 * k, room = cell.right - 10 * k - x;
         String[] l = linesOf(channel, room);
         boolean two = !l[2].isEmpty();
@@ -5506,7 +5506,7 @@ final class LiveView extends View {
                 c.drawCircle(tx + 7 * k, mid, 7 * k, fill);
                 tx += 22 * k;
             }
-            if (bell) Symbols.draw(getContext(), c, "bell", tx + 9 * k, mid, 19 * k, ink ? LiveTheme.ink : 0xCCFFFFFF);
+            if (bell) Symbols.draw(getContext(), c, "bell", tx + 9 * k, mid, 19 * k, ink ? LiveTheme.ink : LiveTheme.pg(0xCCFFFFFF));
         }
         String kind = score != null ? score : LiveTags.text(tag);
         String times = Ui.time(p.start) + " – " + Ui.time(p.end);
@@ -5525,11 +5525,11 @@ final class LiveView extends View {
             badgeRect.set(bx, mid - 12 * k, bx + bw, mid + 12 * k);
             fill.setShader(null);
             boolean quiet = tag != 1 && tag != 2 && tag != 4 && tag != LiveTags.PREMIERE_TAG && tag != LiveTags.FINALE_TAG;      // a repeat, a match that's over: grey, on the focus's white too
-            fill.setColor(tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG ? TAG_FIRST : !quiet ? accent(ink) : ink ? 0x26000000 : 0x59FFFFFF);
+            fill.setColor(tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG ? TAG_FIRST : !quiet ? accent(ink) : ink ? 0x26000000 : LiveTheme.pg(0x59FFFFFF));
             c.drawRoundRect(badgeRect, 5 * k, 5 * k, fill);
-            gBadge.setColor(tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG ? WHITE : quiet && ink ? LiveTheme.ink : !quiet && ink && LiveTheme.redFocus() ? LiveTheme.tile : WHITE);
+            gBadge.setColor(tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG ? LiveTheme.pg(WHITE) : quiet && ink ? LiveTheme.ink : !quiet && ink && LiveTheme.redFocus() ? LiveTheme.tile : LiveTheme.pg(WHITE));
             c.drawText(kind, bx + 7 * k, mid + Ui.halfCap(gBadge), gBadge);
-            gBadge.setColor(WHITE);
+            gBadge.setColor(LiveTheme.pg(WHITE));
         }
         if (!fits2 && room - bw - 10 * k >= 40 * k) c.drawText(ellipsize(times, sp, room - bw - 10 * k), x + bw + 10 * k, line, sp);
     }
@@ -5545,7 +5545,7 @@ final class LiveView extends View {
             if (x2 - x1 < 40 * k) continue;
             fill.setColor(LiveTheme.cellLater);
             c.drawRoundRect(x1, y, x2, y + G_ROW_H * k, rr, rr, fill);
-            fill.setColor(0x17FFFFFF);
+            fill.setColor(LiveTheme.pg(0x17FFFFFF));
             float bx = x1 + 21 * k, cy = y + G_ROW_H / 2 * k, w2 = x2 - 21 * k - bx;
             if (w2 < 30 * k) continue;
             c.drawRoundRect(bx, cy - 19 * k, bx + w2 * 0.6f, cy - 5 * k, 7 * k, 7 * k, fill);
@@ -5685,7 +5685,7 @@ final class LiveView extends View {
             if (tagText != null) {
                 badgeRect.set(tx, mid - 12 * k * Math.min(1, rs + 0.1f), tx + tagW, mid + 12 * k * Math.min(1, rs + 0.1f));
                 fill.setShader(null);
-                fill.setColor(tag == 1 || tag == 4 ? LIVE_RED : tag == 2 ? newTag() : tag >= LiveTags.PREMIERE_TAG ? TAG_FIRST : LiveTheme.cinema() ? 0x59FFFFFF : TAG_REPEAT);
+                fill.setColor(tag == 1 || tag == 4 ? LIVE_RED : tag == 2 ? newTag() : tag >= LiveTags.PREMIERE_TAG ? TAG_FIRST : LiveTheme.cinema() ? LiveTheme.pg(0x59FFFFFF) : TAG_REPEAT);
                 c.drawRoundRect(badgeRect, 5 * k, 5 * k, fill);
                 c.drawText(tagText, tx + 7 * k, mid + Ui.halfCap(gBadge), gBadge);
                 tx += tagW + 10 * k;
@@ -5696,7 +5696,7 @@ final class LiveView extends View {
                 c.drawCircle(tx + 7 * k, mid, 7 * k, fill);
                 tx += 22 * k;
             }
-            if (bell) Symbols.draw(getContext(), c, "bell", tx + 9 * k, mid, 19 * k, ink ? LiveTheme.ink : 0xCCFFFFFF);
+            if (bell) Symbols.draw(getContext(), c, "bell", tx + 9 * k, mid, 19 * k, ink ? LiveTheme.ink : LiveTheme.pg(0xCCFFFFFF));
         }
         if (two) {      // the episode: its season and number on a small chip, then its title
             Paint sp = ink ? gSubOn : gSub;
@@ -5716,7 +5716,7 @@ final class LiveView extends View {
 
     /** What's about the past (catch-up, already aired): Glassio 3 keeps it grey, with one accent on the page. */
     private static int pastColor() {
-        return LiveTheme.cinema() ? 0xFFB3B3B8 : PAST;
+        return LiveTheme.cinema() ? LiveTheme.pg(0xFFB3B3B8) : PAST;
     }
 
     /** A program tile's corners. */
@@ -5776,8 +5776,8 @@ final class LiveView extends View {
         long t = up - goalAt, length = goalMs();
         if (goalAt == 0 || t > length) return false;
         if (goalBig == null || goalBig.getTextSize() != 40 * k) {
-            goalBig = Ui.text(Ui.displaySemibold, 40 * k, WHITE);
-            goalSmall = Ui.text(Ui.medium, 27 * k, 0xE6FFFFFF);
+            goalBig = Ui.text(Ui.displaySemibold, 40 * k, LiveTheme.pg(WHITE));
+            goalSmall = Ui.text(Ui.medium, 27 * k, LiveTheme.pg(0xE6FFFFFF));
         }
         float a = Ui.clamp(Math.min(t / 300f, (length - t) / 400f));
         String head = goalTeam;
@@ -5831,10 +5831,10 @@ final class LiveView extends View {
     /** A round button in the guide's header: the theme's tile when focused, faint glass otherwise. */
     private void drawHeadButton(Canvas c, String symbol, float cx, float cy, boolean focused) {
         fill.setShader(null);
-        fill.setColor(focused ? LiveTheme.tile : 0x1FFFFFFF);
+        fill.setColor(focused ? LiveTheme.tile : LiveTheme.pg(0x1FFFFFFF));
         float r = (focused ? 23 : 20) * k;
         c.drawCircle(cx, cy, r, fill);
-        Symbols.draw(getContext(), c, symbol, cx, cy, 24 * k, focused ? LiveTheme.ink : 0xD9FFFFFF);
+        Symbols.draw(getContext(), c, symbol, cx, cy, 24 * k, focused ? LiveTheme.ink : LiveTheme.pg(0xD9FFFFFF));
     }
 
     /** The header button with the focus: 0 none (the rows), 1 the categories, 2 a time to go to. */
@@ -5983,7 +5983,7 @@ final class LiveView extends View {
         if (p != null && p.start <= now && p.end > now) {
             float bar = 120 * k, f = (now - p.start) / (float) (p.end - p.start);
             fill.setShader(null);
-            fill.setColor(0x40FFFFFF);
+            fill.setColor(LiveTheme.pg(0x40FFFFFF));
             c.drawRoundRect(x, y - 6 * k, x + bar, y, 3 * k, 3 * k, fill);
             fill.setColor(WHITE);
             c.drawRoundRect(x, y - 6 * k, x + Math.max(6 * k, bar * f), y, 3 * k, 3 * k, fill);
