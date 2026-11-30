@@ -543,12 +543,39 @@ h1.big{font-size:38px;margin:10px 2px 18px;letter-spacing:-.02em}h3{font-size:22
 .tabs button{margin:0;display:flex;gap:8px;align-items:center;background:transparent;color:var(--fg);font-size:17px;font-weight:600;padding:12px 18px;border-radius:999px}.tabs button.on{background:var(--glass2)}.tabs svg{width:18px;height:18px}
 .sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.sheet>div{width:100%;max-width:460px;margin:0 auto;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));background:var(--glass2);color:var(--fg);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
 body.light .sheet>div{background:rgba(255,255,255,.92)}.sheet h4{margin:0 0 12px;font-size:18px}.sheet .row button{background:var(--glass);color:var(--fg);border:1px solid var(--rim)}
-.sheet input{background:var(--glass)!important;color:var(--fg)!important;border:1px solid var(--rim)!important}
 #msg{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:999px;background:rgba(20,20,24,.85);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);max-width:86vw;text-align:center;font-size:15px}#msg:empty{display:none}
 #manage{padding-bottom:120px}
-#manage input[type=search]{width:100%;box-sizing:border-box;background:#1c1c1f;color:#fff;border:1px solid #2a2a2f;border-radius:12px;padding:12px;font-size:15px;margin-top:10px}
-.sheet input{width:100%;box-sizing:border-box;font-size:17px!important;padding:14px!important;border-radius:14px!important;font-family:inherit!important}.sheet input::placeholder{color:var(--fg2)}
-body.light #manage{background:#0b0b0d;color:#fff;max-width:none;min-height:100vh;box-sizing:border-box;padding:22px max(16px,calc(50% - 294px)) 120px}
+
+/* Fields, buttons and cards: the remote's frosted glass everywhere on the page (Manage and the sheets too). */
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",sans-serif}
+#manage{max-width:460px;padding:max(14px,env(safe-area-inset-top)) 16px 120px}
+#manage h1{font-size:38px;letter-spacing:-.02em;margin:10px 2px 4px}#manage .lead{color:var(--fg2);margin:0 2px 14px}
+#manage h2{font-size:22px;letter-spacing:0;text-transform:none;color:var(--fg);margin:30px 2px 6px}#manage p{color:var(--fg2);margin:2px 2px 12px;font-size:15px}
+#manage b{color:var(--fg)}#manage a{color:var(--fg)}
+input[type=text],input[type=password],input[type=search],input[type=url],input:not([type]),textarea,select{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;
+padding:15px 18px;border-radius:18px;border:1px solid var(--rim);background:var(--glass);color:var(--fg);font-size:17px;line-height:1.3;font-family:inherit;font-weight:500;outline:none;
+-webkit-appearance:none;appearance:none;-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);transition:background .15s,border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:var(--fg2);opacity:1}
+input:focus,textarea:focus,select:focus{background:var(--glass2);border-color:var(--fg2);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+body.light input:focus,body.light textarea:focus,body.light select:focus{box-shadow:0 0 0 4px rgba(0,0,0,.06)}
+textarea{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:18px;resize:vertical}
+select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:44px}
+select option{color:#111}
+input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
+input[type=file]{display:block;width:100%;margin:10px 0 0;color:var(--fg2);font-size:14px}
+input[type=file]::file-selector-button{margin-right:12px;padding:10px 16px;border-radius:999px;border:1px solid var(--rim);background:var(--glass);color:var(--fg);font-size:14px;font-weight:600;font-family:inherit}
+button{border-radius:999px;padding:14px 22px;font-size:16px;line-height:1.2;font-weight:600;font-family:inherit;background:var(--pill);color:var(--pillfg);margin-top:12px;border:0;transition:transform .12s,background .15s}
+button:active{transform:scale(.97)}
+button.s{background:var(--glass);color:var(--fg);border:1px solid var(--rim);padding:9px 15px;font-size:14px;margin:0;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+button.s:active{background:var(--glass2)}
+button.d,button.s.d{background:rgba(255,69,58,.16);color:#ff6961;border:1px solid rgba(255,69,58,.28)}body.light button.d,body.light button.s.d{color:#d70015}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card{background:var(--glass);border:1px solid var(--rim);border-radius:20px;padding:14px 16px;margin-bottom:10px;-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+.card b{font-size:17px}.card small{color:var(--fg2);font-size:13px}
+.tag{background:var(--glass2);color:var(--fg);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600}
+.sheet h4{font-size:22px;margin:2px 2px 14px}.sheet button:not(.s){width:100%}
+#manage>button:not(.s),#manage>div>button:not(.s){width:100%}
+.ok{color:#30d158}.bad{color:#ff6961}
 </style></head><body>
 <div id="msg"></div>
 <div id="remote" class="tab rt">
