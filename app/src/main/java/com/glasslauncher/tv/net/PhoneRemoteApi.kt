@@ -58,7 +58,22 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         }
         val apps = JSONArray()
         app.apps.ordered().forEach { apps.put(JSONObject().put("pkg", it.pkg).put("label", it.label)) }
-        return JSONObject().put("profile", app.profiles.current().name).put("keep", keep).put("apps", apps)
+        return JSONObject().put("profile", app.profiles.current().name).put("keep", keep).put("apps", apps).put("live", liveRecent())
+    }
+
+    /**
+     * Live TV's recently watched channels (the one last on first), with what's on each: as the TV's Live TV tab
+     * shows them. Pictures only from the internet (the phone can't open the TV's own files). Empty: no Live TV.
+     */
+    private fun liveRecent(): JSONArray {
+        val out = JSONArray()
+        val page = runCatching { com.glasslauncher.tv.live.LiveHome.page(app) }.getOrNull() ?: return out
+        fun web(u: String?) = u?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: ""
+        (listOfNotNull(page.last) + page.recent).distinctBy { it.channel }.take(13).forEach { a ->
+            out.put(JSONObject().put("id", a.channel).put("num", a.number).put("name", a.channelName).put("title", a.title)
+                .put("art", web(a.art)).put("logo", web(a.logo)).put("start", a.start).put("end", a.end).put("live", a.live))
+        }
+        return out
     }
 
     /** Another profile on: as Who's watching does on the TV. Leaving a kids profile needs its PIN: on the TV only. */

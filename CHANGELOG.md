@@ -19,8 +19,8 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.
 - **Ask for a show**: type or dictate a title, an actor or a genre, and the TV's Search opens with it.
-- **Watch**: Keep watching for the profile that's on (tap to carry on, on the TV) and your apps, to open on the TV.
-- **Manage**: everything the phone page did before (add-ons, backups, Live TV, Home Assistant and the rest), as its third tab.
+- **Watch**: Keep watching for the profile that's on (tap to carry on, on the TV), Live TV's recently watched channels with what's on now (tap to watch on the TV), and your apps, to open on the TV.
+- **Manage**: what the phone page did before (add-ons, backups, Home Assistant and the rest), as its third tab; Live TV's channels are on Watch now.
 
 **Fixes**
 - **A tap on the remote's arrows jumped several places** after Glassio was updated or restarted: Android kept Glassio's Home-button service as stopped, held every press for half a second waiting for it, and the press came through repeated. Glassio now switches its service off and on again when it finds it that way.

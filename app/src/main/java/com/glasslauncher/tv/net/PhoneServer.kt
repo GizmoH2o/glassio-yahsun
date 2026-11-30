@@ -587,10 +587,19 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 .mk i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--rim);color:var(--fg);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);transition:transform .12s,background .15s}
 .mk svg{width:24px;height:24px}button.mk:active{transform:none}button.mk:active i{transform:scale(.92);background:var(--glass2)}
 .cap{font-size:13px;font-weight:600;color:var(--fg2);margin:18px 6px 0}
-.fld{position:relative}.fld input{padding-right:64px}
-.fld button{position:absolute;right:7px;top:50%;margin:0;padding:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transform:translateY(-50%) translateY(5px)}
-.fld button svg{width:20px;height:20px}.fld button:active{transform:translateY(-50%) translateY(5px) scale(.92)}
+.fld{position:relative;margin-top:10px}.fld input{margin:0;padding-right:64px}
+.fld button{position:absolute;right:7px;top:50%;margin:0;padding:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transform:translateY(-50%)}
+.fld button svg{width:20px;height:20px}.fld button:active{transform:translateY(-50%) scale(.92)}
 .sheet button:not(.s){width:auto}.sheet .fld button{width:44px;flex:0 0 44px}
+
+/* Watch › Live TV: a channel's card, its show's picture (or the channel's logo on glass), LIVE and how far it is. */
+.lc{flex:0 0 250px;scroll-snap-align:start}.lc .pic{position:relative;width:250px;height:141px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid var(--rim);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.lc .pic img.art{width:100%;height:100%;object-fit:cover;display:block}.lc .pic img.logo{position:absolute;inset:22% 22%;width:56%;height:56%;object-fit:contain}
+.lc .pic .fade{position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.lc .live{position:absolute;left:10px;top:10px;background:#e50914;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:6px}
+.lc .pb{position:absolute;left:10px;right:10px;bottom:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}.lc .pb i{display:block;height:100%;background:#e50914}
+.lc .mark{position:absolute;right:10px;bottom:20px;width:34px;height:20px;object-fit:contain}
+.lc b{display:block;margin-top:8px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc span{color:var(--fg2);font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
 <div id="msg"></div>
 <div id="remote" class="tab rt">
@@ -607,6 +616,7 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 </div>
 <div id="watch" class="tab rt hide"><h1 class="big">Watch</h1>
 <div id="keepbox"><h3>Keep watching <span id="kwho"></span></h3><div class="hs" id="keep"></div></div>
+<div id="livewbox" class="hide"><h3>Live TV <span>· Recently watched</span></h3><div class="hs" id="liverow"></div></div>
 <h3>Apps</h3><div class="ag" id="appgrid"></div>
 <button class="ask" onclick="askOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Ask for a show</button></div>
 <div id="more" class="sheet hide" onclick="if(event.target==this)sheet(false)"><div><div class="sh"><h4>More</h4><button class="cb" aria-label="Close" onclick="sheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="mgrid"><button class="mk" onclick="k('menu')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></i>Menu</button><button class="mk" onclick="k('info')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none"/></svg></i>Info</button><button class="mk" onclick="k('guide')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M9 10v9"/></svg></i>Guide</button><button class="mk" onclick="k('mute')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 9.5H7l4.5-4v13l-4.5-4H3.5z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></i>Mute</button><button class="mk" onclick="k('chup')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></i>Channel up</button><button class="mk" onclick="k('chdown')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg></i>Channel down</button></div><div class="cap">Type on the TV</div><div class="fld"><input type="text" id="tx" placeholder="Words for the box that’s open there" onkeydown="if(event.key==&quot;Enter&quot;)send('/api/text',{text:document.getElementById('tx').value},'tx')"><button aria-label="Type on the TV" onclick="send('/api/text',{text:document.getElementById('tx').value},'tx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div class="cap">Search Live TV</div><div class="fld"><input type="text" id="sq" placeholder="A channel or a show" onkeydown="if(event.key==&quot;Enter&quot;)send('/api/search',{q:v('sq')},'sq')"><button aria-label="Search Live TV" onclick="send('/api/search',{q:v('sq')},'sq')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></button></div></div></div>
@@ -615,13 +625,9 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 <h1>Glassio</h1><p class="lead">Manage your TV from here &middot; &#1573;&#1583;&#1575;&#1585;&#1577; &#1575;&#1604;&#1578;&#1604;&#1601;&#1586;&#1610;&#1608;&#1606; &#1605;&#1606; &#1607;&#1606;&#1575;</p>
 <input id="q" type="search" placeholder="Search" oninput="filt()">
 
-<div id="livebox" style="display:none"><h2>Live TV</h2><div class="row" id="ltabs"></div>
-<div id="lchq" style="margin-top:10px"><input type="text" id="lc" placeholder="Any channel: its name or number"><button class="s" style="margin-top:8px" onclick="lCh()">Find channel</button></div>
-<div id="lfind" style="display:none;margin-top:10px"><input type="text" id="lq" placeholder="A show or a team"><button onclick="lFind()">Find in the guide</button></div>
-<div id="llist" style="margin-top:10px"></div>
 <div id="calbox" style="display:none"><h2>Calendar</h2><p>What you set and the matches you follow, the next 7 days, in your phone’s calendar: it updates itself while you’re home. iPhone: Subscribe. Android: open the link with ICSx⁵ (free), which puts it in Google Calendar on the phone. Google Calendar on its own can’t reach the TV: use Add to calendar on a show instead.</p>
 <div class="row"><a id="calsub" href="#"><button class="s">Subscribe</button></a><button class="s" onclick="var t=document.getElementById('calurl');t.select();try{document.execCommand('copy');say('Copied',true)}catch(e){}">Copy link</button></div>
-<input type="text" id="calurl" readonly style="margin-top:8px"></div></div>
+<input type="text" id="calurl" readonly style="margin-top:8px"></div>
 <h2>Add-ons</h2><div id="addons"></div>
 <input type="text" id="au" placeholder="https://.../manifest.json  or  stremio://..."><button onclick="addAddon()">Add add-on</button>
 <div style="display:none"><h2>Background</h2><p>What's behind the home screen. Your pictures and videos live in Glassio's backgrounds folder on the TV.</p>
@@ -664,46 +670,12 @@ function rs(){var f=document.getElementById('bkf').files[0],c=v('rc');if(!f){say
 if(!confirm('Replace Glassio’s settings on the TV with this backup?'))return;say('Restoring...',true);var fr=new FileReader();
 fr.onload=function(){api('/api/backup/restore',{code:c,file:fr.result}).then(function(r){say(r.ok?r.message:r.error,r.ok);if(r.ok)document.getElementById('rc').value=''}).catch(function(){say('Cannot reach the TV',false)})};fr.readAsText(f)}
 function rep(){say('...',true);api('/api/report',{}).then(function(r){if(!r.ok){say(r.error,false);return}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.message],{type:'text/plain'}));a.download='glassio-report.txt';document.body.appendChild(a);a.click();a.remove();say('Report downloaded',true)}).catch(function(){say('Cannot reach the TV',false)})}
-var LT='now',LTS=[['now','On now'],['find','Find'],['schedule','Your schedule'],['rec','Recordings']],liveOn=false;
 function hm(t){return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
 function dy(t){var d=new Date(t),n=new Date();if(d.toDateString()==n.toDateString())return 'Today';if(d.toDateString()==new Date(n.getTime()+864e5).toDateString())return 'Tomorrow';return d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}
 function chName(x){return (x.num>0?x.num+'  ':'')+x.name+(x.country?'  '+x.country:'')}
 function get(p){return fetch(p+(p.indexOf('?')<0?'?':'&')+'t='+encodeURIComponent(T)).then(function(r){return r.json()})}
-function lAct(p,b){say('...',true);api(p,b).then(function(r){say(r.ok?r.message:r.error,r.ok);if(r.ok&&LT!='now')lShow()}).catch(function(){say('Cannot reach the TV',false)})}
 function btn(t,cls,f){var b=el('button',cls,t);b.onclick=f;return b}
-function lTabs(){var r=document.getElementById('ltabs');r.textContent='';LTS.forEach(function(o){r.appendChild(btn(o[1],LT==o[0]?'':'s',function(){LT=o[0];lShow()}))});
-document.getElementById('lfind').style.display=LT=='find'?'':'none';document.getElementById('lchq').style.display=LT=='now'?'':'none'}
-function lShow(){lTabs();var L=document.getElementById('llist');L.textContent='';if(LT=='now')lCh();else if(LT=='find'){if(v('lq'))lFind()}
-else if(LT=='schedule'){L.textContent='Reading...';get('/api/live/schedule').then(lSched)}else{L.textContent='Reading...';get('/api/live/recordings').then(lRecs)}}
 var calOn=false;
-function calB(x,p){return btn('Add to calendar','s',function(){location.href='/api/live/event.ics?t='+encodeURIComponent(T)+'&id='+x.id+'&start='+p.start+'&end='+p.end+'&title='+encodeURIComponent(p.title)})}
-function setB(x,p,rec){return btn(rec?(p.record?'Recording':'Record'):(p.remind?'Reminder set':'Remind'),'s',function(){lAct('/api/live/set',{record:rec,id:x.id,start:p.start,end:p.end,title:p.title})})}
-function lCh(){var L=document.getElementById('llist');L.textContent='Reading...';get('/api/live/channels?q='+encodeURIComponent(v('lc'))).then(function(d){L.textContent='';
-if(d.error){L.textContent=d.error;return}if(!d.ready){L.textContent='Live TV is not signed in on the TV.';return}
-if(!d.channels.length)L.textContent=v('lc')?'No channel like that.':'No favourite or recent channels yet: find one above.';
-d.channels.forEach(function(x){var c=el('div','card');c.appendChild(el('b','',chName(x)));
-if(x.now)c.appendChild(el('small','','Now: '+x.now.title+'  (until '+hm(x.now.end)+')'));
-if(x.next){c.appendChild(el('br'));c.appendChild(el('small','',hm(x.next.start)+': '+x.next.title))}
-var r=el('div','row');r.appendChild(btn('Watch on TV','s',function(){lAct('/api/live/watch',{id:x.id})}));
-if(x.now)r.appendChild(btn('Record now','s',function(){lAct('/api/live/set',{record:true,id:x.id,start:x.now.start,end:x.now.end,title:x.now.title})}));
-if(x.next){r.appendChild(btn('Remind me of next','s',function(){lAct('/api/live/set',{record:false,id:x.id,start:x.next.start,end:x.next.end,title:x.next.title})}));
-r.appendChild(btn('Record next','s',function(){lAct('/api/live/set',{record:true,id:x.id,start:x.next.start,end:x.next.end,title:x.next.title})}))}
-c.appendChild(r);L.appendChild(c)})}).catch(function(){L.textContent='Cannot reach the TV'})}
-function lFind(){var L=document.getElementById('llist'),q=v('lq');if(!q)return;L.textContent='Looking in the guide...';get('/api/live/find?q='+encodeURIComponent(q)).then(function(d){L.textContent='';
-if(d.error){L.textContent=d.error;return}if(!d.airings.length){L.textContent='Nothing in the next 7 days.';return}var now=Date.now();
-d.airings.forEach(function(x){var c=el('div','card');c.appendChild(el('b','',x.title));c.appendChild(el('small','',dy(x.start)+' '+hm(x.start)+'  ·  '+chName(x)));
-var r=el('div','row');if(x.start<=now)r.appendChild(btn('Watch on TV','s',function(){lAct('/api/live/watch',{id:x.id})}));
-if(x.start>now)r.appendChild(setB(x,x,false));r.appendChild(setB(x,x,true));if(calOn)r.appendChild(calB(x,x));c.appendChild(r);L.appendChild(c)})}).catch(function(){L.textContent='Cannot reach the TV'})}
-function lSched(d){var L=document.getElementById('llist');L.textContent='';if(d.error){L.textContent=d.error;return}if(!d.items.length){L.textContent='Nothing set.';return}
-d.items.forEach(function(x){var c=el('div','card');var t=el('b','',x.title);t.appendChild(el('span','tag',x.kind=='record'?'recording':'reminder'));c.appendChild(t);
-c.appendChild(el('small','',dy(x.start)+' '+hm(x.start)+'  ·  '+chName(x)));var r=el('div','row');
-r.appendChild(btn('Cancel','s d',function(){lAct('/api/live/cancel',{key:x.key})}));
-if(calOn){var k=x.key.split(':');r.appendChild(calB({id:parseInt(k[1],10)},x))}c.appendChild(r);L.appendChild(c)})}
-function lRecs(d){var L=document.getElementById('llist');L.textContent='';if(d.error){L.textContent=d.error;return}if(!d.items.length){L.textContent='No recordings yet.';return}
-d.items.forEach(function(x){var c=el('div','card');c.appendChild(el('b','',x.title));
-c.appendChild(el('small','',dy(x.start)+' '+hm(x.start)+'  ·  '+chName(x)+'  ·  '+Math.round(x.size/1048576)+' MB'));var r=el('div','row');
-r.appendChild(btn('Play on TV','s',function(){lAct('/api/live/play',{id:x.id})}));
-r.appendChild(btn('Delete','s d',function(){if(confirm('Delete the recording of '+x.title+'? It can\'t be undone.'))lAct('/api/live/delete',{id:x.id})}));c.appendChild(r);L.appendChild(c)})}
 function k(key){api('/api/key',{key:key}).then(function(r){if(!r.ok)say(r.error,false)}).catch(function(){say('Cannot reach the TV',false)})}
 function addAddon(){var u=v('au');if(u)send('/api/addon/add',{url:u},'au')}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -725,7 +697,6 @@ return 'rest_command:\n  glassio_tune:\n    url: "'+b+'tune'+q+'"\n'+h+'    payl
 +'  glassio_pause:\n    url: "'+b+'pause'+q+'"\n'+h+'    payload: "{}"\n'
 +'  glassio_play:\n    url: "'+b+'play'+q+'"\n'+h+'    payload: "{}"\n'}
 function load(){document.getElementById('hay').value=haYaml();api('/api/state').then(function(d){
-document.getElementById('livebox').style.display=d.live?'':'none';if(d.live&&!liveOn){liveOn=true;lShow()}
 var ds=document.getElementById('davs');ds.textContent=d.dav?('Folder on '+d.dav+(d.davUser?' · '+d.davUser:'')+(d.davPass?' · password saved':'')+(d.davLast?' · last backup '+new Date(d.davLast).toLocaleString():'')):'Not set';
 if(d.dav&&!v('du'))document.getElementById('du').placeholder='Saved (type the address again to change it)';if(d.davUser&&!v('dn'))document.getElementById('dn').value=d.davUser;
 calOn=!!d.calendar;document.getElementById('calbox').style.display=calOn?'':'none';
@@ -776,8 +747,17 @@ var K=document.getElementById('keep');K.textContent='';document.getElementById('
 d.keep.forEach(function(x){var c=el('div','po'),i=el('img');i.src=x.poster||'';i.alt=x.title;i.loading='lazy';c.appendChild(i);
 if(x.progress>0){var pb=el('div','pb'),pi=el('i');pi.style.width=Math.round(x.progress*100)+'%';pb.appendChild(pi);c.appendChild(pb)}
 c.appendChild(el('b','',x.title));c.appendChild(el('span','',x.live?'Live TV':(x.sub||'')));c.onclick=function(){say('...',true);api('/api/cw/open',{key:x.key}).then(function(r){say(r.ok?'Opening '+r.message:r.error,r.ok)})};K.appendChild(c)});
-var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));
+liveRow(d.live);var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));
 c.onclick=function(){say('...',true);api('/api/app/open',{pkg:a.pkg}).then(function(r){say(r.ok?r.message:r.error,r.ok)})};G.appendChild(c)})}).catch(function(){say('Cannot reach the TV',false)})}
+
+function liveRow(list){var box=document.getElementById('livewbox'),R=document.getElementById('liverow');R.textContent='';box.classList.toggle('hide',!list||!list.length);if(!list)return;var now=Date.now();
+list.forEach(function(x){var c=el('div','lc'),p=el('div','pic');
+if(x.art){var a=el('img','art');a.src=x.art;a.alt='';a.loading='lazy';p.appendChild(a);p.appendChild(el('div','fade'))}else if(x.logo){var l=el('img','logo');l.src=x.logo;l.alt='';l.loading='lazy';p.appendChild(l)}
+if(x.art&&x.logo){var m=el('img','mark');m.src=x.logo;m.alt='';p.appendChild(m)}
+if(x.live)p.appendChild(el('span','live','LIVE'));
+if(x.start>0&&x.end>x.start&&now>=x.start){var pb=el('div','pb'),pi=el('i');pi.style.width=Math.min(100,Math.round((now-x.start)*100/(x.end-x.start)))+'%';pb.appendChild(pi);p.appendChild(pb)}
+c.appendChild(p);c.appendChild(el('b','',x.title||x.name));c.appendChild(el('span','',(x.num>0?x.num+' · ':'')+x.name));
+c.onclick=function(){say('...',true);api('/api/live/watch',{id:x.id}).then(function(r){say(r.ok?r.message:r.error,r.ok)})};R.appendChild(c)})}
 function sheet(on){document.getElementById('more').classList.toggle('hide',!on)}
 function askOpen(){document.getElementById('asks').classList.remove('hide');setTimeout(function(){document.getElementById('askq').focus()},60)}
 function askClose(){document.getElementById('asks').classList.add('hide')}
