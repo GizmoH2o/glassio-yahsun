@@ -102,13 +102,15 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         item.name
     }
 
-    /** Ask for a show: the TV's Search, with what was typed or said. */
-    fun ask(q: String): String = onMain {
-        require(q.isNotBlank()) { "Type or say a show" }
-        bringHome()
-        app.requestSearchFilter = "all"
-        app.requestSearch.value = q.trim().take(120)
-        "Searching for " + q.trim()
+    /**
+     * Ask for a show: the TV's Search, on All, with what was typed or said. The words go with the launch, so the home
+     * screen that comes up takes them (not another copy of it in an app's task).
+     */
+    fun ask(q: String): String {
+        val words = q.trim().take(120)
+        require(words.isNotEmpty()) { "Type or say a show" }
+        app.startActivity(homeIntent().putExtra("open_search", words).putExtra("open_search_filter", "all"))
+        return "Searching for $words"
     }
 
     /** Home: Glassio's home screen in front, as the TV's own Home button brings it (over whatever app is open). */
@@ -193,11 +195,17 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
 
     private fun appName(pkg: String) = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg }?.label ?: ""
 
-    /** Glassio to the front (it may be behind an app), for what opens on it. */
+    /**
+     * Glassio's home screen in front (it may be behind an app), for what opens on it: launched as Home, so it is the
+     * TV's own home screen that comes up. A plain launch started a second copy in a task of its own, and a search
+     * asked for could go to the copy out of sight. Not as a Home press: what was asked for stays open.
+     */
+    private fun homeIntent() = android.content.Intent(app, com.glasslauncher.tv.MainActivity::class.java)
+        .setAction(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        .putExtra(com.glasslauncher.tv.HomeKeyService.EXTRA_BY_KEY, false).putExtra(com.glasslauncher.tv.AskFor.EXTRA_PHONE, true)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
     private fun bringHome() {
-        runCatching {
-            app.startActivity(android.content.Intent(app, com.glasslauncher.tv.MainActivity::class.java)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        }
+        runCatching { app.startActivity(homeIntent()) }
     }
 }

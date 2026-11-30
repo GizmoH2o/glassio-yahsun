@@ -24,7 +24,7 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.
-- **Ask for a show**: type or dictate a title, an actor or a genre, and the TV's Search opens with it.
+- **Ask for a show**: type or dictate a title, an actor or a genre, and the TV's Search opens with it, on All, from Home, an app, Live TV or the screensaver.
 - **Watch**: Keep watching for the profile that's on (tap to carry on, on the TV), Live TV's recently watched channels with what's on now (tap to watch on the TV), and your 8 most-used apps with their phone-style icons, to open on the TV.
 - **Manage**: what the phone page did before (add-ons, backups, Home Assistant and the rest), as its third tab; Live TV's channels are on Watch now.
 

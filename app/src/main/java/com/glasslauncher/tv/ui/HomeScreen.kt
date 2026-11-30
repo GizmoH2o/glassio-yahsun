@@ -260,10 +260,13 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     }
     // Search asked for from elsewhere (Live TV's More info with no title page): its words, on Titles.
     val onScreenNow by androidx.compose.runtime.rememberUpdatedState(onScreen)
+    val me = System.identityHashCode(androidx.compose.ui.platform.LocalContext.current)
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { app.requestSearch.value }.collect { q ->
-            if (q == null) return@collect
+            // Another copy of the home screen (in an app's task) leaves what was asked of this one.
+            if (q == null || !com.glasslauncher.tv.AskFor.takes(app.requestSearchFor, me)) return@collect
             app.requestSearch.value = null
+            app.requestSearchFor = 0
             searchQuery.value = q
             SearchFilter.now.value = app.requestSearchFilter
             app.requestSearchFilter = "titles"

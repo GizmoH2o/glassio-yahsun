@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private companion object {
         /** The extras that ask for a page or a window. */
-        val REQUESTS = listOf("open_settings", "open_menu", "open_library", "open_live", "open_following", "open_today", "open_folder", "mini_live")
+        val REQUESTS = AskFor.REQUESTS
         /** How long a page asked for holds against Home from the launcher fallback. */
         const val REQUEST_HOLD_MS = 3_000L
     }
@@ -296,6 +296,7 @@ class MainActivity : ComponentActivity() {
         // Live TV's More info on a programme TMDB doesn't know: Search, on Titles, for its name.
         i?.getStringExtra("open_search")?.takeIf { it.isNotBlank() }?.let {
             app.requestSearchFilter = i.getStringExtra("open_search_filter") ?: "titles"
+            app.requestSearchFor = System.identityHashCode(this)     // this home screen's (not another copy's)
             app.requestSearch.value = it
         }
         i?.getStringExtra("bg_mode")?.let { if (it in setOf("carousel", "image", "video", "aerial")) app.settings.bgMode = it }

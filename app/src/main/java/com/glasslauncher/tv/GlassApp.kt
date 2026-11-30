@@ -140,6 +140,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     @Volatile var lastKeyAt = 0L
     /** The filter [requestSearch] opens Search on ("titles" from More info, "all" from Live TV's microphone). */
     @Volatile var requestSearchFilter = "titles"
+    /** The home screen (its activity's identity hash) [requestSearch] is for; 0: whichever ([AskFor.takes]). */
+    @Volatile var requestSearchFor = 0
     /** Bumped with every request, so asking for the same tab twice (or while the screen was asleep) still works. */
     val requestSettingsRev = androidx.compose.runtime.mutableIntStateOf(0)
     /** Bumped to show the first-run setup again (System → Run setup again). */
