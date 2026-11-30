@@ -537,7 +537,7 @@ body.light{background:radial-gradient(120% 60% at 15% 10%,#f3e6e2 0%,transparent
 .ask{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;height:62px;border-radius:999px;background:var(--pill);color:var(--pillfg);font-size:20px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}.ask svg{width:22px;height:22px}
 h1.big{font-size:38px;margin:10px 2px 18px;letter-spacing:-.02em}h3{font-size:22px;margin:22px 2px 12px}h3 span{color:var(--fg2);font-weight:600}
 .hs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
-.po{flex:0 0 172px;scroll-snap-align:start}.po img{width:172px;height:258px;border-radius:14px;object-fit:cover;background:var(--glass);box-shadow:0 6px 18px rgba(0,0,0,.3);display:block}
+.po{flex:0 0 172px;width:172px;min-width:0;scroll-snap-align:start}.po img{width:172px;height:258px;border-radius:14px;object-fit:cover;background:var(--glass);box-shadow:0 6px 18px rgba(0,0,0,.3);display:block}
 .po b{display:block;margin-top:8px;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.po span{color:var(--fg2);font-size:15px}.po .pb{height:4px;margin-top:-10px;margin-left:10px;margin-right:10px;position:relative;border-radius:2px;background:rgba(255,255,255,.35)}.po .pb i{display:block;height:100%;background:#fff;border-radius:2px}
 .ag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.ap{text-align:center;color:var(--fg2);font-size:14px}.ap img{width:100%;aspect-ratio:16/9;border-radius:14px;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(0,0,0,.28);background:var(--glass)}.ap div{margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.3)}
@@ -593,13 +593,15 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 .sheet button:not(.s){width:auto}.sheet .fld button{width:44px;flex:0 0 44px}
 
 /* Watch › Live TV: a channel's card, its show's picture (or the channel's logo on glass), LIVE and how far it is. */
-.lc{flex:0 0 250px;scroll-snap-align:start}.lc .pic{position:relative;width:250px;height:141px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid var(--rim);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.lc{flex:0 0 250px;width:250px;min-width:0;scroll-snap-align:start}.lc .pic{position:relative;width:250px;height:141px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid var(--rim);box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .lc .pic img.art{width:100%;height:100%;object-fit:cover;display:block}.lc .pic img.logo{position:absolute;inset:22% 22%;width:56%;height:56%;object-fit:contain}
 .lc .pic .fade{position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .lc .live{position:absolute;left:10px;top:10px;background:#e50914;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:6px}
 .lc .pb{position:absolute;left:10px;right:10px;bottom:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}.lc .pb i{display:block;height:100%;background:#e50914}
 .lc .mark{position:absolute;right:10px;bottom:20px;width:34px;height:20px;object-fit:contain}
 .lc b{display:block;margin-top:8px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc span{color:var(--fg2);font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A wide screen (the page in a computer's browser): the rows fade out at the column's sides instead of a hard cut. */
+@media (min-width:520px){.hs{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 28px),transparent)}}
 </style></head><body>
 <div id="msg"></div>
 <div id="remote" class="tab rt">
