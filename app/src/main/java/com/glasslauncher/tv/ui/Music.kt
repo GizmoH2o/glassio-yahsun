@@ -572,7 +572,7 @@ fun MusicMenuPage(app: GlassApp, s: Float, light: Boolean, first: FocusRequester
             val apps = installedMusicApps(ctx)
             if (apps.isEmpty()) Text("No music app on this TV (Spotify, YouTube Music, Apple Music…)", color = ink.copy(alpha = 0.5f), fontSize = (9 * s).sp)
             apps.forEachIndexed { i, (pkg, name) ->
-                Box(Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(RoundedCornerShape((10 * s).dp))
+                Box(Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(RoundedCornerShape((Ds.R_ROW * s).dp))
                     .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                     .menuLit(light).tvPress(onKey = { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onBack(); true } else false },
                         onClick = { openMusicApp(ctx, pkg) })

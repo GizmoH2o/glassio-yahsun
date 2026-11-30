@@ -509,7 +509,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                                     .then(if (n == seasonOn) Modifier.onPlaced { shownAt = it.positionInParent().y.toInt() } else Modifier)
                                     .nav(up = if (i == 0) above(epEntry.req) else null, down = if (i == seasonKeys.lastIndex) below(epEntry.req) else null, left = FocusRequester.Cancel, right = epEntry.req)
                                     .onFocusChanged { f = it.isFocused; if (it.isFocused) season = n }.tvPress(onClick = { season = n; runCatching { epEntry.req.requestFocus() } })
-                                    .clip(RoundedCornerShape((7 * s).dp)).background(if (f) th.sel else if (n == seasonOn) th.surfaceHi else Color.Transparent)
+                                    .clip(Ds.Pill).background(if (f) th.sel else if (n == seasonOn) th.surfaceHi else Color.Transparent)
                                     .padding(horizontal = (9 * s).dp, vertical = (6 * s).dp),
                             )
                         }
@@ -721,7 +721,7 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onClick)
             .animateContentSize(androidx.compose.animation.core.tween(220))
-            .clip(RoundedCornerShape((9 * s).dp)).background(if (focused) th.sel else Color.Transparent)
+            .clip(RoundedCornerShape((Ds.R_ROW * s).dp)).background(if (focused) th.sel else Color.Transparent)
             .padding(horizontal = (10 * s).dp, vertical = (if (focused) 8 else 5).let { (it * s).dp }),
     ) {
         if (!focused) Row(verticalAlignment = Alignment.CenterVertically) {

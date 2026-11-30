@@ -126,7 +126,7 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
     val ink = when { destructive -> if (onLightPlate(th, focused)) RedOnWhite else Red; focused -> th.selInk; else -> th.ink }
     Row(
         modifier.fillMaxWidth().graphicsLayer { scaleX = k; scaleY = k }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(50))
             .background(if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.08f))
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
@@ -192,7 +192,7 @@ fun GlassKeyboardEntry(
         SheetTitle(title, hint)
         // The field.
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.ink.copy(alpha = 0.10f))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(LocalTheme.current.ink.copy(alpha = 0.10f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -231,7 +231,7 @@ fun GlassKeyboardEntry(
 private fun Key(label: String, modifier: Modifier, lit: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        modifier.height(42.dp).clip(RoundedCornerShape(10.dp))
+        modifier.height(42.dp).clip(RoundedCornerShape(12.dp))
             .background(when { focused -> LocalTheme.current.ink; lit -> LocalTheme.current.ink.copy(alpha = 0.28f); else -> LocalTheme.current.ink.copy(alpha = 0.10f) })
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

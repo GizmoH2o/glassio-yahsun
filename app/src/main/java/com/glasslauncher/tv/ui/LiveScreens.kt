@@ -488,7 +488,7 @@ private fun day(at: Long): String = Dates.shortDay(at)
 
 @Composable
 private fun InfoRow(s: Float, left: String, middle: String, right: String) {
-    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (9 * s).dp, onClick = {}, look = Look.ROW) { _ ->
+    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (Ds.R_ROW * s).dp, onClick = {}, look = Look.ROW) { _ ->
         RawText(left, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = (14 * s).dp))
         RawText(middle, color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.Center))
         RawText(right, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = (14 * s).dp))
@@ -497,7 +497,7 @@ private fun InfoRow(s: Float, left: String, middle: String, right: String) {
 
 @Composable
 private fun InfoTextRow(s: Float, label: String, text: String) {
-    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (9 * s).dp, onClick = {}, look = Look.ROW) { _ ->
+    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (Ds.R_ROW * s).dp, onClick = {}, look = Look.ROW) { _ ->
         Row(Modifier.align(Alignment.CenterStart).padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             RawText(label, color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((90 * s).dp))
             RawText(text, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1)
@@ -518,7 +518,7 @@ private fun TableRowView(s: Float, rank: String, team: String, numbers: Array<St
         }
     }
     if (!selectable) { Box(Modifier.fillMaxWidth().height((22 * s).dp), contentAlignment = Alignment.CenterStart) { row() }; return }
-    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (9 * s).dp, onClick = {}, look = Look.ROW) { _ ->
+    Focusable(Modifier.fillMaxWidth().height((30 * s).dp), (Ds.R_ROW * s).dp, onClick = {}, look = Look.ROW) { _ ->
         Box(Modifier.align(Alignment.CenterStart)) { row() }
     }
 }
@@ -665,7 +665,7 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
                             .then(if (i == 0) Modifier.focusRequester(firstCategory) else Modifier)
                             .then(if (i == at) Modifier.focusRequester(shownCategory) else Modifier)
                             .nav(right = firstChannel),
-                        (9 * s).dp,
+                        (Ds.R_ROW * s).dp,
                         onClick = {
                             scope.launch {
                                 rows = withContext(Dispatchers.IO) { p.channels(i) }
@@ -693,7 +693,7 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
                         Modifier.fillMaxWidth().height((30 * s).dp)
                             .then(if (i == 0) Modifier.focusRequester(firstChannel) else Modifier)
                             .nav(left = shownCategory),
-                        (9 * s).dp,
+                        (Ds.R_ROW * s).dp,
                         onClick = {
                             scope.launch {
                                 withContext(Dispatchers.IO) { p.toggle(app, ch.id) }

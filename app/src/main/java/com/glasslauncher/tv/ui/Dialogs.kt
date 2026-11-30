@@ -145,7 +145,7 @@ private fun DialogSurface(width: Int = 420, modifier: Modifier = Modifier, moder
     }
     Column(
         modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k }
-            .width(width.dp).clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.sheet).padding(14.dp),
+            .width(width.dp).clip(RoundedCornerShape(26.dp)).background(LocalTheme.current.sheet).padding(18.dp),
     ) { content() }
 }
 
@@ -155,7 +155,7 @@ private fun DialogButton(text: String, modifier: Modifier = Modifier, onClick: (
     var focused by remember { mutableStateOf(false) }
     Text(
         text, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = modifier.clip(RoundedCornerShape(9.dp))
+        modifier = modifier.clip(RoundedCornerShape(50))
             .background(if (focused) LocalTheme.current.ink else LocalTheme.current.surfaceHi)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
@@ -193,8 +193,8 @@ private fun TextEntryDialog(d: TextEntry, onDismiss: () -> Unit) {
                 keyboardActions = KeyboardActions(onDone = { d.onDone(text); onDismiss() }),
                 // Selected: an outline, so you can see where you are with the keyboard closed. Down: straight to Save (a text
                 // box keeps the arrows otherwise, and Save couldn't be reached with the remote).
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                    .background(LocalTheme.current.surfaceHi).border(if (boxFocused) 2.dp else 0.dp, if (boxFocused) LocalTheme.current.ink else Color.Transparent, RoundedCornerShape(9.dp))
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                    .background(LocalTheme.current.surfaceHi).border(if (boxFocused) 2.dp else 0.dp, if (boxFocused) LocalTheme.current.ink else Color.Transparent, RoundedCornerShape(50))
                     .padding(10.dp).focusRequester(fr).onFocusChanged { boxFocused = it.isFocused }
                     .onPreviewKeyEvent { ev ->
                         if (ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { if (ev.type == KeyEventType.KeyDown) runCatching { saveFocus.requestFocus() }; true } else false
@@ -328,7 +328,7 @@ private fun ReorderDialogView(d: ReorderDialog, onDismiss: () -> Unit) {
                 val lifted = held == k
                 Row(
                     Modifier.fillMaxWidth().padding(bottom = 3.dp).focusRequester(fr).onFocusChanged { f = it.isFocused }
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(when { lifted -> editAccent(); f -> LocalTheme.current.ink.copy(alpha = 0.92f); else -> LocalTheme.current.ink.copy(alpha = 0.06f) })
                         .onPreviewKeyEvent { ev ->
                             if (ev.isSelect) {
@@ -410,7 +410,7 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
                     val it = d.items[i]
                     var focused by remember { mutableStateOf(false) }
                     Row(
-                        Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp))
+                        Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(14.dp))
                             .background(if (focused) LocalTheme.current.ink.copy(alpha = 0.92f) else LocalTheme.current.ink.copy(alpha = 0.05f))
                             .let { m -> if (i == 0) m.focusRequester(fr) else m }
                             .onFocusChanged { f -> focused = f.isFocused }

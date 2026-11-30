@@ -1660,7 +1660,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     var searchFocused by remember { mutableStateOf(false) }
                     Text(
                         query.ifBlank { "Search settings" }, color = if (searchFocused) th.selInk else Text2, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
+                        modifier = Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(Ds.Pill)
                             .background(if (searchFocused) th.sel else th.surface)
                             .onFocusChanged { searchFocused = it.isFocused }
                             .tvPress(onClick = { dialog = TextEntry("Search settings", query, "A setting's name, or what it does (empty: all pages)", action = "Search") { query = it.trim() } })
@@ -1672,7 +1672,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             c.title, color = if (f) th.selInk else if (cat == i) th.ink else th.ink.copy(alpha = 0.82f), fontSize = (12.5f * s).sp,
                             fontWeight = if (f || cat == i) FontWeight.SemiBold else FontWeight.Medium,
                             modifier = Modifier.fillMaxWidth().padding(vertical = (1 * s).dp)
-                                .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
+                                .clip(Ds.Pill)
                                 .background(if (f) th.sel else if (cat == i && query.isBlank()) th.surfaceHi else Color.Transparent)
                                 .focusRequester(catFocus[i])
                                 .then(if (i == initialCat) Modifier.focusRequester(firstCat) else Modifier)
@@ -1851,7 +1851,7 @@ private fun Frame(
         Modifier.fillMaxWidth()
             .then(Modifier.graphicsLayer { scaleX = k; scaleY = k })
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
+            .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
             .background(if (focused || editing) th.sel else th.surface)
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
             .padding(horizontal = (13 * s).dp, vertical = (8 * s).dp),

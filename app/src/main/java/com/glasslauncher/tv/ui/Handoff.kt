@@ -202,7 +202,7 @@ fun UpNextHost(app: com.glasslauncher.tv.GlassApp, s: Float, restore: androidx.c
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         Row(
             Modifier.padding(end = (EDGE * s).dp, bottom = (30 * s).dp).onFocusChanged { has = it.hasFocus }.graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 24 * density }
-                .clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(LocalTheme.current.sheet).padding((8 * s).dp),
+                .clip(RoundedCornerShape((Ds.R_SHEET * s).dp)).background(LocalTheme.current.sheet).padding((8 * s).dp),
             horizontalArrangement = Arrangement.spacedBy((10 * s).dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             val pic = c.background.ifBlank { c.poster }

@@ -152,7 +152,7 @@ private fun StepRow(title: String, about: String, done: Boolean?, s: Float, modi
         modifier.fillMaxWidth().graphicsLayer { scaleX = k; scaleY = k }
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onClick = onClick)
-            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
+            .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
             .background(if (focused) LocalTheme.current.sel else LocalTheme.current.surface)
             .padding(horizontal = (14 * s).dp, vertical = (10 * s).dp),
         verticalAlignment = Alignment.CenterVertically,

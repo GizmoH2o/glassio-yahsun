@@ -126,7 +126,7 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.TopEnd) {
         Column(
             Modifier.padding(top = (40 * s).dp, end = (20 * s).dp, bottom = (20 * s).dp).width((280 * s).dp).fillMaxHeight()
-                .clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(LocalTheme.current.sheet).padding((11 * s).dp)
+                .clip(RoundedCornerShape((Ds.R_SHEET * s).dp)).background(LocalTheme.current.sheet).padding((11 * s).dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {
@@ -151,7 +151,7 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
                                 e.channel >= 0 -> runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, e.channel, false)) }
                             }
                         })
-                        .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) LocalTheme.current.sel else Color.Transparent)
+                        .clip(RoundedCornerShape((Ds.R_ROW * s).dp)).background(if (focused) LocalTheme.current.sel else Color.Transparent)
                         .padding((6 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((7 * s).dp), verticalAlignment = Alignment.CenterVertically,
                 ) {

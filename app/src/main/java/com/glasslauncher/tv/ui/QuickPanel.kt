@@ -131,7 +131,7 @@ internal fun QuickPanelView(onDismiss: () -> Unit) {
 @Composable
 private fun QuickSurface(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (rememberDialogsModern()) ModernSheet(560, center = false, content = content)
-    else Column(Modifier.width(560.dp).clip(RoundedCornerShape(14.dp)).background(LocalTheme.current.sheet).padding(18.dp), content = content)
+    else Column(Modifier.width(560.dp).clip(RoundedCornerShape(26.dp)).background(LocalTheme.current.sheet).padding(18.dp), content = content)
 }
 
 @Composable

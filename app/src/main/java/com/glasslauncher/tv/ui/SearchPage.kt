@@ -282,7 +282,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         Column(Modifier.width((206 * s).dp).fillMaxHeight()) {
             Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height((4 * s).dp))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(LocalTheme.current.surface).padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp)) {
+            Box(Modifier.fillMaxWidth().clip(Ds.Pill).background(LocalTheme.current.surface).padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp)) {
                 Text(q.ifEmpty { "Type with the keys below" }, color = if (q.isEmpty()) Text2 else LocalTheme.current.ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height((8 * s).dp))
@@ -488,7 +488,7 @@ private fun Key(label: String, s: Float, lastKey: MutableState<String>, keyFocus
             .then(if (lastKey.value == label) Modifier.focusRequester(keyFocus) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) lastKey.value = label }
             .tvPress(onClick = onClick)
-            .clip(RoundedCornerShape((Ds.R_CARD * s).dp))
+            .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
             .background(if (focused) th.sel else th.surface),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (focused) th.selInk else th.ink, fontSize = (if (label.length > 1) 8.5f else 11f).times(s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
@@ -545,7 +545,7 @@ private fun SideLine(text: String, s: Float, modifier: Modifier, dim: Boolean = 
     RawText(text, color = if (focused) th.selInk else if (dim) Text2 else th.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
-            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) th.sel else Color.Transparent)
+            .clip(Ds.Pill).background(if (focused) th.sel else Color.Transparent)
             .padding(horizontal = (8 * s).dp, vertical = (4 * s).dp))
 }
 

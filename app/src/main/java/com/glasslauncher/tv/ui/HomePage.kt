@@ -975,8 +975,8 @@ private fun HeroButton(label: String, play: Boolean, s: Float, focused: Boolean,
     }
     val fg = if (focused || play) Ds.Ink else Color.White
     Row(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(bg)
-            .padding(horizontal = (13 * s).dp, vertical = (7f * s).dp),
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.clip(Ds.Pill).background(bg)
+            .padding(horizontal = (16 * s).dp, vertical = (7f * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (play) PlayGlyph(Modifier.size((8.5f * s).dp), fg)

@@ -164,7 +164,7 @@ fun IconPicker(app: GlassApp, entry: AppEntry, onPhone: () -> Unit, onClose: () 
                                 src.title, color = LocalTheme.current.ink, fontSize = (11.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 fontWeight = if (sel == i) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape((8 * s).dp))
+                                    .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
                                     .background(if (f) LocalTheme.current.ink.copy(alpha = 0.28f) else if (sel == i) LocalTheme.current.ink.copy(alpha = 0.10f) else Color.Transparent)
                                     .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                                     .onFocusChanged { f = it.isFocused; if (it.isFocused && src.isBrowsable()) sel = i }

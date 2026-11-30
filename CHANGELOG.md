@@ -15,6 +15,7 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Live TV's Glassio theme design** (it was Glassio 3) follows the theme, and every Live TV now starts on it; the other designs are still there under Look. A theme changed while Live TV is open shows when you come back to it.
 - **Follow theme** is the new first choice for the settings that had a look of their own (Settings background, the open card, the large clock, the music island), and everyone starts on it.
 - The same selection, corners and lettering on every screen; red only for what's live, new or in progress.
+- **One set of shapes, the phone remote's too**: buttons, chips and fields are pills, buttons with only an icon are round, rows and keys share one corner and sheets another: Home's buttons, Settings, Search, the keyboard, dialogs, the Inbox, Quick settings, title pages and Live TV's Glassio theme design.
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.

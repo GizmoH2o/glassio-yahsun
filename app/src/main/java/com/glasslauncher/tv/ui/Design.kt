@@ -73,10 +73,17 @@ object Ds {
     val Bad = Color(0xFFFF6961)
     val BadOnWhite = Color(0xFFC62828)
 
-    /** Corners, in the screen's scale units: pictures and keys, buttons and rows, panels. */
+    /**
+     * The design language (the phone remote's too): buttons, chips and fields are pills ([Pill]), buttons with only an
+     * icon round; a row of a list (Settings, a menu, an episode) and a key [R_ROW]; a sheet or a floating panel
+     * [R_SHEET]; pictures [R_CARD]. In the screen's scale units.
+     */
     const val R_CARD = 6f
     const val R_CONTROL = 9f
+    const val R_ROW = 12f
     const val R_PANEL = 14f
+    const val R_SHEET = 20f
+    val Pill = RoundedCornerShape(50)
 }
 
 /** Settings › Look & motion: no lift, slide or zoom; a stronger selection and solid backing behind text. */
@@ -233,9 +240,9 @@ fun DsButton(
         modifier.graphicsLayer { scaleX = k; scaleY = k }
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
-            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp))
+            .clip(Ds.Pill)
             .background(if (focused) t.sel else if (primary) t.sel.copy(alpha = 0.88f) else if (t.light) t.surfaceHi else Ds.Glass)
-            .padding(horizontal = (13 * s).dp, vertical = (7.5f * s).dp),
+            .padding(horizontal = (16 * s).dp, vertical = (7.5f * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) { leading(fg); Spacer(Modifier.width((6 * s).dp)) }
