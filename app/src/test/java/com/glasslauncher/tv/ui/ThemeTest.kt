@@ -46,4 +46,10 @@ class ThemeTest {
         assertEquals("black,amoled", themeFileText(themeFor("", "amoled", false)))
         assertEquals("light,bow", themeFileText(themeFor("bow", "clear", false)))
     }
+
+    @Test fun `selected is near-black with white text on the light look`() =
+        assertEquals(Color(0xFF111114) to Color.White, selColors(themeFor("bow", "bow", false), true))
+
+    @Test fun `resting text is white on the black look`() =
+        assertEquals(Color.White, selColors(themeFor("amoled", "amoled", false), false).second)
 }
