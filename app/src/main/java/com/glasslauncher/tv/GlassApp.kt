@@ -266,6 +266,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         com.glasslauncher.tv.net.PhoneRemote.apply(this)     // the phone remote, when it's on
         Thread({ com.glasslauncher.tv.data.LanSync.apply(this) }, "sync-start").apply { isDaemon = true; start() }     // Sync with other TVs, when it's on
         ensureHomeService()
+        rebindHomeServiceIfStuck()
         HomeRescue.started(this)
         com.glasslauncher.tv.ui.TrailerGuard.started(this)
         // TCL: a restart (Open Glassio when the TV starts) and Live TV's alarms reach Glassio only once it may auto-start.
@@ -273,6 +274,34 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
             Thread({ runCatching { Thread.sleep(15_000); BootReceiver.allowAutoStart(this) } }, "tcl-autostart").apply { isDaemon = true }.start()
         // Decode dock artwork once, off the main thread, so the first frames are instant.
         scope.launch { apps.apps.value.forEach { runCatching { apps.artwork(it) } } }
+    }
+
+    /**
+     * The Home-button service switched on but not connected a few seconds after the start: Android kept it "crashed"
+     * (Glassio's process was stopped: an update, a restart), and every remote press waited 500 ms for it and came
+     * through repeated. Switched off and on again, once (HomeServiceSetting).
+     */
+    private fun rebindHomeServiceIfStuck() {
+        if (checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val started = android.os.SystemClock.uptimeMillis()
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        main.postDelayed({
+            val cr = contentResolver
+            val key = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            val cls = HomeKeyService::class.java.name
+            val cur = runCatching { android.provider.Settings.Secure.getString(cr, key).orEmpty() }.getOrDefault("")
+            val listed = HomeServiceSetting.isListed(cur, packageName, cls)
+            if (!HomeServiceSetting.needsRebind(listed, HomeKeyService.connected, android.os.SystemClock.uptimeMillis() - started, tried = false)) return@postDelayed
+            com.glasslauncher.tv.data.Glog.i("Home-button service on but not connected: switching it off and on")
+            runCatching { android.provider.Settings.Secure.putString(cr, key, HomeServiceSetting.without(cur, packageName, cls)) }
+            main.postDelayed({
+                runCatching {
+                    val now = android.provider.Settings.Secure.getString(cr, key).orEmpty()
+                    android.provider.Settings.Secure.putString(cr, key, HomeServiceSetting.with(now, packageName, cls))
+                    android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, "1")
+                }
+            }, 600)
+        }, HomeServiceSetting.GRACE_MS)
     }
 
     /**
