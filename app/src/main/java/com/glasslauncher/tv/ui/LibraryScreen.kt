@@ -40,6 +40,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -171,7 +172,9 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     // Up behind the tabs too (the bar's page draws it there).
     androidx.compose.runtime.SideEffect { TabPageTint.color.value = ground }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TabPageTint.color.value = null } }
-    Column(Modifier.fillMaxSize().drawBehind { drawRect(ground.value) }) {
+    // The tint itself is drawn by the tab page behind it, over the whole screen (TabPageTint): drawn here too, it was
+    // twice as strong below the tabs as up behind them, and their strip showed as a band.
+    Column(Modifier.fillMaxSize()) {
         // The heading and the filters: one and the same for every list, Following too, so moving from one filter to
         // the next never takes the selection off it (two copies of the row lost it for a moment: to Home in the bar).
         Column(Modifier.padding(start = (64 * s).dp, end = (64 * s).dp, top = (34 * s).dp)) {
@@ -215,7 +218,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
             contentPadding = PaddingValues(start = (64 * s).dp, end = (64 * s).dp, top = (20 * s).dp, bottom = (40 * s).dp),
             horizontalArrangement = Arrangement.spacedBy((22 * s).dp),
             verticalArrangement = Arrangement.spacedBy((20 * s).dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().topFade(grid, s),
         ) {
             if (tab != null) {
                 if (tab.status.isNotBlank()) item(span = { GridItemSpan(maxLineSpan) }) { Section(tab.status, s) }
@@ -397,3 +400,18 @@ private const val FOLLOWING = "following"
 
 /** My List's page colour, for the strip behind the tabs above it (null: the plain page colour). */
 internal object TabPageTint { val color = androidx.compose.runtime.mutableStateOf<androidx.compose.runtime.State<Color>?>(null) }
+
+/**
+ * Posters going up under the filters fade out instead of being cut off (as Apple TV's rows do). Only while the grid is
+ * scrolled: an off-screen layer costs the TV a pass, so not when there's nothing above.
+ */
+private fun Modifier.topFade(grid: androidx.compose.foundation.lazy.grid.LazyGridState, s: Float): Modifier = this
+    .graphicsLayer { compositingStrategy = if (grid.canScrollBackward) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        if (grid.canScrollBackward) {
+            val fade = 44 * s * density
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
+                size = androidx.compose.ui.geometry.Size(size.width, fade), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+    }
