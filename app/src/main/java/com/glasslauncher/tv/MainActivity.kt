@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
         if (i?.hasExtra("card_keep_open") == true) app.settings.cardKeepOpen = i.getBooleanExtra("card_keep_open", true)
         i?.getStringExtra("cw_ok")?.let { if (it in setOf("resume", "card")) app.settings.cwOk = it }
         if (i?.hasExtra("tv_speed") == true) app.settings.homeTvSpeed = i.getBooleanExtra("tv_speed", false)
-        i?.getStringExtra("card_style")?.let { if (it in setOf("light", "dark")) app.settings.cardStyle = it }
+        i?.getStringExtra("card_style")?.let { if (it in setOf("theme", "light", "dark")) app.settings.cardStyle = it }
         if (i?.hasExtra("card_trailer") == true) app.settings.cardTrailerSec = i.getIntExtra("card_trailer", 0).coerceIn(0, 10)
         i?.getStringExtra("continue_mode")?.let { if (it in setOf("row", "off", "first", "mixed")) app.settings.continueMode = it }
         if (i?.getBooleanExtra("start_saver", false) == true)

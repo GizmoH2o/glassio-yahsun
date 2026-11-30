@@ -93,7 +93,7 @@ private fun <T> cycle(list: List<T>, cur: T, d: Int): T {
     val i = list.indexOf(cur).let { if (it < 0) 0 else it }
     return list[(i + d).mod(list.size)]
 }
-private fun styleName(v: String) = when (v) { "water" -> "Glass like glass"; "water_still" -> "Glass like glass (still)"; "clear" -> "Clear (matte)"; "amoled" -> "AMOLED black"; "bow" -> "Black on white"; else -> "Liquid glass" }
+private fun styleName(v: String) = when (v) { "theme" -> "Follow theme"; "water" -> "Glass like glass"; "water_still" -> "Glass like glass (still)"; "clear" -> "Clear (matte)"; "amoled" -> "AMOLED black"; "bow" -> "Black on white"; else -> "Liquid glass" }
 private fun themeName(v: String) = when (v) { "bow" -> "Black on white"; "amoled" -> "Black AMOLED"; "liquid" -> "Liquid"; "clear" -> "Clear"; "water_still" -> "Glass still"; "water" -> "Glass is glass"; else -> "Custom" }
 private fun hostOf(u: String) = runCatching { java.net.URI(u).host }.getOrNull() ?: "add-on"
 private fun pct(f: Float) = "${(f * 100).roundToInt()}%"
@@ -370,8 +370,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.cardOpen = cycle(listOf("together", "staggered"), st.cardOpen, it) }),
                 Toggle("Keep the row open", "With a card open, the next one along the row opens straight away while the last one closes", { st.cardKeepOpen }, { st.cardKeepOpen = it }),
                 Adjust("Card style", "An opened poster: Lighter, the lighter grey of the streaming apps. Dark: as dark as the page",
-                    { if (st.cardStyle == "dark") "Dark" else "Lighter" },
-                    { st.cardStyle = cycle(listOf("light", "dark"), st.cardStyle, it) }),
+                    { when (st.cardStyle) { "dark" -> "Dark"; "light" -> "Lighter"; else -> "Follow theme" } },
+                    { st.cardStyle = cycle(listOf("theme", "light", "dark"), st.cardStyle, it) }),
                 Toggle("Poster style", "Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year", { st.posterStyle }, { st.posterStyle = it }),
                 Toggle("Where it streams on posters", "With the poster style: the service it's on, at the top left (none: left empty)", { st.posterService }, { st.posterService = it }),
                 Toggle("Follow the TV's animation speed", "Off: pages, menus, the big picture's title change and the cards move at their own speed, as on the streaming apps. On: at the TV's speed (Developer options), faster on some TVs",
@@ -565,7 +565,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Adjust("Apps folder background", "Behind the apps in the Apps folder", { styleName(st.dockStyle) },
                     { st.dockStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.dockStyle, it); st.theme = "" }))
                 add(Adjust("Settings background", "Behind the icon picker", { styleName(st.panelStyle) },
-                    { st.panelStyle = cycle(listOf("liquid", "clear", "amoled"), st.panelStyle, it) }))
+                    { st.panelStyle = cycle(listOf("theme", "liquid", "clear", "amoled", "bow"), st.panelStyle, it) }))
                 add(Adjust("Icon style in the Apps folder", "How the plate behind every icon looks there", {
                     styleName(st.tileStyle)
                 }, { st.tileStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.tileStyle, it); st.theme = "" }))

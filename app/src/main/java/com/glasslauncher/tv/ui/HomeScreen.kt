@@ -1512,7 +1512,7 @@ fun UpdateBanner(app: GlassApp, s: Float, modifier: Modifier) {
     }
     // Shown once when the update is found, and again whenever the Update pill is selected.
     AnimatedVisibility((visible || pill || status.isNotBlank()) && r != null, modifier, enter = fadeIn(tween(250)), exit = fadeOut(tween(300))) {
-        GlassPanel(Modifier.padding(top = (54 * s).dp).width((300 * s).dp), (16 * s).dp, style = app.settings.panelStyle, darken = 0.55f) {
+        GlassPanel(Modifier.padding(top = (54 * s).dp).width((300 * s).dp), (16 * s).dp, style = resolveStyle(app.settings.panelStyle, LocalTheme.current), darken = 0.55f) {
             Column(Modifier.padding(horizontal = (16 * s).dp, vertical = (11 * s).dp)) {
                 Text("Glassio Yahsun ${r?.version}", color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height((5 * s).dp))

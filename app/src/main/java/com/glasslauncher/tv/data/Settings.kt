@@ -307,9 +307,28 @@ class Settings(private val ctx: Context) {
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
     /** bow (black on white) | amoled | liquid | clear | water_still | water */
-    var theme: String get() = s("theme", "water_still"); set(v) = putS("theme", v)
+    var theme: String get() = s("theme", "water_still"); set(v) { putS("theme", v); writeThemeFile() }
 
-    /** One choice for the dock, the icons and the menu (Settings keep their own look). Black ones keep the dock clear (matte). */
+    /** Live TV runs in its own process: the theme's look in a small file it reads ("glass,liquid", "light,bow"…). */
+    fun writeThemeFile() {
+        runCatching { java.io.File(ctx.filesDir, "glassio_theme").writeText(com.glasslauncher.tv.ui.themeFileText(com.glasslauncher.tv.ui.themeFor(theme, dockStyle, highContrast))) }
+    }
+
+    /**
+     * Once, on the version that made the theme style the whole app: the surfaces with their own look follow the theme,
+     * and Live TV takes its Glassio theme design (the one it had is kept to go back to, as Live TV matches Glassio does).
+     */
+    fun migrateThemeEverywhere() {
+        if (b("themeEverywhereV1", false)) return
+        panelStyle = "theme"
+        cardStyle = "theme"
+        bgClockStyle = "theme"
+        islandStyle = "theme"
+        runCatching { com.glasslauncher.tv.live.LiveHome.setMatchGlassio(ctx, true) }
+        putB("themeEverywhereV1", true)
+    }
+
+    /** One choice styles the whole app: the dock, the icons and the menu here, every other screen through LocalTheme. Black ones keep the dock clear (matte). */
     fun applyTheme(t: String) {
         when (t) {
             "bow" -> { dockStyle = "clear"; tileStyle = "bow"; menuStyle = "bow" }
@@ -482,7 +501,7 @@ class Settings(private val ctx: Context) {
     var dialogStyle: String get() = s("dialogStyle", "modern"); set(v) { putS("dialogStyle", v); writeDialogFile() }
     /** Live TV runs in its own process (it doesn't see a change made here): the style in a small file it reads. */
     fun writeDialogFile() { runCatching { java.io.File(ctx.filesDir, "dialog_style").writeText(dialogStyle) } }
-    var highContrast: Boolean get() = b("highContrast", false); set(v) = putB("highContrast", v)
+    var highContrast: Boolean get() = b("highContrast", false); set(v) { putB("highContrast", v); writeThemeFile() }
     /** Home's dark page picks up a little of the title's colour (off with High contrast). */
     var backdropTint: Boolean get() = b("backdropTint", true); set(v) = putB("backdropTint", v)
     /** OK on a card: "title" opens its title page, "play" plays straight away. */
@@ -514,8 +533,8 @@ class Settings(private val ctx: Context) {
     var cardKeepOpen: Boolean get() = b("cardKeepOpen", true); set(v) = putB("cardKeepOpen", v)
     /** Home's motion measured from a streaming app follows the TV's animation speed (HomeMotion); off: its own timings. */
     var homeTvSpeed: Boolean get() = b("homeTvSpeed", false); set(v) = putB("homeTvSpeed", v)
-    /** The open card's look: "light" (lighter grey, a thin border) | "dark". */
-    var cardStyle: String get() = s("cardStyle", "light"); set(v) = putS("cardStyle", v)
+    /** The open card's look: "theme" (Follow theme) | "light" (lighter grey, a thin border) | "dark". */
+    var cardStyle: String get() = s("cardStyle", "theme"); set(v) = putS("cardStyle", v)
     /** Home's library rows and My List as the streaming apps' posters: lettering, service, age rating, genre · rating · year. */
     var posterStyle: Boolean get() = b("posterStyle", true); set(v) = putB("posterStyle", v)
     /** On those posters, where it streams at the top left. */
@@ -590,9 +609,9 @@ class Settings(private val ctx: Context) {
     /** 0.6 .. 1.0 (1.0 = full width) */
     var dockScale: Float get() = f("dockScale", 1.0f); set(v) = putF("dockScale", v.coerceIn(0.6f, 1.0f))
     /** Background of the dock and the Apps folder: liquid | clear | amoled | bow */
-    var dockStyle: String get() = s("dockStyle", "water_still"); set(v) = putS("dockStyle", v)
-    /** Background of settings and the icon picker: liquid | clear | amoled */
-    var panelStyle: String get() = s("panelStyle", "clear"); set(v) = putS("panelStyle", v)
+    var dockStyle: String get() = s("dockStyle", "water_still"); set(v) { putS("dockStyle", v); writeThemeFile() }
+    /** Background of the icon picker and Home's panels: theme (Follow theme) | liquid | clear | amoled */
+    var panelStyle: String get() = s("panelStyle", "theme"); set(v) = putS("panelStyle", v)
     /** liquid | clear | amoled | bow (black on white) */
     var tileStyle: String get() = s("tileStyle", "water_still"); set(v) = putS("tileStyle", v)
     /** How far the glass rim bends the background, dp. */

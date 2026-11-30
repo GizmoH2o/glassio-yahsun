@@ -78,3 +78,16 @@ fun ProvideTheme(content: @Composable () -> Unit) {
     val t = if (st == null) LocalTheme.current else themeFor(st.theme, st.dockStyle, st.highContrast)
     CompositionLocalProvider(LocalTheme provides t, content = content)
 }
+
+/**
+ * A surface's own style setting with "theme" (Follow theme, the default) resolved: the glass theme's own style, or
+ * "amoled" / "bow" for the black and light looks. A style picked by hand stays. Pure.
+ */
+fun resolveStyle(choice: String, t: GlassioTheme): String = if (choice != "theme") choice else when (t.look) {
+    ThemeLook.GLASS -> t.style
+    ThemeLook.BLACK -> "amoled"
+    ThemeLook.LIGHT -> "bow"
+}
+
+/** What Live TV (its own process) reads to follow the theme: "glass,liquid", "black,amoled", "light,bow". Pure. */
+fun themeFileText(t: GlassioTheme): String = t.look.name.lowercase() + "," + t.style

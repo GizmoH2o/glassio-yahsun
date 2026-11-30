@@ -32,4 +32,18 @@ class ThemeTest {
         assertEquals(Color(0xFF000000), themeFor("bow", "clear", true).text2)
         assertEquals(Color(0xFFEDEDF0), themeFor("liquid", "liquid", true).text2)
     }
+
+    @Test fun `follow theme takes the theme's style`() {
+        assertEquals("clear", resolveStyle("theme", themeFor("clear", "clear", false)))
+        assertEquals("bow", resolveStyle("theme", themeFor("bow", "clear", false)))
+        assertEquals("amoled", resolveStyle("theme", themeFor("", "amoled", false)))
+    }
+
+    @Test fun `a style picked by hand stays`() = assertEquals("amoled", resolveStyle("amoled", themeFor("liquid", "liquid", false)))
+
+    @Test fun `the file Live TV reads`() {
+        assertEquals("glass,liquid", themeFileText(themeFor("liquid", "liquid", false)))
+        assertEquals("black,amoled", themeFileText(themeFor("", "amoled", false)))
+        assertEquals("light,bow", themeFileText(themeFor("bow", "clear", false)))
+    }
 }

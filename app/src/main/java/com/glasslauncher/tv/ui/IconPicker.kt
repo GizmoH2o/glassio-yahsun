@@ -153,7 +153,7 @@ fun IconPicker(app: GlassApp, entry: AppEntry, onPhone: () -> Unit, onClose: () 
 
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.82f)).padding((28 * s).dp)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
-            GlassPanel(Modifier.width((210 * s).dp).fillMaxHeight(), (18 * s).dp, style = app.settings.panelStyle, darken = 0.6f) {
+            GlassPanel(Modifier.width((210 * s).dp).fillMaxHeight(), (18 * s).dp, style = resolveStyle(app.settings.panelStyle, LocalTheme.current), darken = 0.6f) {
                 Column(Modifier.padding((12 * s).dp)) {
                     Text("Icon · ${entry.label}", color = Color.White, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = (6 * s).dp, bottom = (8 * s).dp))
@@ -190,7 +190,7 @@ fun IconPicker(app: GlassApp, entry: AppEntry, onPhone: () -> Unit, onClose: () 
             }
             GlassPanel(
                 Modifier.weight(1f).fillMaxHeight().onFocusChanged { rightFocused = it.hasFocus },
-                (18 * s).dp, style = app.settings.panelStyle, darken = 0.6f,
+                (18 * s).dp, style = resolveStyle(app.settings.panelStyle, LocalTheme.current), darken = 0.6f,
             ) {
                 when (val src = sources[sel]) {
                     IconSource.Suggested -> {

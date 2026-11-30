@@ -184,6 +184,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         if (getProcessName() != packageName) return
         settings = Settings(this)
         settings.writeDialogFile()
+        settings.migrateThemeEverywhere()
+        settings.writeThemeFile()
         profiles = com.glasslauncher.tv.data.HomeProfiles(this, settings)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: android.app.Activity) { if (shown++ == 0) com.glasslauncher.tv.data.HueSync.resume() }
