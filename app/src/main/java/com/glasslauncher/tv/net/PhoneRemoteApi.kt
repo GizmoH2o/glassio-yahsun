@@ -104,6 +104,11 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
+    /** Guide: Live TV's guide, as the remote's Guide button opens it in Glassio. */
+    fun guide() {
+        app.startActivity(com.glasslauncher.tv.live.LiveHome.open(app, -1, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     /** An app's icon as a PNG (null: none). */
     fun icon(pkg: String): ByteArray? {
         val e = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg } ?: return null

@@ -250,7 +250,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         "back" to "BACK", "home" to "HOME", "menu" to "MENU", "playpause" to "MEDIA_PLAY_PAUSE", "rew" to "MEDIA_REWIND",
         "ff" to "MEDIA_FAST_FORWARD", "volup" to "VOLUME_UP", "voldown" to "VOLUME_DOWN", "mute" to "VOLUME_MUTE",
         "chup" to "CHANNEL_UP", "chdown" to "CHANNEL_DOWN", "info" to "INFO",
-        "power" to "POWER", "prev" to "MEDIA_PREVIOUS", "next" to "MEDIA_NEXT", "captions" to "CAPTIONS",
+        "power" to "POWER", "prev" to "MEDIA_PREVIOUS", "next" to "MEDIA_NEXT", "captions" to "CAPTIONS", "guide" to "GUIDE",
     )
 
     /** A command on the TV's shell; the TV asks once to allow USB debugging for Glassio (Always allow). */
@@ -266,7 +266,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         "/api/ask" -> remoteApi.ask(j.optString("q"))
         // Home: Glassio's own home, as the remote's Home button opens it (a Home press sent through the TV's debugging
         // connection goes past Glassio, to Google TV's home).
-        "/api/key" -> { if (j.optString("key") == "home") remoteApi.home() else shell("input keyevent KEYCODE_" + (KEYS[j.optString("key")] ?: error("Unknown button"))); "" }
+        "/api/key" -> { if (j.optString("key") == "home") remoteApi.home() else if (j.optString("key") == "guide") remoteApi.guide() else shell("input keyevent KEYCODE_" + (KEYS[j.optString("key")] ?: error("Unknown button"))); "" }
         "/api/text" -> {
             // Only what the TV's keyboard types plainly (letters, digits, simple punctuation); a space as %s.
             // As typed: a space in front too (adding a word to what's there).
@@ -578,6 +578,19 @@ button.d,button.s.d{background:rgba(255,69,58,.16);color:#ff6961;border:1px soli
 .sheet h4{font-size:22px;margin:2px 2px 14px}.sheet button:not(.s){width:100%}
 #manage>button:not(.s),#manage>div>button:not(.s){width:100%}
 .ok{color:#30d158}.bad{color:#ff6961}
+
+/* The sheets (More, Ask for a show): a header with its close button, round buttons with their names, fields that send from inside. */
+.sheet>div{padding-top:10px}.sheet>div::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--fg2);opacity:.45;margin:0 auto 12px}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px}.sh h4{margin:0;font-size:24px}.sh .cb{width:38px;height:38px;flex-basis:38px}.sh .cb svg{width:18px;height:18px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px;margin:0 0 8px}
+button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;background:transparent;border:0;margin:0;padding:0;border-radius:0;color:var(--fg2);font-size:13px;font-weight:600}
+.mk i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--rim);color:var(--fg);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);transition:transform .12s,background .15s}
+.mk svg{width:24px;height:24px}button.mk:active{transform:none}button.mk:active i{transform:scale(.92);background:var(--glass2)}
+.cap{font-size:13px;font-weight:600;color:var(--fg2);margin:18px 6px 0}
+.fld{position:relative}.fld input{padding-right:64px}
+.fld button{position:absolute;right:7px;top:50%;margin:0;padding:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transform:translateY(-50%) translateY(5px)}
+.fld button svg{width:20px;height:20px}.fld button:active{transform:translateY(-50%) translateY(5px) scale(.92)}
+.sheet button:not(.s){width:auto}.sheet .fld button{width:44px;flex:0 0 44px}
 </style></head><body>
 <div id="msg"></div>
 <div id="remote" class="tab rt">
@@ -596,15 +609,8 @@ button.d,button.s.d{background:rgba(255,69,58,.16);color:#ff6961;border:1px soli
 <div id="keepbox"><h3>Keep watching <span id="kwho"></span></h3><div class="hs" id="keep"></div></div>
 <h3>Apps</h3><div class="ag" id="appgrid"></div>
 <button class="ask" onclick="askOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Ask for a show</button></div>
-<div id="more" class="sheet hide" onclick="if(event.target==this)sheet(false)"><div>
-<h4>More buttons</h4>
-<div class="row"><button class="s" onclick="k('menu')">Menu</button><button class="s" onclick="k('info')">Info</button><button class="s" onclick="k('mute')">Mute</button><button class="s" onclick="k('chup')">CH +</button><button class="s" onclick="k('chdown')">CH &minus;</button></div>
-<input type="text" id="tx" placeholder="Type into the TV (the box that’s open there)" style="margin-top:14px"><button onclick="send('/api/text',{text:document.getElementById('tx').value},'tx')">Type on the TV</button>
-<input type="text" id="sq" placeholder="Channel or show" style="margin-top:12px"><button onclick="send('/api/search',{q:v('sq')},'sq')">Search Live TV</button>
-</div></div>
-<div id="asks" class="sheet hide" onclick="if(event.target==this)askClose()"><div>
-<h4>Ask for a show</h4><input type="text" id="askq" placeholder="A title, an actor or a genre (the keyboard’s mic works too)" enterkeyhint="search" onkeydown="if(event.key==&quot;Enter&quot;)askGo()">
-<button onclick="askGo()">Search on the TV</button></div></div>
+<div id="more" class="sheet hide" onclick="if(event.target==this)sheet(false)"><div><div class="sh"><h4>More</h4><button class="cb" aria-label="Close" onclick="sheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="mgrid"><button class="mk" onclick="k('menu')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></i>Menu</button><button class="mk" onclick="k('info')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none"/></svg></i>Info</button><button class="mk" onclick="k('guide')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M9 10v9"/></svg></i>Guide</button><button class="mk" onclick="k('mute')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 9.5H7l4.5-4v13l-4.5-4H3.5z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></i>Mute</button><button class="mk" onclick="k('chup')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></i>Channel up</button><button class="mk" onclick="k('chdown')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg></i>Channel down</button></div><div class="cap">Type on the TV</div><div class="fld"><input type="text" id="tx" placeholder="Words for the box that’s open there" onkeydown="if(event.key==&quot;Enter&quot;)send('/api/text',{text:document.getElementById('tx').value},'tx')"><button aria-label="Type on the TV" onclick="send('/api/text',{text:document.getElementById('tx').value},'tx')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div class="cap">Search Live TV</div><div class="fld"><input type="text" id="sq" placeholder="A channel or a show" onkeydown="if(event.key==&quot;Enter&quot;)send('/api/search',{q:v('sq')},'sq')"><button aria-label="Search Live TV" onclick="send('/api/search',{q:v('sq')},'sq')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></button></div></div></div>
+<div id="asks" class="sheet hide" onclick="if(event.target==this)askClose()"><div><div class="sh"><h4>Ask for a show</h4><button class="cb" aria-label="Close" onclick="askClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div class="cap">The keyboard’s mic works too</div><div class="fld"><input type="text" id="askq" placeholder="A title, an actor or a genre" enterkeyhint="search" onkeydown="if(event.key==&quot;Enter&quot;)askGo()"><button aria-label="The keyboard’s mic works too" onclick="askGo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg></button></div></div></div>
 <main id="manage" class="tab hide">
 <h1>Glassio</h1><p class="lead">Manage your TV from here &middot; &#1573;&#1583;&#1575;&#1585;&#1577; &#1575;&#1604;&#1578;&#1604;&#1601;&#1586;&#1610;&#1608;&#1606; &#1605;&#1606; &#1607;&#1606;&#1575;</p>
 <input id="q" type="search" placeholder="Search" oninput="filt()">
