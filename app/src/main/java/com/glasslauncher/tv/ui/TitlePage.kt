@@ -264,7 +264,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     // The glass looks: the title's picture frosted, the page's ground down in the details (where the picture dims away).
     var frosted by remember(item.key) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     val pageBg by androidx.compose.animation.animateColorAsState(pageTint?.takeIf { !th.light } ?: th.bg, androidx.compose.animation.core.tween(600), label = "pageTint")
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(pageBg).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(pageBg)
+        // A title with no picture of its own, on a glass look: the home screen's picture behind, not a bare page.
+        .then(if (th.glass && item.background.isBlank() && item.poster.isBlank()) Modifier.themeGround() else Modifier).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
         .onPreviewKeyEvent { ev ->
             val down = ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown
             when {
