@@ -94,11 +94,12 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
             launch { pillW.animateTo(w, spec) }
         }
     }
+    val th = LocalTheme.current
     val pillColor by androidx.compose.animation.animateColorAsState(
-        if (focusedTab != null) Color.White else Color.White.copy(alpha = 0.2f), androidx.compose.animation.core.tween(180), label = "pill")
+        if (focusedTab != null) th.sel else th.sel.copy(alpha = if (th.light) 0.12f else 0.2f), androidx.compose.animation.core.tween(180), label = "pill")
     Row(
         modifier.onGloballyPositioned { tabsRight.floatValue = it.boundsInWindow().right }
-            .clip(RoundedCornerShape(50)).background(Color(0xFF1E1E22).copy(alpha = 0.72f)).padding((2.5f * s).dp)
+            .clip(RoundedCornerShape(50)).background(if (th.light) Color.White.copy(alpha = 0.9f) else Color(0xFF1E1E22).copy(alpha = 0.72f)).padding((2.5f * s).dp)
             .drawBehind {
                 if (placed && spots[target] != null) drawRoundRect(pillColor, topLeft = androidx.compose.ui.geometry.Offset(pillX.value, 0f),
                     size = androidx.compose.ui.geometry.Size(pillW.value, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f))
@@ -110,7 +111,7 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
             var focused by remember { mutableStateOf(false) }
             val on = to == current
             val ink by androidx.compose.animation.animateColorAsState(
-                if (focused) Ds.Ink else if (on) Color.White else Color(0xFFD0D0D4), androidx.compose.animation.core.tween(160), label = "tabInk")
+                if (focused) th.selInk else if (on) th.ink else th.ink.copy(alpha = 0.8f), androidx.compose.animation.core.tween(160), label = "tabInk")
             Text(
                 label, color = ink, fontSize = (11.5f * s).sp,
                 fontWeight = if (focused || on) FontWeight.Bold else FontWeight.SemiBold,
@@ -129,7 +130,7 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
                     }, onClick = { if (to != Screen.Home && to != current) TabHandoff.pending = to; onTab(to) })
                     // The page you're on: a small dot under its name too (tvOS), seen while the selection is elsewhere.
                     .drawBehind {
-                        if (on && focusedTab != null && focusedTab != to) drawCircle(Color.White.copy(alpha = 0.85f), radius = 1.5f * s * density,
+                        if (on && focusedTab != null && focusedTab != to) drawCircle(th.ink.copy(alpha = 0.85f), radius = 1.5f * s * density,
                             center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height - 2.2f * s * density))
                     }
                     .padding(horizontal = (13 * s).dp, vertical = (5.5f * s).dp),

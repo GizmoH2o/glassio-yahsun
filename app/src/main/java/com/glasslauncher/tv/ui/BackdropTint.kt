@@ -67,6 +67,12 @@ fun rememberPageTintState(picture: String?): androidx.compose.runtime.State<andr
         val bmp = (r as? coil3.request.SuccessResult)?.image?.toBitmap() ?: return@LaunchedEffect
         tint = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { BackdropTint.of(bmp) }
     }
-    val target = tint?.let { androidx.compose.ui.graphics.Color(it) } ?: Ds.Bg
+    val t = LocalTheme.current
+    val target = when {
+        t.light -> t.bg
+        tint != null -> androidx.compose.ui.graphics.Color(tint!!).let { if (t.glass) it.copy(alpha = 0.55f) else it }
+        t.glass -> androidx.compose.ui.graphics.Color.Transparent
+        else -> t.bg
+    }
     return androidx.compose.animation.animateColorAsState(target, androidx.compose.animation.core.tween(900), label = "pageTint")
 }

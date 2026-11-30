@@ -72,7 +72,7 @@ fun BrowsePage(app: GlassApp, page: HeroItem, s: Float, onClose: () -> Unit, onO
     val back = remember { FocusRequester() }
     val memo = BrowseMemory.last
     var holds by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Ds.Bg).onFocusChanged { holds = it.hasFocus }) {
+    Box(Modifier.fillMaxSize().themeGround().onFocusChanged { holds = it.hasFocus }) {
         if (page.type == Browse.GENRE) GenreBody(app, page.name, s, kids, mine, focusFirst, back, memo, onOpen)
         else PersonBody(app, page, s, kids, mine, focusFirst, back, memo, onOpen)
     }
@@ -129,7 +129,7 @@ private fun GenreBody(app: GlassApp, start: String, s: Float, kids: Boolean, min
         Spacer(Modifier.height((16 * s).dp))
         Column(Modifier.padding(start = (EDGE * s).dp)) {
             Text(g.name.uppercase(), color = accent, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold)
-            Text(g.line, color = Color.White, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold)
+            Text(g.line, color = LocalTheme.current.ink, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold)
             Text("From your lists and what's popular now.", color = Text2, fontSize = (9 * s).sp)
         }
         PosterRow(Lang.tr(g.name) + " " + Lang.tr("in your lists"), yours, s, pageKey, memo, back, first, onOpen)
@@ -161,7 +161,7 @@ private fun PersonBody(app: GlassApp, page: HeroItem, s: Float, kids: Boolean, m
     val accent = LocalAccent.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = (26 * s).dp, bottom = (40 * s).dp)) {
         Row(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size((92 * s).dp).clip(CircleShape).background(Ds.Surface), contentAlignment = Alignment.Center) {
+            Box(Modifier.size((92 * s).dp).clip(CircleShape).background(LocalTheme.current.surfaceHi), contentAlignment = Alignment.Center) {
                 if (page.poster.isNotBlank()) AsyncImage(remember(page.poster) { ImageRequest.Builder(ctx).data(page.poster.replace("/w185", "/h632")).size(400, 400).build() }, page.name,
                     contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else RawText(page.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }, color = Text2, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold)
@@ -171,11 +171,11 @@ private fun PersonBody(app: GlassApp, page: HeroItem, s: Float, kids: Boolean, m
                 val dept = info?.dept.orEmpty().ifBlank { page.genres.firstOrNull().orEmpty() }
                 val eyebrow = listOfNotNull(dept.takeIf { it.isNotBlank() }?.let { Lang.tr(it) }, info?.count?.takeIf { it > 0 }?.let { "$it " + Lang.tr("titles") }).joinToString("  ·  ")
                 if (eyebrow.isNotBlank()) RawText(eyebrow.uppercase(), color = accent, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold)
-                RawText(page.name, color = Color.White, fontSize = (22 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RawText(page.name, color = LocalTheme.current.ink, fontSize = (22 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val born = listOf(info?.born.orEmpty().let { if (it.isNotBlank()) Lang.tr("Born") + " $it" else "" }, info?.place.orEmpty().let { if (it.isNotBlank()) Lang.tr("in") + " $it" else "" })
                     .filter { it.isNotBlank() }.joinToString(" ")
                 if (born.isNotBlank()) RawText(born, color = Text2, fontSize = (9 * s).sp, maxLines = 1)
-                if (!info?.bio.isNullOrBlank()) RawText(info!!.bio, color = Color.White.copy(alpha = 0.78f), fontSize = (9.5f * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                if (!info?.bio.isNullOrBlank()) RawText(info!!.bio, color = LocalTheme.current.ink.copy(alpha = 0.78f), fontSize = (9.5f * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = (4 * s).dp).fillMaxWidth(0.8f))
             }
         }

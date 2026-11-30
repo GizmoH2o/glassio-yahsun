@@ -282,8 +282,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         Column(Modifier.width((206 * s).dp).fillMaxHeight()) {
             Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height((4 * s).dp))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(Ds.Surface).padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp)) {
-                Text(q.ifEmpty { "Type with the keys below" }, color = if (q.isEmpty()) Text2 else Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(LocalTheme.current.surface).padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp)) {
+                Text(q.ifEmpty { "Type with the keys below" }, color = if (q.isEmpty()) Text2 else LocalTheme.current.ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height((8 * s).dp))
             KEYS.chunked(6).forEachIndexed { rowAt, line ->
@@ -459,11 +459,12 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
 private fun Chip(label: String, on: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
+    val th = LocalTheme.current
     Text(
-        (if (on) "✓  " else "") + Lang.tr(label), color = if (focused) Ds.Ink else if (on) Color.White else Text2, fontSize = (9.5f * s).sp,
+        (if (on) "✓  " else "") + Lang.tr(label), color = if (focused) th.selInk else if (on) Color.White else Text2, fontSize = (9.5f * s).sp,
         fontWeight = if (focused || on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
         modifier = modifier.onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
-            .clip(RoundedCornerShape(50)).background(if (focused) Color.White else if (on) accent else Ds.Surface)
+            .clip(RoundedCornerShape(50)).background(if (focused) th.sel else if (on) accent else th.surface)
             .padding(horizontal = (9 * s).dp, vertical = (3.5f * s).dp),
     )
 }
@@ -481,15 +482,16 @@ private fun TitlesRow(title: String, list: List<HeroItem>, s: Float, entry: RowE
 @Composable
 private fun Key(label: String, s: Float, lastKey: MutableState<String>, keyFocus: FocusRequester, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
     Box(
         modifier.height((26 * s).dp)
             .then(if (lastKey.value == label) Modifier.focusRequester(keyFocus) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) lastKey.value = label }
             .tvPress(onClick = onClick)
             .clip(RoundedCornerShape((Ds.R_CARD * s).dp))
-            .background(if (focused) Color.White else Ds.Surface),
+            .background(if (focused) th.sel else th.surface),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (focused) Ds.Ink else Color.White, fontSize = (if (label.length > 1) 8.5f else 11f).times(s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(label, color = if (focused) th.selInk else th.ink, fontSize = (if (label.length > 1) 8.5f else 11f).times(s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 @Composable
@@ -503,23 +505,24 @@ internal fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
     /** A Live TV channel's country, as its tag after the title's line or the sub line ("" none), as everywhere else. */
     titleTag: String = "", subTag: String = "", onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
     Column(
         modifier.width((150 * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused)
-            .background(if (focused) Color.White else Ds.Surface)
+            .background(if (focused) th.sel else th.surface)
             .padding(horizontal = (9 * s).dp, vertical = (7 * s).dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = if (focused) Ds.Ink else Color.White, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(title, color = if (focused) th.selInk else th.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            if (titleTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(titleTag, s * 0.85f, onLight = focused) }
+            if (titleTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(titleTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(sub.ifBlank { " " }, color = if (focused) Ds.InkSoft else Text2, fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(sub.ifBlank { " " }, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            if (subTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(subTag, s * 0.85f, onLight = focused) }
+            if (subTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(subTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
         }
     }
 }
@@ -538,10 +541,11 @@ object SearchFilter {
 @Composable
 private fun SideLine(text: String, s: Float, modifier: Modifier, dim: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    RawText(text, color = if (focused) Ds.Ink else if (dim) Text2 else Color.White, fontSize = (9.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+    val th = LocalTheme.current
+    RawText(text, color = if (focused) th.selInk else if (dim) Text2 else th.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
-            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) Color.White else Color.Transparent)
+            .clip(RoundedCornerShape((Ds.R_CONTROL * s).dp)).background(if (focused) th.sel else Color.Transparent)
             .padding(horizontal = (8 * s).dp, vertical = (4 * s).dp))
 }
 
@@ -551,12 +555,12 @@ private fun PersonCard(p: com.glasslauncher.tv.data.TitlePeople.Person, picked: 
     var focused by remember { mutableStateOf(false) }
     Column(modifier.width((64 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((56 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
-            .cardFocus(s, focused, 28f, 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(Ds.Surface)
+            .cardFocus(s, focused, 28f, 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(LocalTheme.current.surfaceHi)
             .border((2 * s).dp, if (picked) LocalAccent.current else Color.Transparent, androidx.compose.foundation.shape.CircleShape)) {
             coil3.compose.AsyncImage(p.photo, p.name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.height((4 * s).dp))
-        RawText(p.name, color = if (focused) Color.White else Color.White.copy(alpha = 0.85f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        RawText(p.name, color = if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.85f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (p.role.isNotBlank()) Text(p.role, color = Text2, fontSize = (6.5f * s).sp, maxLines = 1)
     }
 }

@@ -78,9 +78,9 @@ fun RowPage(app: GlassApp, s: Float, ask: RowPageAsk, active: Boolean, onTitle: 
         if (lastKey == null || runCatching { back.requestFocus() }.isFailure) runCatching { firstPill.requestFocus() }
     }
     // Focus stays on this page: Home is still drawn (and focusable) under it.
-    Column(Modifier.fillMaxSize().background(Ds.Bg).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup().padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (22 * s).dp)) {
+    Column(Modifier.fillMaxSize().themeGround().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup().padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (22 * s).dp)) {
         Text("Home  ›", color = Text2, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold)
-        RawText(ask.title, color = Color.White, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        RawText(ask.title, color = LocalTheme.current.ink, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Row(Modifier.padding(top = (10 * s).dp, bottom = (10 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
             filters.forEachIndexed { i, (key, label) ->
                 DsButton(label, s, if (i == 0) Modifier.focusRequester(firstPill) else Modifier, primary = filter == key) { filter = key }

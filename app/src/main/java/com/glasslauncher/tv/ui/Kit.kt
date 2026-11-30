@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.BlendMode
@@ -74,18 +75,34 @@ fun Modifier.themeSurface(shape: Shape, focused: Boolean = false): Modifier = co
  */
 @Composable
 fun ThemePage(modifier: Modifier = Modifier, art: ImageBitmap? = null, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.fillMaxSize().themeGround(art), content = content)
+}
+
+/**
+ * Draws the page's ground behind what it's on (see [ThemePage]). The pictures are read while drawing, so a new one
+ * behind only redraws it.
+ */
+fun Modifier.themeGround(art: ImageBitmap? = null): Modifier = composed {
     val t = LocalTheme.current
-    Box(modifier.fillMaxSize().background(t.bg)) {
-        if (t.glass) {
-            val env = LocalGlassEnv.current
-            val frosted = t.style == "liquid" || t.style == "clear"
-            val pic = art ?: if (frosted) (env.heavy ?: env.bmp) else (env.bmp ?: env.sharp)
-            if (pic != null) Image(
-                pic, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                colorFilter = ColorFilter.tint(Color.Black.copy(alpha = if (art != null) 0.35f else if (frosted) 0.45f else 0.58f), BlendMode.SrcAtop),
+    if (!t.glass) return@composed background(t.bg)
+    val env = LocalGlassEnv.current
+    val frosted = t.style == "liquid" || t.style == "clear"
+    val dim = Color.Black.copy(alpha = if (art != null) 0.35f else if (frosted) 0.45f else 0.58f)
+    drawBehind {
+        drawRect(t.bg)
+        val pic = art ?: if (frosted) (env.heavy ?: env.bmp) else (env.bmp ?: env.sharp)
+        if (pic != null) {
+            // Cropped to fill, as ContentScale.Crop.
+            val k = maxOf(size.width / pic.width, size.height / pic.height)
+            val sw = size.width / k; val sh = size.height / k
+            drawImage(
+                pic, srcOffset = androidx.compose.ui.unit.IntOffset(((pic.width - sw) / 2f).toInt(), ((pic.height - sh) / 2f).toInt()),
+                srcSize = androidx.compose.ui.unit.IntSize(sw.toInt(), sh.toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
             )
+            drawRect(dim)
         }
-        content()
     }
 }
 

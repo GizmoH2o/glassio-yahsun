@@ -175,12 +175,12 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
         // The heading and the filters: one and the same for every list, Following too, so moving from one filter to
         // the next never takes the selection off it (two copies of the row lost it for a moment: to Home in the bar).
         Column(Modifier.padding(start = (64 * s).dp, end = (64 * s).dp, top = (34 * s).dp)) {
-            Text("My List", color = Color.White, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold)
+            Text("My List", color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height((4 * s).dp))
             Text(
                 if (following) "OK watches · hold OK on a team for more"
                 else if (hasAny) "OK opens · hold OK to remove" else "Nothing here yet. On the home screen, press + next to Play to save a title.",
-                color = Color.White.copy(alpha = 0.55f), fontSize = (10 * s).sp,
+                color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (10 * s).sp,
             )
             // The tabs: moving onto one shows its list (as the Apple TV app's tabs do); Down goes into it.
             if (following || shown.isNotEmpty() || tabs.size > 1) {
@@ -222,7 +222,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
                 if (tab.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                     // Empty: what to do next, not only that there's nothing (a way to something to add).
                     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-                        Text("Nothing in this list yet. Add titles with + on their page or hold OK on a card.", color = Color.White.copy(alpha = 0.55f), fontSize = (11 * s).sp)
+                        Text("Nothing in this list yet. Add titles with + on their page or hold OK on a card.", color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (11 * s).sp)
                         androidx.compose.foundation.layout.Row { DsButton("Browse what's trending", s, Modifier.focusRequester(first), primary = true) { onBrowse() } }
                     }
                 }
@@ -272,12 +272,12 @@ private fun TabPill(label: String, selected: Boolean, first: Boolean, last: Bool
                 e.type == KeyEventType.KeyDown && (first && e.key == Key.DirectionLeft || last && e.key == Key.DirectionRight)
             }
             .clip(RoundedCornerShape(50))
-            .background(when { focused -> Color.White; selected -> Ds.Glass; else -> Color.Transparent })
+            .background(when { focused -> LocalTheme.current.sel; selected -> LocalTheme.current.surfaceHi; else -> Color.Transparent })
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .focusable()
             .padding(horizontal = (16 * s).dp, vertical = (6 * s).dp),
     ) {
-        Text(label, color = if (focused) Ds.Ink else if (selected) Color.White else Text2,
+        Text(label, color = if (focused) LocalTheme.current.selInk else if (selected) LocalTheme.current.ink else Text2,
             fontSize = (12 * s).sp, fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
@@ -295,7 +295,7 @@ private object PivotScroll : androidx.compose.foundation.gestures.BringIntoViewS
 
 @Composable
 private fun Section(title: String, s: Float) {
-    Text(title, color = Color.White.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,
+    Text(title, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = (14 * s).dp))
 }
 
@@ -307,6 +307,7 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, mo
     // No overshoot: a bouncy grow made the posters wobble while you moved along a row.
     val k by animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.07f else 1f, androidx.compose.animation.core.tween(160, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "poster")
     val shape = RoundedCornerShape((10 * s).dp)
+    val th = LocalTheme.current
     val req = remember(item.poster) {
         ImageRequest.Builder(ctx).data(sharpPoster(item.poster).ifBlank { item.background }).size((180 * s * 2f).toInt(), (270 * s * 2f).toInt()).build()
     }
@@ -322,17 +323,17 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, mo
                         alpha = if (focused) 0.75f else 0.45f, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
                 }
                 .clip(shape)
-                .background(Ds.Surface)
+                .background(th.surfaceHi)
                 .loadingSweep(!loaded)
                 .watchedBar(item.key, s)
-                .border(if (focused) (1.8f * s).dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
+                .border(if (focused) (1.8f * s).dp else 0.dp, if (focused) th.ink else Color.Transparent, shape)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .tvPress(onLong = onRemove, onKey = { ev ->
                     if (ev.key == Key.Menu) { if (ev.type == KeyEventType.KeyDown) onRemove(); true } else false
                 }, onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
-            RawText(item.name, color = Color.White.copy(alpha = 0.6f), fontSize = (10 * s).sp, textAlign = TextAlign.Center,
+            RawText(item.name, color = th.ink.copy(alpha = 0.6f), fontSize = (10 * s).sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding((8 * s).dp))
             // The poster style (Settings › Home): the poster painted as the streaming apps' (PosterArt), once made.
             val app = ctx.applicationContext as com.glasslauncher.tv.GlassApp
@@ -348,10 +349,10 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, mo
             if (isNew) Text("NEW", color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((2 * s).dp)).background(RED).padding(horizontal = (4 * s).dp))
         }
-        if (titles) RawText(item.name, color = Color.White.copy(alpha = if (focused) 0.95f else 0.6f), fontSize = (9.5f * s).sp,
+        if (titles) RawText(item.name, color = th.ink.copy(alpha = if (focused) 0.95f else 0.6f), fontSize = (9.5f * s).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (7 * s).dp))
         // The same line under it as every card has (rating · year · genre), with its name.
-        if (titles) cardDetail(item).takeIf { it.isNotEmpty() }?.let { RawText(it, color = Color.White.copy(alpha = if (focused) 0.7f else 0.42f),
+        if (titles) cardDetail(item).takeIf { it.isNotEmpty() }?.let { RawText(it, color = th.ink.copy(alpha = if (focused) 0.7f else 0.42f),
             fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (2 * s).dp)) }
     }
 }
