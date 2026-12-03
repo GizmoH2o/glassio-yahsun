@@ -147,3 +147,15 @@ fun darkened(img: ImageBitmap, alpha: Float): ImageBitmap {
     out.setHasAlpha(false)
     return out.asImageBitmap()
 }
+
+/** Settings › Page look (My List, Live TV, Sport, Search): the Apple TV app's (the default), else Classic. */
+@Composable
+internal fun appleLook(): Boolean =
+    (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.glasslauncher.tv.GlassApp).settings.pageLook != "classic"
+
+/** The Apple TV look's sheen on a selected card: light from its top edge, fading down. */
+internal val AppleSheen = androidx.compose.ui.graphics.Brush.verticalGradient(
+    0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f), 0.45f to androidx.compose.ui.graphics.Color.Transparent)
+
+/** Text cards on a page in the Apple TV look (Search's results): selected without an outline, as its posters. */
+internal val LocalAppleCards = androidx.compose.runtime.staticCompositionLocalOf { false }

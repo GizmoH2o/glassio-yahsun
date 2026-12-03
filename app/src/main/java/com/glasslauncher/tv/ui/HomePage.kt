@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -1038,17 +1039,22 @@ internal fun backKey(): (KeyEvent) -> Boolean {
     }
 }
 
-/** A card's selected look: it grows a little and gets a white outline. */
+/**
+ * A card's selected look: it grows a little and gets a white outline. [apple] (Settings › Page look, where a page asks
+ * for it): no outline; it lifts a little higher, with a sheen over it, its corners the rows' (unless [radius] is rounder).
+ */
 @Composable
-internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f): Modifier {
-    val sc = liftOf(focused, grow)
-    val shape = RoundedCornerShape((radius * s).dp)
+internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = false): Modifier {
+    val sc = liftOf(focused, if (apple) grow + 0.03f else grow)
+    val shape = RoundedCornerShape(((if (apple) maxOf(radius, Ds.R_ROW) else radius) * s).dp)
     val strong = LocalHighContrast.current
     val ring = LocalTheme.current.ink
+    val outline = focused && (!apple || strong)
     return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = sc; scaleY = sc }
         // The soft shadow under what's selected (one picture, drawn only for it): lifted off the page, like tvOS.
         .then(if (focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
-        .border(if (focused) ((if (strong) 3f else 1.8f) * s).dp else 0.dp, if (focused) ring else Color.Transparent, shape).clip(shape)
+        .border(if (outline) ((if (strong) 3f else 1.8f) * s).dp else 0.dp, if (outline) ring else Color.Transparent, shape).clip(shape)
+        .then(if (apple && focused) Modifier.drawWithContent { drawContent(); drawRect(AppleSheen) } else Modifier)
 }
 
 private fun req(ctx: android.content.Context, url: String, w: Int, h: Int) = ImageRequest.Builder(ctx).data(url).size(w, h).build()

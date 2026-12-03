@@ -314,6 +314,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (q.isEmpty()) SideLine(Lang.tr("Clear recent searches"), s, Modifier.nav(right = toResults), dim = true) { RecentSearches.clear(ctx); recentRev++ }
             }
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalAppleCards provides appleLook()) {
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).onFocusChanged { inResults = it.hasFocus }) {
             // Nothing typed: what's trending, so the page is never empty.
             // Offline: what still works, said once at the top (My List's titles and recordings are found as usual).
@@ -355,9 +356,13 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 } else if (rows.trending.isNotEmpty()) TitlesRow("Trending now", rows.trending, s, titleRow, FocusRequester.Cancel, keyFocus, if (chips) above(titleRow) ?: timeRow.req else toTabs, lastTitle, lastFocus, onTitle)
             } else {
                 // The filters: one search for everything, each kind on its own when wanted (Live TV's search opens on Live TV).
-                Row(Modifier.padding(bottom = (8 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+                // The Apple TV look: the filters together in one glass bar (as My List's), the one on lit in it.
+                val bar = appleLook()
+                Row(Modifier.padding(bottom = (8 * s).dp).then(if (bar) Modifier.clip(Ds.Pill).background(LocalTheme.current.surface)
+                    .border((1 * s).dp, LocalTheme.current.rim, Ds.Pill).padding((3 * s).dp) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(((if (bar) 2 else 5) * s).dp)) {
                     SEARCH_FILTERS.forEachIndexed { i, (key, label) ->
-                        Chip(label, filter == key, s, (if (i == 0) Modifier.focusRequester(resultsTop) else Modifier).nav(up = toTabs, left = if (i == 0) keyFocus else null,
+                        Chip(label, filter == key, s, inBar = bar, modifier = (if (i == 0) Modifier.focusRequester(resultsTop) else Modifier).nav(up = toTabs, left = if (i == 0) keyFocus else null,
                             right = edge(i == SEARCH_FILTERS.lastIndex))) { SearchFilter.now.value = key }
                     }
                 }
@@ -453,20 +458,22 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 }
             }
         }
+        }
     }
 }
 
 /** A filter: OK turns it on or off. */
 @Composable
-private fun Chip(label: String, on: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun Chip(label: String, on: Boolean, s: Float, modifier: Modifier, inBar: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
     val th = LocalTheme.current
+    // In the Apple TV look's filter bar: the one on lit in the bar's lighter grey (no tick), as My List's filters.
     Text(
-        (if (on) "✓  " else "") + Lang.tr(label), color = if (focused) th.selInk else if (on) Color.White else Text2, fontSize = (9.5f * s).sp,
+        (if (on && !inBar) "✓  " else "") + Lang.tr(label), color = if (focused) th.selInk else if (on) (if (inBar) th.ink else Color.White) else Text2, fontSize = (9.5f * s).sp,
         fontWeight = if (focused || on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
         modifier = modifier.onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
-            .clip(RoundedCornerShape(50)).background(if (focused) th.sel else if (on) accent else th.surface)
+            .clip(RoundedCornerShape(50)).background(if (focused) th.sel else if (on) (if (inBar) th.surfaceHi else accent) else if (inBar) Color.Transparent else th.surface)
             .padding(horizontal = (9 * s).dp, vertical = (3.5f * s).dp),
     )
 }
@@ -476,7 +483,7 @@ private fun TitlesRow(title: String, list: List<HeroItem>, s: Float, entry: RowE
     DsHeading(title, s)
     LazyRow(state = entry.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
         itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
-            SmallPoster(h, s, entry.of(i).nav(up = toTabs, down = down, left = if (i == 0) keys else null, right = edge(i == list.lastIndex)).then(if (h.key == lastTitle.value) Modifier.focusRequester(lastFocus) else Modifier), onFocused = { lastTitle.value = h.key }) { onTitle(h) }
+            SmallPoster(h, s, apple = appleLook(), modifier = entry.of(i).nav(up = toTabs, down = down, left = if (i == 0) keys else null, right = edge(i == list.lastIndex)).then(if (h.key == lastTitle.value) Modifier.focusRequester(lastFocus) else Modifier), onFocused = { lastTitle.value = h.key }) { onTitle(h) }
         }
     }
 }
@@ -512,7 +519,7 @@ internal fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
         modifier.width((150 * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onClick)
-            .cardFocus(s, focused)
+            .cardFocus(s, focused, apple = LocalAppleCards.current)
             .background(if (focused) th.sel else th.surface)
             .padding(horizontal = (9 * s).dp, vertical = (7 * s).dp),
     ) {
@@ -557,7 +564,7 @@ private fun PersonCard(p: com.glasslauncher.tv.data.TitlePeople.Person, picked: 
     var focused by remember { mutableStateOf(false) }
     Column(modifier.width((64 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((56 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
-            .cardFocus(s, focused, 28f, 1.08f).clip(androidx.compose.foundation.shape.CircleShape).background(LocalTheme.current.surfaceHi)
+            .cardFocus(s, focused, 28f, 1.08f, apple = appleLook()).clip(androidx.compose.foundation.shape.CircleShape).background(LocalTheme.current.surfaceHi)
             .border((2 * s).dp, if (picked) LocalAccent.current else Color.Transparent, androidx.compose.foundation.shape.CircleShape)) {
             coil3.compose.AsyncImage(p.photo, p.name, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

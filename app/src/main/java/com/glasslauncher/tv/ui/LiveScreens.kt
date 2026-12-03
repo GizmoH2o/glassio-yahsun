@@ -751,9 +751,6 @@ private fun LazyListScope.header(title: String, sub: String, s: Float) = item(ke
     }
 }
 
-/** Settings › Page look: the Apple TV app's (the default), else Classic. */
-@Composable
-private fun appleLook(): Boolean = (LocalContext.current.applicationContext as GlassApp).settings.pageLook != "classic"
 
 private fun LazyListScope.section(title: String, s: Float, key: String = "s:$title") = item(key = key) {
     Text(title, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,

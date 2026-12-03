@@ -763,7 +763,7 @@ private fun SectionBar(sections: List<String>, current: String, s: Float, modifi
 
 /** A small poster (More like this, Search): OK goes to its title page. */
 @Composable
-internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, onFocused: () -> Unit = {}, onClick: () -> Unit) {
+internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
     var loaded by remember(h.poster) { mutableStateOf(h.poster.isBlank()) }
@@ -780,7 +780,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .tvPress(onKey = backKey(), onClick = onClick)
                 .posterTilt(focused)
-                .cardFocus(s, focused)
+                .cardFocus(s, focused, apple = apple)
                 .background(LocalTheme.current.surfaceHi)
                 .loadingSweep(!loaded)
                 .watchedBar(h.key, s),
