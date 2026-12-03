@@ -306,6 +306,8 @@ class Settings(private val ctx: Context) {
     var catalogsStremio: Boolean get() = b("catalogsStremio", false); set(v) = putB("catalogsStremio", v)
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
+    /** My List's look: apple (as the Apple TV app: filters in one bar, six posters a row, the name under the selected one) | classic */
+    var libraryLook: String get() = s("libraryLook", "apple"); set(v) = putS("libraryLook", v)
     /** bow (black on white) | amoled | liquid | clear | water_still | water */
     var theme: String get() = s("theme", "water_still"); set(v) { putS("theme", v); writeThemeFile() }
 
