@@ -743,10 +743,17 @@ private fun EdgeRow(s: Float, gap: Dp, vertical: Dp, content: androidx.compose.f
 private fun LazyListScope.header(title: String, sub: String, s: Float) = item(key = "header") {
     Column(Modifier.padding(bottom = (6 * s).dp)) {
         Text(title, color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height((4 * s).dp))
-        Text(sub, color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (10 * s).sp)
+        // The Apple TV look: the heading alone (no line of hints under it).
+        if (!appleLook()) {
+            Spacer(Modifier.height((4 * s).dp))
+            Text(sub, color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (10 * s).sp)
+        }
     }
 }
+
+/** Settings › Page look: the Apple TV app's (the default), else Classic. */
+@Composable
+private fun appleLook(): Boolean = (LocalContext.current.applicationContext as GlassApp).settings.pageLook != "classic"
 
 private fun LazyListScope.section(title: String, s: Float, key: String = "s:$title") = item(key = key) {
     Text(title, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold,
@@ -794,13 +801,17 @@ private fun Focusable(
     grow: Float = 1.05f, look: Look = Look.LIFT, content: @Composable BoxScope.(Float) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val f by animateFloatAsState(if (focused) 1f else 0f, tween(160, easing = FastOutSlowInEasing), label = "liveFocus")
+    // The Apple TV look: a picture card lifts higher, with a soft shadow under it and a sheen on it, and no outline.
+    val apple = appleLook() && look == Look.LIFT
+    val f by animateFloatAsState(if (focused) 1f else 0f, tween(if (apple) 200 else 160, easing = FastOutSlowInEasing), label = "liveFocus")
     val shape = RoundedCornerShape(radius)
+    val lift = if (apple && grow < 1.03f) grow else if (apple) grow + 0.03f else grow
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer { val k = 1f + ((if (look == Look.ROW) 1f else grow) - 1f) * f; scaleX = k; scaleY = k }
-            .then(if (look == Look.LIFT && focused) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
+            .graphicsLayer { val k = 1f + ((if (look == Look.ROW) 1f else lift) - 1f) * f; scaleX = k; scaleY = k }
+            .then(if (apple) Modifier.drawBehind { if (f > 0.01f) drawCardShadow() } else Modifier)
+            .then(if (look == Look.LIFT && focused && !apple) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
             .clip(shape)
             .background(when (look) {
                 Look.PLATE -> lerp(LocalTheme.current.ink.copy(alpha = 0.08f), LocalTheme.current.sel.copy(alpha = 0.95f), f)
@@ -809,7 +820,11 @@ private fun Focusable(
             })
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onLong = onLong, onClick = onClick),
-    ) { content(f) }
+    ) {
+        content(f)
+        if (apple && f > 0.01f) Box(Modifier.matchParentSize().graphicsLayer { alpha = f }
+            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.45f to Color.Transparent)))
+    }
 }
 
 @Composable
@@ -836,8 +851,10 @@ private fun EmptyCardView(title: String, sub: String, s: Float, modifier: Modifi
             Text(title, color = LocalTheme.current.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height((6 * s).dp))
             Text(sub, color = LocalTheme.current.text2, fontSize = (10.5f * s).sp, maxLines = 3)
-            Spacer(Modifier.height((10 * s).dp))
-            Text("OK", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp)
+            if (!appleLook()) {
+                Spacer(Modifier.height((10 * s).dp))
+                Text("OK", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp)
+            }
         }
     }
 }
@@ -905,7 +922,7 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
     rev.hashCode()
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width((168 * s).dp).onFocusChanged { focused = it.hasFocus }) {
-        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), (6 * s).dp, onClick = onClick) { _ ->
+        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onClick = onClick) { _ ->
             val m = a.match?.takeIf { it.drawable() && (LocalContext.current.applicationContext as GlassApp).settings.matchCards }
             val picture = m == null && a.art.isNotEmpty()
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize())

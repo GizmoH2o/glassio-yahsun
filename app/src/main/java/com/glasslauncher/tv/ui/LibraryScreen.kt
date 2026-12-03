@@ -74,9 +74,9 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     val s = LocalScale.current
     val ctx = LocalContext.current
     val st = app.settings
-    // The Apple TV app's look (Settings › My List look): the filters in one glass bar, six posters a row, no hint line,
+    // The Apple TV app's look (Settings › Page look): the filters in one glass bar, six posters a row, no hint line,
     // the selected poster lifted with its name under it. Classic: five a row, as before.
-    val apple = st.libraryLook != "classic"
+    val apple = st.pageLook != "classic"
     val cols = if (apple) 6 else 5
     val saved by app.library.saved.collectAsState()
     val watch by app.library.watchlist.collectAsState()

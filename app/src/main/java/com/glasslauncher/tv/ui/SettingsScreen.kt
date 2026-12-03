@@ -620,9 +620,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 stremioAccountRow(),
                 Toggle("Save to the Stremio library too", "The + button also saves the title to your Stremio account", { st.libraryToStremio }, { st.libraryToStremio = it }),
                 Toggle("Save to the Trakt watchlist too", "The + button also adds the title on Trakt", { st.libraryToTrakt }, { st.libraryToTrakt = it }),
-                Adjust("My List look", "Apple TV: the filters in one bar, six posters a row, the selected one's name under it. Classic: five a row, with the hint line",
-                    { if (st.libraryLook == "classic") "Classic" else "Apple TV" },
-                    { st.libraryLook = cycle(listOf("apple", "classic"), st.libraryLook, it) }),
+                Adjust("Page look", "My List, Live TV and Sport. Apple TV: cards lift with a soft shadow, no outline or hint lines; My List's filters in one bar, six posters a row. Classic: as before",
+                    { if (st.pageLook == "classic") "Classic" else "Apple TV" },
+                    { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it) }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
                 Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it."),
             )
