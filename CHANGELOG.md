@@ -22,7 +22,8 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Opening a page from its tab** leaves the selection on the tab; Down goes into the page.
 - **Back** from a page goes up to the tabs first, then Home. Settings › Home › Hide the top bar (on for everyone).
 
-- **My List as the Apple TV app**: the filters together in one glass bar, six posters a row, no hint line; the selected poster lifts with a soft sheen and its name and year under it (the others' names stay hidden, so nothing moves). Settings › My List look: Apple TV (the default) or Classic.
+**My List, as on Apple TV**
+- **A cleaner page**: the filters together in one glass bar, six posters a row, no hint line; the selected poster lifts with a soft sheen and its name and year under it (the others' names stay hidden, so nothing moves). Settings › My List look: Apple TV (the default) or Classic.
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.
