@@ -39,6 +39,7 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Manage**: what the phone page did before (add-ons, backups, Home Assistant and the rest), as its third tab; Live TV's channels are on Watch now.
 
 **Fixes**
+- **More info from the screensaver opened nothing** (Home came back instead of the poster's title) when Glassio had also been opened from another app: what's asked of the home screen now goes to the one in front.
 - **A tap on the remote's arrows jumped several places** after Glassio was updated or restarted: Android kept Glassio's Home-button service as stopped, held every press for half a second waiting for it, and the press came through repeated. Glassio now switches its service off and on again when it finds it that way.
 
 ## 3.10.1 — 2026-11-28
