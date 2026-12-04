@@ -279,7 +279,182 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         }
     }
 
-    Row(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
+    // Settings › Search › Keyboard: One row (as on Apple TV) puts the letters across the top and the results under them;
+    // Up from the results' first row goes to the letters, and Left stays in the results.
+    val rowKeys = app.settings.searchKeys == "row"
+    val resultsUp = if (rowKeys) keyFocus else toTabs
+    val resultsLeft = if (rowKeys) FocusRequester.Cancel else keyFocus
+    val results: @Composable (Modifier) -> Unit = { mod ->
+        androidx.compose.runtime.CompositionLocalProvider(LocalAppleCards provides appleLook()) {
+        Column(mod.fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).onFocusChanged { inResults = it.hasFocus }) {
+            // Nothing typed: what's trending, so the page is never empty.
+            // Offline: what still works, said once at the top (My List's titles and recordings are found as usual).
+            if (!com.glasslauncher.tv.data.Online.up.value) {
+                Text("You're offline. Your lists, recordings and apps are still searched; titles from the internet come back with the connection.",
+                    color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(bottom = (6 * s).dp))
+            }
+            if (q.length < 2) {
+                if (chips) {
+                    DsHeading("In the mood for", s)
+                    LazyRow(state = moodRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (3 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+                        val list = if (kids) Moods.ALL.filter { it.label != Moods.KIDS } else Moods.ALL
+                        itemsIndexed(list, key = { _, it -> it.label }) { i, it ->
+                            Chip(it.label, mood == it, s, moodRow.of(i).nav(up = resultsUp, down = timeRow.req, left = if (i == 0) resultsLeft else null, right = edge(i == list.lastIndex))) { mood = if (mood == it) null else it }
+                        }
+                    }
+                    LazyRow(state = timeRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+                        itemsIndexed(Moods.TIMES, key = { _, it -> it.first }) { i, it ->
+                            Chip(it.second, maxMinutes == it.first, s, timeRow.of(i).nav(up = moodRow.req, down = below(timeRow), left = if (i == 0) resultsLeft else null, right = edge(i == Moods.TIMES.lastIndex))) { maxMinutes = if (maxMinutes == it.first) 0 else it.first }
+                        }
+                    }
+                    // Browse by genre: each opens its own page (popular films and series, and yours).
+                    if (genresOn && !filtering) {
+                        val gl = com.glasslauncher.tv.data.Browse.genres(kids)
+                        Spacer(Modifier.height((4 * s).dp))
+                        Text("Browse by genre", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
+                        LazyRow(state = genreRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (3 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+                            itemsIndexed(gl, key = { _, it -> it.name }) { i, g ->
+                                Chip(g.name, false, s, genreRow.of(i).nav(up = timeRow.req, down = below(genreRow), left = if (i == 0) resultsLeft else null, right = edge(i == gl.lastIndex))) { onTitle(com.glasslauncher.tv.data.Browse.genrePage(g.name)) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height((8 * s).dp))
+                }
+                if (filtering) {
+                    val heading = listOfNotNull(mood?.label?.let { Lang.tr(it) }, Moods.TIMES.firstOrNull { it.first == maxMinutes }?.second?.let { Lang.tr(it) }).joinToString("  ·  ")
+                    if (fitting.isNotEmpty()) TitlesRow(heading, fitting, s, titleRow, FocusRequester.Cancel, resultsLeft, timeRow.req, lastTitle, lastFocus, onTitle)
+                    else Text(if (looking) "Looking through your titles…" else if (mood != null && maxMinutes > 0) "Nothing fits both yet. Try one filter." else "Nothing fits this yet.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
+                } else if (rows.trending.isNotEmpty()) TitlesRow("Trending now", rows.trending, s, titleRow, FocusRequester.Cancel, resultsLeft, if (chips) above(titleRow) ?: timeRow.req else resultsUp, lastTitle, lastFocus, onTitle)
+            } else {
+                // The filters: one search for everything, each kind on its own when wanted (Live TV's search opens on Live TV).
+                // The Apple TV look: the filters together in one glass bar (as My List's), the one on lit in it.
+                val bar = appleLook()
+                Row(Modifier.padding(bottom = (8 * s).dp).then(if (bar) Modifier.clip(Ds.Pill).background(LocalTheme.current.surface)
+                    .border((1 * s).dp, LocalTheme.current.rim, Ds.Pill).padding((3 * s).dp) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(((if (bar) 2 else 5) * s).dp)) {
+                    SEARCH_FILTERS.forEachIndexed { i, (key, label) ->
+                        Chip(label, filter == key, s, inBar = bar, modifier = (if (i == 0) Modifier.focusRequester(resultsTop) else Modifier).nav(up = resultsUp, left = if (i == 0) resultsLeft else null,
+                            right = edge(i == SEARCH_FILTERS.lastIndex))) { SearchFilter.now.value = key }
+                    }
+                }
+                if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty() && searchedFor != q) {
+                    Text("Searching…", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
+                } else if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty()) {
+                    // Nothing: say so, and offer the way on (fewer words, or what's trending).
+                    Text("Nothing found for “${q.trim()}” yet. Try fewer words, or a person's name.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
+                    Spacer(Modifier.height((8 * s).dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        didYouMean?.let { m -> DsButton(Lang.tr("Did you mean") + " " + m + "?", s, Modifier.nav(left = resultsLeft), primary = true) { query.value = m.take(60) } }
+                        DsButton("Clear the search", s, Modifier.nav(left = if (didYouMean == null) resultsLeft else null)) { query.value = "" }
+                    }
+                }
+                like?.takeIf { on("titles") }?.let { (base, list) ->
+                    TitlesRow(Lang.tr("More like") + " " + base.name, list, s, likeRow, below(likeRow), resultsLeft, resultsTop, lastTitle, lastFocus, openTitle)
+                    Spacer(Modifier.height((10 * s).dp))
+                }
+                if (mine.isNotEmpty()) TitlesRow("In your library", mine, s, mineRow, below(mineRow), resultsLeft, above(mineRow) ?: resultsTop, lastTitle, lastFocus, openTitle)
+                if (titles.isNotEmpty()) {
+                    if (mine.isNotEmpty()) Spacer(Modifier.height((10 * s).dp))
+                    TitlesRow("Titles", titles, s, titleRow, below(titleRow), resultsLeft, above(titleRow) ?: resultsTop, lastTitle, lastFocus, openTitle)
+                }
+                if (episodesFound.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("Episodes", s)
+                    LazyRow(state = epRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        itemsIndexed(episodesFound, key = { _, (sr, e) -> "${sr.key}:${e.season}:${e.episode}" }) { i, (sr, e) ->
+                            TextCard(e.title, "${sr.name} · S${e.season} · E${e.episode}", s, epRow.of(i).nav(up = above(epRow), down = below(epRow), left = if (i == 0) resultsLeft else null, right = edge(i == episodesFound.lastIndex))) {
+                                RecentSearches.add(ctx, q)
+                                if (NuvioLaunch.playable(ctx, app.settings)) NuvioLaunch.openEpisode(ctx, app.settings, app.http, sr, e.season, e.episode) else onTitle(sr)
+                            }
+                        }
+                    }
+                }
+                if (people.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("People", s)
+                    LazyRow(state = peopleRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+                        itemsIndexed(people, key = { _, p -> p.id }) { i, p ->
+                            PersonCard(p, person?.id == p.id, s, peopleRow.of(i).nav(up = above(peopleRow), down = below(peopleRow), left = if (i == 0) resultsLeft else null, right = edge(i == people.lastIndex))) { if (app.settings.personPages) { RecentSearches.add(ctx, q); onTitle(com.glasslauncher.tv.data.Browse.personPage(p)) } else person = p }
+                        }
+                    }
+                }
+                val who = person
+                if (who != null && theirs.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    TitlesRow(Lang.tr("With") + " " + who.name, theirs, s, theirsRow, below(theirsRow), resultsLeft, peopleRow.req, lastTitle, lastFocus, openTitle)
+                }
+                if (shows.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("On TV", s)
+                    LazyRow(state = showRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        itemsIndexed(shows, key = { _, a -> a.key() }) { i, a ->
+                            TextCard(a.title, LiveHome.whenLine(a) + "  ·  " + a.channelName, s, showRow.of(i).nav(up = above(showRow), down = below(showRow), left = if (i == 0) resultsLeft else null, right = edge(i == shows.lastIndex)), subTag = a.country) {
+                                if (a.onNow(System.currentTimeMillis())) ctx.startActivity(LiveHome.open(ctx, a.channel, false))
+                                else scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, true) }) }
+                            }
+                        }
+                    }
+                }
+                if (recordings.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("Your recordings", s)
+                    LazyRow(state = recordRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        itemsIndexed(recordings, key = { _, a -> a.recording }) { i, a ->
+                            TextCard(a.title, a.channelName, s, recordRow.of(i).nav(up = above(recordRow), down = below(recordRow), left = if (i == 0) resultsLeft else null, right = edge(i == recordings.lastIndex)), subTag = a.country) {
+                                ctx.startActivity(LiveHome.openRecording(ctx, a.recording))
+                            }
+                        }
+                    }
+                }
+                if (channels.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("Live TV", s)
+                    LazyRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                        itemsIndexed(channels, key = { _, a -> a.channel }) { i, a -> ChannelCard(a, s, channelRow.of(i).nav(up = above(channelRow), down = below(channelRow), left = if (i == 0) resultsLeft else null, right = edge(i == channels.lastIndex))) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } } }
+                    }
+                }
+                if (hasApps) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading(if (apps.isNotEmpty()) "Apps and settings" else "Settings", s)
+                    LazyRow(state = appRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                        itemsIndexed(apps, key = { _, e -> e.pkg }) { i, e -> TextCard(e.label, "", s, appRow.of(i).nav(up = above(appRow), down = FocusRequester.Cancel, left = if (i == 0) resultsLeft else null, right = edge(i == apps.lastIndex && !settingsCard))) { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) } }
+                        if (settingsCard) item(key = "settings") {
+                            TextCard("Settings for “${q.trim()}”", "Opens Settings, searched", s, appRow.of(apps.size).nav(up = above(appRow), down = FocusRequester.Cancel,
+                                left = if (apps.isEmpty()) resultsLeft else null, right = FocusRequester.Cancel)) {
+                                SettingsAsk.query = q.trim()
+                                app.requestSettings.intValue = 0; app.requestSettingsRev.intValue++
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        }
+    }
+    if (rowKeys) Column(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (6 * s).dp)) {
+        Box(Modifier.width((520 * s).dp).clip(Ds.Pill).background(LocalTheme.current.surface).padding(horizontal = (11 * s).dp, vertical = (7 * s).dp)) {
+            Text(q.ifEmpty { Lang.tr(if (everything) "Search everything" else "Titles, channels and apps") }, color = if (q.isEmpty()) Text2 else LocalTheme.current.ink,
+                fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height((8 * s).dp))
+        // The letters in one line, then Space, Delete, Clear all and the microphone at its end.
+        LazyRow(contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (2 * s).dp), horizontalArrangement = Arrangement.spacedBy((3.5f * s).dp)) {
+            items(KEYS.size) { i -> val k = KEYS[i]
+                Key(k, s, lastKey, keyFocus, Modifier.width((26 * s).dp).nav(up = toTabs, down = toResults, left = if (i == 0) FocusRequester.Cancel else null)) { query.value = (q + k).take(60) } }
+            item { Key("Space", s, lastKey, keyFocus, Modifier.width((60 * s).dp).nav(up = toTabs, down = toResults)) { if (q.isNotEmpty() && !q.endsWith(" ")) query.value = "$q " } }
+            item { Key("Delete", s, lastKey, keyFocus, Modifier.width((54 * s).dp).nav(up = toTabs, down = toResults)) { query.value = q.dropLast(1) } }
+            item { Key("Clear all", s, lastKey, keyFocus, Modifier.width((58 * s).dp).nav(up = toTabs, down = toResults, right = if (!canVoice) FocusRequester.Cancel else null)) { query.value = "" } }
+            if (canVoice) item { Key("Voice search", s, lastKey, keyFocus, Modifier.width((84 * s).dp).nav(up = toTabs, down = toResults, right = FocusRequester.Cancel)) { runCatching { voice.launch(voiceAsk) } } }
+        }
+        // Recent searches (nothing typed) or suggestions, as chips under the letters.
+        val sideRow = if (q.isEmpty()) recent else suggestions
+        if (sideRow.isNotEmpty()) LazyRow(contentPadding = PaddingValues(end = (EDGE * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+            items(sideRow.size) { i -> val w = sideRow[i]
+                Chip(w, false, s, Modifier.nav(up = keyFocus, down = toResults, left = if (i == 0) FocusRequester.Cancel else null, right = if (i == sideRow.lastIndex) FocusRequester.Cancel else null)) { query.value = w.take(60) } }
+        }
+        Spacer(Modifier.height((10 * s).dp))
+        results(Modifier.weight(1f).fillMaxWidth())
+    } else     Row(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
         // No scrolling or focus group on either side (it all fits): those columns take the focus themselves, with nothing to show for it.
         Column(Modifier.width((206 * s).dp).fillMaxHeight()) {
             Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
@@ -314,151 +489,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (q.isEmpty()) SideLine(Lang.tr("Clear recent searches"), s, Modifier.nav(right = toResults), dim = true) { RecentSearches.clear(ctx); recentRev++ }
             }
         }
-        androidx.compose.runtime.CompositionLocalProvider(LocalAppleCards provides appleLook()) {
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).onFocusChanged { inResults = it.hasFocus }) {
-            // Nothing typed: what's trending, so the page is never empty.
-            // Offline: what still works, said once at the top (My List's titles and recordings are found as usual).
-            if (!com.glasslauncher.tv.data.Online.up.value) {
-                Text("You're offline. Your lists, recordings and apps are still searched; titles from the internet come back with the connection.",
-                    color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(bottom = (6 * s).dp))
-            }
-            if (q.length < 2) {
-                if (chips) {
-                    DsHeading("In the mood for", s)
-                    LazyRow(state = moodRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (3 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                        val list = if (kids) Moods.ALL.filter { it.label != Moods.KIDS } else Moods.ALL
-                        itemsIndexed(list, key = { _, it -> it.label }) { i, it ->
-                            Chip(it.label, mood == it, s, moodRow.of(i).nav(up = toTabs, down = timeRow.req, left = if (i == 0) keyFocus else null, right = edge(i == list.lastIndex))) { mood = if (mood == it) null else it }
-                        }
-                    }
-                    LazyRow(state = timeRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                        itemsIndexed(Moods.TIMES, key = { _, it -> it.first }) { i, it ->
-                            Chip(it.second, maxMinutes == it.first, s, timeRow.of(i).nav(up = moodRow.req, down = below(timeRow), left = if (i == 0) keyFocus else null, right = edge(i == Moods.TIMES.lastIndex))) { maxMinutes = if (maxMinutes == it.first) 0 else it.first }
-                        }
-                    }
-                    // Browse by genre: each opens its own page (popular films and series, and yours).
-                    if (genresOn && !filtering) {
-                        val gl = com.glasslauncher.tv.data.Browse.genres(kids)
-                        Spacer(Modifier.height((4 * s).dp))
-                        Text("Browse by genre", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
-                        LazyRow(state = genreRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (3 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                            itemsIndexed(gl, key = { _, it -> it.name }) { i, g ->
-                                Chip(g.name, false, s, genreRow.of(i).nav(up = timeRow.req, down = below(genreRow), left = if (i == 0) keyFocus else null, right = edge(i == gl.lastIndex))) { onTitle(com.glasslauncher.tv.data.Browse.genrePage(g.name)) }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height((8 * s).dp))
-                }
-                if (filtering) {
-                    val heading = listOfNotNull(mood?.label?.let { Lang.tr(it) }, Moods.TIMES.firstOrNull { it.first == maxMinutes }?.second?.let { Lang.tr(it) }).joinToString("  ·  ")
-                    if (fitting.isNotEmpty()) TitlesRow(heading, fitting, s, titleRow, FocusRequester.Cancel, keyFocus, timeRow.req, lastTitle, lastFocus, onTitle)
-                    else Text(if (looking) "Looking through your titles…" else if (mood != null && maxMinutes > 0) "Nothing fits both yet. Try one filter." else "Nothing fits this yet.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
-                } else if (rows.trending.isNotEmpty()) TitlesRow("Trending now", rows.trending, s, titleRow, FocusRequester.Cancel, keyFocus, if (chips) above(titleRow) ?: timeRow.req else toTabs, lastTitle, lastFocus, onTitle)
-            } else {
-                // The filters: one search for everything, each kind on its own when wanted (Live TV's search opens on Live TV).
-                // The Apple TV look: the filters together in one glass bar (as My List's), the one on lit in it.
-                val bar = appleLook()
-                Row(Modifier.padding(bottom = (8 * s).dp).then(if (bar) Modifier.clip(Ds.Pill).background(LocalTheme.current.surface)
-                    .border((1 * s).dp, LocalTheme.current.rim, Ds.Pill).padding((3 * s).dp) else Modifier),
-                    horizontalArrangement = Arrangement.spacedBy(((if (bar) 2 else 5) * s).dp)) {
-                    SEARCH_FILTERS.forEachIndexed { i, (key, label) ->
-                        Chip(label, filter == key, s, inBar = bar, modifier = (if (i == 0) Modifier.focusRequester(resultsTop) else Modifier).nav(up = toTabs, left = if (i == 0) keyFocus else null,
-                            right = edge(i == SEARCH_FILTERS.lastIndex))) { SearchFilter.now.value = key }
-                    }
-                }
-                if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty() && searchedFor != q) {
-                    Text("Searching…", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
-                } else if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty()) {
-                    // Nothing: say so, and offer the way on (fewer words, or what's trending).
-                    Text("Nothing found for “${q.trim()}” yet. Try fewer words, or a person's name.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
-                    Spacer(Modifier.height((8 * s).dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                        didYouMean?.let { m -> DsButton(Lang.tr("Did you mean") + " " + m + "?", s, Modifier.nav(left = keyFocus), primary = true) { query.value = m.take(60) } }
-                        DsButton("Clear the search", s, Modifier.nav(left = if (didYouMean == null) keyFocus else null)) { query.value = "" }
-                    }
-                }
-                like?.takeIf { on("titles") }?.let { (base, list) ->
-                    TitlesRow(Lang.tr("More like") + " " + base.name, list, s, likeRow, below(likeRow), keyFocus, resultsTop, lastTitle, lastFocus, openTitle)
-                    Spacer(Modifier.height((10 * s).dp))
-                }
-                if (mine.isNotEmpty()) TitlesRow("In your library", mine, s, mineRow, below(mineRow), keyFocus, above(mineRow) ?: resultsTop, lastTitle, lastFocus, openTitle)
-                if (titles.isNotEmpty()) {
-                    if (mine.isNotEmpty()) Spacer(Modifier.height((10 * s).dp))
-                    TitlesRow("Titles", titles, s, titleRow, below(titleRow), keyFocus, above(titleRow) ?: resultsTop, lastTitle, lastFocus, openTitle)
-                }
-                if (episodesFound.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("Episodes", s)
-                    LazyRow(state = epRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                        itemsIndexed(episodesFound, key = { _, (sr, e) -> "${sr.key}:${e.season}:${e.episode}" }) { i, (sr, e) ->
-                            TextCard(e.title, "${sr.name} · S${e.season} · E${e.episode}", s, epRow.of(i).nav(up = above(epRow), down = below(epRow), left = if (i == 0) keyFocus else null, right = edge(i == episodesFound.lastIndex))) {
-                                RecentSearches.add(ctx, q)
-                                if (NuvioLaunch.playable(ctx, app.settings)) NuvioLaunch.openEpisode(ctx, app.settings, app.http, sr, e.season, e.episode) else onTitle(sr)
-                            }
-                        }
-                    }
-                }
-                if (people.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("People", s)
-                    LazyRow(state = peopleRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
-                        itemsIndexed(people, key = { _, p -> p.id }) { i, p ->
-                            PersonCard(p, person?.id == p.id, s, peopleRow.of(i).nav(up = above(peopleRow), down = below(peopleRow), left = if (i == 0) keyFocus else null, right = edge(i == people.lastIndex))) { if (app.settings.personPages) { RecentSearches.add(ctx, q); onTitle(com.glasslauncher.tv.data.Browse.personPage(p)) } else person = p }
-                        }
-                    }
-                }
-                val who = person
-                if (who != null && theirs.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    TitlesRow(Lang.tr("With") + " " + who.name, theirs, s, theirsRow, below(theirsRow), keyFocus, peopleRow.req, lastTitle, lastFocus, openTitle)
-                }
-                if (shows.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("On TV", s)
-                    LazyRow(state = showRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                        itemsIndexed(shows, key = { _, a -> a.key() }) { i, a ->
-                            TextCard(a.title, LiveHome.whenLine(a) + "  ·  " + a.channelName, s, showRow.of(i).nav(up = above(showRow), down = below(showRow), left = if (i == 0) keyFocus else null, right = edge(i == shows.lastIndex)), subTag = a.country) {
-                                if (a.onNow(System.currentTimeMillis())) ctx.startActivity(LiveHome.open(ctx, a.channel, false))
-                                else scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, true) }) }
-                            }
-                        }
-                    }
-                }
-                if (recordings.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("Your recordings", s)
-                    LazyRow(state = recordRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                        itemsIndexed(recordings, key = { _, a -> a.recording }) { i, a ->
-                            TextCard(a.title, a.channelName, s, recordRow.of(i).nav(up = above(recordRow), down = below(recordRow), left = if (i == 0) keyFocus else null, right = edge(i == recordings.lastIndex)), subTag = a.country) {
-                                ctx.startActivity(LiveHome.openRecording(ctx, a.recording))
-                            }
-                        }
-                    }
-                }
-                if (channels.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("Live TV", s)
-                    LazyRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-                        itemsIndexed(channels, key = { _, a -> a.channel }) { i, a -> ChannelCard(a, s, channelRow.of(i).nav(up = above(channelRow), down = below(channelRow), left = if (i == 0) keyFocus else null, right = edge(i == channels.lastIndex))) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } } }
-                    }
-                }
-                if (hasApps) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading(if (apps.isNotEmpty()) "Apps and settings" else "Settings", s)
-                    LazyRow(state = appRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-                        itemsIndexed(apps, key = { _, e -> e.pkg }) { i, e -> TextCard(e.label, "", s, appRow.of(i).nav(up = above(appRow), down = FocusRequester.Cancel, left = if (i == 0) keyFocus else null, right = edge(i == apps.lastIndex && !settingsCard))) { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) } }
-                        if (settingsCard) item(key = "settings") {
-                            TextCard("Settings for “${q.trim()}”", "Opens Settings, searched", s, appRow.of(apps.size).nav(up = above(appRow), down = FocusRequester.Cancel,
-                                left = if (apps.isEmpty()) keyFocus else null, right = FocusRequester.Cancel)) {
-                                SettingsAsk.query = q.trim()
-                                app.requestSettings.intValue = 0; app.requestSettingsRev.intValue++
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        }
+        results(Modifier.weight(1f))
     }
 }
 

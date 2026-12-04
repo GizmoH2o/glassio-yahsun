@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -515,14 +516,18 @@ internal fun HomePage(
     var appRow by remember { mutableIntStateOf(0) }
     // Top Shelf (Settings › Home): in your apps, the one selected shows its titles in a band at the top, the apps under it.
     var shelfApp by remember { mutableStateOf<AppEntry?>(null) }
+    /** The Apps folder is the one selected: its shelf is what's from any of its apps. */
+    var shelfFolder by remember { mutableStateOf(false) }
     var shelfPicks by remember { mutableStateOf<List<HeroItem>>(emptyList()) }
     val shelfOn = settings.topShelf && !kids && inPart == Part.Apps
-    LaunchedEffect(shelfApp?.pkg, shelfOn) {
+    LaunchedEffect(shelfApp?.pkg, shelfFolder, shelfOn) {
         val pkg = shelfApp?.pkg
-        if (!shelfOn || pkg == null) { shelfPicks = emptyList(); return@LaunchedEffect }
+        if (!shelfOn || (pkg == null && !shelfFolder)) { shelfPicks = emptyList(); return@LaunchedEffect }
         delay(250)      // not for each app passed on the way
         shelfPicks = withContext(Dispatchers.Default) {
-            com.glasslauncher.tv.data.TopShelf.picks(pkg, watchItems, (savedList + movies + series + catalogItems).map { enriched[it.key] ?: it })
+            val more = (savedList + movies + series + catalogItems).map { enriched[it.key] ?: it }
+            if (pkg != null) com.glasslauncher.tv.data.TopShelf.picks(pkg, watchItems, more)
+            else com.glasslauncher.tv.data.TopShelf.picksForAll(app.apps.ordered(includeHidden = true).map { it.pkg }.toSet(), watchItems, more)
         }
     }
     val offset = remember { Animatable(0f) }
@@ -740,7 +745,7 @@ internal fun HomePage(
                 if (anyApps) section(Part.Apps, "Apps") {
                     AppsGrid(app, s, settings.appsPerRow, appsFocus, above(Part.Apps), below(Part.Apps), folderFocus, tileFocus, movingPkg, onMoveKey, onAppMenu, onFolder, onFolderMenu,
                         onRow = { r, top, bottom -> appRows[r] = (top + offset.value) to (bottom + offset.value) }, onFocusRow = { appRow = it },
-                        inputs = if (inputsApart) InputsShown.Without else InputsShown.With, onAppFocus = { shelfApp = it })
+                        inputs = if (inputsApart) InputsShown.Without else InputsShown.With, onAppFocus = { shelfApp = it; shelfFolder = it == null })
                 }
                 }
                 val inputsRow: @Composable () -> Unit = {
@@ -811,7 +816,9 @@ internal fun HomePage(
                 Spacer(Modifier.height((40 * s).dp))
             }
         }
-        TopShelfBand(s, screenH, shelfApp, shelfPicks, shelfOn) { pageColor.value }
+        // A music app playing (or paused) on the TV: what's playing, as Apple TV's Music shows it.
+        val track by com.glasslauncher.tv.data.NowPlaying.track.collectAsState()
+        TopShelfBand(s, screenH, shelfApp, shelfPicks, shelfOn, track?.takeIf { t -> t.pkg == shelfApp?.pkg && t.title.isNotBlank() }) { pageColor.value }
     }
 }
 
@@ -824,7 +831,7 @@ private const val SHELF_H = 0.44f
  * Nothing known for the app: its name, and that OK opens it. [ground]: the page's colour, read while drawing.
  */
 @Composable
-private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List<HeroItem>, shown: Boolean, ground: () -> Color) {
+private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List<HeroItem>, shown: Boolean, music: com.glasslauncher.tv.data.NowPlaying.Track?, ground: () -> Color) {
     val a by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "topShelf")
     if (a <= 0.01f) return
     val label = entry?.label ?: Lang.tr("All apps")     // the Apps folder: its name, nothing more
@@ -832,6 +839,7 @@ private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List
     LaunchedEffect(picks) { while (picks.size > 1) { delay(7_000); at = (at + 1) % picks.size } }
     val pick = picks.getOrNull(at)
     val ctx = LocalContext.current
+    if (music != null) { MusicShelf(s, screenH, label, music, a, ground); return }
     Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a }.drawBehind { drawRect(ground()) }) {
         androidx.compose.animation.Crossfade(pick, animationSpec = tween(500), label = "shelfPick") { p ->
             Box(Modifier.fillMaxSize()) {
@@ -855,6 +863,29 @@ private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List
                     RawText(listOf(line, label.takeIf { p != null }.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
                         color = Color.White.copy(alpha = 0.85f), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+        }
+    }
+}
+
+/** Top Shelf for a music app: its album art large over the band, the art itself, the song, who and what's on. */
+@Composable
+private fun MusicShelf(s: Float, screenH: Float, label: String, t: com.glasslauncher.tv.data.NowPlaying.Track, a: Float, ground: () -> Color) {
+    val art = remember(t.art) { t.art?.asImageBitmap() }
+    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a }.drawBehind { drawRect(ground()) }) {
+        if (art != null) androidx.compose.foundation.Image(art, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f })
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ground())) })
+        Row(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (22 * s).dp), verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.size((110 * s).dp).drawBehind { drawCardShadow() }.clip(RoundedCornerShape((Ds.R_ROW * s).dp)).background(Color(0xFF2A2A2E))) {
+                if (art != null) androidx.compose.foundation.Image(art, t.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.width((16 * s).dp))
+            Column(Modifier.width((420 * s).dp)) {
+                RawText(if (t.playing) Lang.tr("Now playing") else Lang.tr("Paused"), color = Color.White.copy(alpha = 0.7f), fontSize = (9.5f * s).sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height((4 * s).dp))
+                RawText(t.title, color = Color.White, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                RawText(listOf(t.artist, label).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color.White.copy(alpha = 0.85f), fontSize = (10.5f * s).sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

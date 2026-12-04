@@ -1209,6 +1209,14 @@ final class LiveTheme {
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
+    /** Glassio's Settings › Search › Keyboard is One row (as on Apple TV): from the main app's file; the grid when there's none. */
+    static boolean rowKeys(Context c) {
+        File f = new File(c.getApplicationContext().getFilesDir(), "search_keys");
+        if (!f.exists()) return false;
+        try (FileInputStream in = new FileInputStream(f)) { return "row".equals(Xtream.read(in).trim()); }
+        catch (IOException e) { return false; }
+    }
+
     /** A dialog in the theme: its list's focus on the theme's tile instead of the system's grey. */
     /** Glassio's Dialog style (Settings › Look & motion) is Modern: from the main app's file, Modern when there's none. */
     static boolean modernDialogs(Context c) {

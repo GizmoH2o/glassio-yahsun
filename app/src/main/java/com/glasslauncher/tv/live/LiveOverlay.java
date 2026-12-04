@@ -1707,9 +1707,12 @@ final class LiveOverlay {
                 case KeyEvent.KEYCODE_NUMPAD_ENTER:
                     if (upNext != null && live.playing() != null) view.laterPlaying(live.playing(), upNext);
                     break;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    // The Apple TV look: on down from Up next, the player's tabs.
+                    if (LiveTheme.apple() && live.playing() != null) { onNext = false; openTabs(0); return true; }
+                    break;
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
-                case KeyEvent.KEYCODE_DPAD_DOWN:
                     break;
                 default:
                     return false;
@@ -1721,6 +1724,11 @@ final class LiveOverlay {
             onNext = true;
             LiveSpeech.say(view, Ui.tr("A seguir", "Up next") + ", " + Ui.time(upNext.start) + ", " + upNext.title);
             view.invalidate();
+            return true;
+        }
+        // The Apple TV look: Down under the buttons opens the player's tabs (as a swipe down does on tvOS).
+        if (code == KeyEvent.KEYCODE_DPAD_DOWN && LiveTheme.apple() && live.playing() != null) {
+            openTabs(0);
             return true;
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP && view.canSeek()) {      // back up to the bar
@@ -1745,6 +1753,14 @@ final class LiveOverlay {
         }
     }
 
+    /** The Apple TV look: Audio & Subtitles and More as tabs of one card, as tvOS's player has them; [start] first. */
+    private void openTabs(int start) {
+        java.util.List<java.util.function.Supplier<java.util.List<LivePlayerPanel.Row>>> sources = new java.util.ArrayList<>();
+        sources.add(this::audioRows);
+        sources.add(this::moreRows);
+        panel.showTabs(new String[] {name(AUDIO, false), name(MORE, false)}, sources, start);
+    }
+
     private void moveFocus(int dir) {
         int next = Math.max(0, Math.min(count - 1, focus + dir));
         if (next == focus) return;
@@ -1766,7 +1782,8 @@ final class LiveOverlay {
                 rail.show(false);
                 return;
             case AUDIO:
-                panel.show(name(AUDIO, false), this::audioRows);
+                if (LiveTheme.apple()) openTabs(0);
+                else panel.show(name(AUDIO, false), this::audioRows);
                 return;
             case MATCH:
                 openCentre();
@@ -1775,7 +1792,8 @@ final class LiveOverlay {
                 openMoments();
                 return;
             case MORE:
-                panel.show(name(MORE, false), this::moreRows);
+                if (LiveTheme.apple()) openTabs(1);
+                else panel.show(name(MORE, false), this::moreRows);
                 return;
             case RECORD:
                 view.toggleRecording();

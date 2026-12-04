@@ -192,13 +192,17 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (typed.trim() == pin) then() else toast(ctx, "That's not the PIN")
         }
     }
+    // Who's watching: as on Apple TV (Settings › Page look), a screen of round avatars; Classic: the menu.
+    var whoOpen by remember { mutableStateOf(false) }
+    val appleWho = appleLook()
+    val openWho: () -> Unit = { if (appleWho) whoOpen = true else dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } }
     // Kids mode: anything but Home (Settings, the Library, Live TV, the menu's pages) asks for the PIN.
     val onScreen: (Screen) -> Unit = { to -> if (to == Screen.Home || to == Screen.Title || !settings.kidsMode) onScreenAsked(to) else askPin { onScreenAsked(to) } }
     // Who's watching? as Glassio starts (Settings › Home), with more than one profile.
     LaunchedEffect(Unit) {
         if (settings.askProfile && app.profiles.all().size > 1) {
             delay(1500)
-            dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } }
+            openWho()
         }
     }
     LaunchedEffect(Unit) {
@@ -212,7 +216,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (n == seenAsk) return@collect
             seenAsk = n
             delay(120)
-            dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } }
+            openWho()
         }
     }
     val backdropS = remember { mutableStateOf<String?>(null) }
@@ -653,7 +657,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     LaunchedEffect(Unit) { backdrop = null; trailer = null; trailerItem = null }
                     CompositionLocalProvider(LocalTheme provides homeTheme()) {
                     KidsHome(app, s, heroFocus, active = screen == Screen.Home && !folderOpen && !menuOpen && dialog == null, onTitle = openTitle,
-                        onGrownUps = { dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } })
+                        onGrownUps = { openWho() })
                     }
                 } else CompositionLocalProvider(LocalTheme provides homeTheme()) { HomePage(
                     app, s, screenHdp, visible = screen == Screen.Home && !folderOpen, paused = screen != Screen.Home,
@@ -689,7 +693,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         if (settings.kidsMode) { if (pressed && !menuOpen) askPin { menuOpen = true } }
                         else if (!menuOpen && (pressed || android.os.SystemClock.uptimeMillis() - menuClosedAt > 400)) menuOpen = true
                     }, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
-                        onProfile = { dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } },
+                        onProfile = { openWho() },
                         onQuick = { dialog = QuickPanelState }, keepShown = tabFocused, onInbox = { inboxOpen = true })
                     TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
@@ -840,7 +844,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // Play: "Opening in Nuvio" over everything until the app is up.
             HandoffHost(s)
             // As Glassio starts: its name, then Welcome back.
-            OpeningHost(app, s) { dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } }
+            OpeningHost(app, s) { openWho() }
+            if (whoOpen) WhoIsWatching(app, s, onClose = { whoOpen = false },
+                onPick = { to -> whoOpen = false; val now = app.profiles.current(); if (to.id != now.id) { if (now.kids) askPin { switchProfile(app, ctx, to) } else switchProfile(app, ctx, to) } },
+                onMore = { whoOpen = false; scope.launch { delay(120); dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } } })
         }
     }
 }
@@ -849,18 +856,67 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
  * Who's watching (the top bar's profile button): each profile (✓ the one on), then adding one. Leaving a kids profile
  * asks for the PIN; a kids profile can't be made without one. [show] opens the next dialog (after this one has gone).
  */
+/**
+ * Who's watching, as on Apple TV: the profiles as big round avatars in a row on a screen of their own, the one on
+ * selected first; selected, an avatar lifts. Add a profile (not from a kids profile): the menu's ways to add one.
+ */
+@Composable
+private fun WhoIsWatching(app: GlassApp, s: Float, onClose: () -> Unit, onPick: (com.glasslauncher.tv.data.HomeProfiles.Profile) -> Unit, onMore: () -> Unit) {
+    val all = remember { app.profiles.all() }
+    val now = remember { app.profiles.current() }
+    val th = LocalTheme.current
+    val first = remember { FocusRequester() }
+    val colors = listOf(Color(0xFF3A7BFF), Color(0xFFFF6B5E), Color(0xFF34C759), Color(0xFFFFB020), Color(0xFFAF52DE), Color(0xFF00C7BE))
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(th.bg.copy(alpha = 0.96f)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Lang.tr("Who's watching?"), color = th.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height((34 * s).dp))
+                Row(horizontalArrangement = Arrangement.spacedBy((30 * s).dp)) {
+                    all.forEachIndexed { i, pr ->
+                        WhoAvatar(pr.name.take(1).uppercase(), pr.name, if (pr.kids) Lang.tr("Kids") else "", colors[i % colors.size], s,
+                            if (pr.id == now.id) Modifier.focusRequester(first) else Modifier) { onPick(pr) }
+                    }
+                    if (!now.kids) WhoAvatar("+", Lang.tr("Add profile"), "", th.surfaceHi, s, Modifier) { onMore() }
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
+}
+
+/** One avatar of Who's watching: a big circle with the first letter, the name under it; selected, it lifts. */
+@Composable
+private fun WhoAvatar(letter: String, name: String, tag: String, color: Color, s: Float, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
+    val k by animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.12f else 1f, tween(200), label = "who")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier.size((96 * s).dp).graphicsLayer { scaleX = k; scaleY = k }.then(if (focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
+            .onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+            Text(letter, color = Color.White, fontSize = (38 * s).sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height((14 * s).dp))
+        Text(name, color = if (focused) th.ink else th.ink.copy(alpha = 0.6f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (tag.isNotEmpty()) Text(tag, color = th.text2, fontSize = (9 * s).sp)
+    }
+}
+
+/** Another profile on: Live TV follows, Continue watching and the rows are read again, back to the top of Home. */
+internal fun switchProfile(app: GlassApp, ctx: android.content.Context, to: com.glasslauncher.tv.data.HomeProfiles.Profile) {
+    app.profiles.switchTo(to.id)
+    // Live TV follows: its profile of that name (favorites, history) comes on too.
+    Thread { com.glasslauncher.tv.live.LiveHome.followProfile(ctx, to.name, to.kids) }.start()
+    app.cw.rebuild(); app.cw.syncNuvioNow(); app.cw.syncStremioNow(); app.cw.syncTraktNow()
+    app.shelf.rebuild()
+    app.homeRev.intValue++      // back to the top of Home
+    toast(ctx, "${to.name}" + if (to.kids) " · Kids mode" else "")
+}
+
 internal fun profileMenu(app: GlassApp, ctx: android.content.Context, askPin: (() -> Unit) -> Unit, show: (DialogState) -> Unit): MenuDialog {
     val p = app.profiles
     val now = p.current()
-    fun switch(to: com.glasslauncher.tv.data.HomeProfiles.Profile) {
-        p.switchTo(to.id)
-        // Live TV follows: its profile of that name (favorites, history) comes on too.
-        Thread { com.glasslauncher.tv.live.LiveHome.followProfile(ctx, to.name, to.kids) }.start()
-        app.cw.rebuild(); app.cw.syncNuvioNow(); app.cw.syncStremioNow(); app.cw.syncTraktNow()
-        app.shelf.rebuild()
-        app.homeRev.intValue++      // back to the top of Home
-        toast(ctx, "${to.name}" + if (to.kids) " · Kids mode" else "")
-    }
+    fun switch(to: com.glasslauncher.tv.data.HomeProfiles.Profile) = switchProfile(app, ctx, to)
     val options = ArrayList<Pair<String, () -> Unit>>()
     for (pr in p.all()) {
         options += ((if (pr.id == now.id) "✓  " else "     ") + pr.name + if (pr.kids) "  (Kids)" else "") to {

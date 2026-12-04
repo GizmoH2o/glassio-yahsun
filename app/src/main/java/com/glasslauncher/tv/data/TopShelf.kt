@@ -20,6 +20,14 @@ object TopShelf {
         else -> false
     }
 
+    /** The Apps folder's shelf: what's from any of its apps [pkgs] (watched in one, or on its service); each once. */
+    fun picksForAll(pkgs: Set<String>, watching: List<HeroItem>, more: List<HeroItem>): List<HeroItem> {
+        fun onOne(h: HeroItem) = NuvioLaunch.platformPkg(h.platform) in pkgs
+        val seen = HashSet<String>()
+        return (watching.filter { w -> pkgs.any { watchedIn(w.source, it) } || onOne(w) } + more.filter { onOne(it) })
+            .filter { seen.add(it.key) }.take(MAX)
+    }
+
     /** The titles for [pkg]'s shelf: [watching] in it or on its service first, then [more] on its service; each once. */
     fun picks(pkg: String, watching: List<HeroItem>, more: List<HeroItem>): List<HeroItem> {
         fun onIt(h: HeroItem) = NuvioLaunch.platformPkg(h.platform) == pkg

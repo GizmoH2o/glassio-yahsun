@@ -511,6 +511,13 @@ class Settings(private val ctx: Context) {
     var personPages: Boolean get() = b("personPages", true); set(v) = putB("personPages", v)
     /** Search's Browse by genre row (each genre its own page). */
     var searchGenres: Boolean get() = b("searchGenres", true); set(v) = putB("searchGenres", v)
+    /** Search's keyboard: grid (at the left, as before) | row (as on Apple TV: one line of letters across the top, the results under it) */
+    var searchKeys: String get() = s("searchKeys", "grid"); set(v) { putS("searchKeys", v); writeSearchKeysFile() }
+
+    /** Live TV's search reads the keyboard chosen from a small file (it runs in its own process). */
+    fun writeSearchKeysFile() {
+        runCatching { java.io.File(ctx.filesDir, "search_keys").writeText(searchKeys) }
+    }
     /** Back on Home's first press explained itself (it starts the screensaver). */
     var backSaverHinted: Boolean get() = b("backSaverHinted", false); set(v) = putB("backSaverHinted", v)
     /** Look & motion › Dialog style: "modern" (glass sheets, Glassio's keyboard, glass notices) | "classic". */

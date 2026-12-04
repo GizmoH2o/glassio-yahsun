@@ -91,6 +91,11 @@ final class LivePlayerPanel {
     private Supplier<List<Row>> source;
     private List<Row> rows = new ArrayList<>();
     private int focus;
+    /** The Apple TV look: the cards as tabs across the top of one (◀ ▶ between them); null: a card of its own. */
+    private String[] tabs;
+    private List<Supplier<List<Row>>> tabSources;
+    private int tab;
+    private Paint tabText;
 
     LivePlayerPanel(LiveView view) {
         this.view = view;
@@ -108,6 +113,7 @@ final class LivePlayerPanel {
         header = Ui.text(Ui.semibold, 24 * k, 0xE6F5F5F7);
         chip = Ui.text(Ui.semibold, 24 * k, TEXT);
         chip.setTextAlign(Paint.Align.CENTER);
+        tabText = Ui.text(Ui.semibold, 26 * k, TEXT);
         side = new LinearGradient(w, 0, w / 2f, 0, 0xB8000000, 0x00000000, Shader.TileMode.CLAMP);
     }
 
@@ -116,6 +122,34 @@ final class LivePlayerPanel {
     }
 
     void show(String heading, Supplier<List<Row>> rows) {
+        tabs = null;
+        openWith(heading, rows);
+    }
+
+    /** The cards [names] as tabs of one, as tvOS's player shows Info, Audio and Subtitles: [start] first. */
+    void showTabs(String[] names, List<Supplier<List<Row>>> sources, int start) {
+        tabs = names;
+        tabSources = sources;
+        tab = Math.max(0, Math.min(names.length - 1, start));
+        openWith(names[tab], sources.get(tab));
+    }
+
+    /** Another tab ([dir] -1 or 1), its rows from the top. */
+    private void toTab(int dir) {
+        int to = Math.max(0, Math.min(tabs.length - 1, tab + dir));
+        if (to == tab) return;
+        tab = to;
+        title = tabs[tab];
+        source = tabSources.get(tab);
+        rows = source.get();
+        focus = -1;
+        move(1);
+        scroll.snap(target());
+        LiveSpeech.say(view, title);
+        view.invalidate();
+    }
+
+    private void openWith(String heading, Supplier<List<Row>> rows) {
         title = heading;
         source = rows;
         reload();
@@ -205,6 +239,7 @@ final class LivePlayerPanel {
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT: {
                 Row one = focus >= 0 ? rows.get(focus) : null;
+                if ((one == null || one.sizes == null) && tabs != null) { toTab(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1); return true; }
                 if (one == null || one.sizes == null) return true;
                 int to = sizeStep(one.size, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, one.sizes.length);
                 if (to != one.size) {
@@ -246,7 +281,20 @@ final class LivePlayerPanel {
         }
         float left = x + PAD * k, right = box.right - PAD * k, y = box.top + (PAD + 34) * k;
         String backWord = Ui.tr("Voltar", "Back");
-        c.drawText(ellipsize(title, heading, right - left - back.measureText(backWord) - 20 * k), left, y, heading);
+        if (tabs == null) c.drawText(ellipsize(title, heading, right - left - back.measureText(backWord) - 20 * k), left, y, heading);
+        else {      // the tabs: the one shown lit on the focus' plate, the others in the page's quieter white
+            float tx = left, ph = 52 * k, top = y - 37 * k;
+            for (int i = 0; i < tabs.length; i++) {
+                float tw = tabText.measureText(tabs[i]) + 40 * k;
+                if (i == tab) {
+                    fill.setColor(LiveTheme.tile);
+                    c.drawRoundRect(tx, top, tx + tw, top + ph, ph / 2, ph / 2, fill);
+                }
+                tabText.setColor(i == tab ? LiveTheme.ink : 0xB3F5F5F7);
+                c.drawText(tabs[i], tx + 20 * k, top + ph / 2 + 9 * k, tabText);
+                tx += tw + 10 * k;
+            }
+        }
         c.drawText(backWord, right, y, back);
         y = box.top + (PAD + TITLE) * k;
         c.save();
@@ -279,9 +327,16 @@ final class LivePlayerPanel {
     private void drawRow(Canvas c, Row one, boolean on, float left, float right, float top) {
         row.set(left, top, right, top + ROW * k);
         float round = LiveTheme.panelRound(14 * k);
-        fill.setColor(one.checked ? LiveTheme.tile : 0x1AF5F5F7);
+        // The Apple TV look: the row selected lifts (a little bigger, its shadow under it, a lighter plate), no ring.
+        boolean lift = on && LiveTheme.apple();
+        if (lift) {
+            row.inset(-6 * k, -3 * k);
+            fill.setShadowLayer(18 * k, 0, 8 * k, 0x80000000);
+        }
+        fill.setColor(one.checked ? LiveTheme.tile : lift ? 0x40F5F5F7 : 0x1AF5F5F7);
         c.drawRoundRect(row, round, round, fill);
-        if (on) outline(c, round);
+        fill.clearShadowLayer();
+        if (on && !lift) outline(c, round);
         float mid = row.centerY(), end = right - 22 * k;
         int ink = one.checked ? LiveTheme.ink : one.takesFocus() ? TEXT : 0xE6F5F5F7;
         if (one.checked) {
@@ -312,9 +367,12 @@ final class LivePlayerPanel {
         for (int i = 0; i < one.sizes.length; i++) {
             boolean chosen = i == one.size;
             row.set(x, mid - CHIP_H / 2 * k, x + CHIP_W * k, mid + CHIP_H / 2 * k);
+            boolean lift = on && chosen && LiveTheme.apple();       // the Apple TV look: lifted, its shadow, no ring
+            if (lift) { row.inset(-4 * k, -4 * k); fill.setShadowLayer(14 * k, 0, 6 * k, 0x80000000); }
             fill.setColor(chosen ? LiveTheme.tile : 0x1AF5F5F7);
             c.drawRoundRect(row, round, round, fill);
-            if (on && chosen) outline(c, round);
+            fill.clearShadowLayer();
+            if (on && chosen && !lift) outline(c, round);
             chip.setColor(chosen ? LiveTheme.ink : TEXT);
             c.drawText(one.sizes[i], row.centerX(), mid + Ui.halfCap(chip), chip);
             x += (CHIP_W + CHIP_GAP) * k;

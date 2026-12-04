@@ -34,6 +34,12 @@ class TopShelfTest {
     @Test fun atMostFive() =
         assertEquals(5, TopShelf.picks(netflix, emptyList(), (1..9).map { item("n$it", platform = "Netflix") }).size)
 
+    @Test fun theAppsFolderShowsWhatsInItsApps() {
+        val picks = TopShelf.picksForAll(setOf(netflix, nuvio), watching = listOf(item("a", source = "Nuvio"), item("v", source = "Stremio")),
+            more = listOf(item("n", platform = "Netflix"), item("p", platform = "Prime Video")))
+        assertEquals(listOf("a", "n"), picks.map { it.key })
+    }
+
     @Test fun stremioIsItsOwn() =
         assertEquals(listOf("st"), TopShelf.picks("com.stremio.one", listOf(item("st", source = "Stremio"), item("nv", source = "Nuvio")), emptyList()).map { it.key })
 }

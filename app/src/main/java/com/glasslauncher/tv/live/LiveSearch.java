@@ -66,6 +66,8 @@ final class LiveSearch extends LiveDialog {
     private static final int PAGE_KEY = CHARS, SPACE_KEY = CHARS + 1, DELETE_KEY = CHARS + 2, CLEAR_KEY = CHARS + 3;
     private static final int[] BOTTOM_COL = {0, 1, 3, 4}, BOTTOM_SPAN = {1, 2, 1, 2};
     private boolean symbols;
+    /** Glassio's Settings › Search › Keyboard: One row, as on Apple TV (the keys in a line under the bar, results below). */
+    private final boolean rowMode;
     private int zone = KEYS, key, chAt;
     /** In the bar: the focus on Follow (else on the microphone). */
     private boolean onFollow;
@@ -76,6 +78,7 @@ final class LiveSearch extends LiveDialog {
         super(c);
         this.view = view;
         this.live = live;
+        rowMode = LiveTheme.rowKeys(c);
         page = new Page(c);
         query = start == null ? "" : start;
         search();
@@ -370,10 +373,10 @@ final class LiveSearch extends LiveDialog {
 
     private void up() {
         if (zone == KEYS) {
-            if (row() == 0) zone = BAR; else keyAt(row() - 1, col());
+            if (rowMode || row() == 0) zone = BAR; else keyAt(row() - 1, col());
         } else if (zone >= CHANNELS) {
             int i = rowOf(zone);
-            zone = i > 0 ? rowBuf[i - 1] : BAR;
+            zone = i > 0 ? rowBuf[i - 1] : rowMode ? KEYS : BAR;
         }
     }
 
@@ -386,7 +389,8 @@ final class LiveSearch extends LiveDialog {
         onFollow = false;
         if (zone == BAR) zone = KEYS;
         else if (zone == KEYS) {
-            if (row() < ROWS - 1) keyAt(row() + 1, col());
+            if (rowMode) { if (resultRows() > 0) zone = rowBuf[0]; }
+            else if (row() < ROWS - 1) keyAt(row() + 1, col());
         } else if (zone >= CHANNELS) {
             int i = rowOf(zone), n = resultRows();
             if (i >= 0 && i + 1 < n) zone = rowBuf[i + 1];
@@ -399,12 +403,13 @@ final class LiveSearch extends LiveDialog {
             return;
         }
         if (zone == KEYS) {
-            if (key >= CHARS) {
+            if (rowMode) { if (key > 0) key--; }        // one line: the keys one after another
+            else if (key >= CHARS) {
                 if (key > CHARS) key--;
             } else if (col() > 0) keyAt(row(), col() - 1);
         } else if (zone >= CHANNELS) {
             int at = atOf(zone);
-            if (at > 0) setAt(zone, at - 1); else toKeys();
+            if (at > 0) setAt(zone, at - 1); else if (!rowMode) toKeys();
         }
     }
 
@@ -413,7 +418,9 @@ final class LiveSearch extends LiveDialog {
             onFollow = false;
             return;
         }
-        if (zone == KEYS) {
+        if (zone == KEYS && rowMode) {
+            if (key < CLEAR_KEY) key++;
+        } else if (zone == KEYS) {
             if (key >= CHARS ? key < CLEAR_KEY : col() < COLS - 1) {
                 if (key >= CHARS) key++; else keyAt(row(), col() + 1);
             } else if (resultRows() > 0) zone = rowBuf[0];
@@ -498,7 +505,11 @@ final class LiveSearch extends LiveDialog {
     /** The page, drawn by hand (1920 × 1080 space, k = width / 1920). */
     private final class Page extends View {
         private static final float X = 80, R = 1840, BAR_TOP = 72, BAR_H = 96, KEY_W = 96, KEY_H = 76, GAP = 10,
-                KEYS_TOP = 220, RES_X = 780, CH_TOP = 268, CH_W = 220, CH_H = 132, CH_STEP = 332;
+                KEYS_TOP = 220, CH_W = 220, CH_H = 132, CH_STEP = 332;
+        /** Where the results start: beside the grid of keys, or under the one row of them (rowMode). */
+        private final float RES_X = rowMode ? X : 780, CH_TOP = rowMode ? KEYS_TOP + ROW_KEY_H + 120 : 268;
+        /** One row of keys: a letter's key, the wider ones at the end, and their height. */
+        private static final float ROW_KEY_W = 34, ROW_WIDE_W = 72, ROW_KEY_H = 64, ROW_GAP = 6;
         /** The shows' cards by style (as Live TV's Home: bigger for YouTube TV, smaller for Sky). */
         private float SH_W = 304, SH_H = 171, SH_STEP = 340;
         private final RectF r = new RectF(), logo = new RectF(), img = new RectF();
@@ -620,6 +631,7 @@ final class LiveSearch extends LiveDialog {
         }
 
         private void drawKeys(Canvas c) {
+            if (rowMode) { drawKeyRow(c); return; }
             String keys = chars();
             for (int row = 0; row < ROWS; row++) {
                 int cols = row < ROWS - 1 ? COLS : BOTTOM_COL.length;
@@ -650,6 +662,36 @@ final class LiveSearch extends LiveDialog {
                         p.setTextSize(ts);
                     }
                 }
+            }
+        }
+
+        /** One row of keys (Glassio's One row keyboard): the letters, then the page switch, space, delete and clear. */
+        private void drawKeyRow(Canvas c) {
+            String keys = chars();
+            float x = X;
+            for (int index = 0; index <= CLEAR_KEY; index++) {
+                float kw = index < CHARS ? ROW_KEY_W : ROW_WIDE_W;
+                r.set(x * k, KEYS_TOP * k, (x + kw) * k, (KEYS_TOP + ROW_KEY_H) * k);
+                x += kw + ROW_GAP;
+                boolean on = zone == KEYS && key == index;
+                if (on) r.inset(-4 * k, -4 * k);
+                fill.setColor(on ? LiveTheme.tile : LiveTheme.surface);
+                c.drawRoundRect(r, 12 * k * LiveTheme.round, 12 * k * LiveTheme.round, fill);
+                int color = on ? LiveTheme.ink : LiveTheme.pg(0xD9FFFFFF);
+                Paint p = on ? keyTextOn : keyText;
+                keyTextOn.setColor(LiveTheme.ink);
+                float ts = p.getTextSize();
+                p.setTextSize((index < CHARS ? 28 : 20) * k);
+                if (index < CHARS) c.drawText(keys, index, index + 1, r.centerX(), r.centerY() + Ui.halfCap(p), p);
+                else if (index == SPACE_KEY) {
+                    fill.setColor(color);
+                    c.drawRoundRect(r.centerX() - 22 * k, r.centerY() + 6 * k, r.centerX() + 22 * k, r.centerY() + 10 * k, 2 * k, 2 * k, fill);
+                } else if (index == DELETE_KEY) drawDelete(c, r.centerX(), r.centerY(), color);
+                else {
+                    String label = index == PAGE_KEY ? (symbols ? "abc" : "&?#") : Ui.tr("Limpar", "Clear");
+                    c.drawText(ellipsize(label, p, r.width() - 8 * k), r.centerX(), r.centerY() + Ui.halfCap(p), p);
+                }
+                p.setTextSize(ts);
             }
         }
 

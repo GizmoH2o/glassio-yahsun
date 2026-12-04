@@ -33,6 +33,10 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Top Shelf**: in your apps, the one selected shows its titles in a band at the top, the apps just under it: what you're watching in it (Nuvio, Stremio), then what's on that service (Netflix, Prime Video…) from Continue watching, your lists and the catalogs, one after another. OK still opens the app. Settings › Home › Top Shelf (on).
 - **Episodes as stills**: a series' page can show its seasons in a row and each episode as a picture with its name, the selected one's story under it, as on Apple TV. Settings › Home › Episodes: List (as before) or Stills. An episode picture that won't load shows the show's own picture.
 - **Control Center**: Quick settings as a glass column at the right of the screen: Who's watching at the top, then tiles for the sleep timer, mute, the volume, picture, sound, Bluetooth and the inputs.
+- **Who's watching** as on Apple TV: a screen of big round avatars, the profile on selected first (as Glassio starts, from the top bar and from Control Center).
+- **Top Shelf, more of it**: a music app shows what's playing (its art, the song and who), and the All apps folder shows titles from the apps in it.
+- **Search's keyboard in one row** (Settings › Search › Keyboard: Grid or One row): the letters in a line across the top, recent searches under them, the results filling the page; Live TV's own search follows it.
+- **Live TV's player as on tvOS**: Audio & Subtitles and More are tabs of one card (◀ ▶ between them), opened with Down from the player's buttons as a swipe down opens them on Apple TV; the selected row lifts instead of a ring.
 - Settings › Page look: Apple TV (the default) or Classic, for all of them, Live TV too.
 
 **The phone remote, redesigned**
