@@ -244,7 +244,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Terminal helper: am start -n com.glassioyahsun.tv/com.glasslauncher.tv.MainActivity --es icon_pack <package> ("none" clears it). */
-    private fun handleExtras(i: Intent?) {
+    private fun handleExtras(raw: Intent?) {
+        // Pages from anywhere; the terminal helpers below only from the TV's command line (LaunchGuard).
+        val i = raw?.let { LaunchGuard.clean(this, it) }
         val app = application as GlassApp
         i?.getStringExtra("reset_icon")?.let { app.icons.reset(it) }
         if (i?.getBooleanExtra("now_playing", false) == true) com.glasslauncher.tv.ui.MusicUi.fullOpen.value = true     // Terminal helper: Now Playing

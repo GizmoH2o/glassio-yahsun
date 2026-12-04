@@ -1,0 +1,4 @@
+# Glassio Yahsun's own code, compiled ahead with the libraries' own profiles (ProfileInstaller): the home screen,
+# its pages and Live TV run compiled from the start instead of interpreted for their first minutes.
+HSPLcom/glasslauncher/tv/**->**(**)**
+Lcom/glasslauncher/tv/**;

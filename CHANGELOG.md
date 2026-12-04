@@ -6,6 +6,8 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 
 - **App tiles** (Settings › Apps & icons): Glass, as the original Glassio's dock (the default), or Frosted, the theme's frosted plate as the Apps folder draws it, lighter for a slow TV.
 - **Lighter Home**: an app tile below the rows no longer redraws its glass while it's off screen.
+- **Safety**: another app on the TV can no longer change Glassio's settings by starting it (the theme, the Home Assistant link, Sync pairing…); it can only open pages, as Live TV, the remote's buttons and the phone do. Those terminal switches now need `adb shell settings put global glassio_dev_helpers 1`.
+- **Smoother after an update**: Glassio asks the TV to compile it a few minutes after its first start on a new version (Android did it only when the TV was idle, sometimes days later), and ships its own baseline profile. On the TCL a fresh start's late frames went from 13-18% to about 9%.
 
 ## 3.11.1 — 2026-12-03
 

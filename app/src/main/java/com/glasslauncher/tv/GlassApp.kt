@@ -279,6 +279,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         ensureHomeService()
         rebindHomeServiceIfStuck()
         if (homeProcess) followTheDay()
+        if (homeProcess) compileAfterUpdate()
         HomeRescue.started(this)
         com.glasslauncher.tv.ui.TrailerGuard.started(this)
         // TCL: a restart (Open Glassio when the TV starts) and Live TV's alarms reach Glassio only once it may auto-start.
@@ -314,6 +315,23 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
                 }
                 kotlinx.coroutines.delay(60_000)
             }
+        }
+    }
+
+    /**
+     * The first start of a new version: Glassio asks the TV (its TV access) to compile it with its profile, a few minutes
+     * in. Android does it by itself only when the TV is idle, sometimes days later, and until then the home screen runs
+     * interpreted (on the TCL: 13-18% of Home's frames late at a fresh start, 9% compiled). Once per version.
+     */
+    private fun compileAfterUpdate() {
+        val v = runCatching { packageManager.getPackageInfo(packageName, 0).longVersionCode }.getOrDefault(0L)
+        val sp = getSharedPreferences("glass_compile", 0)
+        if (v == 0L || sp.getLong("done", 0L) == v) return
+        scope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(150_000)     // after the start's own work, not against it
+            val r = com.glasslauncher.tv.data.LocalShell.run(this@GlassApp, "cmd package compile -m speed-profile -f $packageName")
+            com.glasslauncher.tv.data.Glog.i("Compile after update: " + (r.getOrNull()?.trim()?.take(80) ?: r.exceptionOrNull()?.message))
+            if (r.getOrNull()?.contains("Success") == true) sp.edit().putLong("done", v).apply()
         }
     }
 
