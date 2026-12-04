@@ -55,10 +55,14 @@ fi
 mkdir -p releases
 APK="releases/GlassioYahsun-$VERSION.apk"
 cp app/build/outputs/apk/release/app-release.apk "$APK"
+# The same APK under one name in every release: .../releases/latest/download/GlassioYahsun.apk is always the newest
+# (the link the Downloader code points to). The in-app updater takes the first APK of a release: either is this one.
+LATEST="releases/GlassioYahsun.apk"
+cp "$APK" "$LATEST"
 
 echo "== $TAG notes =="; cat "$NOTES"; echo "== $APK ($(wc -c < "$APK") bytes) =="
 [ "$DRY" = 1 ] && { echo "Dry run: nothing published."; exit 0; }
 
 git tag -a "$TAG" -m "Glassio Yahsun $VERSION"
 git push origin "$TAG"
-gh release create "$TAG" "$APK" --repo "$REPO" --title "Glassio Yahsun $VERSION" --notes-file "$NOTES" --verify-tag "${BETA[@]}"
+gh release create "$TAG" "$APK" "$LATEST" --repo "$REPO" --title "Glassio Yahsun $VERSION" --notes-file "$NOTES" --verify-tag "${BETA[@]}"
