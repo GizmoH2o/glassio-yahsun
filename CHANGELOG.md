@@ -2,6 +2,11 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.11.1 — unreleased
+
+**Fixes**
+- **Colour on focus and the selected icon's plate reach your apps on Home**, as in the original Glassio's dock: the icons white at rest, the selected one in its own colours on the plate chosen (Light, Dark, Glass or Black). They worked only in the Apps folder.
+
 ## 3.11.0 — 2026-12-03
 
 One design language everywhere: the theme you pick now styles the whole app, Live TV included.

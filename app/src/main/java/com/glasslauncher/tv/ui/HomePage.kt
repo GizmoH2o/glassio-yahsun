@@ -1667,7 +1667,12 @@ private fun AppTile(
                 }
             } else {
                 val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, app.settings.iconPack, app.icons.rev.intValue) { value = app.apps.artwork(entry) }
-                IconArt(art, entry.label, "liquid", s)
+                // Colour on focus (Settings › Apps & icons), as in the original Glassio's dock: the icons white at rest,
+                // the selected one in its own colours on the focus plate chosen.
+                if (app.settings.focusColor) {
+                    val lit = animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "appLit")
+                    FocusColorArt(art, entry.label, s, lit, app.settings.focusPlate)
+                } else IconArt(art, entry.label, "liquid", s)
             }
             if (moving) Text("◀ ▶ ▲ ▼  ·  OK", color = Color.White, fontSize = (7 * s).sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (3 * s).dp).clip(RoundedCornerShape((4 * s).dp))

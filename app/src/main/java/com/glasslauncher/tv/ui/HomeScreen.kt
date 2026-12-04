@@ -1821,7 +1821,7 @@ private val blackGlyph = ColorFilter.tint(Color(0xFF111114), BlendMode.SrcIn)
  * colours on a light plate. [lit] animates 0..1, both looks are drawn and cross-faded.
  */
 @Composable
-private fun FocusColorArt(art: Art?, label: String, s: Float, litState: androidx.compose.runtime.State<Float>, plate: String, restOnLight: Boolean = false) {
+internal fun FocusColorArt(art: Art?, label: String, s: Float, litState: androidx.compose.runtime.State<Float>, plate: String, restOnLight: Boolean = false) {
     if (art == null) {
         Text(label, color = androidx.compose.ui.graphics.lerp(Color.White, if (plate == "light") Color.Black else Color.White, litState.value), fontSize = (11 * s).sp, maxLines = 2, textAlign = TextAlign.Center)
         return
