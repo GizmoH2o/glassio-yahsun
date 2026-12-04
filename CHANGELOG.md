@@ -22,10 +22,13 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Opening a page from its tab** leaves the selection on the tab; Down goes into the page.
 - **Back** from a page goes up to the tabs first, then Home. Settings › Home › Hide the top bar (on for everyone).
 
-**My List, Live TV, Sport, Following and Search, as on Apple TV**
+**Every page, as on Apple TV**
 - **My List**: the filters together in one glass bar, six posters a row, no hint line; the selected poster lifts with a soft sheen and its name and year under it (the others' names stay hidden, so nothing moves).
 - **Live TV, Sport and Following**: the selected card (a channel, a match, the next match's spotlight) lifts with a soft shadow and sheen instead of a white outline, channel cards have rounder corners, and the headings and cards drop their hint lines.
 - **Search**: its filters (All, Titles, Live TV…) together in one glass bar; the selected poster, card or person lifts with a soft shadow and sheen instead of a white outline.
+- **Home and the pages from it**: Continue watching, the poster rows, the apps, title pages, See all, genre and person pages and Kids home select the same way (no outline, a higher lift, a sheen); Continue watching names the selected card only.
+- **Settings**: one clean list, no plate under each row; the selected row lifts onto the white plate and what it does shows once, at the bottom.
+- **Today and Coming up**: the selected row lifts off the page with a soft shadow.
 - Settings › Page look: Apple TV (the default) or Classic, for all of them.
 
 **The phone remote, redesigned**

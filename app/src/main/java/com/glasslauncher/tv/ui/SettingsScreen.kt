@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
@@ -620,7 +621,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 stremioAccountRow(),
                 Toggle("Save to the Stremio library too", "The + button also saves the title to your Stremio account", { st.libraryToStremio }, { st.libraryToStremio = it }),
                 Toggle("Save to the Trakt watchlist too", "The + button also adds the title on Trakt", { st.libraryToTrakt }, { st.libraryToTrakt = it }),
-                Adjust("Page look", "My List, Live TV, Sport and Search. Apple TV: cards lift with a soft shadow, no outline or hint lines; the filters in one bar; My List six posters a row. Classic: as before",
+                Adjust("Page look", "Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before",
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
                     { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it) }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
@@ -1715,16 +1716,16 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             text.contains(query, ignoreCase = true)
                         }.distinctBy { r -> when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; else -> r.hashCode().toString() } }
                         if (found.isEmpty()) Text("No setting matches.", color = Text2, fontSize = (12 * s).sp, modifier = Modifier.padding(start = (2 * s).dp))
-                        else LazyColumn(Modifier.fillMaxSize().focusRequester(results).focusGroup(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
+                        else WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth().focusRequester(results).focusGroup(), verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
                             items(found.size) { i -> RowView(found[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) }
-                        }
+                        } }
                     } else if (c.kind == Kind.Phone) PhonePane(app, s)
                     else if (c.kind == Kind.About) AboutPane(app, s, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } })
                     else {
                         val rows = c.rows()
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
+                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
                             items(rows.size) { i -> RowView(rows[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) }
-                        }
+                        } }
                     }
                 }
             }
@@ -1826,13 +1827,41 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
     }
 }
 
+/** The Apple TV look's line under a page of settings: what the selected row does (the rows show their names only). */
+private object HelpLine {
+    val text = mutableStateOf("")
+}
+
+/** A page's rows above its help line (Settings › Page look: Apple TV); Classic: the rows alone, each with its description. */
+@Composable
+private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val apple = appleLook()
+    Column(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalHelpLine provides apple) { rows() }
+        if (apple) {
+            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HelpLine.text.value = "" } }
+            // Clear of the rows (a fine line over it) and of the screen's edge (TVs crop it a little).
+            ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
+            Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().height((52 * s).dp).padding(start = (13 * s).dp, end = (13 * s).dp, top = (8 * s).dp, bottom = (16 * s).dp))
+        }
+    }
+}
+
+/** Rows above a help line: their descriptions go there, for the selected row. */
+private val LocalHelpLine = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 private fun Label(title: String, desc: String, s: Float, modifier: Modifier, focused: Boolean) {
     val th = LocalTheme.current
+    val help = LocalHelpLine.current
+    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc) {
+        if (focused) HelpLine.text.value = desc else if (HelpLine.text.value == desc) HelpLine.text.value = ""
+    }
     Column(modifier) {
         Text(title, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The selected row's whole description, wrapped: some are long, and this is when they're read.
-        if (desc.isNotBlank()) Text(desc, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (10.5f * s).sp, maxLines = if (focused) 3 else 1, overflow = TextOverflow.Ellipsis)
+        if (desc.isNotBlank() && !help) Text(desc, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (10.5f * s).sp, maxLines = if (focused) 3 else 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1847,16 +1876,20 @@ private fun Frame(
     content: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val k = liftOf(focused, 1.012f)
+    // The Apple TV look (rows over a help line): no plate at rest; the selected row lifts onto the white plate, with a
+    // soft shadow under it.
+    val apple = LocalHelpLine.current
+    val k = liftOf(focused, if (apple) 1.025f else 1.012f)
     val th = LocalTheme.current
     Row(
         Modifier.fillMaxWidth()
             .then(Modifier.graphicsLayer { scaleX = k; scaleY = k })
+            .then(if (apple && focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
             .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
-            .background(if (focused || editing) th.sel else th.surface)
+            .background(if (focused || editing) th.sel else if (apple) Color.Transparent else th.surface)
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
-            .padding(horizontal = (13 * s).dp, vertical = (8 * s).dp),
+            .padding(horizontal = (13 * s).dp, vertical = ((if (apple) 10 else 8) * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content(focused) }
 }

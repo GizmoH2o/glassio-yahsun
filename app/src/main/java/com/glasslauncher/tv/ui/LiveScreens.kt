@@ -798,16 +798,19 @@ private fun Focusable(
     grow: Float = 1.05f, look: Look = Look.LIFT, content: @Composable BoxScope.(Float) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    // The Apple TV look: a picture card lifts higher, with a soft shadow under it and a sheen on it, and no outline.
-    val apple = appleLook() && look == Look.LIFT
+    // The Apple TV look: a picture card lifts higher, with a soft shadow under it and a sheen on it, and no outline;
+    // a row (Today, Coming up) lifts a little off the page too, its shadow under it.
+    val appleAll = appleLook()
+    val apple = appleAll && look == Look.LIFT
+    val rowLift = appleAll && look == Look.ROW
     val f by animateFloatAsState(if (focused) 1f else 0f, tween(if (apple) 200 else 160, easing = FastOutSlowInEasing), label = "liveFocus")
     val shape = RoundedCornerShape(radius)
     val lift = if (apple && grow < 1.03f) grow else if (apple) grow + 0.03f else grow
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer { val k = 1f + ((if (look == Look.ROW) 1f else lift) - 1f) * f; scaleX = k; scaleY = k }
-            .then(if (apple) Modifier.drawBehind { if (f > 0.01f) drawCardShadow() } else Modifier)
+            .graphicsLayer { val k = 1f + ((if (look == Look.ROW) (if (rowLift) 1.02f else 1f) else lift) - 1f) * f; scaleX = k; scaleY = k }
+            .then(if (apple || rowLift) Modifier.drawBehind { if (f > 0.01f) drawCardShadow() } else Modifier)
             .then(if (look == Look.LIFT && focused && !apple) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
             .clip(shape)
             .background(when (look) {

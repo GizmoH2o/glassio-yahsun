@@ -1040,12 +1040,13 @@ internal fun backKey(): (KeyEvent) -> Boolean {
 }
 
 /**
- * A card's selected look: it grows a little and gets a white outline. [apple] (Settings › Page look, where a page asks
- * for it): no outline; it lifts a little higher, with a sheen over it, its corners the rows' (unless [radius] is rounder).
+ * A card's selected look: it grows a little and gets a white outline. [apple] (Settings › Page look, Apple TV by
+ * default): no outline; it lifts a little higher, with a sheen over it, its corners the rows' (unless [radius] is rounder).
  */
 @Composable
-internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = false): Modifier {
-    val sc = liftOf(focused, if (apple) grow + 0.03f else grow)
+internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = appleLook()): Modifier {
+    // (An opened wide card, barely lifted, stays so: bigger, it would crowd the posters beside it.)
+    val sc = liftOf(focused, if (apple && grow >= 1.05f) grow + 0.03f else grow)
     val shape = RoundedCornerShape(((if (apple) maxOf(radius, Ds.R_ROW) else radius) * s).dp)
     val strong = LocalHighContrast.current
     val ring = LocalTheme.current.ink
@@ -1146,8 +1147,12 @@ private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, 
     Column(Modifier.width((WATCH_W * s).dp)) {
         WatchPicture(item, newer, s, focused, modifier.onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen))
-        Spacer(Modifier.height((6 * s).dp))
-        WatchInfo(item, s, focused)
+        // The Apple TV look: what it is under the selected card only, faded in (its room kept, so the row never moves;
+        // the card's own logo still names the others).
+        val apple = appleLook()
+        val infoA by animateFloatAsState(if (!apple || focused) 1f else 0f, tween(180), label = "watchInfo")
+        Spacer(Modifier.height(((if (apple) 10 else 6) * s).dp))
+        Column(Modifier.graphicsLayer { alpha = infoA }) { WatchInfo(item, s, focused) }
     }
 }
 

@@ -307,7 +307,7 @@ class Settings(private val ctx: Context) {
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
     /**
-     * The look of My List, Live TV, Sport and Search: apple (as the Apple TV app: cards lift with a shadow and a sheen, no
+     * The look of every page (Home, My List, Live TV, Sport, Search, title pages, Settings): apple (as the Apple TV app: cards lift with a shadow and a sheen, no
      * outline, no hint lines; My List's filters in one bar, six posters a row) | classic
      */
     var pageLook: String get() = s("pageLook", "apple"); set(v) = putS("pageLook", v)
