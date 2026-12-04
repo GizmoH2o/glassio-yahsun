@@ -544,6 +544,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Glass blur", "0 turns blur off", { "${st.blurRadius}" }, { st.blurRadius += it * 4 }),
                 refractionRow(st),
                 Adjust("Glass brightness", "", { "${st.glassTint}" }, { st.glassTint += it * 2 }),
+                Adjust("App tiles", "Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)",
+                    { if (st.appTiles == "frosted") "Frosted" else "Glass" }, { st.appTiles = cycle(listOf("glass", "frosted"), st.appTiles, it) }),
                 Toggle("Colour on focus", "Your apps on Home and in the Apps folder, like tvOS: icons stay white, the selected one shows its colours on the plate below", { st.focusColor }, { st.focusColor = it }),
                 Adjust("Selected icon plate", "Your apps on Home and in the Apps folder, with Colour on focus", { PLATE_NAMES[st.focusPlate] ?: "Dark" },
                     { st.focusPlate = cycle(PLATES, st.focusPlate, it) }),

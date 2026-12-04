@@ -313,6 +313,8 @@ class Settings(private val ctx: Context) {
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
     /** Top Shelf, as on Apple TV: an app selected on Home shows its titles in a band above the apps. */
     var topShelf: Boolean get() = b("topShelf", true); set(v) = putB("topShelf", v)
+    /** Your apps on Home with a glass theme: glass (live glass, the picture through each tile, as the original Glassio's dock) | frosted (the theme's frosted plate, as the Apps folder: lighter for a slow TV) */
+    var appTiles: String get() = s("appTiles", "glass"); set(v) = putS("appTiles", v)
     /** Light and dark by themselves, as Apple TV's Automatic: off | sun (by sunrise and sunset where the weather's city is) | hours */
     var autoLook: String get() = s("autoLook", "off"); set(v) {
         // Turned on: the look you have now (unless it's the light one) is the night's.

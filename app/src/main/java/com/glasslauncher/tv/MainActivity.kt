@@ -309,6 +309,8 @@ class MainActivity : ComponentActivity() {
         if (i?.hasExtra("auto_light") == true) app.settings.autoLightFrom = i.getIntExtra("auto_light", 420)
         if (i?.hasExtra("auto_dark") == true) app.settings.autoDarkFrom = i.getIntExtra("auto_dark", 1140)
         i?.getStringExtra("auto_look")?.let { if (it in setOf("off", "sun", "hours")) app.settings.autoLook = it }
+        if (i?.hasExtra("top_shelf") == true) app.settings.topShelf = i.getBooleanExtra("top_shelf", true)     // Terminal helper
+        i?.getStringExtra("app_tiles")?.let { if (it in setOf("frosted", "glass")) app.settings.appTiles = it }     // Terminal helper
         i?.getStringExtra("focus_plate")?.let { if (it in setOf("light", "dark", "glass", "amoled")) app.settings.focusPlate = it }     // Terminal helper
         i?.getStringExtra("search_keys")?.let { if (it in setOf("grid", "row")) app.settings.searchKeys = it }
         i?.getStringExtra("episodes_look")?.let { if (it in setOf("list", "stills")) app.settings.episodesLook = it }

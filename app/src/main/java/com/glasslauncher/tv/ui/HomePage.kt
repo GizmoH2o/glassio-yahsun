@@ -75,6 +75,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -1643,14 +1644,20 @@ private fun AppTile(
     // The theme's own tile (Settings › Look: Still Glass glass, Frosted frosted, Black AMOLED black…), as the original
     // Glassio's dock draws its icons; the corners as the selection's (cardFocus clips to the same).
     val radius = (if (appleLook()) maxOf(7f, Ds.R_ROW) else 7f) * s
+    // Only while it's on screen: Home is one long page, and every glass tile below the rows redrew its piece of the
+    // picture with each frame the page moved (half of Home's frames late on the TV with Still Glass).
+    var onScreen by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier.width(width).height(width / 1.6f)
+                .onGloballyPositioned { c -> val b = c.boundsInWindow(); val seen = b.width > 0f && b.height > 0f; if (seen != onScreen) onScreen = seen }
                 .onFocusChanged { focused = it.isFocused }
                 .tvPress(onLong = onLong, onKey = { ev -> onMoveKey(ev) || back(ev) }, onClick = onClick)
                 .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f),
             contentAlignment = Alignment.Center,
-        ) { TilePlate(app.settings.tileStyle, focused, s, radius.dp) {
+        // Settings › Apps & icons › App tiles: Glass (live, the picture through) or Frosted (the theme's frosted plate,
+        // as the Apps folder draws many tiles: lighter for a slow TV).
+        ) { if (onScreen) TilePlate(app.settings.tileStyle, focused, s, radius.dp, flat = app.settings.appTiles != "glass") {
             if (entry == null) {
                 val all by app.apps.apps.collectAsState()
                 val preview = remember(all, app.settings.dockOrder) { app.apps.ordered(includeHidden = true).take(6) }
