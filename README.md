@@ -141,8 +141,14 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
+**On the TV, with the Downloader app:** enter the code **4088716** (or open `aftv.news/4088716`). It always gets the
+newest version: [GlassioYahsun.apk](https://github.com/GizmoH2o/glassio-yahsun/releases/latest/download/GlassioYahsun.apk).
+Then open **Glassio** from the TV's apps.
+
+Or by hand:
+
 1. Download `GlassioYahsun-x.y.z.apk` from [Releases](https://github.com/GizmoH2o/glassio-yahsun/releases).
-2. Install it on the TV: with the **Downloader** app (enter the release link), a USB stick, or from a computer:
+2. Install it on the TV: with a USB stick, or from a computer:
    ```sh
    adb connect <tv-ip>:5555
    adb install -r GlassioYahsun-x.y.z.apk
