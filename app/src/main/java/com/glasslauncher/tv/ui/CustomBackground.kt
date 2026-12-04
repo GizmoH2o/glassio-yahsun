@@ -270,6 +270,7 @@ fun VideoBackground(list: List<String>, start: Int, playing: Boolean, advance: B
             }
             override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
                 Glog.w("Background video error ${e.errorCodeName}")
+                com.glasslauncher.tv.data.HevcGuard.check((ctx.applicationContext as com.glasslauncher.tv.GlassApp).settings, player, e)
                 // That one doesn't play (gone from the feed, network): the next one, a few times.
                 if (++errors <= list.size.coerceAtMost(6) && list.size > 1) { player.seekToNextMediaItem(); player.prepare() }
             }

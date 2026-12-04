@@ -28,13 +28,8 @@ object AerialSource {
     private const val APPLE_FEED = "https://sylvan.apple.com/Aerials/2x/entries.json"
 
     data class Video(val id: String, val title: String, val source: String, val urls: Map<String, String>, val preview: String) {
-        fun url(quality: String): String? {
-            val order = listOf(quality) + when {
-                quality.startsWith("4K") -> listOf("4K-SDR", "1080-SDR", "1080-H264")
-                else -> listOf("1080-H264", "1080-SDR", "4K-SDR")
-            }
-            return order.firstNotNullOfOrNull { urls[it] } ?: urls.values.firstOrNull()
-        }
+        // (HEVC doesn't play on this TV: its H.264 file or nothing; your own videos are kept, their codec isn't known.)
+        fun url(quality: String): String? = com.glasslauncher.tv.data.HevcGuard.pick(urls, quality, h264Only && source != "mine")
     }
 
     /** Blocking. Every video of one collection (cached for a week). */
@@ -85,10 +80,13 @@ object AerialSource {
     /** Blocking. What the screensaver plays, as (title, link), in play order. */
     /** Link → video id of the last list made (the screensaver's Lock & release names videos by id). */
     @Volatile var idOfUrl: Map<String, String> = emptyMap()
+    /** Set from Settings.hevcFailed whenever a list is made. */
+    @Volatile var h264Only = false
 
     fun playlistItems(app: GlassApp, quality: String = app.settings.saverQuality, forSaver: Boolean = true): List<Pair<String, String>> {
         val st = app.settings
         val all = all(app)
+        h264Only = st.hevcFailed
         val pick = st.saverPick
         var chosen = if (pick.isNotBlank()) all.filter { it.id == pick }.ifEmpty { all } else all
         // Only the locked videos (Lock & release), when that is on and there are some.
@@ -96,7 +94,11 @@ object AerialSource {
             val locked = st.saverLocked.toSet()
             chosen.filter { it.id in locked }.takeIf { it.isNotEmpty() }?.let { chosen = it }
         }
-        val pairs = chosen.mapNotNull { v -> v.url(quality)?.let { Triple(v.title, it, v.id) } }.distinctBy { it.second }
+        var pairs = chosen.mapNotNull { v -> v.url(quality)?.let { Triple(v.title, it, v.id) } }.distinctBy { it.second }
+        // (H.264 only, and nothing left at all: the collections on are HEVC only, so those rather than nothing.)
+        if (h264Only && pairs.isEmpty() && chosen.isNotEmpty()) {
+            h264Only = false; pairs = chosen.mapNotNull { v -> v.url(quality)?.let { Triple(v.title, it, v.id) } }.distinctBy { it.second }; h264Only = true
+        }
         if (forSaver) idOfUrl = pairs.associate { it.second to it.third }
         val list = pairs.map { it.first to it.second }
         return if (st.saverShuffle && pick.isBlank()) list.shuffled() else list

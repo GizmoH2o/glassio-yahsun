@@ -782,6 +782,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 val avInstalled = remember { runCatching { ctx.packageManager.getPackageInfo(aerialViews, 0) }.isSuccess }
                 val avComponent = "$aerialViews/.ui.screensaver.DreamActivity"
                 add(Note("Recommended: Aerial Views. The best screensaver with Glassio: Apple, Amazon and your own 4K videos, clock and info, free on Google Play."))
+                // (From upstream Glassio.) Turned off by itself after an HEVC video wouldn't decode on this TV.
+                add(Toggle("HEVC videos", if (st.hevcFailed) "Off since an HEVC video wouldn't play on this TV: the screensaver's videos are H.264 only. On: try them again"
+                    else "The screensaver's 4K and HDR videos. Turned off by itself if this TV can't play them (a green or black screensaver)", { !st.hevcFailed }, { st.hevcFailed = !it }))
                 if (!avInstalled) add(Act("Install Aerial Views", "Opens it on Google Play", "Google Play") { openPlay(ctx, aerialViews, null) })
                 else {
                     add(Act("Open Aerial Views settings", "Choose videos, clock, overlays", "") {

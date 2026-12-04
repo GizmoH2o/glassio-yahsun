@@ -755,6 +755,8 @@ class Settings(private val ctx: Context) {
     var saverWeather: Boolean get() = b("saverWeather", true); set(v) = putB("saverWeather", v)
     /** The place the video shows (Apple, Amazon and community videos have one). */
     var saverPlace: Boolean get() = b("saverPlace", true); set(v) = putB("saverPlace", v)
+    /** An HEVC video wouldn't decode on this TV (HevcGuard): the screensaver's and background's videos as H.264 only. */
+    var hevcFailed: Boolean get() = b("hevcFailed", false); set(v) = putB("hevcFailed", v)
     var saverSys: Boolean get() = b("saverSys", false); set(v) = putB("saverSys", v)
     /** apple (clock in a corner, small text) | netflix (lines appear one by one at the top left, like the notes before a film) */
     var saverStyle: String get() = s("saverStyle", "netflix"); set(v) = putS("saverStyle", v)

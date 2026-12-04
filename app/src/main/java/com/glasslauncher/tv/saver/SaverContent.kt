@@ -327,7 +327,8 @@ internal fun SaverContent(app: GlassApp, forceSlideshow: Boolean = false) {
                         delay(100)
                         if (SaverControl.step != 0) { manual = SaverControl.step; SaverControl.step = 0; break }
                         val d = p.duration
-                        if (p.playerError != null) { errors++; com.glasslauncher.tv.data.Glog.w("Saver: error ${p.playerError?.errorCodeName}"); break }
+                        if (p.playerError != null) { errors++; com.glasslauncher.tv.data.Glog.w("Saver: error ${p.playerError?.errorCodeName}")
+                            p.playerError?.let { com.glasslauncher.tv.data.HevcGuard.check(st, p, it) }; break }
                         if (p.playbackState == Player.STATE_ENDED) break
                         if (d > 0 && p.currentPosition >= d - outMs - 200) break
                     }

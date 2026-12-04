@@ -2,7 +2,7 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
-## 3.11.0 — 2026-11-29
+## 3.11.0 — 2026-12-03
 
 One design language everywhere: the theme you pick now styles the whole app, Live TV included.
 
@@ -46,6 +46,7 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Nuvio from Google Play** (`com.nuvio.app`) is found like the GitHub build, and **Nuvio One** and **Nuvio+IPTV** can open titles too.
 - **A setting saved as the wrong kind of value** (from a backup or another TV) goes back to its default instead of closing Glassio.
 - **A quicker start on slow TVs**: Glassio's font is read ahead in the background.
+- **A green or black screensaver on some TVs**: after an HEVC video that won't decode, only H.264 videos play there, by themselves. Settings › Screensaver › HEVC videos turns them back on.
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.
