@@ -2,7 +2,7 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
-## 3.11.2 — unreleased
+## 3.11.2 — 2026-12-04
 
 - **App tiles** (Settings › Apps & icons): Glass, as the original Glassio's dock (the default), or Frosted, the theme's frosted plate as the Apps folder draws it, lighter for a slow TV.
 - **Lighter Home**: an app tile below the rows no longer redraws its glass while it's off screen.
