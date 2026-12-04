@@ -60,6 +60,22 @@ Live video is replaced by a stand-in picture in these screenshots, and the Momen
 
 What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
+**One design, like Apple TV**
+- **The theme styles every screen**, Live TV included: Frosted Glass, Still Glass, Dynamic Glass and Clear are glass everywhere, Black AMOLED is black, and Black on white is a full light mode.
+- **Page look** (Settings › My List: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. My List shows six posters a row with the selected one's name under it; Settings explains the selected row once, at the bottom.
+- **The top bar stays out of the way**: hidden in a page, it comes down when you go up to it, and Back goes up to it first.
+- **Top Shelf** (Settings › Home): in your apps, the selected one shows its titles in a band at the top: what you're watching in it, what's on that service, or the song a music app is playing. The Apps folder shows titles from the apps in it.
+- **Control Center** (the top bar's switch button): a glass column with Who's watching, the sleep timer, mute, volume, picture, sound, Bluetooth and your inputs.
+- **Who's watching** as a screen of big round avatars, and **Now Playing** full screen for music (artwork, the song, its progress, ◀◀ · play / pause · ▶▶).
+- **Light and dark by themselves** (Settings › Look & motion): Black on white by day and your own look at night, by sunrise and sunset where your weather city is, or by hours you set.
+- **Episodes as stills** (Settings › Home › Episodes): seasons in a row and each episode as a picture, as on Apple TV, or the list.
+- **Search's keyboard in one row** (Settings › Look & motion › Keyboard), as on Apple TV; Live TV's own search follows it.
+- **Live TV's player as on tvOS**: Audio & Subtitles and More are tabs of one card, opened with Down from the player's buttons.
+
+**Phone remote**
+- Scan the QR code on the TV: **Remote** (who's watching, what's on, a swipe pad, Back, Home, Play / Pause and the TV's volume), **Watch** (Keep watching, Live TV's recent channels, your most-used apps) and **Manage** (add-ons, backups, Home Assistant and more).
+- **Ask for a show**: type or dictate a title, an actor or a genre on the phone, and the TV's Search opens with it.
+
 **Live TV**
 - An IPTV player for Xtream Codes, M3U links and MAG portals, with a full guide, favorites, pause and rewind live TV, catch-up (Xtream, and M3U lists with `catchup` attributes), recordings, Multiview, profiles (with a Kids one), reminders and live scores. Its default design is Glassio's own: clear glass over graphite, a white focus, round corners. **Designs** (Live TV › Settings › Design) change the whole look to match Apple TV, YouTube TV, NOW, Sky, Sling, Hulu, Netflix, Prime Video, Disney+, Max, Plex or Pluto TV: the colors, the focus, the corners, the guide's layout, the info bar and the lettering. **Custom** takes each of those parts from any design. It runs in its own process, so video never weighs on the home screen.
 - **Live TV page** (menu → Live TV): the channel you watched last, the TV guide, search, then *On now* on your favorite and recent channels, *Sports live now* and *Starting soon*.
@@ -84,8 +100,8 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 **Menu, Library and themes**
 - **Menu** at the settings button, like the Apple TV Control Center: clock, date, weather (high / low, feels like, humidity, wind, city), then Library, Glassio settings, Android settings, Wi-Fi and Themes. It opens when you go up to the button (or with OK, or never: Settings → Menu, Library & themes), and every part can be hidden.
-- **Library**: **My Library** on the big picture saves the title. Grey page, five posters a row; OK opens the title, hold OK removes it. It also shows your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code) and your **Trakt watchlist**; + can save to both.
-- **Themes**: Black on white, Black AMOLED, Liquid, Clear, Glass still, Glass is glass — for the Apps folder, its icons and the menu. *Colour on focus* and the **focus plate** (White, Dark, Glass or Black AMOLED behind the selected icon) are in the same page.
+- **My List**: **My List** on the big picture saves the title. Six posters a row (five with the Classic page look), filters for Films, Series and each list; OK opens the title, hold OK removes it. It also shows your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code) and your **Trakt watchlist**; + can save to both.
+- **Themes**: Black on white, Black AMOLED, Liquid, Clear, Glass still, Glass is glass — for every screen, your apps' tiles and the menu. *Colour on focus* and the **focus plate** (White, Dark, Glass or Black AMOLED behind the selected icon) work on your apps on Home and in the Apps folder.
 
 **System**
 - **Back to Glassio after a restart** (Settings → System → *Open Glassio when the TV starts*): Google TV opens its own home screen after a restart; Glassio comes up over it through the Home-button service, or TV access (ADB).
@@ -112,14 +128,14 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 - Backdrop and glass always change in the same frame.
 
 **Apps & icons**
-- Your apps in a grid at the bottom of the home screen, 5 to a row (Settings → Apps & icons → *Apps per row*, 3 to 8); the **Apps folder** (*All apps*) holds every app, hidden ones too. Move / hide / change icon / app info: hold OK.
-- In the Apps folder, tvOS behaviour: the selected icon lifts, **colour on focus** (icons white at rest, coloured on a light or dark plate),
+- Your apps in a grid at the bottom of the home screen, 5 to a row (Settings → Apps & icons → *Apps per row*, 3 to 8), on the theme's own tiles (*App tiles*: live Glass, or Frosted for a slower TV); the **Apps folder** (*All apps*) holds every app, hidden ones too. Move / hide / change icon / app info: hold OK.
+- tvOS behaviour on Home and in the Apps folder: the selected icon lifts, **colour on focus** (icons white at rest, coloured on a light, dark, glass or black plate),
   rubber-band **bounce at the edges**.
 - Icons from icon packs (Projectivy, Blueprint, Nova, ADW), a link, the TV's photos, your phone, or the **Apple TV icon
   library** (default, dark, white and clear looks, see [tools](#tools)).
 
 **Top bar**
-- Clock and date on the left (Apple TV) or next to Settings; weather (Open-Meteo, no key) with condition and city, each part optional; auto-hide.
+- Clock and date on the left (Apple TV) or next to Settings; weather (Open-Meteo, no key) with condition and city, each part optional; hidden in a page until you go up to it (Settings → Clock & glass → *Hide the top bar*).
 
 **Screensaver**
 - Your TV's own screensaver (for example Aerial Views) started instantly, Apple aerial videos, or posters with logos.
@@ -129,6 +145,9 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 **Home Assistant**
 - Webhook when a title opens (title, type, id, app). See [Home Assistant](#home-assistant).
 
+**Safety**
+- Other apps on the TV can only open Glassio's pages (as Live TV, the remote's buttons and the phone do), never change its settings; the phone page and Nuvio control need their token, and the doorbell pop-up can ask for one.
+
 **Updates**
 - Checks GitHub Releases, shows a banner and a pill next to the clock; Settings → About → Install update downloads it
   and installs it (silently through the TV's adb, or with Android's installer).
@@ -136,10 +155,13 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 **Performance**
 - Performance / Balanced / Quality modes; animations read in the draw and layout phases (no recomposition per frame),
   one cached GPU layer for the backdrop, shader early-outs, background-priority blur, Compose baseline profiles, R8.
+- After an update Glassio asks the TV to compile it a few minutes in (Android otherwise waits until the TV is idle), so it runs smoothly from the first day.
 
 ---
 
 ## Install
+
+![Install in 3 easy steps: get Downloader, enter the code 4088716, allow and install](docs/install/install-steps.png)
 
 **On the TV, with the Downloader app:** enter the code **4088716** (or open `aftv.news/4088716`). It always gets the
 newest version: [GlassioYahsun.apk](https://github.com/GizmoH2o/glassio-yahsun/releases/latest/download/GlassioYahsun.apk).

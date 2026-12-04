@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- The README's "Install in 3 easy steps" picture. Edit here, then render it to install-steps.png:
+     chrome --headless --hide-scrollbars --window-size=1600,900 --screenshot=install-steps.png install-steps.html -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI Variable Display", "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    color: #f5f5f7; background: #0b0b16;
+    background-image:
+      radial-gradient(900px 520px at 12% 0%, rgba(98, 80, 220, .30), transparent 70%),
+      radial-gradient(700px 480px at 72% 8%, rgba(196, 60, 140, .22), transparent 70%),
+      radial-gradient(800px 560px at 96% 100%, rgba(40, 170, 210, .22), transparent 70%);
+    padding: 64px 72px 0;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 64px; font-weight: 800; letter-spacing: -1.6px; }
+  h1 span { background: linear-gradient(90deg, #a88bff, #ff7cc6 55%, #6fd6ff); -webkit-background-clip: text; color: transparent; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 700; }
+  .brand img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 8px 28px rgba(120, 90, 255, .45); }
+  .cards { display: flex; gap: 28px; margin-top: 64px; }
+  .card {
+    flex: 1; height: 452px; padding: 34px 32px 30px; border-radius: 30px;
+    background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    display: flex; flex-direction: column;
+  }
+  .num {
+    width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 26px; font-weight: 800; background: linear-gradient(135deg, #7d6bff, #c05bd6);
+    box-shadow: 0 6px 18px rgba(140, 100, 255, .45);
+  }
+  h2 { font-size: 33px; font-weight: 700; margin-top: 22px; letter-spacing: -.3px; }
+  p { font-size: 20px; line-height: 1.45; color: rgba(245,245,247,.72); margin-top: 12px; }
+  b { color: #fff; font-weight: 650; }
+  .demo {
+    margin-top: auto; height: 118px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 18px;
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.09);
+  }
+  .tile {
+    width: 74px; height: 74px; border-radius: 20px; display: grid; place-items: center;
+    background: linear-gradient(150deg, rgba(255,255,255,.28), rgba(255,255,255,.08));
+    border: 1px solid rgba(255,255,255,.35); box-shadow: 0 10px 26px rgba(0,0,0,.45);
+  }
+  .tile svg { width: 38px; height: 38px; }
+  .tilename { font-size: 26px; font-weight: 700; }
+  .code {
+    font-family: "Cascadia Mono", Consolas, "SF Mono", monospace; font-size: 44px; font-weight: 700; letter-spacing: 5px;
+    padding: 6px 24px; border-radius: 14px; background: #fff; color: #0b0b16;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .pill { padding: 12px 26px; border-radius: 999px; font-size: 22px; font-weight: 700; }
+  .go { background: linear-gradient(135deg, #7d6bff, #c05bd6); }
+  .allow { background: #30c95a; }
+  .install { background: linear-gradient(135deg, #7d6bff, #c05bd6); }
+  .note { margin-top: 44px; font-size: 18.5px; line-height: 1.6; color: rgba(245,245,247,.72); }
+  .note b { font-weight: 650; }
+  footer { position: absolute; left: 72px; right: 72px; bottom: 44px; display: flex; justify-content: space-between; font-size: 19px; color: rgba(245,245,247,.55); }
+  footer b { color: rgba(255,255,255,.92); }
+</style></head><body>
+<header>
+  <h1>Install in <span>3 easy steps</span></h1>
+  <div class="brand"><img src="icon_144.png" alt="">Glassio Yahsun</div>
+</header>
+<div class="cards">
+  <div class="card">
+    <div class="num">1</div>
+    <h2>Get Downloader</h2>
+    <p>On your TV, open the <b>Play Store</b>, search <b>Downloader</b> and install <b>Downloader by AFTVnews</b>.</p>
+    <div class="demo">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></div>
+      <div class="tilename">Downloader</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="num">2</div>
+    <h2>Enter the code</h2>
+    <p>Open Downloader, type this code in the box and press <b>Go</b>. Glassio Yahsun downloads.</p>
+    <div class="demo"><div class="code">4088716</div><div class="pill go">Go</div></div>
+  </div>
+  <div class="card">
+    <div class="num">3</div>
+    <h2>Allow &amp; install</h2>
+    <p>If asked, switch <b>Downloader</b> on to allow installs, press <b>Back</b>, then <b>Install</b> and <b>Open</b>.</p>
+    <div class="demo"><div class="pill allow">Allow</div><div class="pill install">Install</div></div>
+  </div>
+</div>
+<div class="note">
+  <b>Google TV</b> (e.g. Chromecast with Google TV, Google TV Streamer): if there's no switch, first press OK 7 times on <b>Settings → System → About → Android TV OS build</b>,
+  then allow Downloader in <b>Apps → Security &amp; restrictions → Unknown sources</b>. &nbsp;<b>Play Protect warning?</b> Choose <b>Install anyway</b>.
+</div>
+<footer>
+  <div>Free · open source · the code always gets the newest version · updates arrive inside Glassio Yahsun</div>
+  <div>github.com/<b>GizmoH2o/glassio-yahsun</b></div>
+</footer>
+</body></html>
