@@ -1766,7 +1766,7 @@ private fun gridEdges(col: Int, rowSize: Int, row: Int, rows: Int, allowUp: Bool
 
 /** The plate behind an icon, in the chosen style. */
 @Composable
-private fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, flat: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+internal fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, flat: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val env = LocalGlassEnv.current
     // Dock opened (page blurred and darkened behind it) or inside the folder: the page behind is already one
     // blurred image, so plain translucent glass looks the same and costs the GPU nothing extra. With glass

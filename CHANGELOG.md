@@ -6,6 +6,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 
 **Fixes**
 - **Colour on focus and the selected icon's plate reach your apps on Home**, as in the original Glassio's dock: the icons white at rest, the selected one in its own colours on the plate chosen (Light, Dark, Glass or Black). They worked only in the Apps folder.
+- **Your apps on Home take the theme's tiles**, as the original Glassio's dock draws them: glass with the picture behind for the glass themes (Still Glass, Frosted, Dynamic, Clear), black for Black AMOLED, white for Black on white. They were always a flat dark grey.
 
 ## 3.11.0 — 2026-12-03
 

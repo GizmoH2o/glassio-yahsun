@@ -1640,15 +1640,17 @@ private fun AppTile(
 ) {
     var focused by remember { mutableStateOf(false) }
     val back = backKey()
+    // The theme's own tile (Settings › Look: Still Glass glass, Frosted frosted, Black AMOLED black…), as the original
+    // Glassio's dock draws its icons; the corners as the selection's (cardFocus clips to the same).
+    val radius = (if (appleLook()) maxOf(7f, Ds.R_ROW) else 7f) * s
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier.width(width).height(width / 1.6f)
                 .onFocusChanged { focused = it.isFocused }
                 .tvPress(onLong = onLong, onKey = { ev -> onMoveKey(ev) || back(ev) }, onClick = onClick)
-                .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f)
-                .background(Color(0xFF26262A)),
+                .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f),
             contentAlignment = Alignment.Center,
-        ) {
+        ) { TilePlate(app.settings.tileStyle, focused, s, radius.dp) {
             if (entry == null) {
                 val all by app.apps.apps.collectAsState()
                 val preview = remember(all, app.settings.dockOrder) { app.apps.ordered(includeHidden = true).take(6) }
@@ -1677,7 +1679,7 @@ private fun AppTile(
             if (moving) Text("◀ ▶ ▲ ▼  ·  OK", color = Color.White, fontSize = (7 * s).sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (3 * s).dp).clip(RoundedCornerShape((4 * s).dp))
                     .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (5 * s).dp, vertical = (1 * s).dp))
-        }
+        } }
         Spacer(Modifier.height((5 * s).dp))
         Text(if (entry == null) "All apps" else entry.label, color = Color.White.copy(alpha = if (focused) 0.95f else 0f), fontSize = (7.5f * s).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(width), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
