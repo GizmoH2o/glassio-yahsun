@@ -10,7 +10,7 @@ object TopShelf {
     /** The most titles an app's shelf shows. */
     const val MAX = 5
 
-    private val NUVIO = setOf("space.nuvio.nativelegacy", "com.nuvio.tv", "com.nuvio.tv.test", "com.nuvioreshaped.tv")
+    private val NUVIO = setOf("space.nuvio.nativelegacy", "com.nuvio.tv", "com.nuvio.app", "com.nuvio.tv.test", "com.nuvioreshaped.tv", "app.onetube.tv", "com.nuvio.livetv")
     private val STREMIO = setOf("com.stremio.one")
 
     /** A Continue watching card from [source] ("Nuvio", "Nuvio Legacy", "Stremio") was watched in the app [pkg]. */

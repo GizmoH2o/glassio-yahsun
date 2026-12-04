@@ -37,7 +37,15 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Top Shelf, more of it**: a music app shows what's playing (its art, the song and who), and the All apps folder shows titles from the apps in it.
 - **Search's keyboard in one row** (Settings › Search › Keyboard: Grid or One row): the letters in a line across the top, recent searches under them, the results filling the page; Live TV's own search follows it.
 - **Live TV's player as on tvOS**: Audio & Subtitles and More are tabs of one card (◀ ▶ between them), opened with Down from the player's buttons as a swipe down opens them on Apple TV; the selected row lifts instead of a ring.
+- **Light and dark by themselves**, as Apple TV's Automatic: Black on white by day, your own look at night, by sunrise and sunset where the weather's city is, or by hours you set. Settings › Look & motion › Light and dark (off).
+- **Now Playing, full screen**: the song's artwork large over a soft copy of itself, the song, who, the album, how far in with the times, and ◀◀ · play / pause · ▶▶. From Control Center's Now playing tile while music plays.
 - Settings › Page look: Apple TV (the default) or Classic, for all of them, Live TV too.
+
+**From the original Glassio** (fixes and small pieces that fit this version)
+- **Safety**: the doorbell pop-up can ask for a token (Settings › Cameras); Nuvio control refuses requests without its token, checked in constant time; a picture or video sent from the phone or downloaded from a link can't fill the TV, and is capped at 40 MB / 1.5 GB.
+- **Nuvio from Google Play** (`com.nuvio.app`) is found like the GitHub build, and **Nuvio One** and **Nuvio+IPTV** can open titles too.
+- **A setting saved as the wrong kind of value** (from a backup or another TV) goes back to its default instead of closing Glassio.
+- **A quicker start on slow TVs**: Glassio's font is read ahead in the background.
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.

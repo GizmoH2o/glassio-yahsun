@@ -247,6 +247,7 @@ class MainActivity : ComponentActivity() {
     private fun handleExtras(i: Intent?) {
         val app = application as GlassApp
         i?.getStringExtra("reset_icon")?.let { app.icons.reset(it) }
+        if (i?.getBooleanExtra("now_playing", false) == true) com.glasslauncher.tv.ui.MusicUi.fullOpen.value = true     // Terminal helper: Now Playing
         if (i?.getBooleanExtra("open_quick", false) == true) com.glasslauncher.tv.ui.QuickAsk.panel.intValue++     // Terminal helper: Quick settings
         // Terminal helper: --es live_open guide|settings|player (Live TV's own screens; it isn't started from outside).
         i?.getStringExtra("live_open")?.let { w ->
@@ -304,6 +305,10 @@ class MainActivity : ComponentActivity() {
         i?.getStringExtra("hero_hidden")?.let { if (it == "clear") app.settings.heroHidden = emptyList() }
         if (i?.hasExtra("season_month") == true) app.settings.seasonMonth = i.getIntExtra("season_month", 0)
         i?.getStringExtra("menu_mode")?.let { app.settings.menuMode = it }
+        // Terminal helper: --es auto_look off|sun|hours [--ei auto_light <min> --ei auto_dark <min>] (Light and dark).
+        if (i?.hasExtra("auto_light") == true) app.settings.autoLightFrom = i.getIntExtra("auto_light", 420)
+        if (i?.hasExtra("auto_dark") == true) app.settings.autoDarkFrom = i.getIntExtra("auto_dark", 1140)
+        i?.getStringExtra("auto_look")?.let { if (it in setOf("off", "sun", "hours")) app.settings.autoLook = it }
         i?.getStringExtra("search_keys")?.let { if (it in setOf("grid", "row")) app.settings.searchKeys = it }
         i?.getStringExtra("episodes_look")?.let { if (it in setOf("list", "stills")) app.settings.episodesLook = it }
         // Live TV's More info on a programme: the home screen's own title page for it (its TMDB title).

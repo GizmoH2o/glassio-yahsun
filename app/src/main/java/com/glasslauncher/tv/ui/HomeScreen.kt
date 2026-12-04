@@ -831,6 +831,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             DialogHost(dialog) { dialog = null }
             // Music playing (Settings › Music): the island at the top of the home screen.
             if (screen == Screen.Home && settings.musicOn && settings.islandHome && !MusicUi.forced.value) MusicIsland(app, s)
+            if (MusicUi.fullOpen.value) NowPlayingScreen(s) { MusicUi.fullOpen.value = false }
             // A locked app's code window, over everything.
             AppLockHost(app, s, settings.menuStyle)
             // The inbox: it slides in at the right, the page dimmed.

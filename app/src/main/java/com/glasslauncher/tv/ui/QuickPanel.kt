@@ -181,6 +181,10 @@ private fun ControlCenter(
             CcTile(profile.name, Lang.tr("Who's watching"), false, Modifier.fillMaxWidth().focusRequester(first), lead = profile.name.take(1).uppercase()) {
                 onDismiss(); QuickAsk.profiles.intValue++
             }
+            // Music playing on the TV: Now Playing, full screen (as Apple TV's Control Center has it).
+            val song = com.glasslauncher.tv.data.NowPlaying.track.value
+            if (song != null && song.title.isNotBlank()) CcTile(song.title, Lang.tr(if (song.playing) "Now playing" else "Paused") + (if (song.artist.isNotBlank()) " · " + song.artist else ""),
+                song.playing, Modifier.fillMaxWidth()) { onDismiss(); MusicUi.fullOpen.value = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CcTile(Lang.tr("Sleep timer"), if (sleepLeft > 0) "$sleepLeft min" else Lang.tr("Off"), sleepLeft > 0, Modifier.weight(1f)) {
                     // The next step up from the time left (Off after the longest).

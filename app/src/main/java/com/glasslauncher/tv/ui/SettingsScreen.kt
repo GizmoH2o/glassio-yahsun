@@ -745,7 +745,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     val r = NuvioLaunch.resolve(ctx, st)
                     when {
                         st.nuvioTarget == "auto" -> "Auto · " + (if (NuvioLaunch.TARGETS.values.any { NuvioLaunch.installed(ctx, it) }) NuvioLaunch.NAMES[r] else "none installed")
-                        !NuvioLaunch.installed(ctx, NuvioLaunch.TARGETS.getValue(r)) -> "$n (not installed)"
+                        !NuvioLaunch.installed(ctx, NuvioLaunch.pkgOf(ctx, r)) -> "$n (not installed)"
                         else -> n
                     }
                 }, {
@@ -1220,6 +1220,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("Doorbell pop-up", "Home Assistant sends to http://<this TV>:7979/notify (the same as PiPup): the camera shows in the corner over any app",
                     { st.doorbellOn }, { st.doorbellOn = it }))
                 if (st.doorbellOn) {
+                    add(Act("  · Token (optional)", if (st.doorbellToken.isBlank()) "Off: any device at home can show the pop-up. On: Home Assistant adds the header X-Glassio-Token (or ?token= in the link)"
+                        else "On: only requests with X-Glassio-Token: ${st.doorbellToken}", if (st.doorbellToken.isBlank()) "Make one" else "Remove") {
+                        st.doorbellToken = if (st.doorbellToken.isBlank()) com.glasslauncher.tv.net.Net.token() else ""; tvRev.intValue++
+                    })
                     add(Adjust("  · Size", "", { pct(st.doorbellScale) }, { st.doorbellScale = ((st.doorbellScale * 10).roundToInt() + it) / 10f }))
                     add(Adjust("  · Camera", "From Home Assistant: the one its automation sends; or one of your cameras here",
                         { camList.firstOrNull { it.url == st.doorbellCamera }?.name ?: "From Home Assistant" },
@@ -1557,6 +1561,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         "Live TV: hold OK" to "the menu",
                     ).map { (k, v) -> (Lang.tr(k) + "  ·  " + Lang.tr(v)) to {} })
                 })
+                add(Adjust("Light and dark", "As Apple TV's Automatic: Black on white by day, your own look at night. By sunrise: the sun where the weather's city is. By hours: the times below",
+                    { when (st.autoLook) { "sun" -> "By sunrise"; "hours" -> "By hours"; else -> "Off" } },
+                    { st.autoLook = cycle(listOf("off", "sun", "hours"), st.autoLook, it); if (st.autoLook == "off" && st.theme == com.glasslauncher.tv.data.AutoLook.LIGHT) st.applyThemeAuto(st.autoLookDark) }))
+                if (st.autoLook == "hours") {
+                    fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+                    add(Adjust("  · Light from", "", { hm(st.autoLightFrom) }, { st.autoLightFrom = st.autoLightFrom + it * 30 }))
+                    add(Adjust("  · Dark from", "", { hm(st.autoDarkFrom) }, { st.autoDarkFrom = st.autoDarkFrom + it * 30 }))
+                }
                 add(Toggle("Reduce motion", "No lift, slide or zoom; simple fades only", { st.reduceMotion }, { st.reduceMotion = it; com.glasslauncher.tv.live.LiveHome.setReduceMotion(ctx, it) }))
                 add(Toggle("Live TV follows the theme", "Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had",
                     { LiveLook.on.value ?: com.glasslauncher.tv.live.LiveHome.matchesGlassio(ctx).also { LiveLook.on.value = it } },

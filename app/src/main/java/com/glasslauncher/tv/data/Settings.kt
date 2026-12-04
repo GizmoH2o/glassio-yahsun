@@ -51,9 +51,15 @@ class Settings(private val ctx: Context) {
         touch()
     }
 
-    private fun b(k: String, d: Boolean): Boolean { rev.intValue; return sp.getBoolean(k, d) }
-    private fun i(k: String, d: Int): Int { rev.intValue; return sp.getInt(k, d) }
-    private fun f(k: String, d: Float): Float { rev.intValue; return sp.getFloat(k, d) }
+    // (From upstream Glassio 5.0.0: a value of another kind where a switch belongs, from a backup or a file made
+    // elsewhere, is the default and is taken out, never a crash at every start; a number kept as the other kind of
+    // number, a whole 1 where 1.0 belongs, is read as it is and written back in its own kind.)
+    private fun b(k: String, d: Boolean): Boolean { rev.intValue
+        return try { sp.getBoolean(k, d) } catch (e: ClassCastException) { sp.edit().remove(k).apply(); d } }
+    private fun i(k: String, d: Int): Int { rev.intValue
+        return try { sp.getInt(k, d) } catch (e: ClassCastException) { ((sp.all[k] as? Number)?.toInt() ?: d).also { sp.edit().putInt(k, it).apply() } } }
+    private fun f(k: String, d: Float): Float { rev.intValue
+        return try { sp.getFloat(k, d) } catch (e: ClassCastException) { ((sp.all[k] as? Number)?.toFloat() ?: d).also { sp.edit().putFloat(k, it).apply() } } }
     // A value saved as another type (a list of one number set from a computer was stored as a number) is read as
     // text instead of crashing.
     private fun s(k: String, d: String): String { rev.intValue; return runCatching { sp.getString(k, d) ?: d }.getOrElse { sp.all[k]?.toString() ?: d } }
@@ -307,6 +313,17 @@ class Settings(private val ctx: Context) {
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
     /** Top Shelf, as on Apple TV: an app selected on Home shows its titles in a band above the apps. */
     var topShelf: Boolean get() = b("topShelf", true); set(v) = putB("topShelf", v)
+    /** Light and dark by themselves, as Apple TV's Automatic: off | sun (by sunrise and sunset where the weather's city is) | hours */
+    var autoLook: String get() = s("autoLook", "off"); set(v) {
+        // Turned on: the look you have now (unless it's the light one) is the night's.
+        if (v != "off" && s("autoLook", "off") == "off" && theme != com.glasslauncher.tv.data.AutoLook.LIGHT) autoLookDark = theme
+        putS("autoLook", v)
+    }
+    /** Your own look, for the night (the day's is Black on white). */
+    var autoLookDark: String get() = s("autoLookDark", "water_still"); set(v) = putS("autoLookDark", v)
+    /** By hours: light from (minutes after midnight), dark from. */
+    var autoLightFrom: Int get() = i("autoLightFrom", 7 * 60); set(v) = putI("autoLightFrom", ((v % 1440) + 1440) % 1440)
+    var autoDarkFrom: Int get() = i("autoDarkFrom", 19 * 60); set(v) = putI("autoDarkFrom", ((v % 1440) + 1440) % 1440)
     /** A series' episodes on its page: list (seasons down the left, a line each) | stills (as on Apple TV: a row of pictures) */
     var episodesLook: String get() = s("episodesLook", "list"); set(v) = putS("episodesLook", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
@@ -346,6 +363,12 @@ class Settings(private val ctx: Context) {
 
     /** One choice styles the whole app: the dock, the icons and the menu here, every other screen through LocalTheme. Black ones keep the dock clear (matte). */
     fun applyTheme(t: String) {
+        if (t != com.glasslauncher.tv.data.AutoLook.LIGHT) autoLookDark = t     // your own look: the night's, with Light and dark on
+        applyThemeAuto(t)
+    }
+
+    /** The look set by Light and dark itself (your own night look stays as it is). */
+    fun applyThemeAuto(t: String) {
         when (t) {
             "bow" -> { dockStyle = "clear"; tileStyle = "bow"; menuStyle = "bow" }
             "amoled" -> { dockStyle = "clear"; tileStyle = "amoled"; menuStyle = "amoled" }
@@ -760,6 +783,8 @@ class Settings(private val ctx: Context) {
     var doorbellOn: Boolean get() = b("doorbellOn", true); set(v) = putB("doorbellOn", v)
     var doorbellScale: Float get() = f("doorbellScale", 1.0f); set(v) = putF("doorbellScale", v.coerceIn(0.6f, 1.6f))
     var doorbellText: Boolean get() = b("doorbellText", true); set(v) = putB("doorbellText", v)
+    /** Optional: the doorbell pop-up only for requests carrying this (header X-Glassio-Token, or ?token=). Empty: anyone at home. */
+    var doorbellToken: String get() = s("doorbellToken", ""); set(v) = putS("doorbellToken", v.trim())
     var doorbellTitle: String get() = s("doorbellTitle", "الباب الأمامي"); set(v) = putS("doorbellTitle", v)
     var doorbellMessage: String get() = s("doorbellMessage", "يوجد شخص عند الباب"); set(v) = putS("doorbellMessage", v)
     /** The doorbell's camera: a saved camera's link, or "" = the one Home Assistant sends. */

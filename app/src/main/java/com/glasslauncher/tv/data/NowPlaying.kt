@@ -47,7 +47,7 @@ object NowPlaying {
         "com.amazon.mp3" to "Amazon Music", "com.pandora.android.atv" to "Pandora",
     )
     private val VIDEO_APPS = setOf(
-        "space.nuvio.nativelegacy", "com.nuvio.tv", "com.nuvio.tv.test", "com.nuvioreshaped.tv", "com.stremio.one", "com.netflix.ninja",
+        "space.nuvio.nativelegacy", "com.nuvio.tv", "com.nuvio.app", "com.nuvio.tv.test", "com.nuvioreshaped.tv", "app.onetube.tv", "com.nuvio.livetv", "com.stremio.one", "com.netflix.ninja",
         "com.apple.atve.androidtv.appletv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus",
         "org.videolan.vlc", "org.xbmc.kodi", "net.mbc.shahidTV", "com.glasslauncher.tv",
     )

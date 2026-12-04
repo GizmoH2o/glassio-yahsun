@@ -59,6 +59,8 @@ class Weather(private val settings: Settings, private val http: Http, private va
     /** Today and the next four days. */
     val days = MutableStateFlow<List<WeatherDay>>(emptyList())
     private var place: Triple<String, Double, Double>? = null
+    /** Where the weather's city is (latitude, longitude), once found: Light and dark by the sun uses it. */
+    @Volatile var coords: Pair<Double, Double>? = null
 
     fun start() {
         scope.launch(Dispatchers.IO) {
@@ -109,6 +111,7 @@ class Weather(private val settings: Settings, private val http: Http, private va
             val ll = locate(city) ?: run { found.value = "City not found"; return }
             Triple(city, ll.first, ll.second).also { place = it }
         }
+        coords = p.second to p.third
         val j = http.json(
             "https://api.open-meteo.com/v1/forecast?latitude=${p.second}&longitude=${p.third}&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=weather_code,precipitation_probability_max,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto",
             10 * 60_000L,

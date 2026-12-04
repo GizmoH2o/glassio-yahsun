@@ -16,28 +16,41 @@ object NuvioLaunch {
     const val OFFICIAL_PKG = "com.nuvio.tv"
     const val ARC_PKG = "com.nuvio.tv.test"
     const val RESHAPED_PKG = "com.nuvioreshaped.tv"
+    /** (From upstream Glassio 4.6.1.) The official app from Google Play: the same app built as its "playstore" flavor,
+     *  under its own package (Glassio said Nuvio wasn't installed). */
+    const val OFFICIAL_PLAY_PKG = "com.nuvio.app"
+    /** (From upstream.) Nuvio One: a fork of Nuvio TV with its own package; it reads the same nuvio:// links. */
+    const val ONE_PKG = "app.onetube.tv"
+    /** (From upstream.) Nuvio+IPTV: a fork of Nuvio TV with live TV, its own package, the same nuvio:// links. */
+    const val IPTV_PKG = "com.nuvio.livetv"
     /** Stremio for Android and Android TV. */
     const val STREMIO_PKG = "com.stremio.one"
 
     /** Setting value → package, in the "auto" priority order. */
     val TARGETS = linkedMapOf(
-        "legacy" to LEGACY_PKG, "official" to OFFICIAL_PKG, "arc" to ARC_PKG, "reshaped" to RESHAPED_PKG, "stremio" to STREMIO_PKG,
+        "legacy" to LEGACY_PKG, "official" to OFFICIAL_PKG, "arc" to ARC_PKG, "reshaped" to RESHAPED_PKG, "one" to ONE_PKG, "iptv" to IPTV_PKG, "stremio" to STREMIO_PKG,
     )
     val NAMES = mapOf(
         "auto" to "Auto", "legacy" to "Nuvio Legacy", "official" to "Nuvio (official)",
-        "arc" to "Nuvio Arc", "reshaped" to "Nuvio Re-Shaped", "stremio" to "Stremio",
+        "arc" to "Nuvio Arc", "reshaped" to "Nuvio Re-Shaped", "one" to "Nuvio One", "iptv" to "Nuvio+IPTV", "stremio" to "Stremio",
     )
 
     fun installed(ctx: Context, pkg: String) = runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+    /** A target's package on this TV: for the official app, its GitHub or its Google Play build, whichever is here. */
+    fun pkgOf(ctx: Context, target: String): String {
+        val p = TARGETS.getValue(target)
+        return if (p == OFFICIAL_PKG && !installed(ctx, p) && installed(ctx, OFFICIAL_PLAY_PKG)) OFFICIAL_PLAY_PKG else p
+    }
 
     /** The target actually used: the chosen one, or for "auto" the first installed (Legacy if none). */
     fun resolve(ctx: Context, s: Settings): String {
         val t = s.nuvioTarget
         if (t in TARGETS) return t
-        return TARGETS.entries.firstOrNull { installed(ctx, it.value) }?.key ?: "legacy"
+        return TARGETS.keys.firstOrNull { installed(ctx, pkgOf(ctx, it)) } ?: "legacy"
     }
 
-    fun packageName(ctx: Context, s: Settings) = TARGETS.getValue(resolve(ctx, s))
+    fun packageName(ctx: Context, s: Settings) = pkgOf(ctx, resolve(ctx, s))
 
     /**
      * The target for a title from Continue Watching, which opens in the app it came from whatever "Open titles in" says:
@@ -55,28 +68,28 @@ object NuvioLaunch {
     }
 
     private fun nuvio(ctx: Context, s: Settings, nuvios: Set<String> = TARGETS.keys - "stremio"): String =
-        s.nuvioTarget.takeIf { it in nuvios } ?: nuvios.firstOrNull { installed(ctx, TARGETS.getValue(it)) } ?: "legacy"
+        s.nuvioTarget.takeIf { it in nuvios } ?: nuvios.firstOrNull { installed(ctx, pkgOf(ctx, it)) } ?: "legacy"
 
     /** The other installed apps [item] can open in (your Nuvio app, Stremio), besides the one OK opens it in. */
     fun others(ctx: Context, s: Settings, item: HeroItem): List<String> {
         val main = resolve(ctx, s, item)
-        return listOf(nuvio(ctx, s), "stremio").filter { it != main && installed(ctx, TARGETS.getValue(it)) }
+        return listOf(nuvio(ctx, s), "stremio").filter { it != main && installed(ctx, pkgOf(ctx, it)) }
     }
 
     /** "Nuvio", "Nuvio Legacy", "Stremio"…: a target's short name for "Open in …". */
     fun shortName(target: String) = if (target == "official") "Nuvio" else NAMES[target] ?: target
 
     /** [intentFor], as Yahsun's code names it. */
-    private fun intent(target: String, type: String, id: String): Intent = intentFor(target, type, id)
+    private fun intent(ctx: Context, target: String, type: String, id: String): Intent = intentFor(target, type, id, ctx)
 
-    fun intent(ctx: Context, s: Settings, type: String, id: String): Intent = intentFor(resolve(ctx, s), type, id)
+    fun intent(ctx: Context, s: Settings, type: String, id: String): Intent = intentFor(resolve(ctx, s), type, id, ctx)
 
     /** The installed apps a title can be opened in (Nuvio's versions and Stremio), as target → name. */
     fun installedTargets(ctx: Context): List<Pair<String, String>> =
         TARGETS.entries.filter { installed(ctx, it.value) }.map { it.key to NAMES.getValue(it.key) }
 
     /** Opens the title in one particular app ([target] as in [TARGETS]). */
-    fun openIn(ctx: Context, target: String, item: HeroItem): Boolean = runCatching { ctx.startActivity(intentFor(target, item.type, item.id)) }
+    fun openIn(ctx: Context, target: String, item: HeroItem): Boolean = runCatching { ctx.startActivity(intentFor(target, item.type, item.id, ctx)) }
         .onFailure { Glog.w("Open in $target", it); com.glasslauncher.tv.ui.toast(ctx, "${NAMES[target]} can't open this title") }.isSuccess
 
     /**
@@ -111,12 +124,12 @@ object NuvioLaunch {
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
 
-    private fun intentFor(target: String, type: String, id: String): Intent {
+    private fun intentFor(target: String, type: String, id: String, ctx: Context? = null): Intent {
         if (target == "legacy") NuvioWatch.opened(type, id.trim())
         // No CLEAR_TASK: a running Nuvio is brought forward and opens the title at once, without
         // restarting (no splash). If Nuvio is not running it starts normally.
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        val pkg = TARGETS.getValue(target)
+        val pkg = ctx?.let { pkgOf(it, target) } ?: TARGETS.getValue(target)     // the official app's Play build too
         val t = if (type.equals("movie", true)) "movie" else "series"
         val uri = if (target == "legacy") {
             Uri.Builder().scheme("nuvio-legacy").authority("meta").appendPath(t).appendPath(id.trim()).build()
@@ -132,7 +145,7 @@ object NuvioLaunch {
     }
 
     /** Is there an app on this TV that plays titles (a Nuvio app or Stremio)? */
-    fun playable(ctx: Context, s: Settings) = TARGETS.values.any { installed(ctx, it) }
+    fun playable(ctx: Context, s: Settings) = TARGETS.keys.any { installed(ctx, pkgOf(ctx, it)) }
 
     /**
      * An episode. Stremio goes straight to it; Nuvio's links only know a title, so its page opens, and a note says which
@@ -211,9 +224,9 @@ object NuvioLaunch {
         com.glasslauncher.tv.ui.Handoff.go(item, target) { openNow(ctx, s, http, item, target) }
 
     private fun openNow(ctx: Context, s: Settings, http: Http, item: HeroItem, target: String = resolve(ctx, s, item)) {
-        val pkg = TARGETS.getValue(target)
+        val pkg = pkgOf(ctx, target)
         try {
-            ctx.startActivity(intent(target, item.type, item.id))
+            ctx.startActivity(intent(ctx, target, item.type, item.id))
         } catch (e: Exception) {
             Glog.w("Open ${item.type} ${item.id} in $pkg", e)
             com.glasslauncher.tv.ui.toast(ctx, "${NAMES[target]} is not installed or can't open this title")

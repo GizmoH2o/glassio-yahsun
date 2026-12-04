@@ -72,6 +72,7 @@ import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.data.NowPlaying
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.drawBehind
 
 /** The music player's shared bits: what opens the menu on its music page (the dock's Music icon). */
 object MusicUi {
@@ -93,6 +94,8 @@ object MusicUi {
     val resumedRev = androidx.compose.runtime.mutableIntStateOf(0)
     /** Paused: the music page (and the glass over it) dims; 0..0.6, the same scale as the open-dock veil. */
     val pauseDim = androidx.compose.animation.core.Animatable(0f)
+    /** Now Playing, full screen (Control Center's Now playing): as Apple TV's Music shows the song. */
+    val fullOpen = mutableStateOf(false)
     /** Whether the selection was in the music player (it goes back to the carousel or the dock when the player goes). */
     var stageFocused = false
 
@@ -411,6 +414,72 @@ fun MusicIsland(app: GlassApp, s: Float) {
           }
         }
       }
+    }
+}
+
+/**
+ * Now Playing, as on Apple TV: the artwork large over a dark, soft copy of itself; the song, who and the album; how far
+ * in, with the times; ◀◀, play / pause and ▶▶ (selected, a button lifts onto the white plate). Back closes it; with
+ * nothing playing any more it closes by itself.
+ */
+@Composable
+fun NowPlayingScreen(s: Float, onClose: () -> Unit) {
+    val t by NowPlaying.track.collectAsState()
+    val tr = t
+    if (tr == null) { LaunchedEffect(Unit) { onClose() }; return }
+    val img = remember(tr.art) { tr.art?.asImageBitmap() }
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    // The position moves on by itself while it plays.
+    val now by androidx.compose.runtime.produceState(tr.positionNow(), tr) { while (true) { value = tr.positionNow(); kotlinx.coroutines.delay(500) } }
+    fun time(ms: Long) = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            if (img != null) Image(img, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f }, contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.2f), 1f to Color.Black.copy(alpha = 0.75f))))
+            Row(Modifier.align(Alignment.Center).padding(horizontal = (60 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size((220 * s).dp).drawBehind { drawCardShadow() }.clip(RoundedCornerShape((14 * s).dp)).background(Color.White.copy(alpha = 0.1f))) {
+                    if (img != null) Image(img, tr.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+                Spacer(Modifier.width((40 * s).dp))
+                Column(Modifier.width((380 * s).dp)) {
+                    Text(tr.title, color = Color.White, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height((4 * s).dp))
+                    Text(listOf(tr.artist, tr.album).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color.White.copy(alpha = 0.7f),
+                        fontSize = (12 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height((22 * s).dp))
+                    val p = if (tr.duration > 0) (now.toFloat() / tr.duration).coerceIn(0f, 1f) else 0f
+                    Box(Modifier.fillMaxWidth().height((4 * s).dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.25f))) {
+                        Box(Modifier.fillMaxWidth(p).height((4 * s).dp).background(Color.White))
+                    }
+                    if (tr.duration > 0) Row(Modifier.fillMaxWidth().padding(top = (5 * s).dp)) {
+                        Text(time(now), color = Color.White.copy(alpha = 0.6f), fontSize = (9 * s).sp, modifier = Modifier.weight(1f))
+                        Text("-" + time((tr.duration - now).coerceAtLeast(0)), color = Color.White.copy(alpha = 0.6f), fontSize = (9 * s).sp)
+                    }
+                    Spacer(Modifier.height((22 * s).dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        NowButton(s, 46f, Modifier) { NowPlaying.previous() }
+                        Spacer(Modifier.width((22 * s).dp))
+                        NowButton(s, 58f, Modifier.focusRequester(first), big = true, playing = tr.playing) { NowPlaying.playPause() }
+                        Spacer(Modifier.width((22 * s).dp))
+                        NowButton(s, 46f, Modifier, forward = true) { NowPlaying.next() }
+                    }
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
+}
+
+/** One of Now Playing's buttons: ◀◀ or ▶▶ (or, [big], play / pause); selected, it lifts onto the white plate. */
+@Composable
+private fun NowButton(s: Float, d: Float, modifier: Modifier, big: Boolean = false, playing: Boolean = false, forward: Boolean = false, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val k by animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.12f else 1f, tween(180), label = "nowButton")
+    Box(modifier.size((d * s).dp).graphicsLayer { scaleX = k; scaleY = k }.then(if (focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
+        .onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick).clip(CircleShape)
+        .background(if (focused) Color.White else Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+        val fg = if (focused) Color.Black else Color.White
+        Canvas(Modifier.size((d * s * 0.4f).dp)) { if (big) playGlyph(fg, playing) else skipGlyph(fg, forward) }
     }
 }
 

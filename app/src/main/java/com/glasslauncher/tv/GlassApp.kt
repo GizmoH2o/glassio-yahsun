@@ -169,6 +169,12 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         if (getProcessName() == "$packageName:rescue") return
         val homeProcess = getProcessName() == packageName
         if (homeProcess) HomeRescue.look(this, crashing = false)
+        // (From upstream Glassio 5.2.4.) Glassio's font read at once, off the main thread, into Compose's shared cache:
+        // read the first time a screen drew with it, it held the main thread for seconds at the start on a slow TV.
+        if (homeProcess) scope.launch(Dispatchers.IO) {
+            runCatching { androidx.compose.ui.text.font.createFontFamilyResolver(this@GlassApp).preload(com.glasslauncher.tv.ui.Inter) }
+                .onFailure { com.glasslauncher.tv.data.Glog.w("Fonts read ahead", it) }
+        }
         // Online or not, watched once for the whole app (the No connection banner); Back online said as a notice.
         com.glasslauncher.tv.data.Online.watch(this) { on ->
             if (on && settings.offlineBanner && com.glasslauncher.tv.ui.Notice.front) com.glasslauncher.tv.ui.Notice.show(com.glasslauncher.tv.ui.Lang.tr("Back online"))
@@ -272,6 +278,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         Thread({ com.glasslauncher.tv.data.LanSync.apply(this) }, "sync-start").apply { isDaemon = true; start() }     // Sync with other TVs, when it's on
         ensureHomeService()
         rebindHomeServiceIfStuck()
+        if (homeProcess) followTheDay()
         HomeRescue.started(this)
         com.glasslauncher.tv.ui.TrailerGuard.started(this)
         // TCL: a restart (Open Glassio when the TV starts) and Live TV's alarms reach Glassio only once it may auto-start.
@@ -286,6 +293,30 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
      * (Glassio's process was stopped: an update, a restart), and every remote press waited 500 ms for it and came
      * through repeated. Switched off and on again, once (HomeServiceSetting).
      */
+    /**
+     * Light and dark by themselves (Settings › Look & motion): once a minute, the light look by day and your own at
+     * night, from the sun where the weather's city is (hours 7 to 19 until it's known) or from the hours set.
+     */
+    private fun followTheDay() {
+        scope.launch {
+            while (true) {
+                val st = settings
+                if (st.autoLook != "off") {
+                    val z = java.time.ZonedDateTime.now()
+                    val now = z.hour * 60 + z.minute
+                    val off = z.offset.totalSeconds / 60
+                    val sun = if (st.autoLook == "sun") weather.coords?.let { (lat, lon) ->
+                        com.glasslauncher.tv.data.AutoLook.sunTimesUtc(lat, lon, z.year, z.monthValue, z.dayOfMonth)
+                    }?.let { (r, s) -> ((r + off) % 1440 + 1440) % 1440 to ((s + off) % 1440 + 1440) % 1440 } else null
+                    val (light, dark) = sun ?: if (st.autoLook == "hours") st.autoLightFrom to st.autoDarkFrom else 7 * 60 to 19 * 60
+                    val want = com.glasslauncher.tv.data.AutoLook.wanted(com.glasslauncher.tv.data.AutoLook.isDay(now, light, dark), st.autoLookDark)
+                    if (st.theme != want) kotlinx.coroutines.withContext(Dispatchers.Main) { st.applyThemeAuto(want) }
+                }
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
+    }
+
     private fun rebindHomeServiceIfStuck() {
         if (checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val started = android.os.SystemClock.uptimeMillis()
