@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        (application as GlassApp).frontHome = System.identityHashCode(this)     // requests no launch named come here
         lastInput = System.currentTimeMillis()
         com.glasslauncher.tv.ui.Handoff.back(this)
         hideBars()

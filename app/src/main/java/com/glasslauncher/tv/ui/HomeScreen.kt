@@ -249,9 +249,12 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     // OK on the Posters screensaver: that title's page, rising in on its own (no card it came from).
     // (One watcher for good: clearing the request mustn't cancel the opening it started.)
     val openTitleNow by androidx.compose.runtime.rememberUpdatedState(openTitle)
+    // Which home screen this is: with two copies open (Home's own and one in an app's task), what's asked for goes to
+    // the one asked, else the one last in front, never to a copy out of sight (AskFor).
+    val me = System.identityHashCode(androidx.compose.ui.platform.LocalContext.current)
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { app.requestTitle.value }.collect { t ->
-            if (t == null) return@collect
+            if (t == null || !com.glasslauncher.tv.AskFor.takes(com.glasslauncher.tv.AskFor.owner(0, app.frontHome), me)) return@collect
             app.requestTitle.value = null
             CardOrigin.coords = null
             delay(120)
@@ -260,11 +263,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     }
     // Search asked for from elsewhere (Live TV's More info with no title page): its words, on Titles.
     val onScreenNow by androidx.compose.runtime.rememberUpdatedState(onScreen)
-    val me = System.identityHashCode(androidx.compose.ui.platform.LocalContext.current)
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { app.requestSearch.value }.collect { q ->
             // Another copy of the home screen (in an app's task) leaves what was asked of this one.
-            if (q == null || !com.glasslauncher.tv.AskFor.takes(app.requestSearchFor, me)) return@collect
+            if (q == null || !com.glasslauncher.tv.AskFor.takes(com.glasslauncher.tv.AskFor.owner(app.requestSearchFor, app.frontHome), me)) return@collect
             app.requestSearch.value = null
             app.requestSearchFor = 0
             searchQuery.value = q
@@ -279,6 +281,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         androidx.compose.runtime.snapshotFlow { app.requestVoice.intValue }.collect { n ->
             if (n == seen) return@collect
             seen = n
+            if (!com.glasslauncher.tv.AskFor.takes(com.glasslauncher.tv.AskFor.owner(0, app.frontHome), me)) return@collect     // the front one listens
             searchQuery.value = ""
             SearchFilter.now.value = "all"
             SearchFilter.listen.value = true

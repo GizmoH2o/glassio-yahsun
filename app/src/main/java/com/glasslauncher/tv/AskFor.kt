@@ -13,6 +13,12 @@ internal object AskFor {
     val REQUESTS = listOf("open_settings", "open_menu", "open_library", "open_live", "open_following", "open_today",
         "open_folder", "mini_live", "open_search", EXTRA_PHONE)
 
+    /**
+     * Which home screen a request is for: the one [asked] (its launch went to it), else the one last in [front] (under
+     * the screensaver, say: More info on a poster), so a copy out of sight never takes it. 0: none known.
+     */
+    fun owner(asked: Int, front: Int): Int = if (asked != 0) asked else front
+
     /** A request meant for the home screen [owner] (0: none named) is taken by the home screen [me]. */
     fun takes(owner: Int, me: Int): Boolean = owner == 0 || owner == me
 }
