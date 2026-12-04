@@ -16,43 +16,38 @@ Home Assistant hooks. Built with Kotlin and Jetpack Compose. Tested on the Googl
 
 | | |
 |---|---|
-| ![Rows of what you're watching](docs/screenshots/02-home-rows.jpg) | ![Your apps](docs/screenshots/03-apps.jpg) |
-| ![Library](docs/screenshots/04-library.jpg) | ![Quick menu](docs/screenshots/05-quick-menu.jpg) |
-| ![Settings](docs/screenshots/06-settings.jpg) | |
+| ![The big picture follows the row](docs/screenshots/02-home-picture-follows.jpg) | ![Rows](docs/screenshots/03-home-rows.jpg) |
+| ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![My List](docs/screenshots/05-my-list.jpg) |
+| ![Search](docs/screenshots/06-search.jpg) | ![A title's page](docs/screenshots/07-title.jpg) |
+| ![Episodes as stills](docs/screenshots/08-episodes.jpg) | ![Sport](docs/screenshots/14-sport.jpg) |
+| ![Control Center](docs/screenshots/10-control-center.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
+| ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
+| ![Settings](docs/screenshots/09-settings.jpg) | |
 
-**Live TV player**
-
-| | |
-|---|---|
-| ![Live TV page](docs/screenshots/10-live-tv-page.jpg) | ![Player controls](docs/screenshots/11-player.jpg) |
-| ![Info](docs/screenshots/12-info.jpg) | ![Channels](docs/screenshots/13-channels.jpg) |
-| ![Audio & Subtitles](docs/screenshots/14-audio-subtitles.jpg) | ![Moments](docs/screenshots/15-moments.jpg) |
-| ![Moments asks first, so it never spoils a match](docs/screenshots/16-spoiler-guard.jpg) | ![Up next](docs/screenshots/19-up-next.jpg) |
-| ![Catch-up](docs/screenshots/17-catch-up.jpg) | ![Stacked skips show where you'll land](docs/screenshots/18-stacked-skip.jpg) |
-
-**Guide and channels**
+**Live TV**
 
 | | |
 |---|---|
-| ![TV guide](docs/screenshots/20-guide.jpg) | ![Channel list](docs/screenshots/21-channel-list.jpg) |
-| ![Show page](docs/screenshots/22-show-page.jpg) | |
+| ![Live TV page](docs/screenshots/20-live-tv-page.jpg) | ![TV guide](docs/screenshots/23-guide.jpg) |
+| ![Player](docs/screenshots/21-player.jpg) | ![Audio & Subtitles and More, as tabs](docs/screenshots/22-player-tabs.jpg) |
+| ![Channels](docs/screenshots/25-channels.jpg) | ![Moments asks first, so it never spoils a match](docs/screenshots/26-moments.jpg) |
+| ![Show page](docs/screenshots/27-show-page.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |
 
-**Live TV settings**
-
-| | |
-|---|---|
-| ![Settings home](docs/screenshots/30-settings-home.jpg) | ![A section with the video beside it](docs/screenshots/31-settings-section.jpg) |
-| ![Connection check](docs/screenshots/32-connection-check.jpg) | ![Guide health](docs/screenshots/33-guide-health.jpg) |
-| ![Design gallery](docs/screenshots/34-design-gallery.jpg) | |
-
-**Designs**
+**Live TV designs**
 
 | | |
 |---|---|
-| ![Apple TV](docs/screenshots/40-design-apple-tv.jpg) | ![Sky](docs/screenshots/41-design-sky.jpg) |
-| ![Netflix](docs/screenshots/42-design-netflix.jpg) | |
+| ![Design gallery](docs/screenshots/30-design-gallery.jpg) | ![Apple TV](docs/screenshots/31-design-apple-tv.jpg) |
+| ![Netflix](docs/screenshots/32-design-netflix.jpg) | |
 
-Live video is replaced by a stand-in picture in these screenshots, and the Moments screens use a made-up match.
+**Phone remote**
+
+| | | | | |
+|---|---|---|---|---|
+| ![Remote](docs/screenshots/40-phone-remote.jpg) | ![Watch](docs/screenshots/41-phone-watch.jpg) | ![Your apps](docs/screenshots/42-phone-apps.jpg) | ![Ask for a show](docs/screenshots/43-phone-ask.jpg) | ![More](docs/screenshots/44-phone-more.jpg) |
+
+Live video doesn't show in screenshots (the player's picture is black here), the Moments screen uses a made-up match,
+and the phone screenshots use sample data.
 
 ---
 
