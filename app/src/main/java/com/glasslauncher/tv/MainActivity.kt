@@ -41,9 +41,28 @@ class MainActivity : ComponentActivity() {
     @Volatile private var lastInput = System.currentTimeMillis()
     /** When a page was last asked for by an intent (open_settings, open_live, Watch on Home…), uptime ms; 0: never. */
     private var requestedAt = 0L
+    /** This launch was handed to the TV's own home screen ([onCreate]): this copy only closes. */
+    private var handedOver = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Started without the Home category (Live TV's More info, the TV's apps list, a terminal): that's a second copy
+        // of the home screen in a task of its own. Hand the launch to the TV's own home screen instead (as Home, not a
+        // Home press, its extras with it) and go, before anything is drawn.
+        if (AskFor.toHomeCopy(intent?.hasCategory(Intent.CATEGORY_HOME) == true)) {
+            val asked = intent?.extras?.isEmpty == false
+            val home = Intent(intent).setComponent(android.content.ComponentName(this, MainActivity::class.java))
+                .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .putExtra(HomeKeyService.EXTRA_BY_KEY, false)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (asked) home.putExtra(AskFor.EXTRA_HANDED, true)
+            if (runCatching { startActivity(home) }.isSuccess) {
+                handedOver = true
+                finish()
+                @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+                return
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideBars()
         val app = application as GlassApp
