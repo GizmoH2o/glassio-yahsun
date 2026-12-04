@@ -21,6 +21,17 @@ class LiveThemeLookTest {
         assertEquals("water_still", LiveTheme.styleOf(null))
     }
 
+    @Test fun `the page look comes third and leaves the style as it is`() {
+        assertEquals("liquid", LiveTheme.styleOf("glass,liquid,apple"))
+        assertEquals(true, LiveTheme.pageAppleOf("glass,liquid,apple"))
+        assertEquals(false, LiveTheme.pageAppleOf("glass,liquid,classic"))
+    }
+
+    @Test fun `an older file without the page look is the Apple TV look`() {
+        assertEquals(true, LiveTheme.pageAppleOf("glass,liquid"))
+        assertEquals(true, LiveTheme.pageAppleOf(null))
+    }
+
     @Test fun `text on the page reads on each look`() {
         LiveTheme.look = LiveTheme.LOOK_LIGHT
         assertEquals(0xFF111114.toInt(), LiveTheme.fg())

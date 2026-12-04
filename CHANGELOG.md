@@ -29,7 +29,8 @@ One design language everywhere: the theme you pick now styles the whole app, Liv
 - **Home and the pages from it**: Continue watching, the poster rows, the apps, title pages, See all, genre and person pages and Kids home select the same way (no outline, a higher lift, a sheen); Continue watching names the selected card only.
 - **Settings**: one clean list, no plate under each row; the selected row lifts onto the white plate and what it does shows once, at the bottom.
 - **Today and Coming up**: the selected row lifts off the page with a soft shadow.
-- Settings › Page look: Apple TV (the default) or Classic, for all of them.
+- **Live TV itself** (its Glassio theme design): tiles and panels lose their light edge at rest, the selected one lifting onto the white plate with its shadow; Who's watching lifts the selected profile instead of ringing it.
+- Settings › Page look: Apple TV (the default) or Classic, for all of them, Live TV too.
 
 **The phone remote, redesigned**
 - **Remote**: who's watching, what's on (the music playing, or the last thing you watched) with its progress, previous / back 10 / forward 10 / next / subtitles, a swipe pad (swipe to move, tap for OK), Back, Home, Play/Pause and the TV's volume, in frosted glass.

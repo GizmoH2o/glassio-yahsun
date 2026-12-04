@@ -229,8 +229,12 @@ final class LiveProfilesPage extends LiveDialog {
                 boolean add = i == profiles.size();
                 LiveProfiles.Profile p = add ? null : profiles.get(i);
                 fill.setColor(add ? LiveTheme.surface | 0x05000000 : p.color);
+                // The Apple TV look: the one selected lifts with its shadow under it, no ring round it.
+                boolean lift = LiveTheme.apple() && on > 0.01f;
+                if (lift) fill.setShadowLayer(26 * k * on, 0, 12 * k * on, Ui.alpha(0xA6000000, on));
                 c.drawCircle(cx, cy, r, fill);
-                if (on > 0.01f) {
+                fill.clearShadowLayer();
+                if (on > 0.01f && !lift) {
                     ring.setColor(Ui.alpha(LiveTheme.tile, on));     // the focus in the style's color
                     c.drawCircle(cx, cy, r + 10 * k, ring);
                 }

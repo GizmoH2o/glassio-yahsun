@@ -227,6 +227,12 @@ class MainActivity : ComponentActivity() {
     private fun handleExtras(i: Intent?) {
         val app = application as GlassApp
         i?.getStringExtra("reset_icon")?.let { app.icons.reset(it) }
+        // Terminal helper: --es live_open guide|settings|player (Live TV's own screens; it isn't started from outside).
+        i?.getStringExtra("live_open")?.let { w ->
+            val li = com.glasslauncher.tv.live.LiveHome.open(this, -1, w == "guide")
+            if (w == "settings") li.putExtra("com.glasslauncher.tv.live.extra.SETTINGS", -1)
+            runCatching { startActivity(li) }
+        }
         if (i?.getBooleanExtra("open_folder", false) == true) app.requestFolder.value = true
         if (i != null && REQUESTS.any { i.hasExtra(it) }) requestedAt = android.os.SystemClock.uptimeMillis()
         if (i?.hasExtra("show_setup") == true) app.showSetup.value = i.getBooleanExtra("show_setup", false)

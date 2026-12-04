@@ -96,7 +96,7 @@ fun resolveStyle(choice: String, t: GlassioTheme): String = if (choice != "theme
 }
 
 /** What Live TV (its own process) reads to follow the theme: "glass,liquid", "black,amoled", "light,bow". Pure. */
-fun themeFileText(t: GlassioTheme): String = t.look.name.lowercase() + "," + t.style
+fun themeFileText(t: GlassioTheme, page: String? = null): String = t.look.name.lowercase() + "," + t.style + (page?.let { ",$it" } ?: "")
 
 /**
  * Home's own page (the big picture and the rows over it): cinematic and dark in every look, as Apple TV's top shelf

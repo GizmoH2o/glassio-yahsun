@@ -47,6 +47,11 @@ class ThemeTest {
         assertEquals("light,bow", themeFileText(themeFor("bow", "clear", false)))
     }
 
+    @Test fun `the file carries the page look`() {
+        assertEquals("glass,liquid,apple", themeFileText(themeFor("liquid", "liquid", false), "apple"))
+        assertEquals("light,bow,classic", themeFileText(themeFor("bow", "clear", false), "classic"))
+    }
+
     @Test fun `selected is near-black with white text on the light look`() =
         assertEquals(Color(0xFF111114) to Color.White, selColors(themeFor("bow", "bow", false), true))
 

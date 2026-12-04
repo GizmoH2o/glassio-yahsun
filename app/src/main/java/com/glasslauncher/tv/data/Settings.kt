@@ -310,13 +310,13 @@ class Settings(private val ctx: Context) {
      * The look of every page (Home, My List, Live TV, Sport, Search, title pages, Settings): apple (as the Apple TV app: cards lift with a shadow and a sheen, no
      * outline, no hint lines; My List's filters in one bar, six posters a row) | classic
      */
-    var pageLook: String get() = s("pageLook", "apple"); set(v) = putS("pageLook", v)
+    var pageLook: String get() = s("pageLook", "apple"); set(v) { putS("pageLook", v); writeThemeFile() }     // Live TV reads it too
     /** bow (black on white) | amoled | liquid | clear | water_still | water */
     var theme: String get() = s("theme", "water_still"); set(v) { putS("theme", v); writeThemeFile() }
 
     /** Live TV runs in its own process: the theme's look in a small file it reads ("glass,liquid", "light,bow"…). */
     fun writeThemeFile() {
-        runCatching { java.io.File(ctx.filesDir, "glassio_theme").writeText(com.glasslauncher.tv.ui.themeFileText(com.glasslauncher.tv.ui.themeFor(theme, dockStyle, highContrast))) }
+        runCatching { java.io.File(ctx.filesDir, "glassio_theme").writeText(com.glasslauncher.tv.ui.themeFileText(com.glasslauncher.tv.ui.themeFor(theme, dockStyle, highContrast), pageLook)) }
     }
 
     /**

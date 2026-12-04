@@ -53,9 +53,27 @@ final class LiveTheme {
     /** The style in the theme file's text ("water_still" when there's none). Pure. */
     static String styleOf(String fileText) {
         if (fileText == null) return "water_still";
-        int comma = fileText.indexOf(',');
-        String st = comma < 0 ? "" : fileText.substring(comma + 1).trim();
+        String[] parts = fileText.split(",");
+        String st = parts.length < 2 ? "" : parts[1].trim();
         return st.isEmpty() ? "water_still" : st;
+    }
+
+    /** Glassio's Settings › Page look, third in the file ("glass,liquid,apple"): the Apple TV look unless it says classic. */
+    static boolean pageAppleOf(String fileText) {
+        if (fileText == null) return true;
+        String[] parts = fileText.split(",");
+        return parts.length < 3 || !"classic".equals(parts[2].trim());
+    }
+
+    /** Glassio's Page look is Apple TV's (read with the theme). */
+    static boolean pageApple = true;
+
+    /**
+     * The Apple TV look in the Glassio theme design: tiles and panels without their light edge at rest, what's selected
+     * lifted with its shadow (never a ring). The other designs keep their own.
+     */
+    static boolean apple() {
+        return pageApple && cinema();
     }
 
     /** Text on the page, the guide or a panel: near-black on the light look, else near-white. */
@@ -110,6 +128,7 @@ final class LiveTheme {
         }
         look = lookOf(text);
         glassStyle = styleOf(text);
+        pageApple = pageAppleOf(text);
     }
 
     /** Each theme: the tile (dark enough for white text on it) and its text color (on the dark background). */
@@ -331,6 +350,7 @@ final class LiveTheme {
     /** That card's light edge (0: none): Glassio's a little brighter than a tile's, as its dialogs have. */
     static int sheetRim() {
         if (highContrast) return rim;
+        if (apple()) return 0;      // the Apple TV look: no light edge, the shadow and the lift say what's what
         if (lightPage()) return 0x14000000;
         return glassio() ? 0x38FFFFFF : rim;
     }
