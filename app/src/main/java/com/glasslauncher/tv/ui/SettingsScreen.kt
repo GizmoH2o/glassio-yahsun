@@ -390,6 +390,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Going down the page", "Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened",
                     { if (st.heroScroll == "stay") "Stays" else "Scrolls away" },
                     { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }),
+                Adjust("Episodes", "A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture",
+                    { if (st.episodesLook == "stills") "Stills" else "List" },
+                    { st.episodesLook = cycle(listOf("list", "stills"), st.episodesLook, it) }),
+                Toggle("Top Shelf", "As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)", { st.topShelf }, { st.topShelf = it }),
                 Toggle("Because you watched", "Every third title is one like what's in Continue watching (it says why)", { st.heroBecause }, { st.heroBecause = it }),
                 Toggle("Seasonal picks first", "Horror in October, Christmas titles in December, romance in February", { st.heroSeasonal }, { st.heroSeasonal = it }),
                 Adjust("Trailers", if (st.trailerMode == "auto" && TrailerGuard.tripped(ctx)) "Off for now: they kept failing on this TV. Choose On to try again"

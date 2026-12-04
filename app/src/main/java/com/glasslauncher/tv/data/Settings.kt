@@ -305,6 +305,10 @@ class Settings(private val ctx: Context) {
     /** Catalogs also come from the add-ons installed on the Stremio account (merged with the others, never twice). */
     var catalogsStremio: Boolean get() = b("catalogsStremio", false); set(v) = putB("catalogsStremio", v)
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
+    /** Top Shelf, as on Apple TV: an app selected on Home shows its titles in a band above the apps. */
+    var topShelf: Boolean get() = b("topShelf", true); set(v) = putB("topShelf", v)
+    /** A series' episodes on its page: list (seasons down the left, a line each) | stills (as on Apple TV: a row of pictures) */
+    var episodesLook: String get() = s("episodesLook", "list"); set(v) = putS("episodesLook", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
     /**
      * The look of every page (Home, My List, Live TV, Sport, Search, title pages, Settings): apple (as the Apple TV app: cards lift with a shadow and a sheen, no

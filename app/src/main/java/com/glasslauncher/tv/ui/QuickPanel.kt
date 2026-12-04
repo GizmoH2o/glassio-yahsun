@@ -40,9 +40,28 @@ import androidx.compose.ui.window.Dialog
 import com.glasslauncher.tv.data.Glog
 import com.glasslauncher.tv.data.HomeSleep
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 
 /** The quick panel (the top bar's switch button): inputs, sleep timer, volume, Bluetooth and picture settings. */
 object QuickPanelState : DialogState
+
+/** Control Center's asks of the home screen: Who's watching opened (counted, so each ask is seen once). */
+object QuickAsk {
+    val profiles = androidx.compose.runtime.mutableIntStateOf(0)
+    /** The panel itself asked for (a terminal helper: --ez open_quick true). */
+    val panel = androidx.compose.runtime.mutableIntStateOf(0)
+}
 
 /** One of the TV's own inputs (HDMI, the aerial), as the panel offers them. */
 private class TvSource(val label: String, val intent: Intent)
@@ -86,6 +105,16 @@ internal fun QuickPanelView(onDismiss: () -> Unit) {
         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI)
         volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); muted = audio.isStreamMute(AudioManager.STREAM_MUSIC)
     }
+    // Settings › Page look: Apple TV's Control Center (a glass column at the right, tiles); Classic: the sheet of chips.
+    if (appleLook()) {
+        Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            ControlCenter(inputs, volume, maxVolume, muted, sleepAt, now, first, onDismiss,
+                onSleep = { m -> HomeSleep.set(ctx, m); sleepAt = HomeSleep.at(ctx); toast(ctx, if (m == 0) "Sleep timer off" else "The TV goes to sleep in $m minutes") },
+                onVolume = { vol(it) }, onOpen = { i, what -> onDismiss(); open(i, what) })
+        }
+        LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         QuickSurface {
             Text("Quick settings", color = LocalTheme.current.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -125,6 +154,94 @@ internal fun QuickPanelView(onDismiss: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
+}
+
+/**
+ * Control Center, as on Apple TV: a glass column down the right of the screen. Who's watching at the top (OK: the
+ * profiles), then tiles: the sleep timer (OK: the next time), mute, the volume, the TV's picture, sound and Bluetooth,
+ * and its inputs. Selected, a tile lifts onto the white plate.
+ */
+@Composable
+private fun ControlCenter(
+    inputs: List<TvSource>, volume: Int, maxVolume: Int, muted: Boolean, sleepAt: Long, now: Long, first: FocusRequester, onDismiss: () -> Unit,
+    onSleep: (Int) -> Unit, onVolume: (Int) -> Unit, onOpen: (Intent, String) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val app = ctx.applicationContext as com.glasslauncher.tv.GlassApp
+    val th = LocalTheme.current
+    val profile = remember { app.profiles.current() }
+    val sleepLeft = if (sleepAt > now) kotlin.math.ceil((sleepAt - System.currentTimeMillis()).coerceAtLeast(0) / 60_000.0).toInt() else 0
+    val steps = listOf(0, 15, 30, 60, 90, 120)
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(18.dp).width(340.dp).fillMaxHeight().clip(RoundedCornerShape(26.dp))
+                .background(th.sheet).padding(16.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CcTile(profile.name, Lang.tr("Who's watching"), false, Modifier.fillMaxWidth().focusRequester(first), lead = profile.name.take(1).uppercase()) {
+                onDismiss(); QuickAsk.profiles.intValue++
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CcTile(Lang.tr("Sleep timer"), if (sleepLeft > 0) "$sleepLeft min" else Lang.tr("Off"), sleepLeft > 0, Modifier.weight(1f)) {
+                    // The next step up from the time left (Off after the longest).
+                    val next = steps.firstOrNull { it > sleepLeft } ?: 0
+                    onSleep(next)
+                }
+                CcTile(if (muted) Lang.tr("Muted") else Lang.tr("Mute"), if (muted) Lang.tr("On") else Lang.tr("Off"), muted, Modifier.weight(1f)) { onVolume(AudioManager.ADJUST_TOGGLE_MUTE) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                CcTile("−", "", false, Modifier.width(64.dp)) { onVolume(AudioManager.ADJUST_LOWER) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(Lang.tr("Volume"), color = th.text2, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(if (muted) Lang.tr("Muted") else "$volume / $maxVolume", color = th.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                CcTile("+", "", false, Modifier.width(64.dp)) { onVolume(AudioManager.ADJUST_RAISE) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CcTile(Lang.tr("Picture"), "", false, Modifier.weight(1f)) { onOpen(Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), "picture settings") }
+                CcTile(Lang.tr("Sound"), "", false, Modifier.weight(1f)) { onOpen(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS), "sound settings") }
+            }
+            // Bluetooth opens the TV's own page: switching it off here would cut a Bluetooth remote off too.
+            CcTile(Lang.tr("Bluetooth & remotes"), "", false, Modifier.fillMaxWidth()) { onOpen(Intent("com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES"), "Bluetooth") }
+            if (inputs.isNotEmpty()) {
+                Text(Lang.tr("Input"), color = th.text2, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
+                inputs.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { src -> CcTile(src.label, "", false, Modifier.weight(1f)) { onOpen(src.intent, src.label) } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A Control Center tile: its name, its state under it ([on]: in the accent), a letter in a circle before them ([lead]). */
+@Composable
+private fun CcTile(title: String, state: String, on: Boolean, modifier: Modifier, lead: String = "", onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
+    val k by androidx.compose.animation.core.animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.04f else 1f, androidx.compose.animation.core.tween(180), label = "ccTile")
+    val glyph = title == "−" || title == "+"     // the volume's buttons: the sign alone, large
+    Row(
+        modifier.height(60.dp).zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = k; scaleY = k }
+            .then(if (focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
+            .onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick)
+            .clip(RoundedCornerShape(18.dp)).background(if (focused) th.sel else th.surface).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (glyph) Arrangement.Center else Arrangement.Start,
+    ) {
+        if (lead.isNotEmpty()) {
+            Box(Modifier.size(34.dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {
+                Text(lead, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(12.dp))
+        }
+        Column {
+            Text(title, color = if (focused) th.selInk else th.ink, fontSize = if (glyph) 20.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (state.isNotEmpty()) Text(state, color = if (focused) th.selInk.copy(alpha = 0.7f) else if (on) LocalAccent.current else th.text2, fontSize = 11.sp, maxLines = 1)
+        }
+    }
 }
 
 /** Modern dialogs: the glass sheet; Classic: the flat card. */

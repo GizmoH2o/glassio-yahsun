@@ -477,7 +477,49 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 // width of the screen was louder than anything else on it.
                 Spacer(Modifier.height((6 * s).dp))
                 DsHeading(Lang.tr("Episodes"), s, Modifier.padding(start = (EDGE * s).dp))
-                Row(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp).onFocusChanged { if (it.hasFocus) section = "Episodes" },
+                // Settings › Home › Episodes: Stills, as on Apple TV (the seasons in a row, each episode a picture).
+                if (st.episodesLook == "stills") Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Episodes" }) {
+                    val onAtStill = if (seasonOn == fromResume) eps.indexOfFirst { it.number == epNow }.coerceAtLeast(0) else 0
+                    val epRow = androidx.compose.foundation.lazy.rememberLazyListState(onAtStill)
+                    androidx.compose.runtime.LaunchedEffect(seasonOn) { epRow.scrollToItem(onAtStill) }
+                    val toSeason = seasonReqs.getOrNull(seasonKeys.indexOf(seasonOn)) ?: FocusRequester.Cancel
+                    // The season you're on in sight (a long show's 18th is far along the row).
+                    val seasonRow = androidx.compose.foundation.lazy.rememberLazyListState((seasonKeys.indexOf(seasonOn) - 2).coerceAtLeast(0))
+                    androidx.compose.foundation.lazy.LazyRow(state = seasonRow, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (3 * s).dp),
+                        horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+                        items(seasonKeys.size) { i ->
+                            val n = seasonKeys[i]
+                            var f by remember { mutableStateOf(false) }
+                            Text(
+                                if (n == 0) Lang.tr("Specials") else Lang.tr("Season") + " $n", color = if (f) th.selInk else if (n == seasonOn) th.ink else Text2, fontSize = (10 * s).sp,
+                                fontWeight = if (f || n == seasonOn) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
+                                modifier = Modifier.focusRequester(seasonReqs[i])
+                                    .nav(up = above(epEntry.req), down = epEntry.req, left = if (i == 0) FocusRequester.Cancel else null, right = if (i == seasonKeys.lastIndex) FocusRequester.Cancel else null)
+                                    .onFocusChanged { f = it.isFocused; if (it.isFocused) season = n }.tvPress(onClick = { season = n; runCatching { epEntry.req.requestFocus() } })
+                                    .clip(Ds.Pill).background(if (f) th.sel else if (n == seasonOn) th.surfaceHi else Color.Transparent)
+                                    .padding(horizontal = (11 * s).dp, vertical = (5 * s).dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height((6 * s).dp))
+                    androidx.compose.foundation.lazy.LazyRow(state = epRow, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (8 * s).dp),
+                        horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+                        items(eps.size, key = { "$seasonOn:${eps[it].number}" }) { i ->
+                            val e = eps[i]
+                            val current = resume != null && seasonOn == fromResume && e.number == epNow
+                            val seen = resume != null && fromResume != null && epNow != null && seasonOn > 0 &&
+                                (seasonOn < fromResume || seasonOn == fromResume && (e.number < epNow || e.number == epNow && resume.upNext))
+                            EpisodeStill(e, item, s, now, if (current) resume?.progress ?: -1f else -1f,
+                                (if (i == onAtStill) Modifier.focusRequester(epEntry.req) else Modifier)
+                                    .nav(up = toSeason, down = below(epEntry.req), left = if (i == 0) FocusRequester.Cancel else null, right = if (i == eps.lastIndex) FocusRequester.Cancel else null),
+                                watched = seen && !current,
+                                onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) }.orEmpty()) {
+                                if (canPlay) NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number)
+                                else toast(ctx, "No app for titles on this TV: Nuvio or Stremio plays them")
+                            }
+                        }
+                    }
+                } else Row(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp).onFocusChanged { if (it.hasFocus) section = "Episodes" },
                     horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
                     // Seasons down the left; the one shown, light.
                     // Each in a window of its own height, scrolling inside it: a long show (Naruto Shippuden's
@@ -734,8 +776,10 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
         } else Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
             RawText("${e.number}", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width((14 * s).dp))
             Box(Modifier.width((150 * s).dp).aspectRatio(16f / 9f).clip(RoundedCornerShape((6 * s).dp)).background(th.surfaceHi), contentAlignment = Alignment.Center) {
-                val pic = e.thumb.ifBlank { series.background }
-                if (pic.isNotBlank()) AsyncImage(remember(pic) { ImageRequest.Builder(ctx).data(pic).size(480, 270).build() }, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                var thumbFailed by remember(e.thumb) { mutableStateOf(false) }
+                val pic = e.thumb.takeIf { !thumbFailed }.orEmpty().ifBlank { series.background }
+                if (pic.isNotBlank()) AsyncImage(remember(pic) { ImageRequest.Builder(ctx).data(pic).size(480, 270).build() }, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                    onError = { if (pic == e.thumb) thumbFailed = true })
                 Box(Modifier.size((22 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { PlayGlyph(Modifier.size((8 * s).dp), Ds.Ink) }
                 if (progress >= 0f) {
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height((2.5f * s).dp).background(Color.White.copy(alpha = 0.3f)))
@@ -748,6 +792,48 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
                 Text(meta.joinToString("  ·  "), color = th.selInk.copy(alpha = 0.7f), fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 if (e.overview.isNotBlank()) RawText(e.overview, color = th.selInk.copy(alpha = 0.88f), fontSize = (8.5f * s).sp, lineHeight = (12 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/**
+ * An episode as a still (Settings › Home › Episodes: Stills, as on Apple TV): its picture, how far in, OUT and its date
+ * when it's to come; under it its number and name, then its date or when it's on your channels. Selected, it lifts.
+ */
+@Composable
+private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, now: Long, progress: Float, modifier: Modifier, watched: Boolean = false, onTv: String = "", onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    var focused by remember { mutableStateOf(false) }
+    val name = e.name.ifBlank { "Episode ${e.number}" }
+    val date = if (e.released > 0) java.text.SimpleDateFormat("d MMM yyyy", Lang.locale()).format(java.util.Date(e.released)) else ""
+    val upcoming = e.released > now
+    val th = LocalTheme.current
+    Column(Modifier.width((176 * s).dp)) {
+        Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
+            .cardFocus(s, focused, Ds.R_ROW, 1.06f).background(th.surfaceHi), contentAlignment = Alignment.Center) {
+            // An episode picture that won't load (some add-ons' links don't): the show's own picture instead, not grey.
+            var thumbFailed by remember(e.thumb) { mutableStateOf(false) }
+            val pic = e.thumb.takeIf { !thumbFailed }.orEmpty().ifBlank { series.background }
+            if (pic.isNotBlank()) AsyncImage(remember(pic) { ImageRequest.Builder(ctx).data(pic).size(480, 270).build() }, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                onError = { if (pic == e.thumb) thumbFailed = true })
+            if (focused) Box(Modifier.size((24 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { PlayGlyph(Modifier.size((8 * s).dp), Ds.Ink) }
+            if (watched) Text("✓", color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding((6 * s).dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = (4 * s).dp))
+            if (upcoming) Text(Lang.tr("Out") + " " + java.text.SimpleDateFormat("d MMM", Lang.locale()).format(java.util.Date(e.released)), color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
+            if (progress >= 0f) {
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height((2.5f * s).dp).background(Color.White.copy(alpha = 0.3f)))
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height((2.5f * s).dp).background(LocalAccent.current))
+            }
+        }
+        Spacer(Modifier.height((7 * s).dp))
+        RawText("${e.number}  ·  $name", color = if (focused) th.ink else if (watched) Text2 else th.ink.copy(alpha = 0.85f), fontSize = (9.5f * s).sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val line = if (onTv.isNotEmpty()) onTv else date
+        if (line.isNotEmpty()) RawText(line, color = if (onTv.isNotEmpty()) LocalAccent.current else Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The selected one's story, as on Apple TV, under its name (its two lines' room kept, so the page never moves).
+        Box(Modifier.padding(top = (2 * s).dp).height((24 * s).dp)) {
+            if (focused) RawText(e.overview, color = Text2, fontSize = (7.5f * s).sp, lineHeight = (11 * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -201,6 +201,20 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } }
         }
     }
+    LaunchedEffect(Unit) {
+        var seenPanel = QuickAsk.panel.intValue
+        androidx.compose.runtime.snapshotFlow { QuickAsk.panel.intValue }.collect { n -> if (n != seenPanel) { seenPanel = n; dialog = QuickPanelState } }
+    }
+    // Control Center's Who's watching: the profiles (once its panel has gone).
+    LaunchedEffect(Unit) {
+        var seenAsk = QuickAsk.profiles.intValue
+        androidx.compose.runtime.snapshotFlow { QuickAsk.profiles.intValue }.collect { n ->
+            if (n == seenAsk) return@collect
+            seenAsk = n
+            delay(120)
+            dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } }
+        }
+    }
     val backdropS = remember { mutableStateOf<String?>(null) }
     var backdrop by backdropS
     var movingPkg by remember { mutableStateOf<String?>(null) }

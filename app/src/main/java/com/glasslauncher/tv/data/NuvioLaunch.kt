@@ -91,6 +91,13 @@ object NuvioLaunch {
         "osn" to "com.osn.go", "starz" to "com.bydeluxe.d3.android.program.starz", "mubi" to "com.mubi",
     )
 
+    /** The streaming app for [platform] (e.g. "Apple TV+"), installed or not, or null. Pure. */
+    internal fun platformPkg(platform: String): String? {
+        val p = platform.lowercase()
+        if (p.isBlank()) return null
+        return PLATFORMS.firstOrNull { p.contains(it.first) }?.second
+    }
+
     /** The installed streaming app for [platform] (e.g. "Apple TV+"), or null. */
     fun platformApp(ctx: Context, platform: String): String? {
         val p = platform.lowercase()

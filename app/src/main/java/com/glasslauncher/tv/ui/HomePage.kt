@@ -513,6 +513,18 @@ internal fun HomePage(
     /** The apps grid's rows, top and bottom on the page; and the one with the focus. */
     val appRows = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
     var appRow by remember { mutableIntStateOf(0) }
+    // Top Shelf (Settings › Home): in your apps, the one selected shows its titles in a band at the top, the apps under it.
+    var shelfApp by remember { mutableStateOf<AppEntry?>(null) }
+    var shelfPicks by remember { mutableStateOf<List<HeroItem>>(emptyList()) }
+    val shelfOn = settings.topShelf && !kids && inPart == Part.Apps
+    LaunchedEffect(shelfApp?.pkg, shelfOn) {
+        val pkg = shelfApp?.pkg
+        if (!shelfOn || pkg == null) { shelfPicks = emptyList(); return@LaunchedEffect }
+        delay(250)      // not for each app passed on the way
+        shelfPicks = withContext(Dispatchers.Default) {
+            com.glasslauncher.tv.data.TopShelf.picks(pkg, watchItems, (savedList + movies + series + catalogItems).map { enriched[it.key] ?: it })
+        }
+    }
     val offset = remember { Animatable(0f) }
     val reduceMotion = LocalReduceMotion.current
     val scrollAway = settings.heroScroll == "away"
@@ -521,7 +533,8 @@ internal fun HomePage(
         // The apps' first row: from the "Apps" title to that row's bottom.
         if (inPart == Part.Apps) appRows[0]?.let { r -> t.first to r.second } ?: t else t
     }
-    LaunchedEffect(inPart, spot, screenPx, scrollAway) {
+    val shelfPx = screenH * SHELF_H * density
+    LaunchedEffect(inPart, spot, screenPx, scrollAway, shelfOn) {
         val (top, bottom) = spot ?: return@LaunchedEffect
         // The row as low on the screen as it fits, so what's above it shows (the big picture, back at the first row);
         // a row taller than the screen from its top.
@@ -529,7 +542,8 @@ internal fun HomePage(
         // Scrolls away (Settings › Home › Going down the page): past the first row, the row comes to the top and the
         // big picture goes up and off with the page, as on the streaming apps.
         val toTop = scrollAway && inPart != Part.Hero && inPart != parts.getOrNull(1)
-        val target = if (inPart == Part.Hero) 0f else if (toTop) (top - 70 * s * density).coerceAtLeast(0f)
+        // Top Shelf: the apps' row just under its band.
+        val target = if (inPart == Part.Hero) 0f else if (shelfOn) (top - shelfPx).coerceAtLeast(0f) else if (toTop) (top - 70 * s * density).coerceAtLeast(0f)
             else minOf(bottom - screenPx + margin, top - 70 * s * density).coerceAtLeast(0f)
         if (reduceMotion) offset.snapTo(target) else offset.animateTo(target, tween(420, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
     }
@@ -726,7 +740,7 @@ internal fun HomePage(
                 if (anyApps) section(Part.Apps, "Apps") {
                     AppsGrid(app, s, settings.appsPerRow, appsFocus, above(Part.Apps), below(Part.Apps), folderFocus, tileFocus, movingPkg, onMoveKey, onAppMenu, onFolder, onFolderMenu,
                         onRow = { r, top, bottom -> appRows[r] = (top + offset.value) to (bottom + offset.value) }, onFocusRow = { appRow = it },
-                        inputs = if (inputsApart) InputsShown.Without else InputsShown.With)
+                        inputs = if (inputsApart) InputsShown.Without else InputsShown.With, onAppFocus = { shelfApp = it })
                 }
                 }
                 val inputsRow: @Composable () -> Unit = {
@@ -795,6 +809,52 @@ internal fun HomePage(
                     }
                 }
                 Spacer(Modifier.height((40 * s).dp))
+            }
+        }
+        TopShelfBand(s, screenH, shelfApp, shelfPicks, shelfOn) { pageColor.value }
+    }
+}
+
+/** Top Shelf's band: how much of the screen it takes. */
+private const val SHELF_H = 0.44f
+
+/**
+ * Top Shelf, as on Apple TV: the selected app's titles in a band across the top while you're in your apps (one after
+ * another, every few seconds): the picture, the logo or the name, what it is in that app; OK still opens the app.
+ * Nothing known for the app: its name, and that OK opens it. [ground]: the page's colour, read while drawing.
+ */
+@Composable
+private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List<HeroItem>, shown: Boolean, ground: () -> Color) {
+    val a by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "topShelf")
+    if (a <= 0.01f) return
+    val label = entry?.label ?: Lang.tr("All apps")     // the Apps folder: its name, nothing more
+    var at by remember(picks) { mutableIntStateOf(0) }
+    LaunchedEffect(picks) { while (picks.size > 1) { delay(7_000); at = (at + 1) % picks.size } }
+    val pick = picks.getOrNull(at)
+    val ctx = LocalContext.current
+    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a }.drawBehind { drawRect(ground()) }) {
+        androidx.compose.animation.Crossfade(pick, animationSpec = tween(500), label = "shelfPick") { p ->
+            Box(Modifier.fillMaxSize()) {
+                val pic = p?.background?.ifBlank { p.poster }.orEmpty()
+                if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 1280, 720) }, null, contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.7f), 0.55f to Color.Black.copy(alpha = 0.15f), 1f to Color.Transparent)))
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to ground())) })
+                Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (22 * s).dp).width((420 * s).dp)) {
+                    if (p != null && p.logo.isNotBlank()) AsyncImage(remember(p.logo) { req(ctx, p.logo, 400, 140) }, p.name, contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomStart, modifier = Modifier.size(width = (190 * s).dp, height = (60 * s).dp))
+                    else RawText(p?.name ?: label, color = Color.White, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height((7 * s).dp))
+                    val line = when {
+                        p == null -> Lang.tr("OK opens it")
+                        p.progress >= 0f && p.sub.isNotBlank() -> Lang.tr("Continue") + " · " + p.sub
+                        p.progress >= 0f -> Lang.tr("Continue watching")
+                        p.platform.isNotBlank() -> Lang.tr("On") + " " + p.platform
+                        else -> ""
+                    }
+                    RawText(listOf(line, label.takeIf { p != null }.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
+                        color = Color.White.copy(alpha = 0.85f), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -1474,6 +1534,8 @@ private fun AppsGrid(
     app: GlassApp, s: Float, perRow: Int, appsFocus: FocusRequester, up: FocusRequester, below: FocusRequester, folderFocus: FocusRequester, tileFocus: HashMap<String, FocusRequester>,
     movingPkg: String?, onMoveKey: (KeyEvent) -> Boolean, onMenu: (AppEntry) -> Unit, onFolder: () -> Unit, onFolderMenu: () -> Unit,
     onRow: (Int, Float, Float) -> Unit, onFocusRow: (Int) -> Unit, inputs: InputsShown = InputsShown.With,
+    /** An app selected (null: the Apps folder), for Top Shelf. */
+    onAppFocus: (AppEntry?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val settings = app.settings
@@ -1517,7 +1579,7 @@ private fun AppsGrid(
                         key(k) {
                             val base = Modifier.then(if (k == entryKey) Modifier.focusRequester(appsFocus) else Modifier)
                                 .focusProperties { if (r == 0) this.up = up; if (r == rows.lastIndex) down = below }
-                                .onFocusChanged { if (it.isFocused) { last = k; onFocusRow(r) } }
+                                .onFocusChanged { if (it.isFocused) { last = k; onFocusRow(r); onAppFocus(e) } }
                             if (e == null) AppTile(app, null, s, tileW, movingPkg == FOLDER_KEY, base.focusRequester(folderFocus), onMoveKey, onFolder, onFolderMenu)
                             else AppTile(app, e, s, tileW, movingPkg == e.pkg, base.focusRequester(tileFocus.getOrPut(e.pkg) { FocusRequester() }), onMoveKey,
                                 { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }, { onMenu(e) })
