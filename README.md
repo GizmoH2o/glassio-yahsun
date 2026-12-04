@@ -6,7 +6,7 @@
 catalogs, rows of your library (Airing this week, Continue watching, Movies, Series) and your apps, a Live TV (IPTV) player with a full guide, Following for your teams and shows, Continue Watching from Nuvio Legacy and the official Nuvio app, tvOS-style icons, weather, screensavers and
 Home Assistant hooks. Built with Kotlin and Jetpack Compose. Tested on the Google TV Streamer (4K).
 
-[العربية — دليل الاستخدام الكامل](docs/README.ar.md) · [Discussions](https://github.com/GizmoH2o/glassio-yahsun/discussions) · [Report a bug](https://github.com/GizmoH2o/glassio-yahsun/issues/new/choose)
+[Discussions](https://github.com/GizmoH2o/glassio-yahsun/discussions) · [Report a bug](https://github.com/GizmoH2o/glassio-yahsun/issues/new/choose)
 
 ## A look around
 
