@@ -102,6 +102,9 @@ public class LiveMatchCardsTest {
         again.start = first.start + 4 * 86_400_000L;
         java.util.List<LiveMatchCards.Match> both = Arrays.asList(first, again);
         assertEquals(first, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start - 15 * 60_000L));
+        // The build-up starts up to three hours before kick-off; a listing nine hours before is another programme.
+        assertEquals(first, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start - 150 * 60_000L));
+        assertEquals(null, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start - 9 * 3600_000L));
         assertEquals(again, LiveMatchCards.nearest(both, "kairat", "atalanta", again.start + 2 * 3600_000L));
         assertEquals(null, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start + 2 * 86_400_000L));
         assertEquals(first, LiveMatchCards.nearest(both, "atalanta", "kairat", 0));
@@ -111,5 +114,17 @@ public class LiveMatchCardsTest {
     @Test
     public void aBoardsDay() {
         assertEquals("20261204", LiveMatchCards.day(1796443200000L));     // 5 Dec 2026 04:00 UTC = 4 Dec 23:00 in New York
+    }
+
+    /** A board names its own league (Premiership Rugby, NCAAF…): its short name and logo, read from the board. */
+    @Test
+    public void aBoardNamesItsLeague() throws Exception {
+        JSONObject board = new JSONObject("{\"leagues\":[{\"abbreviation\":\"Prem Rugby\",\"name\":\"Gallagher Premiership\","
+                + "\"logos\":[{\"href\":\"https://a/prem.png\"}]}],\"events\":[]}");
+        assertEquals("Prem Rugby", LiveMatchCards.boardLeagueOf(board)[0]);
+        assertEquals("https://a/prem.png", LiveMatchCards.boardLeagueOf(board)[1]);
+        // Soccer's board of every league names none: each match has its own.
+        assertEquals(null, LiveMatchCards.boardLeagueOf(new JSONObject("{\"leagues\":[{}],\"events\":[]}")));
+        assertEquals(null, LiveMatchCards.boardLeagueOf(new JSONObject("{\"events\":[]}")));
     }
 }

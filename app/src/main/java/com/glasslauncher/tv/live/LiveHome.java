@@ -767,16 +767,21 @@ public final class LiveHome {
         return k != null && first.containsKey(k) && p.start <= first.get(k) + SAME_AIRING;
     }
 
-    /** Each match's first airing (its teams' key → start), counting those earlier today; later ones are replays. */
+    /**
+     * Each match's first airing (its teams' key → start), counting those earlier today; later ones are replays. The
+     * first live broadcast of it when there's one (a classic or a preview of the same two teams before it isn't the game).
+     */
     private static Map<String, Long> firstAirings(List<Object[]> list, Map<String, Long> earlier) {
-        Map<String, Long> out = new HashMap<>(earlier);
+        Map<String, Long> out = new HashMap<>(earlier), any = new HashMap<>();
         for (Object[] a : list) {
             Xtream.Program p = (Xtream.Program) a[1];
             String k = teamsKey(p.title);
             if (k == null) continue;
-            Long had = out.get(k);
-            if (had == null || p.start < had) out.put(k, p.start);
+            Map<String, Long> into = p.live ? out : any;
+            Long had = into.get(k);
+            if (had == null || p.start < had) into.put(k, p.start);
         }
+        for (Map.Entry<String, Long> e : any.entrySet()) if (!out.containsKey(e.getKey())) out.put(e.getKey(), e.getValue());
         return out;
     }
 
@@ -851,6 +856,14 @@ public final class LiveHome {
                 if (f.start >= now) continue;
                 String key = teamsKey(f.title);
                 if (key == null) continue;
+                // Only a live broadcast was the game: a classic of the same two teams earlier made the coming game a "replay".
+                Xtream.Program p = new Xtream.Program();
+                p.title = f.title;
+                p.start = f.start;
+                p.end = f.end;
+                Xtream.mark(p);
+                LiveTags.apply(c, p, f.tags);
+                if (!p.live) continue;
                 Long had = out.get(key);
                 if (had == null || f.start < had) out.put(key, f.start);
             }
@@ -869,7 +882,7 @@ public final class LiveHome {
             "story", "talk", "countdown", "press conference", "extra time", "warm up", "the big match", "flashback",
             "antevisao", "estudio", "pre jogo", "pos jogo", "previa", "previo", "resumo", "resumen", "vorbericht", "pre partita",
             "prepartita", "post partita", "avant match", "pregame", "pre game", "postgame", "post game", "gameday", "game day",
-            "soccer saturday", "episode"};
+            "soccer saturday", "episode", "classics", "greatest", "archive", "memorable"};
     // Between the two sides of a match, in the title as it's written (fold drops the "@" and "-").
     private static final String[] VERSUS = {" v ", " vs ", " vs. ", " x ", " - ", " – ", " @ ", " at "};
     // Left out of a side's name, so "AFC Bournemouth" and "Bournemouth" are the same team.

@@ -981,7 +981,8 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
                 maxLines = 2, modifier = Modifier.align(Alignment.Center).padding((10 * s).dp))
             // A match's picture has its own LIVE and score in its pill, its league at the top left.
             if (m == null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-            if (a.live && m == null) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
+            // LIVE only while it's on: a live broadcast still to come read as on now ("Starting soon" was all LIVE).
+            if (a.live && m == null && a.onNow(System.currentTimeMillis())) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(CW_RED)
                     .padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
             if (picture && a.logo.isNotEmpty()) Logo(a.logo, Modifier.align(Alignment.BottomStart)
@@ -1708,7 +1709,8 @@ private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggl
 
 /**
  * The News page: the top story large (its picture, headline and story, Read, and Watch on your news channel), what's
- * on now on your Live TV news channels, then a row of BBC News headlines for each section (Top stories, World, UK…).
+ * on now on your Live TV news channels, then a row of headlines for each section (Top stories, World, UK…), from the
+ * source chosen in Settings (BBC News, The Guardian).
  * OK on a headline reads it; on a channel, watches it.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -1718,7 +1720,9 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     val t = LocalTheme.current
     val ctx = LocalContext.current
     var channels by remember { mutableStateOf(LiveMemory.news) }
-    var rows by remember { mutableStateOf(NewsMemory.rows) }
+    // Where the headlines come from (Settings › Look & motion › News source).
+    val src = com.glasslauncher.tv.data.NewsFeed.source(app.settings.newsSource)
+    var rows by remember(src.key) { mutableStateOf(NewsMemory.rows.takeIf { NewsMemory.source == src.key }) }
     var rev by remember { mutableIntStateOf(0) }
     var reading by remember { mutableStateOf<com.glasslauncher.tv.data.NewsFeed.Story?>(null) }
     val first = remember { FocusRequester() }
@@ -1741,12 +1745,12 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
             delay(52_500)
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(src.key) {
         while (true) {
             val r = withContext(Dispatchers.IO) {
-                com.glasslauncher.tv.data.NewsFeed.ROWS.map { (name, url) -> name to com.glasslauncher.tv.data.NewsFeed.row(app.http, url) }
+                src.rows.map { (name, url) -> name to com.glasslauncher.tv.data.NewsFeed.row(app.http, url, src.name) }
             }.filter { it.second.isNotEmpty() }
-            rows = r; NewsMemory.rows = r
+            rows = r; NewsMemory.rows = r; NewsMemory.source = src.key
             delay(10 * 60_000L)
         }
     }
@@ -1777,12 +1781,12 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("News", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width((12 * s).dp))
-                        Text("Headlines from BBC News, and your news channels", color = t.text2, fontSize = (9.5f * s).sp, modifier = Modifier.padding(bottom = (4 * s).dp))
+                        Text(Lang.tr("Headlines from") + " " + src.name + ", " + Lang.tr("and your news channels"), color = t.text2, fontSize = (9.5f * s).sp, modifier = Modifier.padding(bottom = (4 * s).dp))
                     }
                 }
                 if (hero != null) item(key = "hero") { Box(Modifier.onFocusChanged { if (it.hasFocus) newsScope.launch { delay(300); listState.animateScrollToItem(0) } }) { NewsHero(hero, bbc, s, Modifier.focusRequester(first).nav(up = toTabs), toTabs, { backKey = "hero"; reading = hero }, watch) } }
                 else if (rows == null) item(key = "wait") { SportHint("Getting the headlines…", s) }
-                else item(key = "none") { SportHint("BBC News couldn't be reached. Check the TV's internet connection.", s) }
+                else item(key = "none") { SportHint(src.name + Lang.tr(" couldn't be reached. Check the TV's internet connection."), s) }
                 if (channels.isNotEmpty()) item(key = "channels") {
                     Column {
                         NewsRowTitle("On now", channels.size, s)
@@ -1819,6 +1823,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
 /** What the News page read last, shown at once the next time it opens. */
 internal object NewsMemory {
     var rows: List<Pair<String, List<com.glasslauncher.tv.data.NewsFeed.Story>>>? = null
+    var source = ""
 }
 
 @Composable

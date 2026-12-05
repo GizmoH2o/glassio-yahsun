@@ -48,7 +48,11 @@ public final class LiveMatchCards {
         }
     }
 
-    private static final String[] BOARDS = {"soccer/all", "football/nfl", "basketball/nba", "hockey/nhl", "baseball/mlb"};
+    private static final String[] BOARDS = {"soccer/all", "football/nfl", "basketball/nba", "hockey/nhl", "baseball/mlb",
+            // College and women's games, and rugby's leagues (by ESPN's id): Premiership, URC, Top 14, Super Rugby,
+            // Champions Cup, Six Nations.
+            "football/college-football", "basketball/mens-college-basketball", "basketball/wnba",
+            "rugby/267979", "rugby/270557", "rugby/270559", "rugby/242041", "rugby/271937", "rugby/180659"};
     private static final long EVERY = 10 * 60_000L, LIVE_EVERY = 60_000L;
     private static volatile List<Match> matches = new ArrayList<>();
     private static long readAt;
@@ -95,11 +99,14 @@ public final class LiveMatchCards {
                 if (got != null && now - (Long) got[0] < every) continue;
                 List<Match> list = new ArrayList<>();
                 try {
-                    JSONArray events = new JSONObject(LiveScores.text(LiveScores.base() + board + "/scoreboard?dates=" + day)).optJSONArray("events");
+                    JSONObject json = new JSONObject(LiveScores.text(LiveScores.base() + board + "/scoreboard?dates=" + day));
+                    JSONArray events = json.optJSONArray("events");
+                    String[] named = boardLeagueOf(json);
+                    String[] ownHere = named != null ? named : own;
                     for (int i = 0; events != null && i < events.length(); i++) {
                         Match m = read(events.optJSONObject(i));
                         if (m == null) continue;
-                        String[] l = own != null ? own : soccerLeagues.get(m.leagueId);
+                        String[] l = ownHere != null ? ownHere : soccerLeagues.get(m.leagueId);
                         if (l != null) {
                             if (!l[0].isEmpty()) m.league = l[0];
                             m.leagueLogo = l[1];
@@ -171,14 +178,16 @@ public final class LiveMatchCards {
         }
     };
 
-    /** Of `list`, the match of teams a and b nearest `start` (within 12 hours of it; any, with no start known). */
+    /** Of `list`, the match of teams a and b nearest `start` (3 hours before kick-off to 12 after; any, with no start known). */
     static Match nearest(List<Match> list, String a, String b, long start) {
         Match best = null;
         long gap = Long.MAX_VALUE;
         for (Match m : list) {
             if (!is(m, a, b)) continue;
             long g = start <= 0 || m.start <= 0 ? 0 : Math.abs(m.start - start);
-            if (start > 0 && m.start > 0 && g > 12 * 3600_000L) continue;
+            // From three hours before kick-off (the build-up) to twelve after (a catch-up): further off it's another
+            // programme (a classic of the same two teams the night before had the coming game's picture).
+            if (start > 0 && m.start > 0 && (start < m.start - 3 * 3600_000L || start > m.start + 12 * 3600_000L)) continue;
             if (g < gap) { gap = g; best = m; }
         }
         return best;
@@ -263,6 +272,18 @@ public final class LiveMatchCards {
         } catch (org.json.JSONException ignored) {      // not the list: no leagues
         }
         return out;
+    }
+
+    /** The league a board names (its first league's short name and logo), or null (soccer's board of every league). */
+    static String[] boardLeagueOf(JSONObject board) {
+        JSONArray leagues = board == null ? null : board.optJSONArray("leagues");
+        JSONObject l = leagues == null ? null : leagues.optJSONObject(0);
+        if (l == null) return null;
+        String name = l.optString("abbreviation", l.optString("name"));
+        if (name.isEmpty()) return null;
+        JSONArray logos = l.optJSONArray("logos");
+        String logo = logos != null && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href") : "";
+        return new String[] {name, logo};
     }
 
     /** A board that is one league (NFL, NBA, NHL, MLB): {name, logo}; null for soccer's, whose matches each have theirs. */

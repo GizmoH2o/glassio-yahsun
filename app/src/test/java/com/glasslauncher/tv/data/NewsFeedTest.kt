@@ -44,4 +44,24 @@ class NewsFeedTest {
     }
 
     @Test fun brokenFeedIsEmpty() = assertTrue(NewsFeed.parse("<html>nope", "x").isEmpty())
+
+    /** A feed with the picture in two sizes (The Guardian's): the larger one. */
+    @Test fun theLargerPicture() {
+        val xml = """<rss><channel><item><title>Idris Elba on ageing</title><link>https://g/1</link>
+<description>&lt;p&gt;He talks about it.&lt;/p&gt;</description>
+<media:content width="140" url="https://i.guim.co.uk/a.jpg?width=140&amp;s=1"/>
+<media:content width="460" url="https://i.guim.co.uk/a.jpg?width=460&amp;s=2"/></item></channel></rss>"""
+        val st = NewsFeed.parse(xml, "The Guardian")[0]
+        assertEquals("https://i.guim.co.uk/a.jpg?width=460&s=2", st.picture)
+        assertEquals("He talks about it.", st.summary)
+    }
+
+    /** The sources in Settings: BBC News first (the one before there was a choice), each with its rows. */
+    @Test fun sources() {
+        assertEquals("bbc", NewsFeed.source("").key)
+        assertEquals("BBC News", NewsFeed.source("bbc-world").name)
+        assertEquals("The Guardian", NewsFeed.source("guardian-us").name)
+        assertTrue(NewsFeed.source("bbc-world").rows.all { it.second.contains("edition=int") || it.second.contains("bbc") })
+        assertEquals("Top stories", NewsFeed.source("guardian").rows.first().first)
+    }
 }
