@@ -19,7 +19,9 @@ Home Assistant hooks. Built with Kotlin and Jetpack Compose. Tested on the Googl
 | ![The big picture follows the row](docs/screenshots/02-home-picture-follows.jpg) | ![Rows](docs/screenshots/03-home-rows.jpg) |
 | ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![My List](docs/screenshots/05-my-list.jpg) |
 | ![Search](docs/screenshots/06-search.jpg) | ![A title's page](docs/screenshots/07-title.jpg) |
-| ![Episodes as stills](docs/screenshots/08-episodes.jpg) | ![Sport](docs/screenshots/14-sport.jpg) |
+| ![Episodes as stills](docs/screenshots/08-episodes.jpg) | ![The wide card](docs/screenshots/16-wide-card.jpg) |
+| ![Sport](docs/screenshots/14-sport.jpg) | ![Match pictures](docs/screenshots/17-match-pictures.jpg) |
+| ![News](docs/screenshots/15-news.jpg) | |
 | ![Control Center](docs/screenshots/10-control-center.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
 | ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
 | ![Settings](docs/screenshots/09-settings.jpg) | |
@@ -66,6 +68,12 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 - **Episodes as stills** (Settings › Home › Episodes): seasons in a row and each episode as a picture, as on Apple TV, or the list.
 - **Search's keyboard in one row** (Settings › Look & motion › Keyboard), as on Apple TV; Live TV's own search follows it.
 - **Live TV's player as on tvOS**: Audio & Subtitles and More are tabs of one card, opened with Down from the player's buttons.
+
+**Sport, News and the wide cards**
+- **Sport page** (in the top bar): a column of sports at the left (Live now, Your teams, All sports and each sport, with how many games and how many are live), Jump to across the top, a big card for the game on now, and a row for each sport. Two days of the guide, live broadcasts only. Settings › Sport page design: New or Classic.
+- **Match pictures**: wherever a listing is a game, its teams' colours split on a slant with each crest on its half, the league at the top left, and LIVE with the score, the result or when it starts. No result on a replay or a catch-up.
+- **News page** (in the top bar): the top story, what's on your Live TV news channels, and rows of headlines to read on the TV, from BBC News (UK or World) or The Guardian (UK or US) (Settings › News source).
+- **Wide cards** on Home (Settings › Home › Open card): rest on a poster and it opens into a wide picture with the title's logo, its details under the row, and its trailer with sound.
 
 **Phone remote**
 - Scan the QR code on the TV: **Remote** (who's watching, what's on, a swipe pad, Back, Home, Play / Pause and the TV's volume), **Watch** (Keep watching, Live TV's recent channels, your most-used apps) and **Manage** (add-ons, backups, Home Assistant and more).
