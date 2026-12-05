@@ -1,5 +1,7 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+
 import androidx.compose.animation.animateContentSize
 
 import androidx.activity.compose.BackHandler
@@ -1447,6 +1449,14 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     val wDp by animateAtOwnSpeed((if (wide) pw * (if (look.wide) WIDE_OPEN_W else OPEN_W) else pw) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
     val w = wDp.dp
     val h = (pw * 1.5f * s).dp
+    // Opened at the end of a row, it widens past the screen's edge: once it's done widening, the row moves along just
+    // enough to show all of it (it moved for the poster it was when it took the focus).
+    val inView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(wide) {
+        if (!wide) return@LaunchedEffect
+        delay(if (still) 30L else if (together) 230L else 410L)
+        runCatching { inView.bringIntoView() }
+    }
     // Its trailer, after a while open: found, then played in the picture; any move away stops it.
     var trailerIds by remember { mutableStateOf<String?>(null) }
     var trailerPlaying by remember { mutableStateOf(false) }
@@ -1460,6 +1470,7 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     val cardBg = if (look.light) CARD_LIGHT else CARD
     Box(
         modifier.width(w).height(h)
+            .bringIntoViewRequester(inView)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen)
             .posterTilt(focused && !open)
