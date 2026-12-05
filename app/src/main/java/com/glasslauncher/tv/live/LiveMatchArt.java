@@ -29,13 +29,16 @@ public final class LiveMatchArt {
         }
     };
 
-    /** The match drawn, or null while its crests load (`loaded` runs, on a background thread, when one comes in). */
-    public static Bitmap of(Context c, LiveMatchCards.Match m, Runnable loaded) {
+    /**
+     * The match drawn for a listing (`onNow`: the listing is on now), or null while its crests load (`loaded` runs, on a
+     * background thread, when one comes in).
+     */
+    public static Bitmap of(Context c, LiveMatchCards.Match m, boolean onNow, Runnable loaded) {
         if (m == null || !m.drawable()) return null;
         Bitmap home = LiveLogos.get(c, m.homeLogo, loaded), away = LiveLogos.get(c, m.awayLogo, loaded);
         if (home == null || away == null) return null;
         Bitmap league = m.leagueLogo.isEmpty() ? null : LiveLogos.get(c, m.leagueLogo, loaded);
-        String pill = pill(m);
+        String pill = pill(m, onNow);
         String key = m.homeLogo + "|" + m.awayLogo + "|" + m.homeColor + "|" + m.awayColor + "|" + pill + "|" + m.league + "|" + (league != null);
         synchronized (MEMORY) {
             Bitmap b = MEMORY.get(key);
@@ -48,11 +51,38 @@ public final class LiveMatchArt {
         return b;
     }
 
-    /** The pill's words: LIVE · 2–1 · 63' while it's on, FT 2–1 after, Starts 7:30 PM before; "" for none. */
-    public static String pill(LiveMatchCards.Match m) {
+    /**
+     * The pill's words: LIVE · 2–1 · 63' while it's on, FT 2–1 after, Starts 7:30 PM before; "" for none. A score only
+     * on a listing that is on now: a replay still to come, or a catch-up of a finished game, never gives the result away.
+     */
+    public static String pill(LiveMatchCards.Match m, boolean onNow) {
+        if (!m.state.equals("pre") && !onNow) return "";
         String p = m.pill();
         if (p.isEmpty()) return "";
         return m.state.equals("in") ? Ui.tr("AO VIVO", "LIVE") + "  ·  " + p : p;
+    }
+
+    /** Whether a crest (its colour) is too close to its half's to stand out: it gets a light glow, not a dark shadow. */
+    static boolean needsGlow(int crest, int half) {
+        return Math.abs(luma(crest) - luma(half)) < 0.3f;
+    }
+
+    private static float luma(int c) {
+        return (0.299f * ((c >> 16) & 255) + 0.587f * ((c >> 8) & 255) + 0.114f * (c & 255)) / 255f;
+    }
+
+    /** A crest's colour: the average of what's drawn (its see-through parts left out), sampled on a grid. */
+    private static int colourOf(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), n = 0;
+        long r = 0, g = 0, bl = 0;
+        for (int gy = 0; gy < 20; gy++) {
+            for (int gx = 0; gx < 20; gx++) {
+                int px = b.getPixel(Math.min(w - 1, gx * w / 20 + w / 40), Math.min(h - 1, gy * h / 20 + h / 40));
+                if ((px >>> 24) < 128) continue;
+                r += (px >> 16) & 255; g += (px >> 8) & 255; bl += px & 255; n++;
+            }
+        }
+        return n == 0 ? 0xFFFFFFFF : 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
     }
 
     private static Bitmap draw(LiveMatchCards.Match m, Bitmap home, Bitmap away, Bitmap league, String pill) {
@@ -71,12 +101,11 @@ public final class LiveMatchArt {
         c.drawPath(awayHalf, p);
         c.drawColor(0x26000000);      // a touch darker, so the crests, the league and the pill stay clear
         // The crests, each on its half, a little below the middle.
-        // A soft dark shadow round each, so a crest in its own half's colour (Liverpool's red on red) still stands out.
+        // Round each a soft dark shadow; a crest too close to its half's colour (Washington's navy on navy, Liverpool's red
+        // on red) a soft light glow instead, so it still stands out.
         float crest = H * 0.40f;
-        p.setShadowLayer(H * 0.035f, 0, H * 0.008f, 0xB0000000);
-        fit(c, home, W * 0.25f, H * 0.55f, crest, p);
-        fit(c, away, W * 0.75f, H * 0.55f, crest, p);
-        p.clearShadowLayer();
+        crest(c, home, m.homeColor, W * 0.25f, crest, p);
+        crest(c, away, m.awayColor, W * 0.75f, crest, p);
         // The league at the top left: its logo on a small white disc, then its name.
         float x = W * 0.05f, top = H * 0.07f, disc = H * 0.12f;
         if (league != null) {
@@ -106,6 +135,14 @@ public final class LiveMatchArt {
             c.drawText(pill, r.centerX() - tw / 2, r.centerY() - (p.ascent() + p.descent()) / 2, p);
         }
         return out;
+    }
+
+    private static void crest(Canvas c, Bitmap b, int half, float cx, float size, Paint p) {
+        boolean glow = needsGlow(colourOf(b), half);
+        p.setShadowLayer(H * (glow ? 0.05f : 0.035f), 0, glow ? 0 : H * 0.008f, glow ? 0xE6FFFFFF : 0xB0000000);
+        fit(c, b, cx, H * 0.55f, size, p);
+        if (glow) fit(c, b, cx, H * 0.55f, size, p);      // twice: the glow strong enough round a dark crest
+        p.clearShadowLayer();
     }
 
     /** `b` fitted into a `size` square centred on (cx, cy), keeping its shape. */

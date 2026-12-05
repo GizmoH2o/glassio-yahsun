@@ -958,7 +958,7 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
         Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
             val m = matchOf(a)
             val picture = m == null && a.art.isNotEmpty()
-            if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
+            if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), a.onNow(System.currentTimeMillis()))
             else if (picture) Picture(a.art, Modifier.fillMaxSize())
             else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp, vertical = (20 * s).dp))
             else RawText(a.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold,
@@ -1016,14 +1016,16 @@ internal fun matchOf(a: LiveHome.Airing): com.glasslauncher.tv.live.LiveMatchCar
 
 /** A match's card: split on a slant in its teams' colours (home at the left), each crest on its half. */
 @Composable
-private fun MatchArt(m: com.glasslauncher.tv.live.LiveMatchCards.Match, s: Float, modifier: Modifier) {
+private fun MatchArt(m: com.glasslauncher.tv.live.LiveMatchCards.Match, s: Float, modifier: Modifier,
+    /** The listing is on now: only then its pill may give the score (never on a replay to come or a catch-up). */
+    onNow: Boolean = false) {
     // The match's picture (LiveMatchArt: the league at the top left, the score's pill), the same as Live TV's guide draws;
     // the teams' colours and crests drawn here while its crests load.
     val ctx = LocalContext.current
     var loaded by remember { mutableIntStateOf(0) }
     val ver = MatchArtRev.value.intValue
-    val pic = remember(m, com.glasslauncher.tv.live.LiveMatchArt.pill(m), m.leagueLogo, loaded, ver) {
-        com.glasslauncher.tv.live.LiveMatchArt.of(ctx, m) { loaded++ }
+    val pic = remember(m, com.glasslauncher.tv.live.LiveMatchArt.pill(m, onNow), m.leagueLogo, loaded, ver) {
+        com.glasslauncher.tv.live.LiveMatchArt.of(ctx, m, onNow) { loaded++ }
     }
     if (pic != null) {
         androidx.compose.foundation.Image(remember(pic) { pic.asImageBitmap() }, m.homeName + " v " + m.awayName, contentScale = ContentScale.Crop, modifier = modifier)
@@ -1602,7 +1604,7 @@ private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggl
     Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
             val m = matchOf(a)
-            if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
+            if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), on)
             else if (a.art.isNotEmpty()) Picture(a.art, Modifier.fillMaxSize(), 960, 540)
             else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding((40 * s).dp))
         }

@@ -1681,7 +1681,8 @@ final class LiveView extends View {
         // A match (Match cards on): its teams' colours and crests, the league, the score; everywhere a show's picture goes.
         if (p != null && LiveMatchArt.on(getContext())) {
             LiveMatchArt.keepFresh(getContext(), this::postInvalidate);
-            Bitmap match = LiveMatchArt.of(getContext(), LiveMatchCards.find(p.title, p.start), this::postInvalidate);
+            long now = System.currentTimeMillis();
+            Bitmap match = LiveMatchArt.of(getContext(), LiveMatchCards.find(p.title, p.start), p.start <= now && now < p.end, this::postInvalidate);
             if (match != null) return match;
         }
         String url = LiveArt.of(getContext(), p, this::postInvalidate);
