@@ -156,6 +156,42 @@ public final class LiveHome {
     }
 
     /**
+     * The Sport page's board: live broadcasts (the guide's mark) from now to two days ahead, on the list's channels, one
+     * per match, each with its sport, by start. Background thread.
+     */
+    public static List<Airing> sportBoard(Context c) {
+        List<Airing> out = new ArrayList<>();
+        Map<String, Xtream.Channel> byEpg = LiveOptions.fullGuide(c) ? byEpg(c) : new HashMap<>();
+        if (byEpg.isEmpty()) return out;
+        List<String[]> phrases = new ArrayList<>();
+        for (String[] s : LiveSport.SPORTS) for (int i = 1; i < s.length; i++) phrases.add(s[i].split(" "));
+        long now = System.currentTimeMillis();
+        Set<String> seen = new HashSet<>(), marks = marks(c);
+        for (XmltvStore.Found f : XmltvStore.findAny(c, phrases, now, now + 48 * 3600_000L, 6000)) {
+            Xtream.Channel ch = f.epg == null ? null : byEpg.get(f.epg.toLowerCase(Locale.ROOT));
+            if (ch == null || filler(f.title) || aboutMatch(f.title)) continue;
+            String sport = LiveSport.of(f.title);
+            if (LiveSport.OTHER.equals(sport)) continue;    // a word inside another word, not a sport
+            Xtream.Program p = new Xtream.Program();
+            p.title = f.title;
+            p.start = f.start;
+            p.end = f.end;
+            p.icon = f.icon == null ? "" : f.icon;
+            Xtream.mark(p);
+            LiveTags.apply(c, p, f.tags);
+            if (!p.live) continue;
+            String k = teamsKey(p.title);
+            if (k == null) k = Xtream.fold(p.title) + "|" + p.start;
+            if (!seen.add(k)) continue;
+            Airing a = airing(c, new Object[] {ch, p, ""}, marks);
+            a.sport = sport;
+            out.add(a);
+            if (out.size() >= 400) break;
+        }
+        return out;
+    }
+
+    /**
      * Signs in to Live TV from the phone page. Refused when it's set up already: another provider is a playlist of its
      * own, in Live TV's settings. Background thread: it asks the provider. A message for the phone.
      */
@@ -249,6 +285,8 @@ public final class LiveHome {
         public String recording = "";
         /** The match it is, on the boards (LiveMatchCards), for a card in its teams' colours; null for none. */
         public LiveMatchCards.Match match;
+        /** Its sport on the Sport page ("Football", LiveSport.of), "" elsewhere. */
+        public String sport = "";
         Xtream.Channel ch;
         Xtream.Program p;
 

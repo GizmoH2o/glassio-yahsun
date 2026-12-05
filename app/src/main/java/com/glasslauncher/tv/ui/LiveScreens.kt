@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -266,9 +267,25 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val leaveTeam = { cameFrom = team; team = null; teamData = null }
     // The Sport page (Settings): what's live and today's matches on this page itself, not behind Today in sport.
     val sport = app.settings.sportPage && !embedded
+    // Its new design (Settings › Sport page design): a column of sports, Jump to, two days of the guide.
+    val sportNew = sport && app.settings.sportLook != "classic"
+    var board by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
+    LaunchedEffect(sportNew, team) {
+        if (!sportNew || team != null) return@LaunchedEffect
+        while (true) {
+            val b = withContext(Dispatchers.IO) { runCatching { timed("Sport board") { LiveHome.sportBoard(app) } }.getOrDefault(emptyList()) }
+            board = b; rev++
+            // The shows' pictures, found a few at a time.
+            repeat(4) {
+                delay(2_500)
+                if (withContext(Dispatchers.IO) { runCatching { LiveHome.fillArt(app, b) }.getOrDefault(false) }) rev++
+            }
+            delay(110_000)
+        }
+    }
     var sportToday by remember { mutableStateOf<List<LiveHome.Airing>>(emptyList()) }
     LaunchedEffect(sport, team) {
-        if (!sport || team != null) return@LaunchedEffect
+        if (!sport || sportNew || team != null) return@LaunchedEffect
         while (true) {
             sportToday = withContext(Dispatchers.IO) { runCatching { LiveHome.todayInSport(app) }.getOrDefault(emptyList()) }
             rev++
@@ -345,6 +362,12 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val shown = rev
     val armed = stopArmedAt != 0L && System.currentTimeMillis() - stopArmedAt < 5_000
 
+    if (sportNew && t == null && !todayShown) {
+        SportBoard(app, board, d, crests, shown, top, first, toTabs, toggle, watch,
+            openTeam = { stopArmedAt = 0; team = it }, follow = follow, menu = { dialog = it })
+        DialogHost(dialog) { dialog = null }
+        return
+    }
     // On My List, under its heading: its colour shows through.
     LivePage(s, top = top, bg = Color.Transparent) {
         if (todayShown) {
@@ -1302,6 +1325,313 @@ private fun TodayRow(s: Float, label: String, line: String, title: String, where
                 RawText(where, color = LocalTheme.current.ink.copy(alpha = 0.8f), fontSize = (10 * s).sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (country.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(country, s) }
+            }
+        }
+    }
+}
+
+
+// MARK: - The Sport page, new design (Settings › Sport page design: New)
+
+/** What the Sport page's column shows on the right: everything, what's live, your teams, or one sport. */
+private const val SHOW_ALL = "all"
+private const val SHOW_LIVE = "live"
+private const val SHOW_TEAMS = "teams"
+
+/** "49 games · 1 live". */
+private fun gamesLine(list: List<LiveHome.Airing>, now: Long): String {
+    val live = list.count { it.onNow(now) }
+    return "${list.size} " + (if (list.size == 1) "game" else "games") + if (live > 0) " · $live live" else ""
+}
+
+/**
+ * The Sport page: a column of sports at the left (Live now, Your teams, All sports, then each sport with its games),
+ * and at the right Jump to, the next big match, and rows: Live now, Starting soon, then a row per sport. Two days of
+ * the guide's live broadcasts. OK on a live card watches it; on one still to come, sets or cancels its reminder.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SportBoard(
+    app: GlassApp, board: List<LiveHome.Airing>?, d: LiveHome.Following?, crests: Map<String, String>, rev: Int, top: Float,
+    first: FocusRequester, toTabs: FocusRequester?, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit,
+    openTeam: (String) -> Unit, follow: () -> Unit, menu: (DialogState) -> Unit,
+) {
+    rev.hashCode()
+    val s = LocalScale.current
+    val t = LocalTheme.current
+    val scope = rememberCoroutineScope()
+    var show by remember { mutableStateOf(SHOW_ALL) }
+    val now = System.currentTimeMillis()
+    val all = board.orEmpty()
+    val sports = remember(all) { com.glasslauncher.tv.live.LiveSport.order(all.map { it.sport }.toSet()) }
+    val bySport = remember(all) { all.groupBy { it.sport } }
+    val list = when (show) {
+        SHOW_ALL -> all
+        SHOW_LIVE -> all.filter { it.onNow(now) }
+        SHOW_TEAMS -> emptyList()
+        else -> bySport[show].orEmpty()
+    }
+    // The rows at the right, each a title and its cards.
+    val soon = { l: List<LiveHome.Airing> -> l.filter { it.start > now && it.start - now < 3 * 3600_000L } }
+    val rows: List<Pair<String, List<LiveHome.Airing>>> = when (show) {
+        SHOW_TEAMS -> {
+            val mine = d?.let { listOfNotNull(it.spot) + it.next + it.also }.orEmpty().distinctBy { it.key() }
+            listOf("Coming up" to mine, "Replays and shows" to d?.shows.orEmpty())
+        }
+        SHOW_ALL -> listOf("Live now" to list.filter { it.onNow(now) }, "Starting soon" to soon(list)) + sports.map { it to bySport[it].orEmpty() }
+        SHOW_LIVE -> sports.map { sp -> sp to list.filter { it.sport == sp } }
+        else -> listOf("Live now" to list.filter { it.onNow(now) }, "Starting soon" to soon(list)) +
+            list.filter { it.start > now }.groupBy { LiveHome.day(it.start, now) }.map { (day, l) -> day to l }
+    }.filter { it.second.isNotEmpty() }
+    val hero = if (show == SHOW_TEAMS) null else
+        (list.firstOrNull { it.onNow(now) && it.art.isNotEmpty() } ?: list.firstOrNull { it.art.isNotEmpty() } ?: list.firstOrNull())
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val rowFocus = remember { HashMap<String, FocusRequester>() }
+    LaunchedEffect(show) { listState.scrollToItem(0) }
+
+    Row(Modifier.fillMaxSize().padding(top = (top * s).dp)) {
+        // The column of sports.
+        LazyColumn(
+            Modifier.width((206 * s).dp).fillMaxHeight(),
+            contentPadding = PaddingValues(start = (MARGIN * s).dp, end = (12 * s).dp, bottom = (40 * s).dp),
+            verticalArrangement = Arrangement.spacedBy((4 * s).dp),
+        ) {
+            item(key = "title") {
+                Text("Sport", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = (8 * s).dp))
+            }
+            item(key = "live") {
+                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs)) { show = SHOW_LIVE }
+            }
+            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s) { show = SHOW_TEAMS } }
+            item(key = "head") {
+                Text("SPORTS", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(start = (12 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp))
+            }
+            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s) { show = SHOW_ALL } }
+            items(sports.size, key = { "sp:" + sports[it] }) { i ->
+                val sp = sports[i]
+                SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s) { show = sp }
+            }
+        }
+        // What the column picked.
+        val rowScroll = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+        CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivot, LocalRowScroll provides rowScroll) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentPadding = PaddingValues(end = (MARGIN * s).dp, bottom = (60 * s).dp),
+                verticalArrangement = Arrangement.spacedBy((14 * s).dp),
+            ) {
+                if (board == null && show != SHOW_TEAMS) { item(key = "wait") { SportHint("Looking in the guide…", s) }; return@LazyColumn }
+                if (show == SHOW_TEAMS) item(key = "chips") {
+                    SportRow(s) {
+                        val terms = d?.terms.orEmpty()
+                        items(terms.size, key = { "t:" + terms[it] }) { i ->
+                            CrestChip(terms[i], crests[terms[i]].orEmpty(), s, if (i == 0) Modifier.focusRequester(first).nav(up = toTabs) else Modifier.nav(up = toTabs), null) { openTeam(terms[i]) }
+                        }
+                        item(key = "follow") { ChipView("+  Follow a team or show", s, (if (terms.isEmpty()) Modifier.focusRequester(first) else Modifier).nav(up = toTabs), null, follow) }
+                    }
+                }
+                // Jump to: each row's name and count; OK goes down to it.
+                if (show != SHOW_TEAMS && rows.size > 1) item(key = "jump") {
+                    Column {
+                        Text("JUMP TO", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(bottom = (6 * s).dp))
+                        SportRow(s) {
+                            items(rows.size, key = { "j:" + rows[it].first }) { i ->
+                                val (name, l) = rows[i]
+                                ChipView("$name  ${l.size}", s, Modifier.nav(up = toTabs), null) {
+                                    scope.launch {
+                                        listState.animateScrollToItem(i + 2)       // after Jump to and the big card
+                                        delay(80)
+                                        runCatching { rowFocus[name]?.requestFocus() }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (show != SHOW_TEAMS) item(key = "hero") {
+                    if (hero != null) SportHero(hero, s, first, toggle, watch)
+                    else SportHint(if (show == SHOW_LIVE) "Nothing live in the guide right now." else "No live sport in the guide for the next two days.", s)
+                }
+                if (show == SHOW_TEAMS && rows.isEmpty()) item(key = "none") {
+                    SportHint(if (d?.terms.isNullOrEmpty()) "Follow a team: its matches show here, with a reminder before each one." else "Nothing for your teams in the guide yet.", s)
+                }
+                rows.forEach { (name, l) ->
+                    item(key = "row:$name") {
+                        val req = rowFocus.getOrPut(name) { FocusRequester() }
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RawText(Lang.tr(name), color = t.ink, fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width((8 * s).dp))
+                                RawText(l.size.toString(), color = t.ink.copy(alpha = 0.5f), fontSize = (12 * s).sp, fontWeight = FontWeight.Medium)
+                            }
+                            Spacer(Modifier.height((6 * s).dp))
+                            SportRow(s) {
+                                items(l.size, key = { l[it].key() }) { i ->
+                                    val a = l[i]
+                                    SportCard(a, s, rev, if (i == 0) Modifier.focusRequester(req) else Modifier, onLong = {
+                                        menu(MenuDialog(a.teams.ifEmpty { a.title }, listOfNotNull(
+                                            "Watch ${a.channelName}" to { watch(a) },
+                                            if (a.start > System.currentTimeMillis()) (if (a.remind) "Cancel the reminder" else "Remind me") to { toggle(a, true) } else null,
+                                            (if (a.record) "Cancel the recording" else "Record") to { toggle(a, false) },
+                                        )))
+                                    }) { if (a.onNow(System.currentTimeMillis())) watch(a) else toggle(a, true) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A row of cards or chips across the right side, the selected one kept in view as everywhere in Live TV. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SportRow(s: Float, content: LazyListScope.() -> Unit) {
+    val rowScroll = LocalRowScroll.current
+    val body = @Composable {
+        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
+            contentPadding = PaddingValues(vertical = (6 * s).dp, horizontal = (4 * s).dp), content = content)
+    }
+    if (rowScroll != null) CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowScroll) { body() } else body()
+}
+
+@Composable
+private fun SportHint(text: String, s: Float) {
+    Text(text, color = LocalTheme.current.text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
+}
+
+/** A line of the sports column: its name, a line under it ("49 games · 1 live"), a count at the right; the one shown marked. */
+@Composable
+private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val t = LocalTheme.current
+    Focusable(modifier.fillMaxWidth().height(((if (sub.isEmpty()) 32 else 40) * s).dp), (10 * s).dp, onClick = onClick, grow = 1.02f, look = Look.PLATE) { f ->
+        val ink = lerp(if (on) t.ink else t.ink.copy(alpha = 0.78f), t.selInk, f)
+        if (on && f < 0.5f) Box(Modifier.matchParentSize().background(t.ink.copy(alpha = 0.10f)))
+        Row(Modifier.fillMaxSize().padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, color = ink, fontSize = (11 * s).sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 1)
+            }
+            if (count.isNotEmpty()) Text(count, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(LIVE_RED).padding(horizontal = (6 * s).dp, vertical = (1.5f * s).dp))
+        }
+    }
+}
+
+/** "IN 28 MIN", "IN 2 H 10 MIN", "TOMORROW 17:30". */
+private fun whenTag(a: LiveHome.Airing, now: Long): String =
+    if (a.start - now < 6 * 3600_000L) LiveHome.until(a.start - now).uppercase()
+    else (LiveHome.day(a.start, now) + " " + LiveHome.time(a.start)).uppercase()
+
+/** A card of the Sport page: the picture, LIVE or when it starts at the bottom left, the channel at the bottom right; the match under it. */
+@Composable
+private fun SportCard(a: LiveHome.Airing, s: Float, rev: Int, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit) {
+    rev.hashCode()
+    val t = LocalTheme.current
+    val now = System.currentTimeMillis()
+    val on = a.onNow(now)
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.width((196 * s).dp).onFocusChanged { focused = it.hasFocus }) {
+        Focusable(modifier.fillMaxWidth().height((110 * s).dp), ((if (appleLook()) Ds.R_ROW else 8f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
+            val m = a.match?.takeIf { it.drawable() }
+            when {
+                a.art.isNotEmpty() -> Picture(a.art, Modifier.fillMaxSize())
+                m != null -> MatchArt(m, s, Modifier.fillMaxSize())
+                else -> {
+                    // No picture: the match in large letters, the channel's logo faint behind it.
+                    if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding((26 * s).dp).graphicsLayer { alpha = 0.18f })
+                    RawText(a.teams.ifEmpty { a.title }, color = Color.White, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold, maxLines = 3,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.TopStart).padding((10 * s).dp))
+                }
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+            if (on) LivePill(s, Modifier.align(Alignment.BottomStart).padding((7 * s).dp))
+            else Text(whenTag(a, now), color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.6f * s).sp, maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomStart).padding((7 * s).dp).clip(RoundedCornerShape((4 * s).dp))
+                    .background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = (6 * s).dp, vertical = (2.5f * s).dp))
+            ChannelPill(a, s, Modifier.align(Alignment.BottomEnd).padding((7 * s).dp))
+            if (!on && (a.remind || a.record)) Text(Lang.tr(if (a.record) "Recording" else "Reminder set"), color = Color.White, fontSize = (6.5f * s).sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding((7 * s).dp).clip(RoundedCornerShape((3 * s).dp))
+                    .background(LocalAccent.current).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
+            if (on && a.end > a.start) {
+                val k = ((now - a.start).toFloat() / (a.end - a.start)).coerceIn(0f, 1f)
+                val accent = LIVE_RED
+                Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
+                    drawRect(Color.White.copy(alpha = 0.25f)); drawRect(accent, size = Size(size.width * k, size.height))
+                }
+            }
+        }
+        Spacer(Modifier.height((7 * s).dp))
+        RawText(a.teams.ifEmpty { a.title }, color = t.ink.copy(alpha = if (focused) 0.95f else 0.8f), fontSize = (10 * s).sp,
+            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val comp = a.sub.substringBefore("  ·  ").takeIf { !it.startsWith("Also on ") }.orEmpty()
+        RawText(if (on) (a.score.ifEmpty { comp.ifEmpty { a.sport } }) else "${LiveHome.day(a.start, now)} ${LiveHome.time(a.start)}" + (if (comp.isNotEmpty()) " · $comp" else ""),
+            color = AppleSecondary.copy(alpha = 0.8f), fontSize = (8.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The channel on a dark pill: its logo, else its name. */
+@Composable
+private fun ChannelPill(a: LiveHome.Airing, s: Float, modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = (7 * s).dp, vertical = (2.5f * s).dp)) {
+        if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.size((30 * s).dp, (12 * s).dp))
+        else RawText(a.channelName, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = (90 * s).dp))
+    }
+}
+
+/**
+ * The big card: the picture at the left; at the right the sport, when it starts (or LIVE and the score), the match,
+ * "Starts Today 17:30 · ends about 18:00", the channel it's on, and Remind me and Watch.
+ */
+@Composable
+private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit) {
+    val t = LocalTheme.current
+    val now = System.currentTimeMillis()
+    val on = a.onNow(now)
+    Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
+        Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
+            val m = a.match?.takeIf { it.drawable() }
+            if (a.art.isNotEmpty()) Picture(a.art, Modifier.fillMaxSize(), 960, 540)
+            else if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
+            else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding((40 * s).dp))
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = (22 * s).dp, vertical = (18 * s).dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.sport.uppercase(), color = LocalAccent.current, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (1.2f * s).sp)
+                Spacer(Modifier.width((10 * s).dp))
+                if (on) {
+                    LivePill(s)
+                    if (a.score.isNotEmpty()) { Spacer(Modifier.width((8 * s).dp)); RawText(a.score, color = t.ink, fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold) }
+                } else RawText(LiveHome.until(a.start - now).replaceFirstChar { it.uppercase() }, color = t.ink.copy(alpha = 0.85f), fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height((8 * s).dp))
+            RawText(a.teams.ifEmpty { a.title }, color = t.ink, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, lineHeight = (23 * s).sp)
+            Spacer(Modifier.height((6 * s).dp))
+            val ends = if (a.end > a.start) " · " + Lang.tr("ends about") + " " + LiveHome.time(a.end) else ""
+            RawText((if (on) Lang.tr("Started") + " " + LiveHome.time(a.start) else Lang.tr("Starts") + " " + LiveHome.day(a.start, now) + " " + LiveHome.time(a.start)) + ends,
+                color = t.text2, fontSize = (9.5f * s).sp, maxLines = 1)
+            Spacer(Modifier.height((8 * s).dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("On your channels", color = t.text2, fontSize = (9 * s).sp)
+                Spacer(Modifier.width((8 * s).dp))
+                ChannelPill(a, s, Modifier)
+                Spacer(Modifier.width((6 * s).dp))
+                RawText(a.channelName, color = t.ink.copy(alpha = 0.8f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height((14 * s).dp))
+            Row(horizontalArrangement = dsGap(s)) {
+                if (on) DsButton("Watch", s, Modifier.focusRequester(first), primary = true) { watch(a) }
+                else {
+                    DsButton(if (a.remind) "Reminder set" else "Remind me", s, Modifier.focusRequester(first), primary = true) { toggle(a, true) }
+                    DsButton("Watch channel", s) { watch(a) }
+                }
             }
         }
     }

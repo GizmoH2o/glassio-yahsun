@@ -294,6 +294,8 @@ class Settings(private val ctx: Context) {
     var menuFollowing: Boolean get() = b("menuFollowing", true); set(v) = putB("menuFollowing", v)
     /** Following as the Sport page: live matches and today's on the page itself. */
     var sportPage: Boolean get() = b("sportPage", true); set(v) = putB("sportPage", v)
+    /** The Sport page's design: "new" (a sports column, Jump to, a big next match, a row per sport) or "classic". */
+    var sportLook: String get() = s("sportLook", "new"); set(v) = putS("sportLook", v)
     /** The Sport page as a tab in the top bar (while you follow a team or a show). */
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)
