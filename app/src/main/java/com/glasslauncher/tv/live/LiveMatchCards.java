@@ -82,7 +82,9 @@ public final class LiveMatchCards {
             }
         }
         boolean read = false;
+        int failed = 0;     // in a row: three, and the internet is down (each try can take half a minute): next time
         java.util.Set<String> wanted = new java.util.HashSet<>();
+        boards:
         for (String board : BOARDS) {
             String[] own = boardLeague(board);
             for (int d = -DAYS_BACK; d <= DAYS_AHEAD; d++) {
@@ -106,10 +108,15 @@ public final class LiveMatchCards {
                     }
                     days.put(key, new Object[] {now, list});
                     read = true;
+                    failed = 0;
                 } catch (Exception e) {
                     // A day that couldn't be read keeps what it had; tried again next time.
                     AppLog.w("match cards: " + key + ": " + e.getMessage());
                     if (got != null) got[0] = now - every + 5 * 60_000L;
+                    if (++failed >= 3) {
+                        for (String b : BOARDS) for (int dd = -DAYS_BACK; dd <= DAYS_AHEAD; dd++) wanted.add(b + "|" + day(now + dd * 86_400_000L));
+                        break boards;
+                    }
                 }
             }
         }

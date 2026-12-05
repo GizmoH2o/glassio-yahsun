@@ -72,4 +72,15 @@ class MatchGroupTest {
         assertNull(LiveMatchGroup.of("The Manchester United Story", 0))
         assertEquals(null, LiveHome.teamsKey("Match Day Review : Arsenal v Spurs"))
     }
+
+    /** The shows around a game (pregame, postgame, Soccer Saturday) aren't the game: not counted on the Sport page. */
+    @Test fun showsAroundAGame() {
+        assertTrue(LiveHome.aboutMatch("Hockey Hub Pregame"))
+        assertTrue(LiveHome.aboutMatch("Florida Panthers Hockey Postgame"))
+        assertTrue(LiveHome.aboutMatch("Bruins Pre-Game Live"))
+        assertTrue(LiveHome.aboutMatch("Soccer Saturday"))
+        assertTrue(LiveHome.aboutMatch("NFL GameDay Morning"))
+        assertFalse(LiveHome.aboutMatch("NHL Hockey : Washington Capitals at Calgary Flames"))
+        assertFalse(LiveHome.aboutMatch("Premier League : Chelsea v Liverpool"))
+    }
 }

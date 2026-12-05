@@ -25,7 +25,7 @@ public final class LiveMatchArt {
 
     private static final Map<String, Bitmap> MEMORY = new LinkedHashMap<String, Bitmap>(32, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
-            return size() > 48;
+            return size() > 16;     // about 0.9 MB each: kept small, in each of the two processes
         }
     };
 
