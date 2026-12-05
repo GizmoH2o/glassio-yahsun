@@ -123,6 +123,9 @@ private const val OPEN_W = 1.6f
 /** The wide card (Settings › Home › Open card: Wide): as tall as a poster, as wide as a 16:9 picture of that height. */
 internal const val WIDE_OPEN_W = 16f / 9f * 1.5f
 
+/** The wide look's posters, this much larger than the classic ones. */
+internal const val WIDE_POSTER = 1.25f
+
 /** The line under a row of wide cards: Movie · Adventure · 2026 · 2h 53m (its IMDb rating after it, as a badge). */
 internal fun wideFacts(item: HeroItem): List<String> = listOfNotNull(
     if (item.type.equals("movie", true)) "Movie" else "Series",
@@ -725,7 +728,7 @@ internal fun HomePage(
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
                     var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key } + "__all__") { i, mod ->
-                        if (i == list.size) SeeAllCard(s, mod, onLibrary)
+                        if (i == list.size) SeeAllCard(s, mod, cardLook.wide && settings.homeExpand, onLibrary)
                         else {
                             val item = list[i]
                             PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
@@ -1439,9 +1442,11 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     val wide = if (together) open && picReady else open
     // At the card's own timings (HomeMotion), whatever the TV's animation speed, unless Follow the TV's is on.
     val follow = look.followTv
-    val wDp by animateAtOwnSpeed((if (wide) POSTER_W * (if (look.wide) WIDE_OPEN_W else OPEN_W) else POSTER_W) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
+    // The wide look's posters are a quarter larger (Settings › Home › Open card: Wide).
+    val pw = if (look.wide) POSTER_W * WIDE_POSTER else POSTER_W
+    val wDp by animateAtOwnSpeed((if (wide) pw * (if (look.wide) WIDE_OPEN_W else OPEN_W) else pw) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
     val w = wDp.dp
-    val h = (POSTER_W * 1.5f * s).dp
+    val h = (pw * 1.5f * s).dp
     // Its trailer, after a while open: found, then played in the picture; any move away stops it.
     var trailerIds by remember { mutableStateOf<String?>(null) }
     var trailerPlaying by remember { mutableStateOf(false) }
@@ -1490,7 +1495,7 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             }
         }
         val zoom = { if (zoomFrom.longValue == 0L) 1f else slowZoomOf(zoomFrom.longValue, zoomNow.longValue, CARD_ZOOM_PER_S) }
-        val picH = if (look.wide) h else (POSTER_W * OPEN_W * 9 / 16 * s).dp
+        val picH = if (look.wide) h else (pw * OPEN_W * 9 / 16 * s).dp
         if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height(picH).clipToBounds().graphicsLayer { alpha = picA }) {
             val pic = item.background.ifBlank { item.poster }
             trailerIds?.let { ids ->
@@ -1515,16 +1520,16 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
         val styledArt = art
         if (posterA > 0.01f) {
             if (styledArt != null) androidx.compose.foundation.Image(styledArt, item.name, contentScale = ContentScale.Crop,
-                modifier = Modifier.width((POSTER_W * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
+                modifier = Modifier.width((pw * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
             else if (item.poster.isNotBlank()) AsyncImage(remember(item.poster) { req(ctx, item.poster, 300, 450) }, item.name, contentScale = ContentScale.Crop,
-                modifier = Modifier.width((POSTER_W * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
-            else RawText(item.name, color = Color.White.copy(alpha = 0.7f * posterA), fontSize = (8 * s).sp, modifier = Modifier.align(Alignment.CenterStart).width((POSTER_W * s).dp).padding((8 * s).dp))
+                modifier = Modifier.width((pw * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
+            else RawText(item.name, color = Color.White.copy(alpha = 0.7f * posterA), fontSize = (8 * s).sp, modifier = Modifier.align(Alignment.CenterStart).width((pw * s).dp).padding((8 * s).dp))
         }
         if (styledArt == null && item.rating.isNotBlank() && !open && posterA > 0.5f) Box(Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((2 * s).dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (2 * s).dp, vertical = (1 * s).dp)) {
             ImdbBadge(item.rating, s, small = true)
         }
         if (infoA > 0.01f && !look.wide) Column(Modifier.fillMaxSize().graphicsLayer { alpha = infoA; translationY = (1f - infoA) * (if (together) 12 else 6) * s * density }) {
-            Spacer(Modifier.height((POSTER_W * OPEN_W * 9 / 16 * s).dp))
+            Spacer(Modifier.height((pw * OPEN_W * 9 / 16 * s).dp))
             Column(Modifier.padding(horizontal = (6 * s).dp, vertical = (4 * s).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size((14 * s).dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
@@ -1592,10 +1597,10 @@ private fun WideDetails(item: HeroItem?, shown: Boolean, s: Float) {
 
 /** The end of a library row: the whole list, in the Library. */
 @Composable
-private fun SeeAllCard(s: Float, modifier: Modifier, onOpen: () -> Unit) {
+private fun SeeAllCard(s: Float, modifier: Modifier, wide: Boolean = false, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        modifier.width((POSTER_W * 0.8f * s).dp).height((POSTER_W * 1.5f * s).dp)
+        modifier.width((POSTER_W * 0.8f * s).dp).height((POSTER_W * (if (wide) WIDE_POSTER else 1f) * 1.5f * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onOpen)
             .cardFocus(s, focused, 5f)

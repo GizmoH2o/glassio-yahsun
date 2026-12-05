@@ -947,11 +947,13 @@ internal fun ResBadge(t: String, s: Float, modifier: Modifier) {
  * channel or the time.
  */
 @Composable
-internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, modifier: Modifier,
+    /** Hold OK (the Sport page: watch, remind, record). */
+    onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     rev.hashCode()
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width((168 * s).dp).onFocusChanged { focused = it.hasFocus }) {
-        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onClick = onClick) { _ ->
+        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
             val m = a.match?.takeIf { it.drawable() && (LocalContext.current.applicationContext as GlassApp).settings.matchCards }
             val picture = m == null && a.art.isNotEmpty()
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
@@ -1394,8 +1396,14 @@ private fun SportBoard(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rowFocus = remember { HashMap<String, FocusRequester>() }
     LaunchedEffect(show) { listState.scrollToItem(0) }
+    // The guide takes a few seconds: once the big card is there, it takes the focus, unless you've moved somewhere already
+    // (the tabs, the column of sports).
+    var anyFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(board != null) {
+        if (board != null && !anyFocus && !TabHandoff.holding(Screen.Following)) focusFirst(first)
+    }
 
-    Row(Modifier.fillMaxSize().padding(top = (top * s).dp)) {
+    Row(Modifier.fillMaxSize().padding(top = (top * s).dp).onFocusChanged { anyFocus = it.hasFocus }) {
         // The column of sports.
         LazyColumn(
             Modifier.width((206 * s).dp).fillMaxHeight(),
@@ -1477,7 +1485,7 @@ private fun SportBoard(
                             SportRow(s) {
                                 items(l.size, key = { l[it].key() }) { i ->
                                     val a = l[i]
-                                    SportCard(a, s, rev, if (i == 0) Modifier.focusRequester(req) else Modifier, onLong = {
+                                    ProgramCard(a, s, rev, a.onNow(System.currentTimeMillis()), if (i == 0) Modifier.focusRequester(req) else Modifier, onLong = {
                                         menu(MenuDialog(a.teams.ifEmpty { a.title }, listOfNotNull(
                                             "Watch ${a.channelName}" to { watch(a) },
                                             if (a.start > System.currentTimeMillis()) (if (a.remind) "Cancel the reminder" else "Remind me") to { toggle(a, true) } else null,
@@ -1526,58 +1534,6 @@ private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Fl
             if (count.isNotEmpty()) Text(count, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(LIVE_RED).padding(horizontal = (6 * s).dp, vertical = (1.5f * s).dp))
         }
-    }
-}
-
-/** "IN 28 MIN", "IN 2 H 10 MIN", "TOMORROW 17:30". */
-private fun whenTag(a: LiveHome.Airing, now: Long): String =
-    if (a.start - now < 6 * 3600_000L) LiveHome.until(a.start - now).uppercase()
-    else (LiveHome.day(a.start, now) + " " + LiveHome.time(a.start)).uppercase()
-
-/** A card of the Sport page: the picture, LIVE or when it starts at the bottom left, the channel at the bottom right; the match under it. */
-@Composable
-private fun SportCard(a: LiveHome.Airing, s: Float, rev: Int, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit) {
-    rev.hashCode()
-    val t = LocalTheme.current
-    val now = System.currentTimeMillis()
-    val on = a.onNow(now)
-    var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width((196 * s).dp).onFocusChanged { focused = it.hasFocus }) {
-        Focusable(modifier.fillMaxWidth().height((110 * s).dp), ((if (appleLook()) Ds.R_ROW else 8f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
-            val m = a.match?.takeIf { it.drawable() }
-            when {
-                a.art.isNotEmpty() -> Picture(a.art, Modifier.fillMaxSize())
-                m != null -> MatchArt(m, s, Modifier.fillMaxSize())
-                else -> {
-                    // No picture: the match in large letters, the channel's logo faint behind it.
-                    if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding((26 * s).dp).graphicsLayer { alpha = 0.18f })
-                    RawText(a.teams.ifEmpty { a.title }, color = Color.White, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold, maxLines = 3,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.TopStart).padding((10 * s).dp))
-                }
-            }
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
-            if (on) LivePill(s, Modifier.align(Alignment.BottomStart).padding((7 * s).dp))
-            else Text(whenTag(a, now), color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.6f * s).sp, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomStart).padding((7 * s).dp).clip(RoundedCornerShape((4 * s).dp))
-                    .background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = (6 * s).dp, vertical = (2.5f * s).dp))
-            ChannelPill(a, s, Modifier.align(Alignment.BottomEnd).padding((7 * s).dp))
-            if (!on && (a.remind || a.record)) Text(Lang.tr(if (a.record) "Recording" else "Reminder set"), color = Color.White, fontSize = (6.5f * s).sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding((7 * s).dp).clip(RoundedCornerShape((3 * s).dp))
-                    .background(LocalAccent.current).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
-            if (on && a.end > a.start) {
-                val k = ((now - a.start).toFloat() / (a.end - a.start)).coerceIn(0f, 1f)
-                val accent = LIVE_RED
-                Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
-                    drawRect(Color.White.copy(alpha = 0.25f)); drawRect(accent, size = Size(size.width * k, size.height))
-                }
-            }
-        }
-        Spacer(Modifier.height((7 * s).dp))
-        RawText(a.teams.ifEmpty { a.title }, color = t.ink.copy(alpha = if (focused) 0.95f else 0.8f), fontSize = (10 * s).sp,
-            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val comp = a.sub.substringBefore("  ·  ").takeIf { !it.startsWith("Also on ") }.orEmpty()
-        RawText(if (on) (a.score.ifEmpty { comp.ifEmpty { a.sport } }) else "${LiveHome.day(a.start, now)} ${LiveHome.time(a.start)}" + (if (comp.isNotEmpty()) " · $comp" else ""),
-            color = AppleSecondary.copy(alpha = 0.8f), fontSize = (8.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1662,6 +1618,10 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     var reading by remember { mutableStateOf<com.glasslauncher.tv.data.NewsFeed.Story?>(null) }
     val first = remember { FocusRequester() }
     val readFocus = remember { FocusRequester() }
+    // Back from a story: the focus returns to the card it was opened from ("hero": the big card's Read).
+    val backTo = remember { FocusRequester() }
+    var backKey by remember { mutableStateOf<String?>(null) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     BackHandler(enabled = reading == null) { onClose() }
     BackHandler(enabled = reading != null) { reading = null }
     LaunchedEffect(Unit) {
@@ -1690,14 +1650,20 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     val askedBefore = remember { downAsk }
     LaunchedEffect(downAsk) { if (downAsk > askedBefore) runCatching { first.requestFocus() } }
     LaunchedEffect(rows != null || channels.isNotEmpty()) { if (!TabHandoff.holding(Screen.News)) focusFirst(first) }
-    LaunchedEffect(reading) { if (reading != null) focusFirst(readFocus) }
+    LaunchedEffect(reading) {
+        if (reading != null) focusFirst(readFocus)
+        else if (backKey == "hero") focusFirst(first)
+        else if (backKey != null) focusFirst(backTo)
+    }
 
     val hero = rows?.firstOrNull()?.second?.firstOrNull()
     Box(Modifier.fillMaxSize()) {
         val rowScroll = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivot, LocalRowScroll provides rowScroll) {
-            LazyColumn(
-                Modifier.fillMaxSize().graphicsLayer { alpha = if (reading != null) 0f else 1f }.then(if (reading != null) Modifier.focusProperties { canFocus = false } else Modifier),
+            // Under a story the page isn't there at all (nothing in it can take the focus); its place in the list is kept.
+            if (reading == null) LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (34 * s).dp, bottom = (60 * s).dp),
                 verticalArrangement = Arrangement.spacedBy((14 * s).dp),
             ) {
@@ -1708,7 +1674,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
                         Text("Headlines from BBC News, and your news channels", color = t.text2, fontSize = (9.5f * s).sp, modifier = Modifier.padding(bottom = (4 * s).dp))
                     }
                 }
-                if (hero != null) item(key = "hero") { NewsHero(hero, bbc, s, Modifier.focusRequester(first).nav(up = toTabs), { reading = hero }, watch) }
+                if (hero != null) item(key = "hero") { NewsHero(hero, bbc, s, Modifier.focusRequester(first).nav(up = toTabs), toTabs, { backKey = "hero"; reading = hero }, watch) }
                 else if (rows == null) item(key = "wait") { SportHint("Getting the headlines…", s) }
                 else item(key = "none") { SportHint("BBC News couldn't be reached. Check the TV's internet connection.", s) }
                 if (channels.isNotEmpty()) item(key = "channels") {
@@ -1729,7 +1695,11 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
                         Column {
                             NewsRowTitle(name, l.size, s)
                             SportRow(s) {
-                                items(l.size, key = { l[it].link.ifEmpty { l[it].title } }) { i -> StoryCard(l[i], s, Modifier) { reading = l[i] } }
+                                items(l.size, key = { l[it].link.ifEmpty { l[it].title } }) { i ->
+                                    val st = l[i]
+                                    val k = name + "|" + st.link.ifEmpty { st.title }
+                                    ProgramCard(remember(st) { storyCard(st) }, s, rev, true, if (k == backKey) Modifier.focusRequester(backTo) else Modifier) { backKey = k; reading = st }
+                                }
                             }
                         }
                     }
@@ -1756,31 +1726,16 @@ private fun NewsRowTitle(name: String, count: Int, s: Float) {
     Spacer(Modifier.height((6 * s).dp))
 }
 
-/** A headline: its picture, then the headline in two lines and how long ago. */
-@Composable
-private fun StoryCard(st: com.glasslauncher.tv.data.NewsFeed.Story, s: Float, modifier: Modifier, onClick: () -> Unit) {
-    val t = LocalTheme.current
-    var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width((196 * s).dp).onFocusChanged { focused = it.hasFocus }) {
-        Focusable(modifier.fillMaxWidth().height((110 * s).dp), ((if (appleLook()) Ds.R_ROW else 8f) * s).dp, onClick = onClick) { _ ->
-            if (st.picture.isNotEmpty()) Picture(st.picture, Modifier.fillMaxSize())
-            else Box(Modifier.fillMaxSize().background(CW_CARD)) {
-                RawText(st.title, color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding((10 * s).dp))
-            }
-        }
-        Spacer(Modifier.height((7 * s).dp))
-        Box(Modifier.height((27 * s).dp)) {
-            RawText(st.title, color = t.ink.copy(alpha = if (focused) 0.95f else 0.8f), fontSize = (10 * s).sp, fontWeight = FontWeight.Medium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = (13 * s).sp)
-        }
-        RawText(com.glasslauncher.tv.data.NewsFeed.ago(st.time, System.currentTimeMillis()), color = AppleSecondary.copy(alpha = 0.8f), fontSize = (8.5f * s).sp, maxLines = 1)
-    }
+/** A headline as a Live TV card: its picture, the headline, then "BBC News · 25 min ago" where a channel's name goes. */
+private fun storyCard(st: com.glasslauncher.tv.data.NewsFeed.Story) = LiveHome.Airing().apply {
+    title = st.title
+    art = st.picture
+    channelName = listOf(st.source, com.glasslauncher.tv.data.NewsFeed.ago(st.time, System.currentTimeMillis())).filter { it.isNotEmpty() }.joinToString("  ·  ")
 }
 
 /** The top story, large: the picture at the left; TOP STORY, the headline, its story, the time, and Read and Watch. */
 @Composable
-private fun NewsHero(st: com.glasslauncher.tv.data.NewsFeed.Story, channel: LiveHome.Airing?, s: Float, readMod: Modifier, onRead: () -> Unit, watch: (LiveHome.Airing) -> Unit) {
+private fun NewsHero(st: com.glasslauncher.tv.data.NewsFeed.Story, channel: LiveHome.Airing?, s: Float, readMod: Modifier, toTabs: FocusRequester?, onRead: () -> Unit, watch: (LiveHome.Airing) -> Unit) {
     val t = LocalTheme.current
     Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
@@ -1801,7 +1756,7 @@ private fun NewsHero(st: com.glasslauncher.tv.data.NewsFeed.Story, channel: Live
             Spacer(Modifier.height((14 * s).dp))
             Row(horizontalArrangement = dsGap(s)) {
                 DsButton("Read", s, readMod, primary = true, onClick = onRead)
-                if (channel != null) DsButton("Watch " + channel.channelName, s) { watch(channel) }
+                if (channel != null) DsButton("Watch " + channel.channelName, s, Modifier.nav(up = toTabs)) { watch(channel) }
             }
         }
     }
