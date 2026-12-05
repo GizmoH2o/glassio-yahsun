@@ -272,7 +272,11 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     var stopArmedAt by remember { mutableLongStateOf(0L) }
     /** The team whose page was just left: back on Following, the focus goes to its chip. */
     var cameFrom by remember { mutableStateOf<String?>(null) }
-    val leaveTeam = { cameFrom = team; team = null; teamData = null }
+    // On My List, before the page under the filters changes (a team's page opens or closes, Today in sport): the focus
+    // parked on the Following filter first. Else the chip it was on goes, Android gives the focus to the first filter (All),
+    // and a filter taking the focus shows its list: My List went to All and the team's page never showed.
+    val park: () -> Unit = { if (embedded) runCatching { toTabs?.requestFocus() } }
+    val leaveTeam = { park(); cameFrom = team; team = null; teamData = null }
     // The Sport page (Settings): what's live and today's matches on this page itself, not behind Today in sport.
     val sport = app.settings.sportPage && !embedded
     // Its new design (Settings › Sport page design): a column of sports, Jump to, two days of the guide.
@@ -305,7 +309,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val todayFocus = remember { FocusRequester() }
     var today by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
     var info by remember { mutableStateOf<com.glasslauncher.tv.live.LiveTeamInfo.Info?>(null) }
-    BackHandler(enabled = dialog == null) { if (todayShown) todayShown = false else if (team != null) leaveTeam() else onClose() }
+    BackHandler(enabled = dialog == null) { if (todayShown) { park(); todayShown = false } else if (team != null) leaveTeam() else onClose() }
     LaunchedEffect(team) {
         info = null
         val t = team
@@ -377,7 +381,9 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         return
     }
     // On My List, under its heading: its colour shows through.
-    LivePage(s, top = top, bg = Color.Transparent) {
+    // A team's page starts at its top (its "‹ Following" there to take the focus), not where Following was scrolled to.
+    val pageList = remember(t) { androidx.compose.foundation.lazy.LazyListState() }
+    LivePage(s, top = top, state = pageList, bg = Color.Transparent) {
         if (todayShown) {
             header("Today in sport", "Live matches in the guide for the rest of today", s)
             val list = today
@@ -411,16 +417,16 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
                         val term = d.terms[i]
                         CrestChip(if (LiveHome.spoilerFree(ctx, term)) "$term · scores hidden" else term, crests[term].orEmpty(), s, modifier = (if (i == 0) first else Modifier).then(if (term == cameFrom) Modifier.focusRequester(chip) else Modifier), onLong = {
                             dialog = MenuDialog(term, listOf(
-                                "Open" to { stopArmedAt = 0; team = term },
+                                "Open" to { park(); stopArmedAt = 0; team = term },
                                 scoresChoice(ctx, term, { dialog = it }) { reload++ },
                                 "Stop following" to {
                                     scope.launch { withContext(Dispatchers.IO) { LiveHome.unfollow(app, term) }; toast(ctx, "Stopped following $term"); reload++ }
                                 },
                             ))
-                        }, onClick = { stopArmedAt = 0; team = term })
+                        }, onClick = { park(); stopArmedAt = 0; team = term })
                     }
                     item(key = "more") { ChipView("+  Follow a team or show", s, if (d.terms.isEmpty()) first else Modifier, null, follow) }
-                    if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier, null) { todayShown = true } }
+                    if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier, null) { park(); todayShown = true } }
                     if (r) item(key = "search") { ChipView("Search in Live TV", s, Modifier, null) { open(ctx, LiveHome.search(ctx)) } }
                 }
             }
@@ -471,7 +477,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
                             scope.launch {
                                 withContext(Dispatchers.IO) { LiveHome.unfollow(app, t) }
                                 toast(ctx, "Stopped following $t")
-                                team = null; teamData = null; reload++
+                                park(); team = null; teamData = null; reload++
                             }
                         }
                     }
