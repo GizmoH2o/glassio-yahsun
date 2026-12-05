@@ -1406,9 +1406,12 @@ private const val SHOW_ALL = "all"
 private const val SHOW_LIVE = "live"
 private const val SHOW_TEAMS = "teams"
 
+/** Live on the Sport page: on now, and not a match the boards say is over (FT: the slot runs on, or it's a replay). */
+private fun liveNow(a: LiveHome.Airing, now: Long) = a.onNow(now) && a.match?.state != "post"
+
 /** "49 games · 1 live". */
 private fun gamesLine(list: List<LiveHome.Airing>, now: Long): String {
-    val live = list.count { it.onNow(now) }
+    val live = list.count { liveNow(it, now) }
     return "${list.size} " + (if (list.size == 1) "game" else "games") + if (live > 0) " · $live live" else ""
 }
 
@@ -1436,7 +1439,7 @@ private fun SportBoard(
     val bySport = remember(all) { all.groupBy { it.sport } }
     val list = when (show) {
         SHOW_ALL -> all
-        SHOW_LIVE -> all.filter { it.onNow(now) }
+        SHOW_LIVE -> all.filter { liveNow(it, now) }
         SHOW_TEAMS -> emptyList()
         else -> bySport[show].orEmpty()
     }
@@ -1444,12 +1447,13 @@ private fun SportBoard(
     val soon = { l: List<LiveHome.Airing> -> l.filter { it.start > now && it.start - now < 3 * 3600_000L } }
     val rows: List<Pair<String, List<LiveHome.Airing>>> = when (show) {
         SHOW_TEAMS -> {
-            val mine = d?.let { listOfNotNull(it.spot) + it.next + it.also }.orEmpty().distinctBy { it.key() }
+            // The next match and the ones after it ("also" is the next match again, on other channels).
+            val mine = d?.let { listOfNotNull(it.spot) + it.next }.orEmpty().distinctBy { it.key() }
             listOf("Coming up" to mine, "Replays and shows" to d?.shows.orEmpty())
         }
-        SHOW_ALL -> listOf("Live now" to list.filter { it.onNow(now) }, "Starting soon" to soon(list)) + sports.map { it to bySport[it].orEmpty() }
+        SHOW_ALL -> listOf("Live now" to list.filter { liveNow(it, now) }, "Starting soon" to soon(list)) + sports.map { it to bySport[it].orEmpty() }
         SHOW_LIVE -> sports.map { sp -> sp to list.filter { it.sport == sp } }
-        else -> listOf("Live now" to list.filter { it.onNow(now) }, "Starting soon" to soon(list)) +
+        else -> listOf("Live now" to list.filter { liveNow(it, now) }, "Starting soon" to soon(list)) +
             list.filter { it.start > now }.groupBy { LiveHome.day(it.start, now) }.map { (day, l) -> day to l }
     }.filter { it.second.isNotEmpty() }
     // The big card: a game on now (one with a picture first), else the next game (one with a picture, among those in the
@@ -1457,11 +1461,11 @@ private fun SportBoard(
     // studio show hours away with a picture lost to the games on now before.
     val hero = if (show == SHOW_TEAMS) null else remember(list, rev) {
         val games = list.filter { LiveHome.isGame(it.title) }
-        val live = games.filter { it.onNow(now) }
+        val live = games.filter { liveNow(it, now) }
         val next = games.filter { it.start > now }
         live.firstOrNull { it.art.isNotEmpty() || it.match != null } ?: live.firstOrNull()
             ?: next.filter { it.start - now < 3 * 3600_000L }.firstOrNull { it.art.isNotEmpty() || it.match != null } ?: next.firstOrNull()
-            ?: list.firstOrNull { it.onNow(now) } ?: list.firstOrNull()
+            ?: list.firstOrNull { liveNow(it, now) } ?: list.firstOrNull()
     }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rowFocus = remember { HashMap<String, FocusRequester>() }
@@ -1516,7 +1520,7 @@ private fun SportBoard(
                 Text("Sport", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = (8 * s).dp))
             }
             item(key = "live") {
-                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { onShow(SHOW_LIVE) }
+                SideRow("Live now", "", all.count { liveNow(it, now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { onShow(SHOW_LIVE) }
             }
             item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { onShow(SHOW_TEAMS) } }
             item(key = "head") {
@@ -1581,7 +1585,9 @@ private fun SportBoard(
                     SportHint(if (d?.terms.isNullOrEmpty()) "Follow a team: its matches show here, with a reminder before each one." else "Nothing for your teams in the guide yet.", s)
                 }
                 rows.forEach { (name, l) ->
-                    item(key = "row:$name") {
+                    // Keyed by what the column shows too: another sport's Live now row starts at its first card,
+                    // not where the last one's was scrolled to.
+                    item(key = "row:$show:$name") {
                         val req = rowFocus.getOrPut(name) { FocusRequester() }
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
