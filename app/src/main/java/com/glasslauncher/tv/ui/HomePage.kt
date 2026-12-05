@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -90,6 +92,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -421,12 +424,27 @@ internal fun HomePage(
     var selected by remember { mutableStateOf<HeroItem?>(null) }
     // The selected title takes over the picture once you stop on it (not on every step along a row).
     var picked by remember { mutableStateOf<HeroItem?>(null) }
+    val primeMotion = settings.motion != "smooth" && !LocalReduceMotion.current
     LaunchedEffect(selected?.key) {
         val sel = selected
         if (sel == null) { picked = null; return@LaunchedEffect }
-        delay(400)
-        app.catalogs.enrich(sel)
-        picked = sel
+        // Prime Video's motion (Settings › Home › Motion): its picture fetched right away, and the new title's words and
+        // picture come in at Prime Video's time, 300 ms after the press (Glassio's: the wait as before).
+        if (primeMotion) {
+            // Its details looked up during the wait, so the new words land at Prime Video's 300 ms.
+            val enriching = launch { app.catalogs.enrich(sel) }
+            // Stopped on it a moment (not just passing along the row): its picture prepared now (HomeScreen).
+            delay(120)
+            if (settings.homeFollow) FollowMotion.warm.value = withArtwork(app.shelf.filled(sel), settings.artChoice, settings.artPick(sel.key)).background
+            // The selection lands about 50 ms after the press: 250 ms more is Prime Video's 300 ms.
+            delay(130)
+            picked = sel
+            enriching.join()
+        } else {
+            delay(400)
+            app.catalogs.enrich(sel)
+            picked = sel
+        }
     }
     val pickedFull = picked?.let { p ->
         val e = enriched[p.key]
@@ -434,7 +452,10 @@ internal fun HomePage(
         if (e == null) base else base.copy(background = e.background.ifBlank { base.background }, logo = e.logo.ifBlank { base.logo },
             overview = e.overview.ifBlank { base.overview }, rating = base.rating.ifBlank { e.rating }, genres = base.genres.ifEmpty { e.genres })
     }?.let { withArtwork(it, settings.artChoice, settings.artPick(it.key)) }
-    val hero = if (settings.homeFollow && inPart != Part.Hero && inPart != Part.Apps && pickedFull != null) pickedFull else slide
+    val following = settings.homeFollow && inPart != Part.Hero && inPart != Part.Apps && pickedFull != null
+    val hero = if (following) pickedFull else slide
+    // Prime Video's motion: this picture changes its way (HomeScreen reads it before its change starts).
+    FollowMotion.url = if (following && primeMotion) hero?.background else null
     LaunchedEffect(hero?.background) { onBackdrop(hero?.background?.takeIf { it.isNotBlank() }) }
     // Hue lights (Settings › Hue lights): the room follows the picture on screen.
     HueDriver(app, hero, on = visible && !paused)
@@ -444,9 +465,22 @@ internal fun HomePage(
     val textA = remember { Animatable(1f) }
     val steps = settings.heroChange != "fade" && !LocalReduceMotion.current
     val quick = steps && settings.heroChange == "quick"
+    // Prime Video's: the words of the title you're leaving fade out as you press (80 ms), before the next one's come in.
+    LaunchedEffect(selected?.key) {
+        val sel = selected ?: return@LaunchedEffect
+        if (primeMotion && settings.homeFollow && inPart != Part.Apps && textItem != null && textItem?.key != sel.key)
+            atOwnSpeed(settings.homeTvSpeed) { textA.animateTo(0f, tween(80, easing = androidx.compose.animation.core.LinearEasing)) }
+    }
     LaunchedEffect(hero?.key, hero?.logo, hero?.overview) {
         val h = hero
         if (h == null || textItem == null || h.background.isBlank() || textItem?.key == h.key) { textItem = h; textA.snapTo(1f); return@LaunchedEffect }
+        if (FollowMotion.url == h.background) {
+            // Prime Video's, following a card (from recordings): the old words went out as the card was pressed (below);
+            // the new ones come in now, 300 ms after it, over 120 ms, without waiting for the picture.
+            textItem = h
+            atOwnSpeed(settings.homeTvSpeed) { textA.animateTo(1f, tween(120, easing = CubicBezierEasing(0f, 0f, 0.58f, 1f))) }
+            return@LaunchedEffect
+        }
         if (quick) {
             // As on the streaming apps (measured from a recording): as the picture starts its crossfade (850 ms,
             // HomeScreen), the words fade out (200 ms, FastOutSlowIn); 420 ms into it the new words fade in (370 ms,
@@ -570,7 +604,10 @@ internal fun HomePage(
         // Top Shelf: the apps' row just under its band.
         val target = if (inPart == Part.Hero) 0f else if (shelfOn) (top - shelfPx).coerceAtLeast(0f) else if (toTop) (top - 70 * s * density).coerceAtLeast(0f)
             else minOf(bottom - screenPx + margin, top - 70 * s * density).coerceAtLeast(0f)
-        if (reduceMotion) offset.snapTo(target) else offset.animateTo(target, tween(420, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+        // Prime Video's motion: 400 ms on its own curve (measured from recordings); Glassio's: 420 ms, settling slowly.
+        if (reduceMotion) offset.snapTo(target)
+        else if (settings.motion != "smooth") atOwnSpeed(settings.homeTvSpeed) { offset.animateTo(target, tween(PRIME_PAGE_MS, easing = PrimePageEasing)) }
+        else offset.animateTo(target, tween(420, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
     }
     val heroH = screenH * 0.66f
     LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { offset.value }.collect { down.floatValue = (it / (40 * s * density)).coerceIn(0f, 1f); pageOffset.floatValue = it } }
@@ -698,7 +735,7 @@ internal fun HomePage(
                                 Text(note, color = Color.White.copy(alpha = 0.5f), fontSize = (7.5f * s).sp, modifier = Modifier.padding(bottom = (1.5f * s).dp))
                             }
                         }
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) { content() }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, LocalPrimeRows provides primeMotion) { content() }
                     }
                 }
                 val airingRow: @Composable () -> Unit = {
@@ -917,6 +954,19 @@ private fun MusicShelf(s: Float, screenH: Float, label: String, t: com.glasslaun
     }
 }
 
+// ───────────────────────────── Prime Video's motion ─────────────────────────────
+// Settings › Home › Motion › Prime Video. Measured from screen recordings of Prime Video on a TV (frame by frame): a
+// row slides one card in 361–384 ms on cubic-bezier(0.35, 0, 0–0.15, 0.95–1.05); the page moves a row in 396–401 ms
+// on (0.6–0.75, 0–0.1, 0–0.05, 0.85–0.95). The selected card never grows: it stays at the left of its row, with an
+// outline, and the row slides under it.
+
+/** Home's rows move as Prime Video's (the selected card pinned at the left, an outline, no lift). */
+internal val LocalPrimeRows = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal const val PRIME_ROW_MS = 370
+internal val PrimeRowEasing = CubicBezierEasing(0.35f, 0f, 0.1f, 1f)
+internal const val PRIME_PAGE_MS = 400
+internal val PrimePageEasing = CubicBezierEasing(0.65f, 0f, 0.05f, 0.92f)
+
 /** Nothing scrolls the page to the focus by itself: [HomePage] moves it. */
 @OptIn(ExperimentalFoundationApi::class)
 private object NoPageScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
@@ -927,6 +977,7 @@ private object NoPageScroll : androidx.compose.foundation.gestures.BringIntoView
  * A row of cards. [entry] is on the card you left it on (the first one before that), so coming back in lands there;
  * Up and Down go straight to the rows around it ([up], [down]), to the card you left each of those on.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: FocusRequester, titles: List<String>, card: @Composable (Int, Modifier) -> Unit) {
     // Each card its own key (a title from Nuvio and Stremio both would otherwise be there twice, and the row stops).
@@ -951,6 +1002,24 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
         androidx.compose.runtime.withFrameNanos { }
         if (!inside && (state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0)) runCatching { state.scrollToItem(0) }
     }
+    // Prime Video's motion (Settings › Home › Motion): the selected card stays in its place at the left and the row
+    // slides under it; the outline is drawn at that place (it never moves); the card that slid out to the left dims.
+    val prime = LocalPrimeRows.current
+    val followTv = (LocalContext.current.applicationContext as GlassApp).settings.homeTvSpeed
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var focusedSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val lastIndex = keys.indexOf(last)
+    Box(Modifier.fillMaxWidth()) {
+    // The row is slid here, on Prime Video's measured curve (the platform's own scroll-into-view would use its own).
+    LaunchedEffect(last, inside, prime) {
+        if (!prime || !inside) return@LaunchedEffect
+        val i = keys.indexOf(last).takeIf { it >= 0 } ?: return@LaunchedEffect
+        val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+        if (info == null) runCatching { state.scrollToItem(i) }
+        // At its own speed (a TV at 0.5x animation speed would halve it), unless Follow the TV's is on.
+        else if (info.offset != 0) atOwnSpeed(followTv) { state.animateScrollBy(info.offset.toFloat(), tween(PRIME_ROW_MS, easing = PrimeRowEasing)) }
+    }
+    CompositionLocalProvider(*(if (prime) arrayOf(LocalBringIntoViewSpec provides NoPageScroll) else emptyArray())) {
     LazyRow(
         state = state,
         modifier = Modifier.fillMaxWidth().onFocusChanged {
@@ -958,12 +1027,16 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
             inside = it.hasFocus
         }.focusGroup(),
         horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
-        contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (6 * s).dp, bottom = (6 * s).dp),
+        // Prime Video's: room after the last card, so it too can come to the place at the left.
+        contentPadding = PaddingValues(start = (EDGE * s).dp, end = (if (prime) (960 - EDGE - 110) * s else EDGE * s).dp, top = (6 * s).dp, bottom = (6 * s).dp),
     ) {
         itemsIndexed(keys, key = { _, k -> k }) { i, k ->
             // A card new to the row fades in, one taken out fades away (no sliding: a card opening up wide moves the
             // others itself).
+            val dim by animateAtOwnSpeed(if (prime && lastIndex >= 0 && i < lastIndex) PRIME_PEEK_ALPHA else 1f,
+                tween(PRIME_ROW_MS, easing = PrimeRowEasing), followTv)
             card(i, Modifier.animateItem(fadeInSpec = tween(260), placementSpec = null, fadeOutSpec = tween(160))
+                .then(if (prime) Modifier.graphicsLayer { alpha = dim }.onSizeChanged { if (k == last) focusedSize = it } else Modifier)
                 .then(if (k == entryKey) Modifier.focusRequester(entry) else Modifier)
                 .focusProperties { this.up = up; this.down = down }
                 // The last card: Right stays (the row's end), with the small bounce that says so.
@@ -971,7 +1044,20 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
                 .onFocusChanged { if (it.isFocused) last = k })
         }
     }
+    }
+    // Prime Video's outline: white, a little outside the card, at the place at the left (the cards slide under it).
+    if (prime && inside && focusedSize != androidx.compose.ui.unit.IntSize.Zero) {
+        val gap = 1f * s; val stroke = 1.5f * s
+        val w = with(density) { focusedSize.width.toDp() }; val h = with(density) { focusedSize.height.toDp() }
+        Box(Modifier.offset(x = (EDGE * s - gap - stroke).dp, y = (6 * s - gap - stroke).dp)
+            .size(w + ((gap + stroke) * 2).dp, h + ((gap + stroke) * 2).dp).zIndex(2f)
+            .border(stroke.dp, Color.White, RoundedCornerShape((6f * s + gap + stroke).dp)))
+    }
+    }
 }
+
+/** Prime Video's dimmed card, the one that slid out to the left of the selected card. */
+private const val PRIME_PEEK_ALPHA = 0.4f
 
 // ───────────────────────────── the big picture ─────────────────────────────
 
@@ -1162,6 +1248,8 @@ internal fun backKey(): (KeyEvent) -> Boolean {
  */
 @Composable
 internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = appleLook()): Modifier {
+    // Prime Video's motion on Home's rows: the card doesn't grow or lift; the row draws the outline at its place.
+    if (LocalPrimeRows.current) return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f).clip(RoundedCornerShape((radius * s).dp))
     // (An opened wide card, barely lifted, stays so: bigger, it would crowd the posters beside it.)
     val sc = liftOf(focused, if (apple && grow >= 1.05f) grow + 0.03f else grow)
     val shape = RoundedCornerShape(((if (apple) maxOf(radius, Ds.R_ROW) else radius) * s).dp)

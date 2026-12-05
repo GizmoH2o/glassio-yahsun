@@ -123,6 +123,7 @@ import com.glasslauncher.tv.data.AppEntry
 import com.glasslauncher.tv.data.Art
 import com.glasslauncher.tv.data.HeroItem
 import com.glasslauncher.tv.data.NuvioLaunch
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -158,6 +159,24 @@ private fun imgReq(ctx: android.content.Context, data: Any?, w: Int = 1920, h: I
         // hardware bitmap would have to be read back from the GPU first, which stalls the render thread.
         .apply { if (w == 1920) allowHardware(false) }
         .build()
+
+/**
+ * Motion › Snappy (Settings › Home): the big picture following the card you're on changes in one short move, its words
+ * with it (Prime Video's rows: one motion of about half a second per press, then stillness). [url] is the picture that
+ * should change that way; anything else (the carousel, a new title) keeps its own crossfade.
+ */
+internal object FollowMotion {
+    /** Prime Video's picture change (from recordings): the old one out to dark in 170 ms as the new title comes in
+     *  (while the new picture loads), at least 100 ms of dark, then the new one in over 180 ms. */
+    const val OUT_MS = 170
+    const val DARK_MS = 100L
+    const val IN_MS = 180
+    @Volatile var url: String? = null
+    /** The card you've stopped on: its picture is prepared now (HomeScreen), so it's ready when the page shows it. */
+    val warm = androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** How dark the big picture is gone (0: as it is, 1: dark). Read while drawing (FadeBackdrop). */
+    val out = androidx.compose.runtime.mutableFloatStateOf(0f)
+}
 
 private fun Modifier.clipR(r: Dp): Modifier = this.clip(RoundedCornerShape(r))
 
@@ -387,6 +406,27 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     // The screen now, for the picture's long-running effect below: its keys don't include the screen, so read directly
     // there it kept the value from when the effect started.
     val screenNow = androidx.compose.runtime.rememberUpdatedState(screen)
+    // Prime Video's motion: the picture of the card you've stopped on, prepared ahead exactly as the page prepares it
+    // below (the same download, glass copies and baked picture, into the same caches), so it comes in on time.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { FollowMotion.warm.value }.collectLatest { u ->
+            if (u.isNullOrBlank()) return@collectLatest
+            val res = SingletonImageLoader.get(ctx).execute(imgReq(ctx, if (settings.imageQuality == "high") sized(u, "w1280") else u))
+            val src = (res as? SuccessResult)?.image?.toBitmap()?.asImageBitmap() ?: return@collectLatest
+            withContext(Dispatchers.Default) {
+                runCatching {
+                    if (GlassCache.peek(u, settings.blurRadius) == null) GlassCache.fromBitmap(u, settings.blurRadius, src.asAndroidBitmap().let { b ->
+                        if (b.config == android.graphics.Bitmap.Config.HARDWARE) b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else b })
+                    val tint = if (settings.backdropTint && !settings.highContrast) BackdropTint.of(src.asAndroidBitmap()) else null
+                    val bk = u + "|" + settings.pageScale + "|" + settings.memTier + "|" + tint
+                    val dm = ctx.resources.displayMetrics
+                    val baked = BakeCache.get(bk, src) ?: bakeBackdrop(src, (dm.widthPixels * settings.pageScale).toInt(), (dm.heightPixels * settings.pageScale).toInt(), true, tint).also { BakeCache.put(bk, src, it) }
+                    if (GlassHalf.peek(baked) == null) GlassHalf.of(baked)
+                    baked.asAndroidBitmap().prepareToDraw()
+                }
+            }
+        }
+    }
     LaunchedEffect(settings.backdropTint, settings.highContrast, settings.blurRadius, settings.glassRes, settings.slideAnim, settings.pageScale, settings.memTier, settings.bgMode, settings.bgImage, settings.bgVideo, CustomBackground.aerial.value, CustomBackground.frameRev.intValue) {
         androidx.compose.runtime.snapshotFlow { backdropS.value }.collectLatest { backdrop ->
             GlassCache.res = settings.glassRes
@@ -396,6 +436,25 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             GlassCache.limit(settings.memTier)
             // Your own picture / video: it replaces every title's backdrop (one picture, so nothing changes per slide).
             val custom: String? = null
+            // Prime Video's motion: the picture going to dark starts now, while the new one loads (FollowMotion); anything
+            // else brings a dark picture back first.
+            val goingDark = FollowMotion.url != null && FollowMotion.url == backdrop && screenNow.value == Screen.Home
+            var darkAt = 0L
+            val darkDone = kotlinx.coroutines.CompletableDeferred<Unit>()
+            kotlinx.coroutines.CoroutineScope(currentCoroutineContext()).launch {
+                val from = FollowMotion.out.floatValue
+                val to = if (goingDark) 1f else 0f
+                if (from != to) atOwnSpeed(settings.homeTvSpeed) { androidx.compose.animation.core.animate(from, to, animationSpec = tween(
+                    ((if (goingDark) FollowMotion.OUT_MS else FollowMotion.IN_MS) * kotlin.math.abs(to - from)).toInt(), easing = androidx.compose.animation.core.LinearEasing)) { v, _ -> FollowMotion.out.floatValue = v } }
+                darkAt = android.os.SystemClock.uptimeMillis()
+                darkDone.complete(Unit)
+                // Never left dark: no new picture (a failed download), the old one comes back.
+                if (goingDark) {
+                    delay(2_500)
+                    if (FollowMotion.out.floatValue > 0f && shownUrl.value != backdrop)
+                        androidx.compose.animation.core.animate(FollowMotion.out.floatValue, 0f, animationSpec = tween(FollowMotion.IN_MS)) { v, _ -> FollowMotion.out.floatValue = v }
+                }
+            }
             val u = custom ?: backdrop ?: return@collectLatest
             if (custom != null && shownUrl.value == custom && backImgs != null) return@collectLatest
             // Wait for both the full picture and its glass copy, then switch them in the same frame.
@@ -439,7 +498,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val first = backImgs == null
             // Changing title Quick (Settings › Home): the big picture's crossfade as on the streaming apps (measured from a
             // recording): 850 ms, a quick start that settles slowly.
-            val quickChange = !app.browsing() && settings.heroChange == "quick" && screenNow.value == Screen.Home
+            // Following the card you're on, Prime Video's motion: out to dark, then the new one in (FollowMotion).
+            val snappy = FollowMotion.url == u && screenNow.value == Screen.Home
+            val quickChange = !snappy && !app.browsing() && settings.heroChange == "quick" && screenNow.value == Screen.Home
             fadeMs = if (app.browsing()) 260 else if (quickChange) QUICK_CROSSFADE_MS else settings.transitionMs
             val dm = ctx.resources.displayMetrics
             val src = fullBmp
@@ -454,6 +515,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             runCatching { baked.asAndroidBitmap().prepareToDraw() }
             androidx.compose.runtime.withFrameNanos { }
             if (com.glasslauncher.tv.data.Glog.timing) com.glasslauncher.tv.data.Glog.i("Slide ready in ${android.os.SystemClock.uptimeMillis() - t0} ms (${u.substringAfterLast('/')})")
+            // Prime Video's: the new picture under the dark, once the old one is out and it has been dark a moment.
+            if (snappy && goingDark) {
+                darkDone.await()
+                delay((FollowMotion.DARK_MS - (android.os.SystemClock.uptimeMillis() - darkAt)).coerceAtLeast(0))
+            }
             // Page and glass fade in the same frames with the same timing, so the bar never runs ahead.
             prevImgs = backImgs
             prevBackdrop = shownBackdrop
@@ -467,8 +533,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val fadeFrom = android.os.SystemClock.uptimeMillis()
             try {
                 if (first || next == null) mix.snapTo(1f)
+                else if (snappy && goingDark) {
+                    // Swapped under the dark, then back out of it over Prime Video's 180 ms.
+                    mix.snapTo(1f)
+                    atOwnSpeed(settings.homeTvSpeed) { androidx.compose.animation.core.animate(FollowMotion.out.floatValue, 0f, animationSpec = tween(FollowMotion.IN_MS,
+                        easing = androidx.compose.animation.core.LinearEasing)) { v, _ -> FollowMotion.out.floatValue = v } }
+                }
                 // Quick: at its own speed (HomeMotion), whatever the TV's animation speed, unless Follow the TV's is on.
-                else atOwnSpeed(!quickChange || settings.homeTvSpeed) { mix.animateTo(1f, tween(fadeMs, easing = when {
+                else atOwnSpeed(!(quickChange || snappy) || settings.homeTvSpeed) { mix.animateTo(1f, tween(fadeMs, easing = when {
                     slideDir == 0 -> if (quickChange) FastOutSlowInEasing else androidx.compose.animation.core.LinearEasing
                     // Apple TV: a quick start that settles slowly.
                     settings.slideAnim == "apple" -> androidx.compose.animation.core.CubicBezierEasing(0.22f, 0.0f, 0.0f, 1.0f)
@@ -482,6 +554,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 prevBackdrop = null
                 slideDir = 0
                 withContext(kotlinx.coroutines.NonCancellable) { mix.snapTo(1f) }
+                // A change that wasn't Prime Video's never leaves the picture dark.
+                if (!(snappy && goingDark)) FollowMotion.out.floatValue = 0f
             }
             upgrade?.let { d -> bmpOf(d.await())?.let { hi ->
                 val dm = ctx.resources.displayMetrics
@@ -1178,12 +1252,15 @@ private fun FadeBackdrop(prev: ImageBitmap?, cur: ImageBitmap?, mix: androidx.co
     // picture every frame, a quarter of a TV graphics chip's time).
     if (prev != null) Image(prev, null, contentScale = ContentScale.FillBounds, filterQuality = fq,
         modifier = Modifier.fillMaxSize().graphicsLayer {
-            alpha = if (cur != null && mix.value >= 1f) 0f else 1f
+            // Prime Video's change: the old picture goes to dark first (FollowMotion).
+            alpha = (if (cur != null && mix.value >= 1f) 0f else 1f) * (1f - FollowMotion.out.floatValue)
             if (slowZoom) { val z = slowZoomOf(since[1], now.longValue, HERO_ZOOM_PER_S); scaleX = z; scaleY = z; transformOrigin = origin }
         })
     if (cur != null) Image(cur, null, contentScale = ContentScale.FillBounds, filterQuality = fq,
         modifier = Modifier.fillMaxSize().graphicsLayer {
-            alpha = if (prev != null) mix.value else 1f; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+            // Prime Video's change: the whole picture goes to dark and back (FollowMotion.out).
+            alpha = (if (prev == null) 1f else mix.value) * (1f - FollowMotion.out.floatValue)
+            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
             if (slowZoom) { val z = slowZoomOf(since[0], now.longValue, HERO_ZOOM_PER_S); scaleX = z; scaleY = z; transformOrigin = origin }
         })
     else if (prev == null) Box(Modifier.fillMaxSize().background(Ds.Bg))

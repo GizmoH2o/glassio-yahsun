@@ -571,6 +571,10 @@ class Settings(private val ctx: Context) {
     /** How the big picture changes title: "quick" (the words fade out as the picture crossfades, the new ones fade in as
      *  it ends: under a second, like the streaming apps) | "steps" (words out, the picture changes, then the new words) | "fade" (all at once). */
     var heroChange: String get() = s("heroChange", "quick"); set(v) = putS("heroChange", v)
+    /** How Home moves: "prime" (Prime Video's motion, measured from recordings on a TV: the selected card stays in its
+     *  place at the left and the row slides under it, the page moves row by row, the words and the picture change
+     *  in Prime Video's steps) | "smooth" (Glassio's own: cards lift, the slower title change of [heroChange]). */
+    var motion: String get() = s("motion", "prime"); set(v) = putS("motion", v)
     /** An open poster card plays its trailer after this many seconds on it; 0: never. */
     var cardTrailerSec: Int get() = i("cardTrailerSec", 3); set(v) = putI("cardTrailerSec", v)
     /** The News page's headlines: bbc | bbc-world | guardian | guardian-us (NewsFeed.SOURCES). */
