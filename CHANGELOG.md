@@ -2,6 +2,30 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.12.0 — 2026-12-05
+
+A new Sport page, a News page, wide cards on Home, and match pictures everywhere.
+
+**Sport**
+- **A new Sport page**: a column of sports at the left (Live now, Your teams, All sports and each sport, with its games and how many are live), Jump to across the top, a big card for the game on now, and a row for each sport. Two days of the guide, live broadcasts only. Settings › Sport page design: New or Classic.
+- **Match pictures everywhere a listing is a game**: the two teams' colours split on a slant, each crest on its half, the league's logo and name at the top left, and LIVE with the score, the result, or when it starts. On Live TV's cards, the Sport page, the guide, search, recordings and catch-up. Football's big leagues and cups, the NFL, NBA, NHL, MLB, college football and basketball, the WNBA and rugby's main leagues.
+- **No spoilers**: a replay or a catch-up never shows the result.
+- **LIVE only on what's on now**: a live broadcast later today no longer looks like it's on.
+- **Following**: a team or league opens its page again from My List, and a classic of the same two teams no longer turns the coming game into a replay.
+
+**News**
+- **A News page** in the top bar: the top story large, what's on your Live TV news channels, and rows of headlines by section, each one readable on the TV. Settings › News source: BBC News (UK or World) or The Guardian (UK or US); Settings › News tab to hide it.
+
+**Home**
+- **Wide cards**: rest on a poster and it opens into a 16:9 picture as tall as the poster, with the title's logo; its details sit under the row. The posters are a quarter larger. Settings › Home › Open card: Wide or Classic.
+- **Trailers with sound in the card**, after 3 seconds by default (Settings › Home › Trailer in the open card, Trailer sound in the card).
+- The last card of a row opens fully on screen.
+
+**Fixes**
+- Moving around the Sport page: Left reaches the sports column, Right comes back, Down from the tab always lands, and the column keeps its heading in view.
+- Pregame and postgame shows, studio shows and classics are no longer counted as games.
+- A channel whose logo won't load shows its name instead of a blank card.
+
 ## 3.11.2 — 2026-12-04
 
 - **App tiles** (Settings › Apps & icons): Glass, as the original Glassio's dock (the default), or Frosted, the theme's frosted plate as the Apps folder draws it, lighter for a slow TV.
