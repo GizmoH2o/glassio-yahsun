@@ -298,6 +298,8 @@ class Settings(private val ctx: Context) {
     var sportLook: String get() = s("sportLook", "new"); set(v) = putS("sportLook", v)
     /** The Sport page as a tab in the top bar (while you follow a team or a show). */
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
+    /** The News page in the top bar: BBC News headlines and your Live TV news channels. */
+    var newsTab: Boolean get() = b("newsTab", true); set(v) = putB("newsTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)
     /** Search, with nothing typed: mood and time filters across everything the app knows of. */
     var moodFilters: Boolean get() = b("moodFilters", true); set(v) = putB("moodFilters", v)

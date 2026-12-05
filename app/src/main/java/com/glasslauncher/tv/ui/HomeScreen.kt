@@ -128,7 +128,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-enum class Screen { Home, Settings, Library, LiveTv, Following, Search, Title, Today }
+enum class Screen { Home, Settings, Library, LiveTv, Following, Search, Title, Today, News }
 
 /**
  * Test only (am start --ei dbg_hide <bits>): 1 backdrop, 2 carousel text, 4 top bar, 8 dock; 1048576 Continue
@@ -618,7 +618,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val onHome = screen == Screen.Home
             // Under a tab's page (a solid page over all of it) once it has come in, and under Kids Home: not drawn at all.
             // Still painted it cost a weak TV's graphics chip about 7 ms every frame, for nothing seen (30 fps instead of 60).
-            val tabOver = screen == Screen.Library || screen == Screen.LiveTv || screen == Screen.Following || screen == Screen.Search
+            val tabOver = screen == Screen.Library || screen == Screen.LiveTv || screen == Screen.Following || screen == Screen.Search || screen == Screen.News
             var backdropCovered by remember { mutableStateOf(false) }
             LaunchedEffect(tabOver) { if (tabOver) { delay(700); backdropCovered = true } else backdropCovered = false }
             val kidsOwnHome = settings.kidsMode && settings.kidsHome
@@ -771,7 +771,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // (Library and Search stay there under a title's page opened from them, as they were.)
             val tabPage = if (screen == Screen.Title) titleFrom else screen
             val themeNow = LocalTheme.current
-            PageLayer(tabPage.takeIf { it == Screen.Library || it == Screen.LiveTv || it == Screen.Following || it == Screen.Search }, motionOff) { tabPage -> Box(
+            PageLayer(tabPage.takeIf { it == Screen.Library || it == Screen.LiveTv || it == Screen.Following || it == Screen.Search || it == Screen.News }, motionOff) { tabPage -> Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
                 Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
             ) {
@@ -787,6 +787,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
+                    if (tabPage == Screen.News) NewsScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
                     if (tabPage == Screen.Search) SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle)
                 }
                 // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the

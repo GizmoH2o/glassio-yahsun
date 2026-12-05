@@ -1473,6 +1473,35 @@ public final class LiveHome {
         return out;
     }
 
+    /**
+     * The News page's channels: news channels (by name or group, LiveNews), your favourites first, one card per channel
+     * however many copies the playlist has, each with what's on now. Blocking.
+     */
+    public static List<Airing> newsNow(Context c, int max) {
+        List<Airing> out = new ArrayList<>();
+        if (!Xtream.ready(c)) return out;
+        Xtream.Lineup l = Xtream.saved(c);
+        if (l == null) return out;
+        Map<String, String> groups = new HashMap<>();
+        for (int i = 2; i < l.categories.size(); i++) {
+            Xtream.Category g = l.categories.get(i);
+            if (g.id != null) groups.put(g.id, g.name == null ? "" : g.name);
+        }
+        long now = System.currentTimeMillis();
+        List<Xtream.Channel> order = new ArrayList<>(Xtream.favorites(c));
+        order.addAll(l.all());
+        Set<Integer> seen = new HashSet<>();
+        Set<String> names = new HashSet<>();
+        for (Xtream.Channel ch : order) {
+            if (out.size() >= max) break;
+            if (ch.name == null || !seen.add(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue;
+            String group = ch.category == null ? "" : groups.getOrDefault(String.valueOf(ch.category), "");
+            if (!LiveNews.isNews(ch.name, group) || !names.add(LiveNews.key(ch.name))) continue;
+            out.add(airing(c, ch, onNow(c, ch, now)));
+        }
+        return out;
+    }
+
     /** Sports live now (read apart from the page: it searches the whole guide once for each sport). */
     public static List<Airing> sportsNow(Context c) {
         List<Airing> out = new ArrayList<>();

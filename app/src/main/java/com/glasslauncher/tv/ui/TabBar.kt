@@ -57,6 +57,7 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
         }
         if (st.menuLive && st.sportPage && st.sportTab && follows) add("Sport" to Screen.Following)
         else if (st.menuLive && st.menuFollowing && current == Screen.Following) add((if (st.sportPage) "Sport" else "Following") to Screen.Following)
+        if (st.newsTab) add("News" to Screen.News)
         add("Search" to Screen.Search)
     }
     // One pill that slides from tab to tab (as tvOS's top bar does), rather than each tab lighting up on its own:

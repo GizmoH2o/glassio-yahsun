@@ -615,6 +615,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.sportLook = cycle(listOf("new", "classic"), st.sportLook, it) }),
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
+                Toggle("News tab", "A News page in the top bar: BBC News headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
                 Toggle("Search everything", "Search also looks through the TV guide, your recordings and your library", { st.searchEverything }, { st.searchEverything = it }),
                 Toggle("Mood and time filters", "Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts", { st.moodFilters }, { st.moodFilters = it }),
                 Toggle("Android settings in the menu", "", { st.menuAndroid }, { st.menuAndroid = it }),
