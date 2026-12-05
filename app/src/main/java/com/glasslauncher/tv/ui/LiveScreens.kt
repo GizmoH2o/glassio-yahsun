@@ -956,15 +956,16 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width((168 * s).dp).onFocusChanged { focused = it.hasFocus }) {
         Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
-            val m = a.match?.takeIf { it.drawable() && (LocalContext.current.applicationContext as GlassApp).settings.matchCards }
+            val m = matchOf(a)
             val picture = m == null && a.art.isNotEmpty()
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
             else if (picture) Picture(a.art, Modifier.fillMaxSize())
             else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp, vertical = (20 * s).dp))
             else RawText(a.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, modifier = Modifier.align(Alignment.Center).padding((10 * s).dp))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-            if (a.live) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
+            // A match's picture has its own LIVE and score in its pill, its league at the top left.
+            if (m == null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+            if (a.live && m == null) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(CW_RED)
                     .padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
             if (picture && a.logo.isNotEmpty()) Logo(a.logo, Modifier.align(Alignment.BottomStart)
@@ -972,12 +973,8 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
             if (a.badge.isNotEmpty()) ResBadge(a.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
             // A reminder or a recording already set for it (OK on a Starting soon card sets or cancels one).
             if (!a.live && (a.remind || a.record)) Text(Lang.tr(if (a.record) "Recording" else "Reminder set"), color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(LocalAccent.current)
+                modifier = Modifier.align(if (m != null) Alignment.BottomStart else Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(LocalAccent.current)
                     .padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
-            val pill = m?.pill().orEmpty()
-            if (pill.isNotEmpty()) Text(pill, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (8 * s).dp).clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (7 * s).dp, vertical = (2 * s).dp))
             if (now && a.end > a.start) {
                 val k = ((System.currentTimeMillis() - a.start).toFloat() / (a.end - a.start).coerceAtLeast(1)).coerceIn(0f, 1f)
                 val accent = CW_RED
@@ -999,9 +996,39 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
     }
 }
 
+/** The match pictures' boards read again: every card asks for its match afresh. */
+internal object MatchArtRev {
+    val value = androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/** A listing's match (Match cards on), found now for its title and time (the boards read in the background), or null. */
+@Composable
+internal fun matchOf(a: LiveHome.Airing): com.glasslauncher.tv.live.LiveMatchCards.Match? {
+    val ctx = LocalContext.current
+    val on = (ctx.applicationContext as GlassApp).settings.matchCards
+    val ver = MatchArtRev.value.intValue
+    LaunchedEffect(on) { if (on) com.glasslauncher.tv.live.LiveMatchArt.keepFresh(ctx) { MatchArtRev.value.intValue++ } }
+    if (!on) return null
+    return remember(a.title, a.start, a.match, ver) {
+        (com.glasslauncher.tv.live.LiveMatchCards.find(a.title, a.start) ?: a.match)?.takeIf { it.drawable() }
+    }
+}
+
 /** A match's card: split on a slant in its teams' colours (home at the left), each crest on its half. */
 @Composable
 private fun MatchArt(m: com.glasslauncher.tv.live.LiveMatchCards.Match, s: Float, modifier: Modifier) {
+    // The match's picture (LiveMatchArt: the league at the top left, the score's pill), the same as Live TV's guide draws;
+    // the teams' colours and crests drawn here while its crests load.
+    val ctx = LocalContext.current
+    var loaded by remember { mutableIntStateOf(0) }
+    val ver = MatchArtRev.value.intValue
+    val pic = remember(m, com.glasslauncher.tv.live.LiveMatchArt.pill(m), m.leagueLogo, loaded, ver) {
+        com.glasslauncher.tv.live.LiveMatchArt.of(ctx, m) { loaded++ }
+    }
+    if (pic != null) {
+        androidx.compose.foundation.Image(remember(pic) { pic.asImageBitmap() }, m.homeName + " v " + m.awayName, contentScale = ContentScale.Crop, modifier = modifier)
+        return
+    }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
@@ -1574,9 +1601,9 @@ private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggl
     val on = a.onNow(now)
     Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
-            val m = a.match?.takeIf { it.drawable() }
-            if (a.art.isNotEmpty()) Picture(a.art, Modifier.fillMaxSize(), 960, 540)
-            else if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
+            val m = matchOf(a)
+            if (m != null) MatchArt(m, s, Modifier.fillMaxSize())
+            else if (a.art.isNotEmpty()) Picture(a.art, Modifier.fillMaxSize(), 960, 540)
             else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding((40 * s).dp))
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = (22 * s).dp, vertical = (18 * s).dp), verticalArrangement = Arrangement.Center) {

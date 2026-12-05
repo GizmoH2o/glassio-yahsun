@@ -62,4 +62,54 @@ public class LiveMatchCardsTest {
         int[] none = LiveMatchCards.distinct(0, 0, 0, 0);
         assertTrue(none[0] != none[1]);
     }
+
+    /** The league a match is in: its id (in the event's uid) and its name (the note under it, without the round). */
+    @Test
+    public void readsTheLeague() throws Exception {
+        JSONObject ev = new JSONObject(EVENT);
+        ev.put("uid", "s:600~l:775~e:401");
+        ev.getJSONArray("competitions").getJSONObject(0).put("altGameNote", "UEFA Champions League, League Phase");
+        LiveMatchCards.Match m = LiveMatchCards.read(ev);
+        assertEquals("775", m.leagueId);
+        assertEquals("UEFA Champions League", m.league);
+        assertEquals("", m.leagueLogo);
+    }
+
+    /** ESPN's list of soccer leagues: each league's id to its short name and logo. */
+    @Test
+    public void readsTheLeagueList() throws Exception {
+        String json = "{\"leagues\":[{\"id\":\"740\",\"slug\":\"esp.1\",\"name\":\"Spanish LALIGA\",\"abbreviation\":\"LALIGA\","
+                + "\"logos\":[{\"href\":\"https://a/15.png\"}]},{\"id\":\"9\",\"name\":\"No logo\"}]}";
+        java.util.Map<String, String[]> l = LiveMatchCards.leagues(json);
+        assertEquals("LALIGA", l.get("740")[0]);
+        assertEquals("https://a/15.png", l.get("740")[1]);
+        assertEquals("", l.get("9")[1]);
+    }
+
+    /** The American boards are one league each, with ESPN's logo for it. */
+    @Test
+    public void aBoardsOwnLeague() {
+        assertEquals("NFL", LiveMatchCards.boardLeague("football/nfl")[0]);
+        assertEquals("https://a.espncdn.com/i/teamlogos/leagues/500/nba.png", LiveMatchCards.boardLeague("basketball/nba")[1]);
+        assertEquals(null, LiveMatchCards.boardLeague("soccer/all"));
+    }
+
+    /** The same two teams twice in the days read: a listing is the match nearest its start, none twelve hours off. */
+    @Test
+    public void theMatchNearestTheListing() throws Exception {
+        LiveMatchCards.Match first = LiveMatchCards.read(new JSONObject(EVENT)), again = LiveMatchCards.read(new JSONObject(EVENT));
+        first.start = 1_000_000_000_000L;
+        again.start = first.start + 4 * 86_400_000L;
+        java.util.List<LiveMatchCards.Match> both = Arrays.asList(first, again);
+        assertEquals(first, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start - 15 * 60_000L));
+        assertEquals(again, LiveMatchCards.nearest(both, "kairat", "atalanta", again.start + 2 * 3600_000L));
+        assertEquals(null, LiveMatchCards.nearest(both, "atalanta", "kairat", first.start + 2 * 86_400_000L));
+        assertEquals(first, LiveMatchCards.nearest(both, "atalanta", "kairat", 0));
+    }
+
+    /** A day as ESPN's boards take it: US Eastern time. */
+    @Test
+    public void aBoardsDay() {
+        assertEquals("20261204", LiveMatchCards.day(1796443200000L));     // 5 Dec 2026 04:00 UTC = 4 Dec 23:00 in New York
+    }
 }

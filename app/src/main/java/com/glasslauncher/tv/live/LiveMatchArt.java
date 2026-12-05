@@ -1,0 +1,156 @@
+package com.glasslauncher.tv.live;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * A match's picture (Settings › Home › Match cards), wherever a listing is a match: Live TV's cards, the Sport page, the
+ * guide, catch-up, search and recordings. Split on a slant in its teams' colours with each crest on its half, the
+ * league's logo and name at the top left, and a pill at the bottom: LIVE and the score while it's on, the result after,
+ * when it starts before (none for a team kept spoiler-free). Drawn once per state, kept a while.
+ */
+public final class LiveMatchArt {
+    private LiveMatchArt() {}
+
+    public static final int W = 640, H = 360;
+
+    private static final Map<String, Bitmap> MEMORY = new LinkedHashMap<String, Bitmap>(32, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
+            return size() > 48;
+        }
+    };
+
+    /** The match drawn, or null while its crests load (`loaded` runs, on a background thread, when one comes in). */
+    public static Bitmap of(Context c, LiveMatchCards.Match m, Runnable loaded) {
+        if (m == null || !m.drawable()) return null;
+        Bitmap home = LiveLogos.get(c, m.homeLogo, loaded), away = LiveLogos.get(c, m.awayLogo, loaded);
+        if (home == null || away == null) return null;
+        Bitmap league = m.leagueLogo.isEmpty() ? null : LiveLogos.get(c, m.leagueLogo, loaded);
+        String pill = pill(m);
+        String key = m.homeLogo + "|" + m.awayLogo + "|" + m.homeColor + "|" + m.awayColor + "|" + pill + "|" + m.league + "|" + (league != null);
+        synchronized (MEMORY) {
+            Bitmap b = MEMORY.get(key);
+            if (b != null) return b;
+        }
+        Bitmap b = draw(m, home, away, league, pill);
+        synchronized (MEMORY) {
+            MEMORY.put(key, b);
+        }
+        return b;
+    }
+
+    /** The pill's words: LIVE · 2–1 · 63' while it's on, FT 2–1 after, Starts 7:30 PM before; "" for none. */
+    public static String pill(LiveMatchCards.Match m) {
+        String p = m.pill();
+        if (p.isEmpty()) return "";
+        return m.state.equals("in") ? Ui.tr("AO VIVO", "LIVE") + "  ·  " + p : p;
+    }
+
+    private static Bitmap draw(LiveMatchCards.Match m, Bitmap home, Bitmap away, Bitmap league, String pill) {
+        Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        // The two halves, the seam on a slant (as the mock-up: 57% across at the top, 43% at the bottom).
+        c.drawColor(m.homeColor | 0xFF000000);
+        Path awayHalf = new Path();
+        awayHalf.moveTo(W * 0.57f, 0);
+        awayHalf.lineTo(W, 0);
+        awayHalf.lineTo(W, H);
+        awayHalf.lineTo(W * 0.43f, H);
+        awayHalf.close();
+        p.setColor(m.awayColor | 0xFF000000);
+        c.drawPath(awayHalf, p);
+        c.drawColor(0x26000000);      // a touch darker, so the crests, the league and the pill stay clear
+        // The crests, each on its half, a little below the middle.
+        // A soft dark shadow round each, so a crest in its own half's colour (Liverpool's red on red) still stands out.
+        float crest = H * 0.40f;
+        p.setShadowLayer(H * 0.035f, 0, H * 0.008f, 0xB0000000);
+        fit(c, home, W * 0.25f, H * 0.55f, crest, p);
+        fit(c, away, W * 0.75f, H * 0.55f, crest, p);
+        p.clearShadowLayer();
+        // The league at the top left: its logo on a small white disc, then its name.
+        float x = W * 0.05f, top = H * 0.07f, disc = H * 0.12f;
+        if (league != null) {
+            p.setColor(Color.WHITE);
+            c.drawCircle(x + disc / 2, top + disc / 2, disc / 2, p);
+            fit(c, league, x + disc / 2, top + disc / 2, disc * 0.70f, p);
+            x += disc + H * 0.025f;
+        }
+        if (!m.league.isEmpty()) {
+            p.setColor(Color.WHITE);
+            p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            p.setTextSize(H * 0.062f);
+            p.setShadowLayer(H * 0.012f, 0, 0, 0x80000000);
+            String name = ellipsize(m.league, p, W * 0.80f - x);
+            c.drawText(name, x, top + disc / 2 - (p.ascent() + p.descent()) / 2, p);
+            p.clearShadowLayer();
+        }
+        // The pill at the bottom, in the middle.
+        if (!pill.isEmpty()) {
+            p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            p.setTextSize(H * 0.058f);
+            float tw = p.measureText(pill), ph = H * 0.105f, pw = tw + ph * 0.9f;
+            RectF r = new RectF(W / 2f - pw / 2, H * 0.92f - ph, W / 2f + pw / 2, H * 0.92f);
+            p.setColor(m.state.equals("in") ? 0xFFA32D2D : 0x99000000);
+            c.drawRoundRect(r, ph / 2, ph / 2, p);
+            p.setColor(Color.WHITE);
+            c.drawText(pill, r.centerX() - tw / 2, r.centerY() - (p.ascent() + p.descent()) / 2, p);
+        }
+        return out;
+    }
+
+    /** `b` fitted into a `size` square centred on (cx, cy), keeping its shape. */
+    private static void fit(Canvas c, Bitmap b, float cx, float cy, float size, Paint p) {
+        float k = Math.min(size / b.getWidth(), size / b.getHeight()), w = b.getWidth() * k, h = b.getHeight() * k;
+        p.setColor(Color.WHITE);
+        c.drawBitmap(b, null, new RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), p);
+    }
+
+    private static String ellipsize(String s, Paint p, float room) {
+        if (p.measureText(s) <= room) return s;
+        String e = "…";
+        int n = s.length();
+        while (n > 1 && p.measureText(s, 0, n) + p.measureText(e) > room) n--;
+        return s.substring(0, n).trim() + e;
+    }
+
+    // MARK: - Kept up to date
+
+    private static volatile long askedAt;
+    private static volatile boolean reading;
+
+    /**
+     * The boards read again when it's time, on a background thread (any page that shows listings asks; at most once a
+     * minute); `read` runs when they were, so the pictures redraw.
+     */
+    public static void keepFresh(Context c, Runnable read) {
+        long now = System.currentTimeMillis();
+        if (reading || now - askedAt < 60_000L) return;
+        askedAt = now;
+        reading = true;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try {
+                if (LiveMatchCards.refresh(app) && read != null) read.run();
+            } catch (RuntimeException e) {
+                AppLog.w("match art: " + e.getMessage());
+            } finally {
+                reading = false;
+            }
+        }, "match-art").start();
+    }
+
+    /** Match pictures on (Settings › Home › Match cards: Team colours), read in either process. */
+    public static boolean on(Context c) {
+        return c.getSharedPreferences("glass", Context.MODE_PRIVATE).getBoolean("matchCards", true);
+    }
+}

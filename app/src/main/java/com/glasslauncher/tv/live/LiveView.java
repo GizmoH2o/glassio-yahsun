@@ -1678,6 +1678,12 @@ final class LiveView extends View {
 
     /** The show's picture (the full guide's, else TMDB's), null while there's none. */
     Bitmap artOf(Xtream.Program p) {
+        // A match (Match cards on): its teams' colours and crests, the league, the score; everywhere a show's picture goes.
+        if (p != null && LiveMatchArt.on(getContext())) {
+            LiveMatchArt.keepFresh(getContext(), this::postInvalidate);
+            Bitmap match = LiveMatchArt.of(getContext(), LiveMatchCards.find(p.title, p.start), this::postInvalidate);
+            if (match != null) return match;
+        }
         String url = LiveArt.of(getContext(), p, this::postInvalidate);
         return url.isEmpty() ? null : LiveLogos.get(getContext(), url, this::postInvalidate);
     }

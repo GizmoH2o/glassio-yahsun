@@ -29,6 +29,8 @@ public final class LiveMatchCards {
         public long start;
         /** A team kept spoiler-free plays: no score shown. */
         public boolean quiet;
+        /** Its league: ESPN's id, its name ("LALIGA", "NFL") and logo; "" when not known. */
+        public String leagueId = "", league = "", leagueLogo = "";
         /** Every name of each team, as compared (folded, without club words). */
         final List<String> homeKeys = new ArrayList<>(), awayKeys = new ArrayList<>();
 
@@ -50,40 +52,134 @@ public final class LiveMatchCards {
     private static final long EVERY = 10 * 60_000L, LIVE_EVERY = 60_000L;
     private static volatile List<Match> matches = new ArrayList<>();
     private static long readAt;
+    /** ESPN's soccer leagues: each league's id to its short name and logo. */
+    private static final String LEAGUES = "https://site.web.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=300";
+    private static volatile java.util.Map<String, String[]> soccerLeagues = new java.util.HashMap<>();
+    private static long leaguesAt;
 
-    /** The boards read again when it's time (background thread); true when they were. */
+    /** Days of boards read around today: the catch-up's past days, today, and the guide's days ahead. */
+    static final int DAYS_BACK = 3, DAYS_AHEAD = 2;
+    /** Each board's day as read: "board|yyyyMMdd" to {when it was read (Long), its matches}. */
+    private static final java.util.Map<String, Object[]> days = new java.util.HashMap<>();
+
+    /**
+     * The boards read again when it's time (background thread); true when any was. Today's every ten minutes (every
+     * minute while a match is on), the days ahead every hour, the past days once (each kept half a day).
+     */
     public static synchronized boolean refresh(Context c) {
         long now = System.currentTimeMillis();
         boolean playing = false;
         for (Match m : matches) if (m.state.equals("in")) playing = true;
-        if (now - readAt < (playing ? LIVE_EVERY : EVERY)) return false;
+        if (now - readAt < (playing ? LIVE_EVERY : 60_000L)) return false;
         readAt = now;
-        List<Match> out = new ArrayList<>();
-        for (String board : BOARDS) {
+        // Soccer's leagues (their names and logos), read once a day: the boards give only each match's league id.
+        if (soccerLeagues.isEmpty() || now - leaguesAt > 24 * 3600_000L) {
             try {
-                JSONArray events = new JSONObject(LiveScores.text(LiveScores.base() + board + "/scoreboard")).optJSONArray("events");
-                for (int i = 0; events != null && i < events.length(); i++) {
-                    Match m = read(events.optJSONObject(i));
-                    if (m != null) out.add(m);
-                }
+                java.util.Map<String, String[]> l = leagues(LiveScores.text(LEAGUES));
+                if (!l.isEmpty()) { soccerLeagues = l; leaguesAt = now; }
             } catch (Exception e) {
-                AppLog.w("match cards: " + board + ": " + e.getMessage());
+                AppLog.w("match cards: leagues: " + e.getMessage());
             }
         }
+        boolean read = false;
+        java.util.Set<String> wanted = new java.util.HashSet<>();
+        for (String board : BOARDS) {
+            String[] own = boardLeague(board);
+            for (int d = -DAYS_BACK; d <= DAYS_AHEAD; d++) {
+                String day = day(now + d * 86_400_000L), key = board + "|" + day;
+                wanted.add(key);
+                Object[] got = days.get(key);
+                long every = d == 0 ? (playing ? LIVE_EVERY : EVERY) : d < 0 ? 12 * 3600_000L : 3600_000L;
+                if (got != null && now - (Long) got[0] < every) continue;
+                List<Match> list = new ArrayList<>();
+                try {
+                    JSONArray events = new JSONObject(LiveScores.text(LiveScores.base() + board + "/scoreboard?dates=" + day)).optJSONArray("events");
+                    for (int i = 0; events != null && i < events.length(); i++) {
+                        Match m = read(events.optJSONObject(i));
+                        if (m == null) continue;
+                        String[] l = own != null ? own : soccerLeagues.get(m.leagueId);
+                        if (l != null) {
+                            if (!l[0].isEmpty()) m.league = l[0];
+                            m.leagueLogo = l[1];
+                        }
+                        list.add(m);
+                    }
+                    days.put(key, new Object[] {now, list});
+                    read = true;
+                } catch (Exception e) {
+                    // A day that couldn't be read keeps what it had; tried again next time.
+                    AppLog.w("match cards: " + key + ": " + e.getMessage());
+                    if (got != null) got[0] = now - every + 5 * 60_000L;
+                }
+            }
+        }
+        days.keySet().retainAll(wanted);
+        if (!read) return false;
         Set<String> quiet = LiveOptions.spoilerFree(c);
-        for (Match m : out) m.quiet = quiet.contains(LiveNames.key(m.homeName)) || quiet.contains(LiveNames.key(m.awayName));
-        if (!out.isEmpty() || matches.isEmpty()) matches = out;     // a board that couldn't be read keeps what there was
+        List<Match> out = new ArrayList<>();
+        for (Object[] got : days.values()) {
+            @SuppressWarnings("unchecked") List<Match> list = (List<Match>) got[1];
+            for (Match m : list) {
+                m.quiet = quiet.contains(LiveNames.key(m.homeName)) || quiet.contains(LiveNames.key(m.awayName));
+                out.add(m);
+            }
+        }
+        matches = out;
+        synchronized (FOUND) {
+            FOUND.clear();
+        }
         return true;
+    }
+
+    /** A day as ESPN's boards take it (yyyyMMdd, their own time zone, US Eastern). */
+    static String day(long t) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("America/New_York"));
+        return f.format(new java.util.Date(t));
+    }
+
+    /** The match a show is (its title), the one nearest its start when the same two teams play more than once; or null. */
+    public static Match find(String title, long start) {
+        if (title == null) return null;
+        // Asked for every picture drawn (the guide's, each frame): each listing's answer kept until the boards change.
+        String memo = title + "@" + start;
+        synchronized (FOUND) {
+            if (FOUND.containsKey(memo)) return FOUND.get(memo);
+        }
+        String key = LiveHome.teamsKey(title);
+        Match m = null;
+        if (key != null) {
+            int bar = key.indexOf('|');
+            m = nearest(matches, key.substring(0, bar), key.substring(bar + 1), start);
+        }
+        synchronized (FOUND) {
+            FOUND.put(memo, m);
+        }
+        return m;
+    }
+
+    private static final java.util.Map<String, Match> FOUND = new java.util.LinkedHashMap<String, Match>(256, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Match> eldest) {
+            return size() > 1000;
+        }
+    };
+
+    /** Of `list`, the match of teams a and b nearest `start` (within 12 hours of it; any, with no start known). */
+    static Match nearest(List<Match> list, String a, String b, long start) {
+        Match best = null;
+        long gap = Long.MAX_VALUE;
+        for (Match m : list) {
+            if (!is(m, a, b)) continue;
+            long g = start <= 0 || m.start <= 0 ? 0 : Math.abs(m.start - start);
+            if (start > 0 && m.start > 0 && g > 12 * 3600_000L) continue;
+            if (g < gap) { gap = g; best = m; }
+        }
+        return best;
     }
 
     /** The match a show is (its title), or null. */
     public static Match find(String title) {
-        String key = title == null ? null : LiveHome.teamsKey(title);
-        if (key == null) return null;
-        int bar = key.indexOf('|');
-        String a = key.substring(0, bar), b = key.substring(bar + 1);
-        for (Match m : matches) if (is(m, a, b)) return m;
-        return null;
+        return find(title, 0);
     }
 
     // MARK: - Pure
@@ -123,6 +219,16 @@ public final class LiveMatchCards {
         int[] two = distinct(m.homeColor, homeAlt, m.awayColor, awayAlt);
         m.homeColor = two[0];
         m.awayColor = two[1];
+        // Its league: the id in the uid (s:600~l:775~e:401), the name in the note under it, without the round.
+        String uid = ev.optString("uid");
+        int at = uid.indexOf("~l:");
+        if (at >= 0) {
+            int end = uid.indexOf('~', at + 3);
+            m.leagueId = end < 0 ? uid.substring(at + 3) : uid.substring(at + 3, end);
+        }
+        String note = comp.optString("altGameNote");
+        int comma = note.indexOf(", ");
+        m.league = (comma > 0 ? note.substring(0, comma) : note).trim();
         JSONObject status = ev.optJSONObject("status"), type = status == null ? null : status.optJSONObject("type");
         m.state = type == null ? "pre" : type.optString("state", "pre");
         m.start = LiveScores.when(ev.optString("date"));
@@ -133,6 +239,31 @@ public final class LiveMatchCards {
             m.clock = type.optString("shortDetail", "FT");
         }
         return m;
+    }
+
+    /** ESPN's league list: each league's id to {short name, logo} ("" for one it lacks). */
+    static java.util.Map<String, String[]> leagues(String json) {
+        java.util.Map<String, String[]> out = new java.util.HashMap<>();
+        try {
+            JSONArray a = new JSONObject(json).optJSONArray("leagues");
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject l = a.optJSONObject(i);
+                if (l == null || l.optString("id").isEmpty()) continue;
+                JSONArray logos = l.optJSONArray("logos");
+                String logo = logos != null && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href") : "";
+                out.put(l.optString("id"), new String[] {l.optString("abbreviation", l.optString("name")), logo});
+            }
+        } catch (org.json.JSONException ignored) {      // not the list: no leagues
+        }
+        return out;
+    }
+
+    /** A board that is one league (NFL, NBA, NHL, MLB): {name, logo}; null for soccer's, whose matches each have theirs. */
+    static String[] boardLeague(String board) {
+        int slash = board.indexOf('/');
+        String league = slash < 0 ? "" : board.substring(slash + 1);
+        if (board.startsWith("soccer") || league.isEmpty()) return null;
+        return new String[] {league.toUpperCase(java.util.Locale.ROOT), "https://a.espncdn.com/i/teamlogos/leagues/500/" + league + ".png"};
     }
 
     /** A team's name as compared: folded, without club words, by its main name (as the guide's sides are). */
