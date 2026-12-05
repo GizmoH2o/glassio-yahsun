@@ -1563,16 +1563,6 @@ private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Fl
     }
 }
 
-/** The channel on a dark pill: its logo, else its name. */
-@Composable
-private fun ChannelPill(a: LiveHome.Airing, s: Float, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = (7 * s).dp, vertical = (2.5f * s).dp)) {
-        if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.size((30 * s).dp, (12 * s).dp))
-        else RawText(a.channelName, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = (90 * s).dp))
-    }
-}
-
 /**
  * The big card: the picture at the left; at the right the sport, when it starts (or LIVE and the score), the match,
  * "Starts Today 17:30 · ends about 18:00", the channel it's on, and Remind me and Watch.
@@ -1607,11 +1597,16 @@ private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggl
                 color = t.text2, fontSize = (9.5f * s).sp, maxLines = 1)
             Spacer(Modifier.height((8 * s).dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("On your channels", color = t.text2, fontSize = (9 * s).sp)
+                Text("On", color = t.text2, fontSize = (9 * s).sp)
                 Spacer(Modifier.width((8 * s).dp))
-                ChannelPill(a, s, Modifier)
-                Spacer(Modifier.width((6 * s).dp))
-                RawText(a.channelName, color = t.ink.copy(alpha = 0.8f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // The channel's logo as it is (no plate behind it), its name, and its country.
+                if (a.logo.isNotEmpty()) {
+                    Logo(a.logo, Modifier.size((34 * s).dp, (14 * s).dp))
+                    Spacer(Modifier.width((6 * s).dp))
+                }
+                RawText(a.channelName, color = t.ink.copy(alpha = 0.8f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false))
+                if (a.country.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(a.country, s) }
             }
             Spacer(Modifier.height((14 * s).dp))
             Row(horizontalArrangement = dsGap(s)) {
