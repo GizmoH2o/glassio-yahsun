@@ -1007,17 +1007,38 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     val prime = LocalPrimeRows.current
     val followTv = (LocalContext.current.applicationContext as GlassApp).settings.homeTvSpeed
     val density = androidx.compose.ui.platform.LocalDensity.current
-    var focusedSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    // Each card's size (the outline takes the selected one's: a card that never changes size reports it only once).
+    val sizes = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.unit.IntSize>() }
+    val focusedSize = last?.let { sizes[it] } ?: androidx.compose.ui.unit.IntSize.Zero
     val lastIndex = keys.indexOf(last)
     Box(Modifier.fillMaxWidth()) {
     // The row is slid here, on Prime Video's measured curve (the platform's own scroll-into-view would use its own).
     LaunchedEffect(last, inside, prime) {
         if (!prime || !inside) return@LaunchedEffect
         val i = keys.indexOf(last).takeIf { it >= 0 } ?: return@LaunchedEffect
-        val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
-        if (info == null) runCatching { state.scrollToItem(i) }
-        // At its own speed (a TV at 0.5x animation speed would halve it), unless Follow the TV's is on.
-        else if (info.offset != 0) atOwnSpeed(followTv) { state.animateScrollBy(info.offset.toFloat(), tween(PRIME_ROW_MS, easing = PrimeRowEasing)) }
+        fun at(): Float? = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.offset?.toFloat()
+        if (at() == null) { runCatching { state.scrollToItem(i) }; return@LaunchedEffect }
+        // Each frame what's left of the way is cut down along the curve, read from where the card is now: a card opening
+        // wide (or the one left closing) changes the way as it goes, and the card still lands exactly in its place.
+        // Timed from the frame clock: its own duration, whatever the TV's animation speed.
+        state.scroll {
+            val t0 = androidx.compose.runtime.withFrameNanos { it }
+            var prev = 0f
+            while (prev < 1f) {
+                val now = androidx.compose.runtime.withFrameNanos { it }
+                val p = PrimeRowEasing.transform(((now - t0) / 1_000_000f / PRIME_ROW_MS).coerceIn(0f, 1f))
+                val rem = at() ?: break
+                scrollBy(rem * (1f - (1f - p) / (1f - prev)))
+                prev = p
+            }
+            // Then kept there while a card beside it finishes opening or closing.
+            var still = 0
+            repeat(40) {
+                androidx.compose.runtime.withFrameNanos { }
+                val rem = at() ?: return@scroll
+                if (kotlin.math.abs(rem) < 0.5f) { if (++still >= 4) return@scroll } else { still = 0; scrollBy(rem) }
+            }
+        }
     }
     CompositionLocalProvider(*(if (prime) arrayOf(LocalBringIntoViewSpec provides NoPageScroll) else emptyArray())) {
     LazyRow(
@@ -1036,7 +1057,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
             val dim by animateAtOwnSpeed(if (prime && lastIndex >= 0 && i < lastIndex) PRIME_PEEK_ALPHA else 1f,
                 tween(PRIME_ROW_MS, easing = PrimeRowEasing), followTv)
             card(i, Modifier.animateItem(fadeInSpec = tween(260), placementSpec = null, fadeOutSpec = tween(160))
-                .then(if (prime) Modifier.graphicsLayer { alpha = dim }.onSizeChanged { if (k == last) focusedSize = it } else Modifier)
+                .then(if (prime) Modifier.graphicsLayer { alpha = dim }.onSizeChanged { sizes[k] = it } else Modifier)
                 .then(if (k == entryKey) Modifier.focusRequester(entry) else Modifier)
                 .focusProperties { this.up = up; this.down = down }
                 // The last card: Right stays (the row's end), with the small bounce that says so.
