@@ -1,5 +1,7 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.foundation.focusGroup
+
 import androidx.compose.ui.focus.focusProperties
 
 import androidx.compose.foundation.layout.aspectRatio
@@ -369,7 +371,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val armed = stopArmedAt != 0L && System.currentTimeMillis() - stopArmedAt < 5_000
 
     if (sportNew && t == null && !todayShown) {
-        SportBoard(app, board, d, crests, shown, top, first, toTabs, toggle, watch,
+        SportBoard(app, board, d, crests, shown, top, first, toTabs, downAsk, toggle, watch,
             openTeam = { stopArmedAt = 0; team = it }, follow = follow, menu = { dialog = it })
         DialogHost(dialog) { dialog = null }
         return
@@ -1357,11 +1359,11 @@ private fun gamesLine(list: List<LiveHome.Airing>, now: Long): String {
  * and at the right Jump to, the next big match, and rows: Live now, Starting soon, then a row per sport. Two days of
  * the guide's live broadcasts. OK on a live card watches it; on one still to come, sets or cancels its reminder.
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun SportBoard(
     app: GlassApp, board: List<LiveHome.Airing>?, d: LiveHome.Following?, crests: Map<String, String>, rev: Int, top: Float,
-    first: FocusRequester, toTabs: FocusRequester?, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit,
+    first: FocusRequester, toTabs: FocusRequester?, downAsk: Int, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit,
     openTeam: (String) -> Unit, follow: () -> Unit, menu: (DialogState) -> Unit,
 ) {
     rev.hashCode()
@@ -1402,11 +1404,30 @@ private fun SportBoard(
     LaunchedEffect(board != null) {
         if (board != null && !anyFocus && !TabHandoff.holding(Screen.Following)) focusFirst(first)
     }
+    // Down from the tabs: back to the top of the page (the big card may have scrolled away) and onto it.
+    val askedBefore = remember { downAsk }
+    LaunchedEffect(downAsk) {
+        if (downAsk <= askedBefore) return@LaunchedEffect
+        listState.scrollToItem(0)
+        focusFirst(first)
+    }
+
+    // Between the column and the right side, the moves are set: Left from anywhere on the right goes to the sport shown
+    // (in view), Right from the column to the top of the right side. Left to itself, the search could pick a card or a
+    // chip scrolled out of sight (the focus vanished).
+    val sideState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val sideFocus = remember { FocusRequester() }
+    val sideIndex = when (show) { SHOW_LIVE -> 1; SHOW_TEAMS -> 2; SHOW_ALL -> 4; else -> 5 + sports.indexOf(show).coerceAtLeast(0) }
+    val toSide: () -> Unit = { scope.launch { sideState.scrollToItem((sideIndex - 2).coerceAtLeast(0)); focusFirst(sideFocus) } }
+    val toRight: () -> Unit = { scope.launch { listState.scrollToItem(0); focusFirst(first) } }
 
     Row(Modifier.fillMaxSize().padding(top = (top * s).dp).onFocusChanged { anyFocus = it.hasFocus }) {
         // The column of sports.
         LazyColumn(
-            Modifier.width((206 * s).dp).fillMaxHeight(),
+            Modifier.width((206 * s).dp).fillMaxHeight()
+                .focusProperties { @Suppress("DEPRECATION") exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) { toRight(); FocusRequester.Cancel } else FocusRequester.Default } }
+                .focusGroup(),
+            state = sideState,
             contentPadding = PaddingValues(start = (MARGIN * s).dp, end = (12 * s).dp, bottom = (40 * s).dp),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {
@@ -1414,17 +1435,17 @@ private fun SportBoard(
                 Text("Sport", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = (8 * s).dp))
             }
             item(key = "live") {
-                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs)) { show = SHOW_LIVE }
+                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { show = SHOW_LIVE }
             }
-            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s) { show = SHOW_TEAMS } }
+            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { show = SHOW_TEAMS } }
             item(key = "head") {
                 Text("SPORTS", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(start = (12 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp))
             }
-            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s) { show = SHOW_ALL } }
+            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s, Modifier.mark(show == SHOW_ALL, sideFocus)) { show = SHOW_ALL } }
             items(sports.size, key = { "sp:" + sports[it] }) { i ->
                 val sp = sports[i]
-                SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s) { show = sp }
+                SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s, Modifier.mark(show == sp, sideFocus)) { show = sp }
             }
         }
         // What the column picked.
@@ -1432,7 +1453,9 @@ private fun SportBoard(
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivot, LocalRowScroll provides rowScroll) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .focusProperties { @Suppress("DEPRECATION") exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Left) { toSide(); FocusRequester.Cancel } else FocusRequester.Default } }
+                    .focusGroup(),
                 contentPadding = PaddingValues(end = (MARGIN * s).dp, bottom = (60 * s).dp),
                 verticalArrangement = Arrangement.spacedBy((14 * s).dp),
             ) {
@@ -1501,6 +1524,9 @@ private fun SportBoard(
         }
     }
 }
+
+/** The sports column's entry on show takes [req] (where Left from the right side goes). */
+private fun Modifier.mark(on: Boolean, req: FocusRequester) = if (on) focusRequester(req) else this
 
 /** A row of cards or chips across the right side, the selected one kept in view as everywhere in Live TV. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
