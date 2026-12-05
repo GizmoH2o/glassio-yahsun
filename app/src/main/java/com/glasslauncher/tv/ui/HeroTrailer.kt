@@ -267,12 +267,16 @@ fun TrailerPlayer(ids: String, onClose: () -> Unit) {
 @Composable
 fun CardTrailer(ids: String, modifier: Modifier, insetPx: Int, fadeColor: Int, onPlaying: () -> Unit, onEnded: () -> Unit,
     /** Follow the TV's animation speed for its fade (HomeMotion), not its own 300 ms. */
-    followTv: Boolean = false) {
+    followTv: Boolean = false,
+    /** With sound (the wide card, Settings › Home › Trailer sound in the card), else muted. */
+    muted: Boolean = true,
+    /** It fills the whole card (the wide card): inside the outline at the bottom too. */
+    full: Boolean = false) {
     val host = androidx.compose.ui.platform.LocalView.current
     val playing = androidx.compose.runtime.rememberUpdatedState(onPlaying)
     val ended = androidx.compose.runtime.rememberUpdatedState(onEnded)
-    key(ids) {
-        val w = androidx.compose.runtime.remember { CardTrailerWindow(host, ids, insetPx, fadeColor, { playing.value() }, { ended.value() }, followTv) }
+    key(ids, muted) {
+        val w = androidx.compose.runtime.remember { CardTrailerWindow(host, ids, insetPx, fadeColor, { playing.value() }, { ended.value() }, followTv, muted, full) }
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { w.close() } }
         Box(modifier.onGloballyPositioned { w.place(it.boundsInRoot()) })
     }
@@ -280,11 +284,11 @@ fun CardTrailer(ids: String, modifier: Modifier, insetPx: Int, fadeColor: Int, o
 
 /** The card trailer's window: the web view, the fade at its bottom, at the card picture's place. */
 private class CardTrailerWindow(private val host: android.view.View, ids: String, private val inset: Int, fadeColor: Int,
-    onPlaying: () -> Unit, onEnded: () -> Unit, followTv: Boolean) {
+    onPlaying: () -> Unit, onEnded: () -> Unit, followTv: Boolean, muted: Boolean, private val full: Boolean) {
     private val ctx = host.context
     // Unseen until it plays (the web view is black while it loads), then faded in.
     private val frame = android.widget.FrameLayout(ctx).apply { alpha = 0f }
-    private val web = trailerViewOf(ctx, ids, muted = true, texture = true, onPlaying = {
+    private val web = trailerViewOf(ctx, ids, muted = muted, texture = true, onPlaying = {
         // The picture (its title logo with it) gives way to the video in 300 ms, as on the streaming apps.
         frame.animate().alpha(1f).setDuration(if (followTv) 300 else ownViewDuration(300, tvAnimationScale(ctx))).start()
         onPlaying()
@@ -312,7 +316,7 @@ private class CardTrailerWindow(private val host: android.view.View, ids: String
         val loc = IntArray(2).also { host.getLocationOnScreen(it) }
         // Inside the card's outline at the top and sides; its bottom meets the details.
         val x = loc[0] + r.left.toInt() + inset; val y = loc[1] + r.top.toInt() + inset
-        val w = r.width.toInt() - 2 * inset; val h = r.height.toInt() - inset
+        val w = r.width.toInt() - 2 * inset; val h = r.height.toInt() - (if (full) 2 else 1) * inset
         if (!popup.isShowing) {
             popup.width = w; popup.height = h
             popup.showAtLocation(host, android.view.Gravity.TOP or android.view.Gravity.START, x, y)

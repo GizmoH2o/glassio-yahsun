@@ -1,5 +1,7 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -117,6 +119,17 @@ private const val WATCH_W = 168f
 private const val POSTER_W = 100f
 /** A poster rested on opens up to this much wider (its picture on top, its details under it). */
 private const val OPEN_W = 1.6f
+
+/** The wide card (Settings › Home › Open card: Wide): as tall as a poster, as wide as a 16:9 picture of that height. */
+internal const val WIDE_OPEN_W = 16f / 9f * 1.5f
+
+/** The line under a row of wide cards: Movie · Adventure · 2026 · 2h 53m (its IMDb rating after it, as a badge). */
+internal fun wideFacts(item: HeroItem): List<String> = listOfNotNull(
+    if (item.type.equals("movie", true)) "Movie" else "Series",
+    item.genres.firstOrNull()?.substringBefore(" & ")?.trim()?.takeIf { it.isNotBlank() },
+    item.year.take(4).takeIf { it.length == 4 },
+    item.runtime.takeIf { it.isNotBlank() },
+)
 /** The accent: Settings › Home › Accent colour (Netflix's red unless another is picked). */
 internal val RED: Color @Composable @androidx.compose.runtime.ReadOnlyComposable get() = LocalAccent.current
 private val GREEN = Color(0xFF46D369)
@@ -475,7 +488,8 @@ internal fun HomePage(
     var trailerOn by remember { mutableStateOf(false) }
     // An opened poster card's trailer (Settings › Home › Trailer in the open card), while Home is in front: its own
     // choice, not the big picture's Trailers; still never on a TV where trailers keep failing (unless Trailers is On).
-    val cardLook = CardLook(settings.cardOpenMs, settings.cardOpen != "staggered", settings.slowZoom in setOf("cards", "both"), settings.cardStyle != "dark", settings.homeTvSpeed)
+    val cardLook = CardLook(settings.cardOpenMs, settings.cardOpen != "staggered", settings.slowZoom in setOf("cards", "both"), settings.cardStyle != "dark", settings.homeTvSpeed,
+        wide = settings.cardShape == "wide", sound = settings.cardTrailerSound)
     val cardTrailer = if (settings.cardTrailerSec > 0 && TrailerGuard.allowed(ctx, if (settings.trailerMode == "on") "on" else "auto") && visible && !paused && resumed) settings.cardTrailerSec else 0
     LaunchedEffect(trailerReady) {
         androidx.compose.runtime.snapshotFlow { textItem?.takeIf { trailerReady } }.distinctUntilChangedBy { it?.key }.collectLatest { restingOn ->
@@ -709,38 +723,44 @@ internal fun HomePage(
                 // ── your library
                 @Composable fun posters(part: Part, title: String, list: List<HeroItem>) = section(part, title) {
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
+                    var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key } + "__all__") { i, mod ->
                         if (i == list.size) SeeAllCard(s, mod, onLibrary)
                         else {
                             val item = list[i]
                             PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
-                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item },
+                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item },
                                 onOpen = { openCard(item) },
                                 onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog)) })
                         }
                     }
+                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 // ── your own rows
                 @Composable fun mine(part: Part, c: com.glasslauncher.tv.data.MyCollection) = section(part, c.name) {
                     val list = forKids(c.titles)
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
+                    var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key }) { i, mod ->
                         val item = list[i]
                         PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
-                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item }, onOpen = { openCard(item) },
+                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
                             onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, c)) })
                     }
+                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 // ── recommendations
                 @Composable fun recs(part: Part, title: String, list: List<HeroItem>, note: String = "") = section(part, title, note) {
                     rowLists[part] = title to list
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
+                    var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key }) { i, mod ->
                         val item = list[i]
                         PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
-                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item }, onOpen = { openCard(item) },
+                                beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
                             onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog)) })
                     }
+                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 val appsRow: @Composable () -> Unit = {
                 if (anyApps) section(Part.Apps, "Apps") {
@@ -1354,7 +1374,11 @@ private fun androidx.compose.foundation.layout.BoxScope.Isolated(content: @Compo
 /** How the poster cards open (Settings › Home): after how long, all at once or staggered, slow zoom, lighter card. */
 private data class CardLook(val openMs: Int = 650, val together: Boolean = false, val zoom: Boolean = false, val light: Boolean = false,
     /** Follow the TV's animation speed (HomeMotion), not the card's own timings. */
-    val followTv: Boolean = false)
+    val followTv: Boolean = false,
+    /** Wide (Settings › Home › Open card): the whole card is its picture, its details under the row. */
+    val wide: Boolean = false,
+    /** Its trailer with sound (Settings › Home › Trailer sound in the card). */
+    val sound: Boolean = false)
 
 /**
  * A row's open card (Settings › Home › Keep the row open): which one is open, and when the last one closed, so the
@@ -1415,7 +1439,7 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     val wide = if (together) open && picReady else open
     // At the card's own timings (HomeMotion), whatever the TV's animation speed, unless Follow the TV's is on.
     val follow = look.followTv
-    val wDp by animateAtOwnSpeed((if (wide) POSTER_W * OPEN_W else POSTER_W) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
+    val wDp by animateAtOwnSpeed((if (wide) POSTER_W * (if (look.wide) WIDE_OPEN_W else OPEN_W) else POSTER_W) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
     val w = wDp.dp
     val h = (POSTER_W * 1.5f * s).dp
     // Its trailer, after a while open: found, then played in the picture; any move away stops it.
@@ -1434,8 +1458,10 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen)
             .posterTilt(focused && !open)
-            .cardFocus(s, focused, 5f, if (open) 1.03f else 1.06f)
+            .cardFocus(s, focused, 5f, if (open) (if (look.wide) 1.0f else 1.03f) else 1.06f)
             .background(cardBg)
+            // Wide and open: a white outline, as on the streaming apps (the trailer plays inside it).
+            .then(if (look.wide && open && focused) Modifier.border((1.8f * s).dp, Color.White, RoundedCornerShape((5 * s).dp)) else Modifier)
             .watchedBar(item.key, s),
     ) {
         // Its wide picture loads (unseen) as soon as it's selected: the poster fades into it once it's there, never into an empty card.
@@ -1464,21 +1490,27 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             }
         }
         val zoom = { if (zoomFrom.longValue == 0L) 1f else slowZoomOf(zoomFrom.longValue, zoomNow.longValue, CARD_ZOOM_PER_S) }
-        if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height((POSTER_W * OPEN_W * 9 / 16 * s).dp).clipToBounds().graphicsLayer { alpha = picA }) {
+        val picH = if (look.wide) h else (POSTER_W * OPEN_W * 9 / 16 * s).dp
+        if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height(picH).clipToBounds().graphicsLayer { alpha = picA }) {
             val pic = item.background.ifBlank { item.poster }
             trailerIds?.let { ids ->
-                CardTrailer(ids, Modifier.fillMaxSize(), followTv = look.followTv, insetPx = kotlin.math.ceil(1.8f * s * LocalDensity.current.density).toInt(), fadeColor = cardBg.toArgb(),
+                CardTrailer(ids, Modifier.fillMaxSize(), followTv = look.followTv, insetPx = kotlin.math.ceil(1.8f * s * LocalDensity.current.density).toInt(),
+                    fadeColor = if (look.wide) 0 else cardBg.toArgb(), muted = !(look.wide && look.sound), full = look.wide,
                     onPlaying = { trailerPlaying = true }, onEnded = { trailerIds = null; trailerPlaying = false })
             }
             val trailerShown by animateFloatAsState(if (trailerPlaying) 1f else 0f, tween(500), label = "cardTrailer")
             AsyncImage(remember(pic) { req(ctx, pic, 480, 270) }, null, contentScale = ContentScale.Crop, onSuccess = { if (com.glasslauncher.tv.data.Glog.timing && !picReady) com.glasslauncher.tv.data.Glog.i("Card ${item.name}: picture ready"); picReady = true }, onError = { picReady = true },
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - trailerShown; val z = zoom(); scaleX = z; scaleY = z
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(CARD_ZOOM_X, CARD_ZOOM_Y) })
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to cardBg)))
+            // Wide: a light shade under its logo (the picture is the whole card); else the picture fades into the details below.
+            Box(Modifier.fillMaxSize().background(if (look.wide) Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))
+                else Brush.verticalGradient(0.5f to Color.Transparent, 1f to cardBg)))
+            val logoPad = if (look.wide) 10f else 6f
             if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (6 * s).dp, bottom = (3 * s).dp).size(width = (80 * s).dp, height = (22 * s).dp).graphicsLayer { alpha = 1f - trailerShown * 0.6f })
-            else RawText(item.name, color = Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (6 * s).dp, bottom = (3 * s).dp))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (logoPad * s).dp, bottom = ((logoPad - 3) * s).dp)
+                    .size(width = ((if (look.wide) 120 else 80) * s).dp, height = ((if (look.wide) 34 else 22) * s).dp).graphicsLayer { alpha = 1f - trailerShown * 0.6f })
+            else RawText(item.name, color = Color.White, fontSize = ((if (look.wide) 13 else 9) * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (logoPad * s).dp, bottom = ((logoPad - 3) * s).dp))
         }
         val styledArt = art
         if (posterA > 0.01f) {
@@ -1491,7 +1523,7 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
         if (styledArt == null && item.rating.isNotBlank() && !open && posterA > 0.5f) Box(Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((2 * s).dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (2 * s).dp, vertical = (1 * s).dp)) {
             ImdbBadge(item.rating, s, small = true)
         }
-        if (infoA > 0.01f) Column(Modifier.fillMaxSize().graphicsLayer { alpha = infoA; translationY = (1f - infoA) * (if (together) 12 else 6) * s * density }) {
+        if (infoA > 0.01f && !look.wide) Column(Modifier.fillMaxSize().graphicsLayer { alpha = infoA; translationY = (1f - infoA) * (if (together) 12 else 6) * s * density }) {
             Spacer(Modifier.height((POSTER_W * OPEN_W * 9 / 16 * s).dp))
             Column(Modifier.padding(horizontal = (6 * s).dp, vertical = (4 * s).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1532,6 +1564,29 @@ private fun RingGlyph(s: Float, kind: String) {
         if (kind == "+") { p.moveTo(w * 0.5f, w * 0.3f); p.lineTo(w * 0.5f, w * 0.7f); p.moveTo(w * 0.3f, w * 0.5f); p.lineTo(w * 0.7f, w * 0.5f) }
         else { p.moveTo(w * 0.32f, w * 0.42f); p.lineTo(w * 0.5f, w * 0.6f); p.lineTo(w * 0.68f, w * 0.42f) }
         drawPath(p, Color.White, style = st)
+    }
+}
+
+/**
+ * Under a row of wide cards, while the row has the focus: the selected title's facts (Movie · Adventure · 2026 ·
+ * 2h 53m · IMDb 8.4) and its story in two lines. Away from the row it folds away.
+ */
+@Composable
+private fun WideDetails(item: HeroItem?, shown: Boolean, s: Float) {
+    Box(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
+        if (shown && item != null) Column(Modifier.padding(start = (EDGE * s + 3 * s).dp, top = (8 * s).dp).fillMaxWidth(0.62f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RawText(wideFacts(item).joinToString("  •  "), color = Color.White.copy(alpha = 0.92f), fontSize = (8.5f * s).sp, maxLines = 1)
+                if (item.rating.isNotBlank() && item.rating != "0" && item.rating != "0.0") {
+                    RawText("  •  ", color = Color.White.copy(alpha = 0.92f), fontSize = (8.5f * s).sp)
+                    ImdbBadge(item.rating, s)
+                }
+            }
+            if (item.overview.isNotBlank()) {
+                Spacer(Modifier.height((4 * s).dp))
+                RawText(item.overview, color = Color.White.copy(alpha = 0.85f), fontSize = (8.5f * s).sp, lineHeight = (12 * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

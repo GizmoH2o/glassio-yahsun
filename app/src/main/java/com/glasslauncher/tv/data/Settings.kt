@@ -571,6 +571,10 @@ class Settings(private val ctx: Context) {
     var heroChange: String get() = s("heroChange", "quick"); set(v) = putS("heroChange", v)
     /** An open poster card plays its trailer after this many seconds on it; 0: never. */
     var cardTrailerSec: Int get() = i("cardTrailerSec", 0); set(v) = putI("cardTrailerSec", v)
+    /** An open poster: wide (the whole card its picture, as tall as the poster; its details under the row) | classic (picture, buttons and details in the card). */
+    var cardShape: String get() = s("cardShape", "wide"); set(v) = putS("cardShape", v)
+    /** The wide card's trailer plays with sound (else muted). */
+    var cardTrailerSound: Boolean get() = b("cardTrailerSound", true); set(v) = putB("cardTrailerSound", v)
     /** A slow zoom on the still pictures: "off" | "hero" (the big picture) | "cards" (an open poster card) | "both". */
     var slowZoom: String get() = s("slowZoom", "both"); set(v) = putS("slowZoom", v)
     /** Going down the page, the big picture: "away" (scrolls up and off with the page) | "stay" (stays and darkens). */
