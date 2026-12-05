@@ -138,11 +138,23 @@ public final class LiveMatchArt {
     }
 
     private static void crest(Canvas c, Bitmap b, int half, float cx, float size, Paint p) {
+        // A halo under it: the crest's own shape blurred, in white (a crest in its half's colour) or black. Drawn by hand:
+        // a paint's shadow layer isn't drawn for a picture, so neither showed (Buffalo's blue bull on blue was lost).
         boolean glow = needsGlow(colourOf(b), half);
-        p.setShadowLayer(H * (glow ? 0.05f : 0.035f), 0, glow ? 0 : H * 0.008f, glow ? 0xE6FFFFFF : 0xB0000000);
-        fit(c, b, cx, H * 0.55f, size, p);
-        if (glow) fit(c, b, cx, H * 0.55f, size, p);      // twice: the glow strong enough round a dark crest
-        p.clearShadowLayer();
+        float cy = H * 0.55f, k = Math.min(size / b.getWidth(), size / b.getHeight());
+        float radius = H * (glow ? 0.045f : 0.03f) / k;      // in the crest's own pixels
+        Paint blur = new Paint();
+        blur.setMaskFilter(new android.graphics.BlurMaskFilter(Math.max(1f, radius), android.graphics.BlurMaskFilter.Blur.NORMAL));
+        int[] off = new int[2];
+        Bitmap halo = b.extractAlpha(blur, off);
+        float w = b.getWidth() * k, h = b.getHeight() * k, left = cx - w / 2 + off[0] * k, top = cy - h / 2 + off[1] * k + (glow ? 0 : H * 0.008f);
+        RectF dst = new RectF(left, top, left + halo.getWidth() * k, top + halo.getHeight() * k);
+        Paint hp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        hp.setColor(glow ? 0xF0FFFFFF : 0xB0000000);
+        c.drawBitmap(halo, null, dst, hp);
+        if (glow) c.drawBitmap(halo, null, dst, hp);      // twice: strong enough round a crest in its half's colour
+        halo.recycle();
+        fit(c, b, cx, cy, size, p);
     }
 
     /** `b` fitted into a `size` square centred on (cx, cy), keeping its shape. */

@@ -41,7 +41,11 @@ object NewsFeed {
     fun source(key: String): Source = SOURCES.firstOrNull { it.key == key } ?: SOURCES[0]
 
     /** One row's stories (blocking; none when the feed can't be read). */
-    fun row(http: Http, url: String, name: String): List<Story> = runCatching { parse(http.text(url, 10 * 60_000L), name) }.getOrDefault(emptyList())
+    fun row(http: Http, url: String, name: String): List<Story> =
+        runCatching { parse(http.text(url, 10 * 60_000L), name).take(ROW_MAX) }.getOrDefault(emptyList())
+
+    /** The most a row shows (The Guardian's front page has well over a hundred). */
+    const val ROW_MAX = 40
 
     private val ITEM = Regex("""<item\b[^>]*>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
     private val THUMB = Regex("""<media:(?:thumbnail|content)\b[^>]*\burl="([^"]+)"[^>]*>""")
