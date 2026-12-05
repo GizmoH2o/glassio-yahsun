@@ -80,6 +80,7 @@ class MatchGroupTest {
         assertTrue(LiveHome.aboutMatch("Bruins Pre-Game Live"))
         assertTrue(LiveHome.aboutMatch("Soccer Saturday"))
         assertTrue(LiveHome.aboutMatch("NFL GameDay Morning"))
+        assertTrue(LiveHome.aboutMatch("Premier League Weekend : Episode 14"))
         assertFalse(LiveHome.aboutMatch("NHL Hockey : Washington Capitals at Calgary Flames"))
         assertFalse(LiveHome.aboutMatch("Premier League : Chelsea v Liverpool"))
     }

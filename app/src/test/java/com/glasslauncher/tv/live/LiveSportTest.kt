@@ -15,6 +15,10 @@ class LiveSportTest {
     @Test fun `american football before football`() {
         assertEquals("American football", LiveSport.of("NFL Football: Chiefs at Bills"))
         assertEquals("American football", LiveSport.of("College Football: Alabama vs Georgia"))
+        assertEquals("American football", LiveSport.of("SEC Football Final"))
+        assertEquals("American football", LiveSport.of("High School Football : TSSAA Class 6A Final"))
+        assertEquals("American football", LiveSport.of("Big Ten Football: Ohio State at Michigan"))
+        assertEquals("American football", LiveSport.of("NCAAF: Texas vs Oklahoma"))
     }
 
     @Test fun `the other sports`() {

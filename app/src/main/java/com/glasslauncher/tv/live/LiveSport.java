@@ -12,7 +12,8 @@ public final class LiveSport {
 
     /** Checked in this order (American football before football); the words are whole words of the folded title. */
     static final String[][] SPORTS = {
-        {"American football", "nfl", "college football"},
+        {"American football", "nfl", "college football", "ncaaf", "ncaa football", "high school football", "sec football",
+            "big ten football", "big 12 football", "acc football", "pac 12 football"},
         {"Football", "premier league", "champions league", "la liga", "serie a", "bundesliga", "ligue 1", "football",
             "soccer", "fa cup", "europa league", "mls"},
         {"Basketball", "nba", "basketball", "wnba", "euroleague"},

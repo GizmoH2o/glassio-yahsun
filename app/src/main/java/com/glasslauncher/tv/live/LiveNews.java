@@ -21,6 +21,8 @@ public final class LiveNews {
 
     public static boolean isNews(String name, String group) {
         String n = fold(name);
+        // Radio stations in the playlist ("Radio: FOX News Channel"): no picture, nothing to watch.
+        if (n.contains(" radio ") || fold(group).contains(" radio ")) return false;
         for (String w : NOT) if (n.contains(" " + w + " ")) return false;
         for (String w : NAMES) if (n.contains(" " + w + " ")) return true;
         String g = fold(group);

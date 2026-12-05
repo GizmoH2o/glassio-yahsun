@@ -281,6 +281,8 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val sport = app.settings.sportPage && !embedded
     // Its new design (Settings › Sport page design): a column of sports, Jump to, two days of the guide.
     val sportNew = sport && app.settings.sportLook != "classic"
+    /** The Sport page's column: kept here, so a team's page and back keeps it. */
+    var sportShow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SHOW_ALL) }
     var board by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
     LaunchedEffect(sportNew, team) {
         if (!sportNew || team != null) return@LaunchedEffect
@@ -305,6 +307,9 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         }
     }
     var todayShown by remember { mutableStateOf(false) }
+    /** Back from Today in sport: the focus on its chip again (not left on My List's filter). */
+    val todayChip = remember { FocusRequester() }
+    var wasToday by remember { mutableStateOf(false) }
     var crests by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val todayFocus = remember { FocusRequester() }
     var today by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
@@ -320,7 +325,9 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         }
     }
     LaunchedEffect(todayShown) {
+        if (!todayShown && wasToday) { wasToday = false; focusFirst(todayChip) }
         if (todayShown) {
+            wasToday = true
             today = null
             today = withContext(Dispatchers.IO) { timed("Today in sport") { LiveHome.todayInSport(app) } }
             delay(120)
@@ -376,7 +383,8 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
 
     if (sportNew && t == null && !todayShown) {
         SportBoard(app, board, d, crests, shown, top, first, toTabs, downAsk, toggle, watch,
-            openTeam = { stopArmedAt = 0; team = it }, follow = follow, menu = { dialog = it })
+            openTeam = { stopArmedAt = 0; team = it }, follow = follow, menu = { dialog = it },
+            show = sportShow, onShow = { sportShow = it }, cameFrom = cameFrom)
         DialogHost(dialog) { dialog = null }
         return
     }
@@ -426,7 +434,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
                         }, onClick = { park(); stopArmedAt = 0; team = term })
                     }
                     item(key = "more") { ChipView("+  Follow a team or show", s, if (d.terms.isEmpty()) first else Modifier, null, follow) }
-                    if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier, null) { park(); todayShown = true } }
+                    if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier.focusRequester(todayChip), null) { park(); todayShown = true } }
                     if (r) item(key = "search") { ChipView("Search in Live TV", s, Modifier, null) { open(ctx, LiveHome.search(ctx)) } }
                 }
             }
@@ -960,13 +968,15 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
     onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     rev.hashCode()
     var focused by remember { mutableStateOf(false) }
+    var logoFailed by remember(a.logo) { mutableStateOf(false) }
     Column(Modifier.width((168 * s).dp).onFocusChanged { focused = it.hasFocus }) {
         Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
             val m = matchOf(a)
             val picture = m == null && a.art.isNotEmpty()
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), a.onNow(System.currentTimeMillis()))
             else if (picture) Picture(a.art, Modifier.fillMaxSize())
-            else if (a.logo.isNotEmpty()) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp, vertical = (20 * s).dp))
+            // No picture: the channel's logo, or its name when there's none (or it won't load: a blank card before).
+            else if (a.logo.isNotEmpty() && !logoFailed) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp, vertical = (20 * s).dp)) { logoFailed = true }
             else RawText(a.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, modifier = Modifier.align(Alignment.Center).padding((10 * s).dp))
             // A match's picture has its own LIVE and score in its pill, its league at the top left.
@@ -1179,10 +1189,10 @@ private fun Picture(url: String, modifier: Modifier, w: Int = 640, h: Int = 360)
 }
 
 @Composable
-private fun Logo(url: String, modifier: Modifier, alignment: Alignment = Alignment.Center) {
+private fun Logo(url: String, modifier: Modifier, alignment: Alignment = Alignment.Center, onError: () -> Unit = {}) {
     val ctx = LocalContext.current
     val req = remember(url) { ImageRequest.Builder(ctx).data(url).size(256, 128).build() }
-    AsyncImage(req, null, contentScale = ContentScale.Fit, alignment = alignment, modifier = modifier)
+    AsyncImage(req, null, contentScale = ContentScale.Fit, alignment = alignment, modifier = modifier, onError = { onError() })
 }
 
 private suspend fun focusFirst(req: FocusRequester) {
@@ -1239,6 +1249,18 @@ private fun DrawScope.liveGlyph(kind: String, c: Color) {
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+/** Scrolled only as far as it takes to show the selected item (the Sport page's column of sports). */
+private object NearestScroll : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val end = offset + size
+        return when {
+            offset >= 0f && end <= containerSize -> 0f
+            offset < 0f || size > containerSize -> offset
+            else -> end - containerSize
+        }
+    }
+}
+
 private object RowPivot : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         // The selected row at a third of the page (the first rows simply stay where they are).
@@ -1400,12 +1422,13 @@ private fun SportBoard(
     app: GlassApp, board: List<LiveHome.Airing>?, d: LiveHome.Following?, crests: Map<String, String>, rev: Int, top: Float,
     first: FocusRequester, toTabs: FocusRequester?, downAsk: Int, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit,
     openTeam: (String) -> Unit, follow: () -> Unit, menu: (DialogState) -> Unit,
+    /** What the column shows (kept by the page, so a team's page and back keeps it), and the team just left (its chip takes the focus). */
+    show: String, onShow: (String) -> Unit, cameFrom: String?,
 ) {
     rev.hashCode()
     val s = LocalScale.current
     val t = LocalTheme.current
     val scope = rememberCoroutineScope()
-    var show by remember { mutableStateOf(SHOW_ALL) }
     val now = System.currentTimeMillis()
     val all = board.orEmpty()
     val sports = remember(all) { com.glasslauncher.tv.live.LiveSport.order(all.map { it.sport }.toSet()) }
@@ -1428,8 +1451,17 @@ private fun SportBoard(
         else -> listOf("Live now" to list.filter { it.onNow(now) }, "Starting soon" to soon(list)) +
             list.filter { it.start > now }.groupBy { LiveHome.day(it.start, now) }.map { (day, l) -> day to l }
     }.filter { it.second.isNotEmpty() }
-    val hero = if (show == SHOW_TEAMS) null else
-        (list.firstOrNull { it.onNow(now) && it.art.isNotEmpty() } ?: list.firstOrNull { it.art.isNotEmpty() } ?: list.firstOrNull())
+    // The big card: a game on now (one with a picture first), else the next game (one with a picture, among those in the
+    // next three hours), else anything. A
+    // studio show hours away with a picture lost to the games on now before.
+    val hero = if (show == SHOW_TEAMS) null else remember(list, rev) {
+        val games = list.filter { LiveHome.isGame(it.title) }
+        val live = games.filter { it.onNow(now) }
+        val next = games.filter { it.start > now }
+        live.firstOrNull { it.art.isNotEmpty() || it.match != null } ?: live.firstOrNull()
+            ?: next.filter { it.start - now < 3 * 3600_000L }.firstOrNull { it.art.isNotEmpty() || it.match != null } ?: next.firstOrNull()
+            ?: list.firstOrNull { it.onNow(now) } ?: list.firstOrNull()
+    }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rowFocus = remember { HashMap<String, FocusRequester>() }
     LaunchedEffect(show) { listState.scrollToItem(0) }
@@ -1437,8 +1469,11 @@ private fun SportBoard(
     // (the tabs, the column of sports).
     var anyFocus by remember { mutableStateOf(false) }
     LaunchedEffect(board != null) {
-        if (board != null && !anyFocus && !TabHandoff.holding(Screen.Following)) focusFirst(first)
+        if (board != null && !anyFocus && cameFrom == null && !TabHandoff.holding(Screen.Following)) focusFirst(first)
     }
+    // Back from a team's page: on its chip again.
+    val backChip = remember { FocusRequester() }
+    LaunchedEffect(cameFrom) { if (cameFrom != null && show == SHOW_TEAMS) focusFirst(backChip) }
     // Down from the tabs: back to the top of the page (the big card may have scrolled away) and onto it.
     val askedBefore = remember { downAsk }
     LaunchedEffect(downAsk) {
@@ -1453,11 +1488,21 @@ private fun SportBoard(
     val sideState = androidx.compose.foundation.lazy.rememberLazyListState()
     val sideFocus = remember { FocusRequester() }
     val sideIndex = when (show) { SHOW_LIVE -> 1; SHOW_TEAMS -> 2; SHOW_ALL -> 4; else -> 5 + sports.indexOf(show).coerceAtLeast(0) }
-    val toSide: () -> Unit = { scope.launch { sideState.scrollToItem((sideIndex - 2).coerceAtLeast(0)); focusFirst(sideFocus) } }
+    val toSide: () -> Unit = {
+        scope.launch {
+            // Scrolled only when the entry isn't all in view (it cut the column's "Sport" off for nothing).
+            val info = sideState.layoutInfo
+            val seen = info.visibleItemsInfo.firstOrNull { it.index == sideIndex }
+            if (seen == null || seen.offset < info.viewportStartOffset || seen.offset + seen.size > info.viewportEndOffset)
+                sideState.scrollToItem((sideIndex - 2).coerceAtLeast(0))
+            focusFirst(sideFocus)
+        }
+    }
     val toRight: () -> Unit = { scope.launch { listState.scrollToItem(0); focusFirst(first) } }
 
     Row(Modifier.fillMaxSize().padding(top = (top * s).dp).onFocusChanged { anyFocus = it.hasFocus }) {
-        // The column of sports.
+        // The column of sports: it moves only as far as needed (the page's pivot cut its "Sport" heading off).
+        CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides NearestScroll) {
         LazyColumn(
             Modifier.width((206 * s).dp).fillMaxHeight()
                 .focusProperties { @Suppress("DEPRECATION") exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) { toRight(); FocusRequester.Cancel } else FocusRequester.Default } }
@@ -1470,18 +1515,19 @@ private fun SportBoard(
                 Text("Sport", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = (8 * s).dp))
             }
             item(key = "live") {
-                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { show = SHOW_LIVE }
+                SideRow("Live now", "", all.count { it.onNow(now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { onShow(SHOW_LIVE) }
             }
-            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { show = SHOW_TEAMS } }
+            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { onShow(SHOW_TEAMS) } }
             item(key = "head") {
                 Text("SPORTS", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(start = (12 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp))
             }
-            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s, Modifier.mark(show == SHOW_ALL, sideFocus)) { show = SHOW_ALL } }
+            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s, Modifier.mark(show == SHOW_ALL, sideFocus)) { onShow(SHOW_ALL) } }
             items(sports.size, key = { "sp:" + sports[it] }) { i ->
                 val sp = sports[i]
-                SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s, Modifier.mark(show == sp, sideFocus)) { show = sp }
+                SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s, Modifier.mark(show == sp, sideFocus)) { onShow(sp) }
             }
+        }
         }
         // What the column picked.
         val rowScroll = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
@@ -1499,7 +1545,8 @@ private fun SportBoard(
                     SportRow(s) {
                         val terms = d?.terms.orEmpty()
                         items(terms.size, key = { "t:" + terms[it] }) { i ->
-                            CrestChip(terms[i], crests[terms[i]].orEmpty(), s, if (i == 0) Modifier.focusRequester(first).nav(up = toTabs) else Modifier.nav(up = toTabs), null) { openTeam(terms[i]) }
+                            CrestChip(terms[i], crests[terms[i]].orEmpty(), s, (if (i == 0) Modifier.focusRequester(first) else Modifier).nav(up = toTabs)
+                                .then(if (terms[i] == cameFrom) Modifier.focusRequester(backChip) else Modifier), null) { openTeam(terms[i]) }
                         }
                         item(key = "follow") { ChipView("+  Follow a team or show", s, (if (terms.isEmpty()) Modifier.focusRequester(first) else Modifier).nav(up = toTabs), null, follow) }
                     }
@@ -1524,7 +1571,9 @@ private fun SportBoard(
                     }
                 }
                 if (show != SHOW_TEAMS) item(key = "hero") {
-                    if (hero != null) SportHero(hero, s, first, toggle, watch)
+                    // On the big card, the page at its top: Jump to above it stays in sight (after the focus's own scroll,
+                    // which would undo it).
+                    if (hero != null) Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { delay(300); listState.animateScrollToItem(0) } }) { SportHero(hero, s, first, toggle, watch) }
                     else SportHint(if (show == SHOW_LIVE) "Nothing live in the guide right now." else "No live sport in the guide for the next two days.", s)
                 }
                 if (show == SHOW_TEAMS && rows.isEmpty()) item(key = "none") {
@@ -1678,6 +1727,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     val backTo = remember { FocusRequester() }
     var backKey by remember { mutableStateOf<String?>(null) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val newsScope = rememberCoroutineScope()
     BackHandler(enabled = reading == null) { onClose() }
     BackHandler(enabled = reading != null) { reading = null }
     LaunchedEffect(Unit) {
@@ -1730,7 +1780,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
                         Text("Headlines from BBC News, and your news channels", color = t.text2, fontSize = (9.5f * s).sp, modifier = Modifier.padding(bottom = (4 * s).dp))
                     }
                 }
-                if (hero != null) item(key = "hero") { NewsHero(hero, bbc, s, Modifier.focusRequester(first).nav(up = toTabs), toTabs, { backKey = "hero"; reading = hero }, watch) }
+                if (hero != null) item(key = "hero") { Box(Modifier.onFocusChanged { if (it.hasFocus) newsScope.launch { delay(300); listState.animateScrollToItem(0) } }) { NewsHero(hero, bbc, s, Modifier.focusRequester(first).nav(up = toTabs), toTabs, { backKey = "hero"; reading = hero }, watch) } }
                 else if (rows == null) item(key = "wait") { SportHint("Getting the headlines…", s) }
                 else item(key = "none") { SportHint("BBC News couldn't be reached. Check the TV's internet connection.", s) }
                 if (channels.isNotEmpty()) item(key = "channels") {

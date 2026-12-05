@@ -15,6 +15,10 @@ class LiveNewsTest {
         assertFalse(LiveNews.isNews("Sky Sports News", ""))
         assertFalse(LiveNews.isNews("Sky Cinema", "UK | Movies"))
         assertFalse(LiveNews.isNews("Newcastle TV", ""))
+        // Radio stations in the playlist: no picture, nothing to watch.
+        assertFalse(LiveNews.isNews("Radio: FOX News Channel", ""))
+        assertFalse(LiveNews.isNews("BBC Radio 5 Live", ""))
+        assertFalse(LiveNews.isNews("CNBC", "Radio | USA"))
     }
 
     @Test fun oneCardPerChannel() {

@@ -869,7 +869,7 @@ public final class LiveHome {
             "story", "talk", "countdown", "press conference", "extra time", "warm up", "the big match", "flashback",
             "antevisao", "estudio", "pre jogo", "pos jogo", "previa", "previo", "resumo", "resumen", "vorbericht", "pre partita",
             "prepartita", "post partita", "avant match", "pregame", "pre game", "postgame", "post game", "gameday", "game day",
-            "soccer saturday"};
+            "soccer saturday", "episode"};
     // Between the two sides of a match, in the title as it's written (fold drops the "@" and "-").
     private static final String[] VERSUS = {" v ", " vs ", " vs. ", " x ", " - ", " – ", " @ ", " at "};
     // Left out of a side's name, so "AFC Bournemouth" and "Bournemouth" are the same team.
@@ -878,6 +878,11 @@ public final class LiveHome {
     private static final Set<String> CLUB_WORDS = new HashSet<>(java.util.Arrays.asList("fc", "afc", "cf", "sc", "the", "f", "w", "z"));
 
     /** The two sides of a match, sorted and folded, each by its team's main name ("bournemouth|manchester united"); null for anything else. */
+    /** A game ("A v B"), not a show about one: the Sport page's big card prefers one. */
+    public static boolean isGame(String title) {
+        return teamsKey(title) != null;
+    }
+
     static String teamsKey(String title) {
         return aboutMatch(title) ? null : sides(title);
     }
