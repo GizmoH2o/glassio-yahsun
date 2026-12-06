@@ -360,7 +360,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (episodesFound.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("Episodes", s)
-                    LazyRow(state = epRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                    PrimeRow(state = epRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         itemsIndexed(episodesFound, key = { _, (sr, e) -> "${sr.key}:${e.season}:${e.episode}" }) { i, (sr, e) ->
                             TextCard(e.title, "${sr.name} · S${e.season} · E${e.episode}", s, epRow.of(i).nav(up = above(epRow), down = below(epRow), left = if (i == 0) resultsLeft else null, right = edge(i == episodesFound.lastIndex))) {
                                 RecentSearches.add(ctx, q)
@@ -372,7 +372,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (people.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("People", s)
-                    LazyRow(state = peopleRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+                    PrimeRow(radius = 28f, state = peopleRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
                         itemsIndexed(people, key = { _, p -> p.id }) { i, p ->
                             PersonCard(p, person?.id == p.id, s, peopleRow.of(i).nav(up = above(peopleRow), down = below(peopleRow), left = if (i == 0) resultsLeft else null, right = edge(i == people.lastIndex))) { if (app.settings.personPages) { RecentSearches.add(ctx, q); onTitle(com.glasslauncher.tv.data.Browse.personPage(p)) } else person = p }
                         }
@@ -386,7 +386,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (shows.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("On TV", s)
-                    LazyRow(state = showRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                    PrimeRow(state = showRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         itemsIndexed(shows, key = { _, a -> a.key() }) { i, a ->
                             TextCard(a.title, LiveHome.whenLine(a) + "  ·  " + a.channelName, s, showRow.of(i).nav(up = above(showRow), down = below(showRow), left = if (i == 0) resultsLeft else null, right = edge(i == shows.lastIndex)), subTag = a.country) {
                                 if (a.onNow(System.currentTimeMillis())) ctx.startActivity(LiveHome.open(ctx, a.channel, false))
@@ -398,7 +398,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (recordings.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("Your recordings", s)
-                    LazyRow(state = recordRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                    PrimeRow(state = recordRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         itemsIndexed(recordings, key = { _, a -> a.recording }) { i, a ->
                             TextCard(a.title, a.channelName, s, recordRow.of(i).nav(up = above(recordRow), down = below(recordRow), left = if (i == 0) resultsLeft else null, right = edge(i == recordings.lastIndex)), subTag = a.country) {
                                 ctx.startActivity(LiveHome.openRecording(ctx, a.recording))
@@ -409,14 +409,14 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 if (channels.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("Live TV", s)
-                    LazyRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                    PrimeRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
                         itemsIndexed(channels, key = { _, a -> a.channel }) { i, a -> ChannelCard(a, s, channelRow.of(i).nav(up = above(channelRow), down = below(channelRow), left = if (i == 0) resultsLeft else null, right = edge(i == channels.lastIndex))) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } } }
                     }
                 }
                 if (hasApps) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading(if (apps.isNotEmpty()) "Apps and settings" else "Settings", s)
-                    LazyRow(state = appRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                    PrimeRow(state = appRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
                         itemsIndexed(apps, key = { _, e -> e.pkg }) { i, e -> TextCard(e.label, "", s, appRow.of(i).nav(up = above(appRow), down = FocusRequester.Cancel, left = if (i == 0) resultsLeft else null, right = edge(i == apps.lastIndex && !settingsCard))) { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) } }
                         if (settingsCard) item(key = "settings") {
                             TextCard("Settings for “${q.trim()}”", "Opens Settings, searched", s, appRow.of(apps.size).nav(up = above(appRow), down = FocusRequester.Cancel,
@@ -512,7 +512,7 @@ private fun Chip(label: String, on: Boolean, s: Float, modifier: Modifier, inBar
 @Composable
 private fun TitlesRow(title: String, list: List<HeroItem>, s: Float, entry: RowEntry, down: FocusRequester, keys: FocusRequester, toTabs: FocusRequester?, lastTitle: MutableState<String?>, lastFocus: FocusRequester, onTitle: (HeroItem) -> Unit) {
     DsHeading(title, s)
-    LazyRow(state = entry.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+    PrimeRow(state = entry.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
         itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
             SmallPoster(h, s, apple = appleLook(), modifier = entry.of(i).nav(up = toTabs, down = down, left = if (i == 0) keys else null, right = edge(i == list.lastIndex)).then(if (h.key == lastTitle.value) Modifier.focusRequester(lastFocus) else Modifier), onFocused = { lastTitle.value = h.key }) { onTitle(h) }
         }

@@ -346,7 +346,8 @@ object Tilt {
 @Composable
 fun Modifier.posterTilt(focused: Boolean): Modifier {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? com.glasslauncher.tv.GlassApp ?: return this
-    if (!app.settings.posterTilt || LocalReduceMotion.current) return this
+    // (Prime Video's motion: no tilt, as in Prime Video.)
+    if (!app.settings.posterTilt || LocalReduceMotion.current || LocalPrimeMotion.current) return this
     val rx = remember { androidx.compose.animation.core.Animatable(0f) }
     val ry = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(focused) {

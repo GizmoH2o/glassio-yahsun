@@ -93,7 +93,7 @@ private fun PosterRow(title: String, list: List<HeroItem>, s: Float, pageKey: St
     if (list.isEmpty()) return
     Spacer(Modifier.height((12 * s).dp))
     DsHeading(title, s, Modifier.padding(start = (EDGE * s).dp))
-    LazyRow(contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp), horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
+    PrimeRow(contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp), horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
         itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
             val m = when {
                 memo[pageKey] == h.key -> Modifier.focusRequester(back)

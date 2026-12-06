@@ -502,7 +502,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         }
                     }
                     Spacer(Modifier.height((6 * s).dp))
-                    androidx.compose.foundation.lazy.LazyRow(state = epRow, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (8 * s).dp),
+                    PrimeRow(state = epRow, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (8 * s).dp),
                         horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                         items(eps.size, key = { "$seasonOn:${eps[it].number}" }) { i ->
                             val e = eps[i]
@@ -587,7 +587,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Where to watch" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Where to watch", s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(
+                PrimeRow(
                     state = watchEntry.state,
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((6 * s).dp),
@@ -619,7 +619,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Trailers & more" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Trailers & more", s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(state = videosEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
+                PrimeRow(state = videosEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
                     itemsIndexed(extras.videos, key = { _, v -> v.second }) { i, (name, key) ->
                         VideoCard(name, key, s, videosEntry.of(i).nav(up = above(videosEntry.req), down = below(videosEntry.req), left = edge(i == 0), right = edge(i == extras.videos.lastIndex))) { videoOn = key }
@@ -632,7 +632,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Collection" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading(extras.collectionName.ifBlank { Lang.tr("The whole series") }, s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(state = seriesEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
+                PrimeRow(state = seriesEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
                     itemsIndexed(series, key = { _, h -> h.key }) { i, h ->
                         SmallPoster(h, s, seriesEntry.of(i).nav(up = above(seriesEntry.req), down = below(seriesEntry.req), left = edge(i == 0), right = edge(i == series.lastIndex))) { if (h.key != item.key) onOpen(h) }
@@ -645,7 +645,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Cast" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Cast", s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(
+                // (Round photos: a round outline.)
+                PrimeRow(
+                    radius = 28f,
                     state = castEntry.state,
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((6 * s).dp),
@@ -661,7 +663,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "More like this" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading(Lang.tr("More with") + " " + person?.name.orEmpty(), s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(
+                PrimeRow(
                     state = withEntry.state,
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
@@ -677,7 +679,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "More like this" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("More like this", s, Modifier.padding(start = (EDGE * s).dp))
-                LazyRow(
+                PrimeRow(
                     state = moreEntry.state,
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
@@ -690,7 +692,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Because you watched" }) {
                         Spacer(Modifier.height((12 * s).dp))
                         DsHeading(Lang.tr("Because you watched") + " " + seen.name, s, Modifier.padding(start = (EDGE * s).dp))
-                        LazyRow(
+                        PrimeRow(
                             state = becauseEntry.state,
                             contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                             horizontalArrangement = Arrangement.spacedBy((9 * s).dp),

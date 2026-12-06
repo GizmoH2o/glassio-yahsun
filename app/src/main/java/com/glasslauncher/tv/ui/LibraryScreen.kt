@@ -250,7 +250,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
                     item(span = { GridItemSpan(maxLineSpan) }, key = "because") {
                         Column(Modifier.padding(top = (16 * s).dp)) {
                             Section(Lang.tr("Because you watched") + " " + seen.name, s)
-                            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
+                            PrimeRow(horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = (5 * s).dp)) {
                                 items(list.size, key = { list[it].key }) { i -> SmallPoster(list[i], s, Modifier) { onTitle(list[i]) } }
                             }
@@ -327,7 +327,9 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
     var focused by remember { mutableStateOf(false) }
     // No overshoot: a bouncy grow made the posters wobble while you moved along a row.
     // Apple TV: a bigger lift, no outline (the lift, its shadow and a light sheen say it's selected).
-    val k by animateFloatAsState(if (focused && !LocalReduceMotion.current) (if (apple) 1.1f else 1.07f) else 1f, androidx.compose.animation.core.tween(if (apple) 200 else 160, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "poster")
+    // Prime Video's motion: no grow, the outline round it (or the row's, in a row).
+    val prime = LocalPrimeMotion.current
+    val k by animateFloatAsState(if (focused && !LocalReduceMotion.current && !prime) (if (apple) 1.1f else 1.07f) else 1f, androidx.compose.animation.core.tween(if (apple) 200 else 160, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "poster")
     val shape = RoundedCornerShape(((if (apple) Ds.R_ROW else 10f) * s).dp)
     val caption by animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.tween(180), label = "caption")
     val th = LocalTheme.current
@@ -345,11 +347,12 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
                         dstSize = androidx.compose.ui.unit.IntSize((size.width + 2 * pad).toInt(), (size.height + 2 * pad).toInt()),
                         alpha = if (focused) (if (apple) 0.95f else 0.75f) else (if (apple) 0.35f else 0.45f), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
                 }
+                .then(if (prime && !LocalInPrimeRow.current) Modifier.primeOutline(focused, s, if (apple) Ds.R_ROW else 10f) else Modifier)
                 .clip(shape)
                 .background(th.surfaceHi)
                 .loadingSweep(!loaded)
                 .watchedBar(item.key, s)
-                .border(if (focused && !apple) (1.8f * s).dp else 0.dp, if (focused && !apple) th.ink else Color.Transparent, shape)
+                .border(if (focused && !apple && !prime) (1.8f * s).dp else 0.dp, if (focused && !apple && !prime) th.ink else Color.Transparent, shape)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .tvPress(onLong = onRemove, onKey = { ev ->
                     if (ev.key == Key.Menu) { if (ev.type == KeyEventType.KeyDown) onRemove(); true } else false

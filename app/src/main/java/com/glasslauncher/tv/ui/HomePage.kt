@@ -735,7 +735,7 @@ internal fun HomePage(
                                 Text(note, color = Color.White.copy(alpha = 0.5f), fontSize = (7.5f * s).sp, modifier = Modifier.padding(bottom = (1.5f * s).dp))
                             }
                         }
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, LocalPrimeRows provides primeMotion) { content() }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, LocalInPrimeRow provides primeMotion) { content() }
                     }
                 }
                 val airingRow: @Composable () -> Unit = {
@@ -960,8 +960,6 @@ private fun MusicShelf(s: Float, screenH: Float, label: String, t: com.glasslaun
 // on (0.6–0.75, 0–0.1, 0–0.05, 0.85–0.95). The selected card never grows: it stays at the left of its row, with an
 // outline, and the row slides under it.
 
-/** Home's rows move as Prime Video's (the selected card pinned at the left, an outline, no lift). */
-internal val LocalPrimeRows = androidx.compose.runtime.staticCompositionLocalOf { false }
 internal const val PRIME_ROW_MS = 370
 internal val PrimeRowEasing = CubicBezierEasing(0.35f, 0f, 0.1f, 1f)
 internal const val PRIME_PAGE_MS = 400
@@ -1004,7 +1002,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     }
     // Prime Video's motion (Settings › Home › Motion): the selected card stays in its place at the left and the row
     // slides under it; the outline is drawn at that place (it never moves); the card that slid out to the left dims.
-    val prime = LocalPrimeRows.current
+    val prime = LocalPrimeMotion.current
     val followTv = (LocalContext.current.applicationContext as GlassApp).settings.homeTvSpeed
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Each card's size (the outline takes the selected one's: a card that never changes size reports it only once).
@@ -1054,7 +1052,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
         itemsIndexed(keys, key = { _, k -> k }) { i, k ->
             // A card new to the row fades in, one taken out fades away (no sliding: a card opening up wide moves the
             // others itself).
-            val dim by animateAtOwnSpeed(if (prime && lastIndex >= 0 && i < lastIndex) PRIME_PEEK_ALPHA else 1f,
+            val dim by animateAtOwnSpeed(if (prime && lastIndex >= 0 && i < lastIndex) PRIME_PEEK else 1f,
                 tween(PRIME_ROW_MS, easing = PrimeRowEasing), followTv)
             card(i, Modifier.animateItem(fadeInSpec = tween(260), placementSpec = null, fadeOutSpec = tween(160))
                 .then(if (prime) Modifier.graphicsLayer { alpha = dim }.onSizeChanged { sizes[k] = it } else Modifier)
@@ -1077,8 +1075,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     }
 }
 
-/** Prime Video's dimmed card, the one that slid out to the left of the selected card. */
-private const val PRIME_PEEK_ALPHA = 0.4f
+
 
 // ───────────────────────────── the big picture ─────────────────────────────
 
@@ -1269,8 +1266,10 @@ internal fun backKey(): (KeyEvent) -> Boolean {
  */
 @Composable
 internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = appleLook()): Modifier {
-    // Prime Video's motion on Home's rows: the card doesn't grow or lift; the row draws the outline at its place.
-    if (LocalPrimeRows.current) return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f).clip(RoundedCornerShape((radius * s).dp))
+    // Prime Video's motion: the card doesn't grow or lift; in a row the row draws the outline at its place, elsewhere
+    // (a grid) the card has it.
+    if (LocalPrimeMotion.current) return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f)
+        .then(if (LocalInPrimeRow.current) Modifier else Modifier.primeOutline(focused, s, radius)).clip(RoundedCornerShape((radius * s).dp))
     // (An opened wide card, barely lifted, stays so: bigger, it would crowd the posters beside it.)
     val sc = liftOf(focused, if (apple && grow >= 1.05f) grow + 0.03f else grow)
     val shape = RoundedCornerShape(((if (apple) maxOf(radius, Ds.R_ROW) else radius) * s).dp)

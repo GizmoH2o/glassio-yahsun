@@ -776,7 +776,8 @@ private fun EdgeRow(s: Float, gap: Dp, vertical: Dp, content: androidx.compose.f
     val rowScroll = LocalRowScroll.current
     val first = remember { FocusRequester() }
     val body = @Composable {
-        LazyRow(
+        // Prime Video's motion (Settings › Home › Motion): the row slides under the selected card (PrimeRow).
+        PrimeRow(
             Modifier.requiredWidth((960 * s).dp).focusRestorer(first),
             horizontalArrangement = Arrangement.spacedBy(gap),
             contentPadding = PaddingValues(horizontal = (MARGIN * s).dp, vertical = vertical),
@@ -845,18 +846,21 @@ private fun Focusable(
     var focused by remember { mutableStateOf(false) }
     // The Apple TV look: a picture card lifts higher, with a soft shadow under it and a sheen on it, and no outline;
     // a row (Today, Coming up) lifts a little off the page too, its shadow under it.
-    val appleAll = appleLook()
+    // Prime Video's motion: a picture card doesn't grow or lift; its outline is the row's (or its own, outside a row).
+    val prime = LocalPrimeMotion.current && look == Look.LIFT
+    val appleAll = appleLook() && !prime
     val apple = appleAll && look == Look.LIFT
     val rowLift = appleAll && look == Look.ROW
     val f by animateFloatAsState(if (focused) 1f else 0f, tween(if (apple) 200 else 160, easing = FastOutSlowInEasing), label = "liveFocus")
     val shape = RoundedCornerShape(radius)
-    val lift = if (apple && grow < 1.03f) grow else if (apple) grow + 0.03f else grow
+    val lift = if (prime) 1f else if (apple && grow < 1.03f) grow else if (apple) grow + 0.03f else grow
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)
             .graphicsLayer { val k = 1f + ((if (look == Look.ROW) (if (rowLift) 1.02f else 1f) else lift) - 1f) * f; scaleX = k; scaleY = k }
             .then(if (apple || rowLift) Modifier.drawBehind { if (f > 0.01f) drawCardShadow() } else Modifier)
-            .then(if (look == Look.LIFT && focused && !apple) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
+            .then(if (look == Look.LIFT && focused && !apple && !prime) Modifier.border((1.6f * LocalScale.current).dp, LocalTheme.current.ink, shape) else Modifier)
+            .then(if (prime && !LocalInPrimeRow.current) Modifier.primeOutline(focused, LocalScale.current, radius.value / LocalScale.current) else Modifier)
             .clip(shape)
             .background(when (look) {
                 Look.PLATE -> lerp(LocalTheme.current.ink.copy(alpha = 0.08f), LocalTheme.current.sel.copy(alpha = 0.95f), f)
@@ -1625,7 +1629,7 @@ private fun Modifier.mark(on: Boolean, req: FocusRequester) = if (on) focusReque
 private fun SportRow(s: Float, content: LazyListScope.() -> Unit) {
     val rowScroll = LocalRowScroll.current
     val body = @Composable {
-        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
+        PrimeRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
             contentPadding = PaddingValues(vertical = (6 * s).dp, horizontal = (4 * s).dp), content = content)
     }
     if (rowScroll != null) CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowScroll) { body() } else body()

@@ -107,7 +107,7 @@ fun KidsHome(app: GlassApp, s: Float, first: FocusRequester, active: Boolean, on
             }
             if (keep.isNotEmpty()) {
                 KidsHeading("Keep watching", s)
-                LazyRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+                PrimeRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                     itemsIndexed(keep, key = { _, h -> h.key }) { i, h ->
                         BigKidsCard(h, s, firstMod("keep", i, "keep:" + h.key).nav(left = edge(i == 0), right = edge(i == keep.lastIndex))) { open(h) }
                     }
@@ -116,7 +116,7 @@ fun KidsHome(app: GlassApp, s: Float, first: FocusRequester, active: Boolean, on
             @Composable fun posters(row: String, title: String, list: List<HeroItem>) {
                 if (list.isEmpty()) return
                 KidsHeading(title, s)
-                LazyRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+                PrimeRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
                     itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
                         KidsPoster(h, s, firstMod(row, i, row + ":" + h.key).nav(left = edge(i == 0), right = edge(i == list.lastIndex))) { onTitle(h) }
                     }
@@ -127,7 +127,7 @@ fun KidsHome(app: GlassApp, s: Float, first: FocusRequester, active: Boolean, on
             posters("family", Lang.tr("Family films"), familyOnly)
             if (apps.isNotEmpty()) {
                 KidsHeading("Your apps", s)
-                LazyRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+                PrimeRow(contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
                     itemsIndexed(apps, key = { _, e -> e.pkg }) { i, e ->
                         var focused by remember { mutableStateOf(false) }
                         Box(Modifier.width((96 * s).dp).height((60 * s).dp).then(firstMod("apps", i))

@@ -666,7 +666,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         val radius = settings.cornerRadius
         val metrics = remember(s, maxWidth, settings.dockScale) { DockMetrics(s, maxWidth.value, settings.dockScale) }
 
-        CompositionLocalProvider(LocalGlassEnv provides env, LocalScale provides s) {
+        // Prime Video's motion (Settings › Home › Motion) on every page under this.
+        CompositionLocalProvider(LocalGlassEnv provides env, LocalScale provides s, LocalPrimeMotion provides (settings.motion != "smooth" && !LocalReduceMotion.current)) {
             // The page's picture: the title's backdrop, the side and bottom shades painted in (bakeBackdrop).
             // The big picture's trailer (Settings › Home › Trailers): under the picture, which fades away once it plays.
             // Over: the picture back, then the trailer gone.
