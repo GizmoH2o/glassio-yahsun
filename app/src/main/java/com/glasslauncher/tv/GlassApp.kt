@@ -293,6 +293,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
             Thread({ runCatching { Thread.sleep(15_000); BootReceiver.allowAutoStart(this) } }, "tcl-autostart").apply { isDaemon = true }.start()
         // Decode dock artwork once, off the main thread, so the first frames are instant.
         scope.launch { apps.apps.value.forEach { runCatching { apps.artwork(it) } } }
+        if (homeProcess) com.glasslauncher.tv.data.StartLog.mark("app ready")
     }
 
     /**
