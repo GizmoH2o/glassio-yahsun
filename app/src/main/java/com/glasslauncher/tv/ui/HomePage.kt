@@ -1112,7 +1112,7 @@ private fun HeroText(
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height((4 * s).dp))
-                Title(it, settings.titleMode, settings.titleScale * 0.9f, s)
+                Box(Modifier.flightEnd(home = true, key = it.key, scale = settings.titleScale * 0.9f)) { Title(it, settings.titleMode, settings.titleScale * 0.9f, s) }
                 Spacer(Modifier.height((10 * s).dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (it.rating.isNotBlank()) { ImdbBadge(it.rating, s); Spacer(Modifier.width((7 * s).dp)) }

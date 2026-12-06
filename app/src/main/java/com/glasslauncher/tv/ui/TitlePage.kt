@@ -156,7 +156,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     }
     // Coming in: the picture first, then each block of words rising into place a moment apart (none with Reduce motion).
     val reduce = LocalReduceMotion.current
-    val enter = remember(item.key) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) }
+    // (Prime Video's motion: the page rises in all at once, PrimePresence.)
+    val primeNow = LocalPrimeMotion.current
+    val enter = remember(item.key) { androidx.compose.animation.core.Animatable(if (reduce || primeNow) 1f else 0f) }
     LaunchedEffect(item.key) { enter.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearEasing)) }
     val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 20.dp.toPx() }
     fun Modifier.wordsIn(delay: Float): Modifier = graphicsLayer {
@@ -345,7 +347,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     Text(kind + (if (inLibrary) "  ·  " + Lang.tr("IN YOUR LIBRARY") else ""), color = th.ink.copy(alpha = 0.82f), fontSize = (7.5f * s).sp,
                         fontWeight = FontWeight.Bold, letterSpacing = (1.2f * s).sp, maxLines = 1)
                 }
-                Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 1.05f, s, onLight = th.light)
+                val look = TitleFlight.Look(st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 1.05f, th.light)
+                androidx.compose.runtime.SideEffect { if (TitleFlight.look.value?.let { it.mode == look.mode && it.scale == look.scale && it.onLight == look.onLight } != true) TitleFlight.look.value = look }
+                Box(Modifier.flightEnd(home = false, key = shown.key, scale = look.scale)) { Title(shown, look.mode, look.scale, s, onLight = th.light) }
                 val facts = listOf(shown.year, shown.runtime).filter { it.isNotBlank() } + shown.genres.take(3).joinToString(", ").let { listOfNotNull(it.takeIf { g -> g.isNotBlank() }) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (shown.rating.isNotBlank()) ImdbBadge(shown.rating, s)

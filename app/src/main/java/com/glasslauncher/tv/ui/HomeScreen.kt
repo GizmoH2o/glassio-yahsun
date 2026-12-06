@@ -270,7 +270,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     var titleOrigin by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     val openTitle: (com.glasslauncher.tv.data.HeroItem) -> Unit = { item ->
         titleOrigin = CardOrigin.fraction()
-        if (!settings.reduceMotion && !com.glasslauncher.tv.data.Browse.isPage(item)) CardFlight.start(item)
+        // Prime Video's motion: the title's name glides from Home's big picture to its page (no card growing into it).
+        val prime = settings.motion != "smooth" && !settings.reduceMotion
+        if (prime) { if (screen == Screen.Home && !com.glasslauncher.tv.data.Browse.isPage(item)) TitleFlight.open(item) else TitleFlight.now.value = null }
+        else if (!settings.reduceMotion && !com.glasslauncher.tv.data.Browse.isPage(item)) CardFlight.start(item)
         if (screen != Screen.Title) { titleFrom = screen; titleStack.clear() }
         titleStack.add(item)
         onScreen(Screen.Title)
@@ -278,6 +281,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     val closeTitle: () -> Unit = {
         if (titleStack.size > 1) titleStack.removeAt(titleStack.lastIndex)
         else {
+            // Prime Video's motion: back to Home, the name glides back to the big picture.
+            if (titleFrom == Screen.Home && settings.motion != "smooth" && !settings.reduceMotion) titleStack.lastOrNull()?.let { TitleFlight.back(it) }
             titleStack.clear()
             if (titleFrom == Screen.Home) restoreFocus++
             onScreen(titleFrom)
@@ -697,21 +702,27 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             var backdropCovered by remember { mutableStateOf(false) }
             LaunchedEffect(tabOver) { if (tabOver) { delay(700); backdropCovered = true } else backdropCovered = false }
             val kidsOwnHome = settings.kidsMode && settings.kidsHome
-            if (!folderOpen && screen != Screen.Title && !(tabOver && backdropCovered) && !kidsOwnHome && DebugHide.intValue and 1 == 0) PageBackdrop(prevBackdropS, shownBackdropS, slideDirS, mix, "fade", backdropSlide,
+            // Prime Video's motion: Home goes out in 200 ms, its picture too (all but the title's name, TitleFlight), and
+            // comes back after the page has gone (200 ms), in 400 ms. No sinking back.
+            val primeNav = LocalPrimeMotion.current
+            val homeIn = screen == Screen.Home && !folderOpen
+            val homeAlphaState = animateAtOwnSpeed(if (homeIn) 1f else 0f,
+                if (!primeNav) tween(220, easing = Motion.EaseOut)
+                else if (homeIn) tween(PrimePage.HOME_IN_MS, delayMillis = PrimePage.OUT_MS, easing = androidx.compose.animation.core.LinearEasing)
+                else tween(PrimePage.OUT_MS, easing = PrimePage.OutEasing), settings.homeTvSpeed)
+            val homeVisible by remember { androidx.compose.runtime.derivedStateOf { homeAlphaState.value > 0.001f } }
+            if (!folderOpen && (screen != Screen.Title || primeNav && homeVisible) && !(tabOver && backdropCovered) && !kidsOwnHome && DebugHide.intValue and 1 == 0) PageBackdrop(prevBackdropS, shownBackdropS, slideDirS, mix, "fade", backdropSlide,
                 slowZoom = !motionOff && settings.slowZoom in setOf("hero", "both"),
                 lift = { if (onHome && settings.heroScroll == "away") pageOffset.floatValue else 0f }) {
-                if (trailerDrawn) 1f - trailerShown.value else 1f
+                (if (trailerDrawn) 1f - trailerShown.value else 1f) * (if (primeNav) homeAlphaState.value else 1f)
             }
 
-            // Fully covered by settings or the folder: stop drawing it at all.
-            val homeAlphaState = animateAtOwnSpeed(if (screen == Screen.Home && !folderOpen) 1f else 0f, tween(220, easing = Motion.EaseOut), settings.homeTvSpeed)
-            val homeVisible by remember { androidx.compose.runtime.derivedStateOf { homeAlphaState.value > 0.001f } }
             // Kept under a title's page opened from Home (its row, its scroll stay as they were).
             if (homeVisible || (screen == Screen.Home && !folderOpen) || (screen == Screen.Title && titleFrom == Screen.Home)) Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     alpha = homeAlphaState.value * cineAlpha.value
-                    // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion).
-                    if (!motionOff) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
+                    // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion, nor Prime Video's).
+                    if (!motionOff && !primeNav) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
                 }
                     .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !welcomeOn && !Handoff.cardOn.value && RowHere.open.value == null }
                     .onPreviewKeyEvent { ev ->
@@ -844,9 +855,13 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             }
             // The pages with tabs: the bar above them, the page below it.
             // (Library and Search stay there under a title's page opened from them, as they were.)
-            val tabPage = if (screen == Screen.Title) titleFrom else screen
+            val tabPageNow = if (screen == Screen.Title) titleFrom else screen
             val themeNow = LocalTheme.current
-            PageLayer(tabPage.takeIf { it == Screen.Library || it == Screen.LiveTv || it == Screen.Following || it == Screen.Search || it == Screen.News }, motionOff) { tabPage -> Box(
+            val isTab = tabPageNow == Screen.Library || tabPageNow == Screen.LiveTv || tabPageNow == Screen.Following || tabPageNow == Screen.Search || tabPageNow == Screen.News
+            // Prime Video's motion: one layer for all the tabs' pages, so the bar stays as the page under it changes (below).
+            val lastTab = remember { mutableStateOf(Screen.Library) }
+            if (isTab) lastTab.value = tabPageNow
+            PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
                 Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
             ) {
@@ -857,6 +872,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
                 }
                 // Live TV's picture runs up behind the tabs; the others start under them.
+                // (Prime Video's motion: another tab's page fades out, then the new one in, under the bar.)
+                // (The page drawn is the one PrimePresence shows: the one before, until it has gone.)
+                @Composable fun tabBody(page: Screen, content: @Composable (Screen) -> Unit) =
+                    if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
+                tabBody(tabPage) { tabPage ->
                 Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv) 0.dp else (48 * s).dp)) {
                     if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
@@ -864,6 +884,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
                     if (tabPage == Screen.News) NewsScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
                     if (tabPage == Screen.Search) SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle)
+                }
                 }
                 // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the
                 // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
@@ -878,7 +899,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
                 RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } }
             }
-            PageLayer(if (screen == Screen.Title) titleStack.lastOrNull() else null, motionOff, origin = titleOrigin) { t ->
+            PageLayer(if (screen == Screen.Title) titleStack.lastOrNull() else null, motionOff, origin = titleOrigin, title = true) { t ->
                 androidx.compose.runtime.key(t.key) {
                     // A genre's or a person's page goes on the same stack (Back and the titles opened from it work the same).
                     if (com.glasslauncher.tv.data.Browse.isPage(t)) BrowsePage(app, t, s, onClose = closeTitle, onOpen = openTitle)
@@ -887,6 +908,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             }
             // The card's picture growing into the page (Apple TV's), over the page as it settles in.
             CardFlightHost()
+            // Prime Video's: the title's name gliding between Home and its page.
+            if (primeNav) TitleFlightHost(s, TitleFlight.Look(settings.titleMode.takeIf { it != "hidden" } ?: "text", settings.titleScale * 1.05f, LocalTheme.current.light))
             // The icon picker and the welcome: they settle in and leave like the other pages.
             Presence(pickerFor, if (motionOff) Motion.PLAIN_MS else 300, if (motionOff) Motion.PLAIN_MS else 200, Modifier.fillMaxSize(),
                 transform = { k, _ -> alpha = k; if (!motionOff) { val sc = 0.97f + 0.03f * k; scaleX = sc; scaleY = sc } }) { e ->

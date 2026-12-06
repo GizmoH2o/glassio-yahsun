@@ -125,7 +125,10 @@ internal fun <T : Any> Presence(
  * With [reduce] (Reduce motion): a plain fade.
  */
 @Composable
-internal fun <T : Any> PageLayer(target: T?, reduce: Boolean, origin: Offset? = null, content: @Composable (T) -> Unit) {
+internal fun <T : Any> PageLayer(target: T?, reduce: Boolean, origin: Offset? = null,
+    /** A title's page (Prime Video's motion: it rises into place, the title's name gliding to it). */
+    title: Boolean = false, content: @Composable (T) -> Unit) {
+    if (LocalPrimeMotion.current && !reduce) { PrimePresence(target, title) { v -> content(v) }; return }
     val rise = with(LocalDensity.current) { 20.dp.toPx() }
     val enterMs = if (reduce) Motion.PLAIN_MS else Motion.ENTER_MS + if (origin != null) 60 else 0
     Presence(target, enterMs, if (reduce) Motion.PLAIN_MS else Motion.EXIT_MS, Modifier.fillMaxSize(), transform = { k, _ ->

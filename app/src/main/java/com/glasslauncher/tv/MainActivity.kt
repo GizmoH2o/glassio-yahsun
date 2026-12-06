@@ -297,6 +297,7 @@ class MainActivity : ComponentActivity() {
         }.start()
         if (i?.hasExtra("timing") == true) com.glasslauncher.tv.data.Glog.timing = i.getBooleanExtra("timing", false)
         if (i?.hasExtra("dbg_hide") == true) com.glasslauncher.tv.ui.DebugHide.intValue = i.getIntExtra("dbg_hide", 0)
+        i?.getStringExtra("motion")?.let { if (it == "prime" || it == "smooth") app.settings.motion = it }     // Terminal helper: Settings › Home › Motion
         i?.getStringExtra("dock_style")?.let { app.settings.dockStyle = it }
         i?.getStringExtra("panel_style")?.let { app.settings.panelStyle = it }
         i?.getStringExtra("tile_style")?.let { app.settings.tileStyle = it }
