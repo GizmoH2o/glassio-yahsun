@@ -2,6 +2,28 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.13.0 — 2026-12-06
+
+Glassio moves as Prime Video does, and it's quicker to start, to open a title and to come back to.
+
+**Prime Video's motion** (Settings › Home › Motion: Prime Video, the default, or Glassio)
+- **Rows of cards everywhere**: the selected card stays at the left of its row with a white outline and the row slides under it, on Prime Video's own timing; the card that slid past is dimmed, and cards no longer grow or tilt. On Home, Live TV, Sport, News, title pages, search, the browse pages and Kids. Cast photos get a round outline.
+- **Opening a title**: Home fades away while the title's name glides to its place on the title's page, then the page rises in around it. **Back** does the reverse.
+- **Tabs**: the page fades out and the next one in, the tab bar staying where it is.
+- **Live TV's player**: the Channels row moves the same way, and the Moments and Also starting tiles take the outline instead of growing.
+
+**Quicker**
+- **Updates install compiled**: an update now carries Glassio's compile profile, so the TV compiles it as it installs it. A title's page then opens in about a third of the time (its worst frame went from 490 to under 150 ms on a TCL). This takes effect from the update after this one.
+- **Title pages open smoothly**: what's below the first screen (episodes, trailers, cast, more like this) is made just after the page appears.
+- **A faster start**: the first big picture is there in about 4 seconds instead of 9 to 13, and the first screen is drawn in half the time.
+- **Smoother down Home**: about 57 frames a second moving down the rows, from 44 to 50.
+
+**Fixes**
+- **Live TV no longer empties**: when the provider sent an empty channel list for a moment, it replaced yours and Live TV stayed empty for hours. The last list is now kept, and an empty one is asked for again.
+- **Sport shows at once** when you come back to it, instead of loading again.
+- **The remote's shortcut keys** bring Glassio in front of the app you're in.
+- After an update, Glassio comes back on screen by itself.
+
 ## 3.12.0 — 2026-12-05
 
 A new Sport page, a News page, wide cards on Home, and match pictures everywhere.
