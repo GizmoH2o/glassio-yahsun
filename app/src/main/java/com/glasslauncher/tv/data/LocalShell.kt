@@ -54,6 +54,18 @@ object LocalShell {
         }
     }
 
+    /**
+     * The shell command that opens Glassio again after its update. As the TV's home screen when it is one (a home screen
+     * started by its name alone stays behind the app in front on this TV), and by its name either way, so it never hangs
+     * on which home to pick; tried three times, two seconds apart, as the TV may not take it the moment the install ends.
+     * Pure.
+     */
+    fun reopenCommand(pkg: String, cls: String, isHome: Boolean): String {
+        val start = if (isHome) "am start -a android.intent.action.MAIN -c android.intent.category.HOME -n $pkg/$cls"
+            else "am start -n $pkg/$cls"
+        return "for i in 1 2 3; do $start 2>&1 | grep -q Error || break; sleep 2; done"
+    }
+
     /** The TV's installer said no (the reason as pm gives it, e.g. INSTALL_FAILED_UPDATE_INCOMPATIBLE). */
     class InstallRefused(val reason: String) : Exception(reason)
 
@@ -63,12 +75,9 @@ object LocalShell {
      * ([InstallRefused]) instead of the update hanging on "Installing…". The connection and the copy have a time
      * limit: a TV still asking "Allow USB debugging?" (or one that was refused) no longer waits for ever.
      */
-    fun install(ctx: Context, apk: File, port: Int = 5555,
-        /** Its compile profile (DexMetadata): installed with it, Android compiles Glassio as it installs it. */
-        dm: File? = null): Result<Unit> {
+    fun install(ctx: Context, apk: File, port: Int = 5555): Result<Unit> {
         val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
         val remote = "/data/local/tmp/glass-update.apk"
-        val remoteDm = "/data/local/tmp/" + DexMetadata.nameFor("glass-update.apk")
         val log = "/data/local/tmp/glass-update.log"
         try {
             // Connect and copy (a 12 MB copy takes a few seconds).
@@ -77,22 +86,14 @@ object LocalShell {
                     synchronized(this) {
                         val d = conn ?: Dadb.create("127.0.0.1", port, keyPair(ctx)).also { conn = it }
                         d.push(apk, remote)
-                        if (dm != null) d.push(dm, remoteDm)
-                        // With the profile: through an install session (pm install takes each file for an APK). Only the
-                        // commit's answer goes to the log (each write says "Success: streamed", which isn't the install's).
-                        val installs = if (dm == null) "pm install -r -d $remote > $log 2>&1"
-                            else "sid=\$(pm install-create -r -d | tr -dc 0-9); " +
-                                "pm install-write \$sid glass-update.apk $remote >/dev/null 2>&1 && " +
-                                "pm install-write \$sid ${remoteDm.substringAfterLast('/')} $remoteDm >/dev/null 2>&1 && " +
-                                "pm install-commit \$sid > $log 2>&1 || echo Failure [session] >> $log"
-                        // Opened again after: as the TV's home screen, when it is (started by its name alone, a home screen
-                        // stays behind the app in front on this TV); else by its name.
+                        // A plain install, without its compile profile: with one (3.13.0), Android compiled all of Glassio
+                        // as it installed it, with Glassio already stopped, and the TV sat on a black screen all the while.
+                        // The compile comes after instead, with Glassio running (GlassApp's compile after an update).
                         val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
                         val isHome = ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
-                        val reopen = if (isHome) "am start -a android.intent.action.MAIN -c android.intent.category.HOME"
-                            else "am start -n ${ctx.packageName}/${com.glasslauncher.tv.MainActivity::class.java.name}"
-                        val cmd = "rm -f $log; nohup sh -c '$installs; rm -f $remote $remoteDm; " +
-                            "grep -q Success $log && $reopen' >/dev/null 2>&1 &"
+                        val reopen = reopenCommand(ctx.packageName, com.glasslauncher.tv.MainActivity::class.java.name, isHome)
+                        val cmd = "rm -f $log; nohup sh -c 'pm install -r -d $remote > $log 2>&1; rm -f $remote; " +
+                            "grep -q Success $log && { $reopen; }' >/dev/null 2>&1 &"
                         val r = d.shell(cmd)
                         check(r.exitCode == 0) { r.allOutput.trim().ifBlank { "exit ${r.exitCode}" } }
                         d
