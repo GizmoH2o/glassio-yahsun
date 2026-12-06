@@ -1183,7 +1183,8 @@ public class Live extends Activity {
                 Xtream.Lineup ready = prepare(saved);
                 main.post(() -> { if (run == loadRun) show(ready); });
             }
-            if (saved != null && System.currentTimeMillis() - saved.at < Xtream.LIST_EVERY && saved.version >= Xtream.LIST_VERSION) {
+            // An empty list is never recent enough: the provider is asked again each time Live TV opens.
+            if (saved != null && !saved.every().isEmpty() && System.currentTimeMillis() - saved.at < Xtream.LIST_EVERY && saved.version >= Xtream.LIST_VERSION) {
                 if (run == loadRun) loading = false;
                 return;
             }

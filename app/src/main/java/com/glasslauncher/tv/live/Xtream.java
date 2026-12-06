@@ -492,13 +492,37 @@ final class Xtream {
 
     /** Fetches the categories and channels from the provider and saves them. Background thread. */
     /** The list just fetched, unless another playlist came into use while it was (its files are there now). */
-    private static void saveList(Context c, Login was, String list) throws IOException {
+    private static void saveList(Context c, Login was, String list, int channels) throws IOException {
         synchronized (LivePlaylists.class) {
             Login now = login(c);
             if (!now.kind.equals(was.kind) || !now.server.equals(was.server) || !now.user.equals(was.user) || !now.mac.equals(was.mac)) {
                 throw new IOException("another playlist is in use now");
             }
+            // No channels from the provider (a hiccup on its side, the account for a moment): the list it had stays. Saved
+            // over it, Live TV had no channels at all until the next read, 12 hours on.
+            int had = savedChannels(c);
+            AppLog.w("live: list read: " + channels + " channels" + (channels == 0 && had > 0 ? ", kept the last one (" + had + ")" : ""));
+            if (keepOld(channels, had)) throw new IOException(Ui.tr(
+                    "O provedor não enviou canais agora. A última lista foi mantida.",
+                    "The provider sent no channels just now. The last list was kept."));
             write(listFile(c), list);
+        }
+    }
+
+    /** A list just read replaces the saved one unless it came with no channels and the saved one has some. Pure. */
+    static boolean keepOld(int fresh, int saved) {
+        return fresh == 0 && saved > 0;
+    }
+
+    /** How many channels the saved list has (0: none, or no list). */
+    static int savedChannels(Context c) {
+        File f = listFile(c);
+        if (!f.exists()) return 0;
+        try (FileInputStream in = new FileInputStream(f)) {
+            JSONArray a = new JSONObject(read(in)).optJSONArray("channels");
+            return a == null ? 0 : a.length();
+        } catch (IOException | JSONException | RuntimeException e) {
+            return 0;
         }
     }
 
@@ -522,7 +546,8 @@ final class Xtream {
                     all = LiveMag.fetch(base, l.mac);
                 }
                 all.put("at", System.currentTimeMillis()).put("v", LIST_VERSION);
-                saveList(c, l, all.toString());
+                JSONArray got = all.optJSONArray("channels");
+                saveList(c, l, all.toString(), got == null ? 0 : got.length());
                 return LiveHide.apply(c, parse(all, l.format, favorites(c), mergeKeeping(c)));
             } catch (JSONException e) {
                 throw new IOException(e.getMessage());
@@ -548,7 +573,7 @@ final class Xtream {
             }
             JSONObject all = new JSONObject().put("categories", outCats).put("channels", outChannels)
                     .put("at", System.currentTimeMillis()).put("v", LIST_VERSION);
-            saveList(c, l, all.toString());
+            saveList(c, l, all.toString(), outChannels.length());
             return LiveHide.apply(c, parse(all, l.format, favorites(c), mergeKeeping(c)));
         } catch (JSONException e) {
             throw new IOException(Ui.tr("A lista de canais veio num formato inesperado.", "The channel list came in an unexpected format."));
