@@ -149,7 +149,10 @@ object TrailerGuard {
     fun tripped(ctx: android.content.Context) = sp(ctx).getInt("fails", 0) >= 2
     /** Should trailers play? Settings › Home › Trailers: off, on (even after failures), or auto. */
     fun allowed(ctx: android.content.Context, mode: String): Boolean {
-        if (!trailersPlay || mode == "off") return false
+        if (mode == "off") return false
+        // (Only the web engine needs WebView's support: asking it starts all of WebView, which took this TV 200 ms on the
+        // screen's thread as Home first showed, for Glassio's own player, which doesn't use it.)
+        if (!nativeTrailers(ctx) && !trailersPlay) return false
         if (mode == "on") return true
         val am = ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
         return !tripped(ctx) && !am.isLowRamDevice

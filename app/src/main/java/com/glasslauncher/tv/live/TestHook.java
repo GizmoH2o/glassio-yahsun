@@ -21,6 +21,8 @@ import android.content.IntentFilter;
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es recproblem missed   Live TV (open): a missed recording
  *                                                                    of the channel on, told as a real one is (off: deleted)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez channels true      Live TV (open): the Channels row
+ *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez upnextcard true    Live TV (open): the Up next card
+ *                                                                    setting on (false: off), as Settings does
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez fetchguide true    Live TV (open): the full guide again, now
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez streaminfo true    Live TV (open): Stream info
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ei catchup 267 --el at MS [--el from MS]

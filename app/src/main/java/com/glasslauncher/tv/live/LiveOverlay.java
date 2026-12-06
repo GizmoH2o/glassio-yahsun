@@ -1247,6 +1247,9 @@ final class LiveOverlay {
         testCard = true;
         cardClosed = "";
         cardFor = dueCard(System.currentTimeMillis());
+        AppLog.w("live: test: up next " + (cardFor == null ? "none" : cardFor.title) + ", also " + alsoOn.size()
+                + ", controls " + (showing ? "up" : "down") + ", watching " + view.watching() + ", option " + LiveOptions.upNextCard(live)
+                + ", guide " + (live.playing() == null || view.programsOf(live.playing()) == null ? "none" : view.programsOf(live.playing()).size()));
         view.invalidate();
     }
 
