@@ -103,6 +103,10 @@ private object LiveMemory {
     @Volatile var following: LiveHome.Following? = null
     /** The News page's channels, as last read. */
     @Volatile var news: List<LiveHome.Airing> = emptyList()
+    /** The Sport page's board (two days of sport in the guide), as last read: back on the page it shows at once. */
+    @Volatile var sportBoard: List<LiveHome.Airing>? = null
+    /** The classic Sport page's matches today, as last read. */
+    @Volatile var sportToday: List<LiveHome.Airing> = emptyList()
     @Volatile var readAt = 0L
 }
 
@@ -122,8 +126,18 @@ fun prefetchLive(app: GlassApp) {
                 LiveMemory.sports = timed("sports") { LiveHome.sportsNow(app) }
             }
             LiveMemory.following = timed("Following page") { LiveHome.following(app) }
+            if (app.settings.sportPage && app.settings.sportLook != "classic")
+                LiveMemory.sportBoard = keepArt(LiveMemory.sportBoard, timed("Sport board") { LiveHome.sportBoard(app) })
         }
     }, "live-prefetch").apply { isDaemon = true }.start()
+}
+
+/** A board read again: its shows keep the pictures already found for them (else each blanks until found again). */
+private fun keepArt(old: List<LiveHome.Airing>?, new: List<LiveHome.Airing>): List<LiveHome.Airing> {
+    if (old.isNullOrEmpty()) return new
+    val art = old.filter { it.art.isNotEmpty() }.associate { "${it.channel}|${it.title}|${it.start}" to it.art }
+    for (a in new) if (a.art.isEmpty()) art["${a.channel}|${a.title}|${a.start}"]?.let { a.art = it }
+    return new
 }
 
 private inline fun <T> timed(what: String, read: () -> T): T {
@@ -283,12 +297,12 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val sportNew = sport && app.settings.sportLook != "classic"
     /** The Sport page's column: kept here, so a team's page and back keeps it. */
     var sportShow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SHOW_ALL) }
-    var board by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
+    var board by remember { mutableStateOf(LiveMemory.sportBoard) }
     LaunchedEffect(sportNew, team) {
         if (!sportNew || team != null) return@LaunchedEffect
         while (true) {
-            val b = withContext(Dispatchers.IO) { runCatching { timed("Sport board") { LiveHome.sportBoard(app) } }.getOrDefault(emptyList()) }
-            board = b; rev++
+            val b = withContext(Dispatchers.IO) { keepArt(board, runCatching { timed("Sport board") { LiveHome.sportBoard(app) } }.getOrDefault(emptyList())) }
+            board = b; LiveMemory.sportBoard = b; rev++
             // The shows' pictures, found a few at a time.
             repeat(4) {
                 delay(2_500)
@@ -297,12 +311,12 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
             delay(110_000)
         }
     }
-    var sportToday by remember { mutableStateOf<List<LiveHome.Airing>>(emptyList()) }
+    var sportToday by remember { mutableStateOf(LiveMemory.sportToday) }
     LaunchedEffect(sport, team) {
         if (!sport || sportNew || team != null) return@LaunchedEffect
         while (true) {
             sportToday = withContext(Dispatchers.IO) { runCatching { LiveHome.todayInSport(app) }.getOrDefault(emptyList()) }
-            rev++
+            LiveMemory.sportToday = sportToday; rev++
             delay(120_000)
         }
     }
@@ -328,8 +342,9 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
         if (!todayShown && wasToday) { wasToday = false; focusFirst(todayChip) }
         if (todayShown) {
             wasToday = true
-            today = null
-            today = withContext(Dispatchers.IO) { timed("Today in sport") { LiveHome.todayInSport(app) } }
+            // Today's matches as last read, at once (read again just after).
+            today = LiveMemory.sportToday.ifEmpty { null }
+            today = withContext(Dispatchers.IO) { timed("Today in sport") { LiveHome.todayInSport(app) } }.also { LiveMemory.sportToday = it }
             delay(120)
             runCatching { todayFocus.requestFocus() }
         }
