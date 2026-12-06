@@ -60,7 +60,10 @@ class HomeKeyService : AccessibilityService() {
     }
 
     private fun openGlass(extra: String) = runCatching {
+        // As Home (the category): started by its name alone, the home screen stays behind the app in front on some TVs.
         startActivity(Intent(this, MainActivity::class.java).putExtra(extra, true)
+            .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            .putExtra(EXTRA_BY_KEY, false)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 

@@ -17,6 +17,16 @@ final class Prefs {
         Spring.still = new java.io.File(app.getFilesDir(), "ui_still").exists();
     }
 
+    /** Prime Video's selected card: a white outline 3 thick, 2 outside the card ([r], its corners [round]); it doesn't grow. */
+    static void primeOutline(android.graphics.Canvas c, android.graphics.RectF r, float round, float k) {
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(3 * k);
+        p.setColor(0xFFFFFFFF);
+        float g = 3.5f * k;
+        c.drawRoundRect(r.left - g, r.top - g, r.right + g, r.bottom + g, round + g, round + g, p);
+    }
+
     /** Settings › Home › Motion is Prime Video (its rows move as Prime Video's). Read each time (a file's there or not). */
     static boolean primeMotion() {
         return app != null && new java.io.File(app.getFilesDir(), "ui_prime").exists();

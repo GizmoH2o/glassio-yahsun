@@ -183,7 +183,8 @@ final class LivePlayerMoments {
         int save = c.save();
         r.set(left, TOP * k, left + width * k, (TOP + TILE_H) * k);
         if (on) {
-            float scale = 1 + (LiveTheme.LIFT - 1) * Ui.clamp(grow.value);
+            // (Prime Video's motion: no growing; the outline, below.)
+            float scale = Prefs.primeMotion() ? 1 : 1 + (LiveTheme.LIFT - 1) * Ui.clamp(grow.value);
             c.scale(scale, scale, r.centerX(), r.centerY());
             lift.setColor(LiveTheme.tile);
             c.drawRoundRect(r, round, round, lift);
@@ -198,6 +199,7 @@ final class LivePlayerMoments {
         c.drawText(m.minute + " min", x, r.top + 48 * k, minute);
         c.drawText(ellipsize(kindOf(m), kind, room), x, r.top + 92 * k, kind);
         c.drawText(ellipsize(m.who, who, room), x, r.top + 130 * k, who);
+        if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k);
         c.restoreToCount(save);
     }
 

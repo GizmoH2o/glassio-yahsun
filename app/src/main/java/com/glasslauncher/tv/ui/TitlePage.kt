@@ -709,11 +709,11 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
                 ) {
-                    itemsIndexed(more, key = { _, h -> h.key }) { i, h -> SmallPoster(h, s, moreEntry.of(i).nav(up = above(moreEntry.req), down = if (because != null) becauseEntry.req else FocusRequester.Cancel, left = edge(i == 0), right = edge(i == more.lastIndex))) { onOpen(h) } }
+                    itemsIndexed(more, key = { _, h -> h.key }) { i, h -> SmallPoster(h, s, moreEntry.of(i).nav(up = above(moreEntry.req), down = if (because != null && rowsMade > 7) becauseEntry.req else FocusRequester.Cancel, left = edge(i == 0), right = edge(i == more.lastIndex))) { onOpen(h) } }
                 }
                 }
                 // Because you watched (the title last watched, when it isn't this one): as Home's row has it.
-                because?.let { (seen, list) ->
+                if (rowsMade > 7) because?.let { (seen, list) ->
                     Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Because you watched" }) {
                         Spacer(Modifier.height((12 * s).dp))
                         DsHeading(Lang.tr("Because you watched") + " " + seen.name, s, Modifier.padding(start = (EDGE * s).dp))
@@ -921,8 +921,11 @@ internal const val TITLE_TRAILER_AFTER_MS = 4_000L
 internal const val TITLE_CINEMATIC_AFTER_MS = 5_000L
 /** A title's page makes its details this long after it opens (and once it draws smoothly), or at the first Down. */
 internal const val TITLE_DETAILS_AFTER_MS = 900L
-/** The details' rows, made one a frame (episodes, where to watch, trailers, collection, cast, theirs, more like this). */
-internal const val TITLE_ROWS = 7
+/**
+ * The details' rows, made one a frame (episodes, where to watch, trailers, collection, cast, theirs, more like this,
+ * because you watched: the last two together took this TV 117 ms in one frame).
+ */
+internal const val TITLE_ROWS = 8
 
 /** A round button with a drawn icon (More info): white when selected; [onFocus] tells which, for its name under the row. */
 @Composable

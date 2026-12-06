@@ -1423,7 +1423,8 @@ final class LiveOverlay {
             r.set(left, top, left + width, bottom);
             int save = c.save();
             if (on) {
-                c.scale(LiveTheme.LIFT, LiveTheme.LIFT, r.centerX(), r.centerY());
+                // (Prime Video's motion: no growing; the outline, below.)
+                if (!Prefs.primeMotion()) c.scale(LiveTheme.LIFT, LiveTheme.LIFT, r.centerX(), r.centerY());
                 glow.setColor(LiveTheme.tile);
                 c.drawRoundRect(r, round, round, glow);
             } else {
@@ -1439,6 +1440,7 @@ final class LiveOverlay {
             float x = left + 20 * k, room = width - 40 * k;
             c.drawText(ellipsize(view.nameWithCountry(a.channel) + " · " + a.why, alsoWhy, room), x, top + 44 * k, alsoWhy);
             c.drawText(ellipsize(a.title, alsoTitle, room), x, top + 86 * k, alsoTitle);
+            if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k);
             c.restoreToCount(save);
         }
     }

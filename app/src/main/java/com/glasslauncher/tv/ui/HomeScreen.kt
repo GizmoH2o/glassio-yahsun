@@ -1344,6 +1344,9 @@ private fun FadeBackdrop(prev: ImageBitmap?, cur: ImageBitmap?, mix: androidx.co
         modifier = Modifier.fillMaxSize().graphicsLayer {
             // Prime Video's change: the old picture goes to dark first (FollowMotion).
             alpha = (if (cur != null && mix.value >= 1f) 0f else 1f) * (1f - FollowMotion.out.floatValue)
+            // (One picture: its opacity straight into the draw. Faded through an offscreen pass, a full-screen picture each
+            // frame of the dark-out as the big picture followed the card moving down.)
+            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
             if (slowZoom) { val z = slowZoomOf(since[1], now.longValue, HERO_ZOOM_PER_S); scaleX = z; scaleY = z; transformOrigin = origin }
         })
     if (cur != null) Image(cur, null, contentScale = ContentScale.FillBounds, filterQuality = fq,
