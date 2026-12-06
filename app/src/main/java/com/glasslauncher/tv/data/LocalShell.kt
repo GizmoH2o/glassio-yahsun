@@ -85,8 +85,14 @@ object LocalShell {
                                 "pm install-write \$sid glass-update.apk $remote >/dev/null 2>&1 && " +
                                 "pm install-write \$sid ${remoteDm.substringAfterLast('/')} $remoteDm >/dev/null 2>&1 && " +
                                 "pm install-commit \$sid > $log 2>&1 || echo Failure [session] >> $log"
+                        // Opened again after: as the TV's home screen, when it is (started by its name alone, a home screen
+                        // stays behind the app in front on this TV); else by its name.
+                        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+                        val isHome = ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
+                        val reopen = if (isHome) "am start -a android.intent.action.MAIN -c android.intent.category.HOME"
+                            else "am start -n ${ctx.packageName}/${com.glasslauncher.tv.MainActivity::class.java.name}"
                         val cmd = "rm -f $log; nohup sh -c '$installs; rm -f $remote $remoteDm; " +
-                            "grep -q Success $log && am start -n ${ctx.packageName}/${com.glasslauncher.tv.MainActivity::class.java.name}' >/dev/null 2>&1 &"
+                            "grep -q Success $log && $reopen' >/dev/null 2>&1 &"
                         val r = d.shell(cmd)
                         check(r.exitCode == 0) { r.allOutput.trim().ifBlank { "exit ${r.exitCode}" } }
                         d

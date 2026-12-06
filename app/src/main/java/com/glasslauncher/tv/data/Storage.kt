@@ -21,9 +21,18 @@ object Storage {
      * Called from Coil's disk cache set-up, which runs on a background thread the first time it's needed.
      */
     fun pictureCacheLimit(dir: File, chosen: Long): Long {
-        val spare = used(dir) + free(dir) - RESERVE
-        val limit = minOf(chosen, spare).coerceAtLeast(256L * 1024 * 1024)
+        val limit = cacheLimit(chosen, free(dir)) { used(dir) }
         if (limit < chosen) Glog.w("Picture cache limited to ${limit / 1048576} MB: the TV is short of space")
         return limit
+    }
+
+    /**
+     * [chosen], or less when [free] space can't leave [RESERVE] (what the cache holds, [held], then counts as available).
+     * [held] is only asked when it matters: it adds up every file, and with thousands of pictures that took this TV
+     * seconds, which every picture waited for as Glassio started. Pure (but [held]).
+     */
+    fun cacheLimit(chosen: Long, free: Long, held: () -> Long): Long {
+        if (free - RESERVE >= chosen) return chosen
+        return minOf(chosen, held() + free - RESERVE).coerceAtLeast(256L * 1024 * 1024)
     }
 }

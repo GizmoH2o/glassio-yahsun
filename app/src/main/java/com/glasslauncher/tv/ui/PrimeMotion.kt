@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.layout.fillMaxSize
 
 /*
@@ -91,6 +92,9 @@ internal fun PrimeRow(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     /** The cards' corner radius, ×scale: the outline goes round it. */
     radius: Float = 6f,
+    /** Cards that are a round picture with words under it (a cast member): the outline goes round the picture, this
+     * wide (×scale), at the top of the card in its middle. 0: round the whole card. */
+    round: Float = 0f,
     content: LazyListScope.() -> Unit,
 ) {
     if (!LocalPrimeMotion.current) {
@@ -147,29 +151,25 @@ internal fun PrimeRow(
                     .onGloballyPositioned { row = it }
                     .onFocusChanged { inside = it.hasFocus; if (it.hasFocus) moved.intValue++ }
                     .onFocusedBoundsChanged { c -> if (c != null && c !== focused) { focused = c; moved.intValue++ } }
-                    // What slid out to the left of the place is dimmed (only the cards: drawn through a dimmed layer
-                    // the size of that strip, the page behind them untouched).
-                    .drawWithContent {
-                        if (cut <= 0f) { drawContent(); return@drawWithContent }
-                        drawIntoCanvas { c ->
-                            c.saveLayer(Rect(0f, 0f, cut, size.height), Paint().apply { alpha = PRIME_PEEK })
-                            clipRect(right = cut) { this@drawWithContent.drawContent() }
-                            c.restore()
-                        }
-                        clipRect(left = cut) { this@drawWithContent.drawContent() }
-                    },
-                state, padding, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment, content = content,
+                    ,
+                state, padding, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment,
+                // What slid out to the left of the place is dimmed: each card by how much of it is past the place, its
+                // opacity going straight into its drawing (dimmed through one layer the size of that strip, an offscreen
+                // pass each frame, it cost this TV's graphics chip 2.5 to 4.5 ms a frame moving down Home).
+                content = { DimmedScope(this, { row }, cut).content() },
             )
         }
         // The outline, at the place (it never moves: the cards slide under it).
         val f = focused?.takeIf { inside && it.isAttached }
         if (f != null) {
-            val w = with(density) { f.size.width.toDp() }
-            val h = with(density) { f.size.height.toDp() }
+            val cardW = with(density) { f.size.width.toDp() }
+            val w = if (round > 0f) (round * s).dp else cardW
+            val h = if (round > 0f) w else with(density) { f.size.height.toDp() }
+            val inset = (cardW - w) / 2
             val top = runCatching { row?.localPositionOf(f, Offset.Zero)?.y ?: 0f }.getOrDefault(0f)
-            Box(Modifier.offset(x = start - (gap + stroke).dp, y = with(density) { top.toDp() } - (gap + stroke).dp)
+            Box(Modifier.offset(x = start + inset - (gap + stroke).dp, y = with(density) { top.toDp() } - (gap + stroke).dp)
                 .size(w + ((gap + stroke) * 2).dp, h + ((gap + stroke) * 2).dp).zIndex(2f)
-                .border(stroke.dp, Color.White, RoundedCornerShape((radius * s + gap + stroke).dp)))
+                .border(stroke.dp, Color.White, if (round > 0f) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape((radius * s + gap + stroke).dp)))
         }
     }
 }
@@ -412,6 +412,7 @@ internal fun TitleFlightHost(s: Float, firstLook: TitleFlight.Look) {
     val follow = LocalFollowTvSpeed.current
     val t = remember(f) { androidx.compose.animation.core.Animatable(0f) }
     val edge = with(LocalDensity.current) { (EDGE * s).dp.toPx() }
+    val unit = with(LocalDensity.current) { (1f * s).dp.toPx() }
     // Each frame while it waits for the page: the page moves as its details come in, and the name follows it.
     val tick = remember(f) { androidx.compose.runtime.mutableLongStateOf(0L) }
     // The names at its ends stop drawing a frame on, once this one shows.
@@ -440,7 +441,8 @@ internal fun TitleFlightHost(s: Float, firstLook: TitleFlight.Look) {
         // bottom); the name there is 1/r of Home's. The first time: about where it goes.
         val to = live ?: if (f.back) null else {
             val last = TitleFlight.lastPage
-            Offset(last?.x ?: edge, (last?.y ?: (0.71f * TitleFlight.rootHeight)) - h / r)
+            // (The page's words sit on a band 29% of the screen high, and under the name: its facts' line, 24.5 with the gaps.)
+            Offset(last?.x ?: edge, (last?.y ?: (0.71f * TitleFlight.rootHeight - 24.5f * unit)) - h / r)
         } ?: return@drawWithContent
         val homeAt = if (f.back) to else f.from
         val pageAt = if (f.back) f.from else to
@@ -451,4 +453,40 @@ internal fun TitleFlightHost(s: Float, firstLook: TitleFlight.Look) {
             scale(sc, sc, Offset.Zero)
         }) { drawLayer(layer) }
     })
+}
+
+/**
+ * A Prime Video row's items, each in a Box that dims it ([PRIME_PEEK]) by how much of it has slid past the place where
+ * the selected card sits ([cut], px in the row): the strip the old offscreen layer dimmed, without the layer.
+ */
+private class DimmedScope(private val inner: LazyListScope, private val row: () -> LayoutCoordinates?, private val cut: Float) : LazyListScope {
+    override fun item(key: Any?, contentType: Any?, content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit) {
+        val r = row; val c = cut
+        inner.item(key, contentType) { Box(Modifier.peekDim(r, c)) { content() } }
+    }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?,
+        itemContent: @Composable androidx.compose.foundation.lazy.LazyItemScope.(index: Int) -> Unit) {
+        val r = row; val c = cut
+        inner.items(count, key, contentType) { i -> Box(Modifier.peekDim(r, c)) { itemContent(i) } }
+    }
+}
+
+/** How opaque a card is with [past] (0..1) of its width past the place. Pure. */
+internal fun peekAlpha(past: Float): Float = 1f - (1f - PRIME_PEEK) * past.coerceIn(0f, 1f)
+
+@Composable
+private fun Modifier.peekDim(row: () -> LayoutCoordinates?, cut: Float): Modifier {
+    // Where it is in the row (left edge, width), as it's placed (each frame of a slide).
+    val at = remember { androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE) }
+    val w = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    return onPlaced { c ->
+        val r = row() ?: return@onPlaced
+        runCatching { at.floatValue = r.localPositionOf(c, Offset.Zero).x; w.floatValue = c.size.width.toFloat().coerceAtLeast(1f) }
+    }.graphicsLayer {
+        val a = if (DebugHide.intValue and 8388608 != 0 || cut <= 0f) 1f else peekAlpha((cut - at.floatValue) / w.floatValue)
+        alpha = a
+        // Its opacity into each of its draws, not an offscreen pass (what overlaps in it shows through a little: dimmed, unseen).
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+    }
 }

@@ -672,7 +672,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 DsHeading("Cast", s, Modifier.padding(start = (EDGE * s).dp))
                 // (Round photos: a round outline.)
                 PrimeRow(
-                    radius = 28f,
+                    radius = 28f, round = 58f,
                     state = castEntry.state,
                     contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((6 * s).dp),

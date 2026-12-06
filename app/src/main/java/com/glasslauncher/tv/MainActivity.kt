@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.glasslauncher.tv.data.StartLog.mark("home screen")
+        window.decorView.post { com.glasslauncher.tv.data.StartLog.mark("first frame") }
         // Started without the Home category (Live TV's More info, the TV's apps list, a terminal): that's a second copy
         // of the home screen in a task of its own. Hand the launch to the TV's own home screen instead (as Home, not a
         // Home press, its extras with it) and go, before anything is drawn.

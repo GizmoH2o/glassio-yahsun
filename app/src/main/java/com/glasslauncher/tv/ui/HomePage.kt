@@ -1055,7 +1055,10 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
             val dim by animateAtOwnSpeed(if (prime && lastIndex >= 0 && i < lastIndex) PRIME_PEEK else 1f,
                 tween(PRIME_ROW_MS, easing = PrimeRowEasing), followTv)
             card(i, Modifier.animateItem(fadeInSpec = tween(260), placementSpec = null, fadeOutSpec = tween(160))
-                .then(if (prime) Modifier.graphicsLayer { alpha = dim }.onSizeChanged { sizes[k] = it } else Modifier)
+                .then(if (prime) Modifier.graphicsLayer {
+                    // (Its opacity straight into its draws: each dimmed card was an offscreen pass every frame of a slide.)
+                    alpha = dim; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                }.onSizeChanged { sizes[k] = it } else Modifier)
                 .then(if (k == entryKey) Modifier.focusRequester(entry) else Modifier)
                 .focusProperties { this.up = up; this.down = down }
                 // The last card: Right stays (the row's end), with the small bounce that says so.

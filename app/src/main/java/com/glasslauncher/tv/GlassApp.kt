@@ -168,6 +168,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         // The safety net's own process needs nothing of Glassio's; and the home screen's crashes are looked at before anything can crash.
         if (getProcessName() == "$packageName:rescue") return
         val homeProcess = getProcessName() == packageName
+        if (homeProcess) com.glasslauncher.tv.data.StartLog.mark("app")
         if (homeProcess) HomeRescue.look(this, crashing = false)
         // (From upstream Glassio 5.2.4.) Glassio's font read at once, off the main thread, into Compose's shared cache:
         // read the first time a screen drew with it, it held the main thread for seconds at the start on a slow TV.
@@ -235,6 +236,10 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         if (settings.perfMode == "auto") settings.applyMode("auto")
         com.glasslauncher.tv.ui.GlassCache.res = settings.glassRes
         http = Http(this)
+        // The picture cache opened now, in the background (it reads its journal and looks over its files): the first
+        // picture asked for no longer waits for that.
+        if (homeProcess) Thread({ runCatching { coil3.SingletonImageLoader.get(this).diskCache?.openSnapshot("warm")?.close() }
+            com.glasslauncher.tv.data.StartLog.mark("picture cache open") }, "picture-cache").apply { isDaemon = true }.start()
         icons = IconStore(this)
         packs = IconPacks(this)
         // The TV's inputs known from last time, before the dock is built (so an input's icon is there at once).

@@ -35,4 +35,11 @@ class PrimePageTest {
         assertEquals(1f, PrimePage.glide(back = true, ms = 100f), 0.001f)
         assertEquals(0f, PrimePage.glide(back = true, ms = (PrimePage.OUT_MS + PrimePage.BACK_TITLE_MS).toFloat()), 0.02f)
     }
+
+    @Test fun `a card in a row dims by how much of it is past the place`() {
+        assertEquals(1f, peekAlpha(0f), 0.001f)
+        assertEquals(PRIME_PEEK, peekAlpha(1f), 0.001f)
+        assertEquals(0.7f, peekAlpha(0.5f), 0.001f)
+        assertEquals(1f, peekAlpha(-3f), 0.001f)
+    }
 }

@@ -150,6 +150,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
             if (items.value.isEmpty()) HeroSnapshot.load(ctx, SNAPSHOT).takeIf { it.isNotEmpty() }?.let {
                 items.value = it
                 fromSnapshot = true
+                StartLog.mark("big picture's titles (saved)")
             }
             while (true) {
                 runCatching { refresh() }

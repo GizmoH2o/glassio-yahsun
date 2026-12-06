@@ -125,6 +125,7 @@ import com.glasslauncher.tv.data.HeroItem
 import com.glasslauncher.tv.data.NuvioLaunch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -133,7 +134,8 @@ enum class Screen { Home, Settings, Library, LiveTv, Following, Search, Title, T
 
 /**
  * Test only (am start --ei dbg_hide <bits>): 1 backdrop, 2 carousel text, 4 top bar, 8 dock; 1048576 Continue
- * Watching's shade, 2097152 its row, 4194304 the Live TV pages' card shadows. Finds what the GPU spends a frame on.
+ * Watching's shade, 2097152 its row, 4194304 the Live TV pages' card shadows, 8388608 Prime Video rows' dimmed strip.
+ * Finds what the GPU spends a frame on.
  */
 val DebugHide = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -152,6 +154,42 @@ private const val FOLDER = FOLDER_KEY
 
 /** Backdrops are decoded at the size they are prepared at (2/3 of the screen in Performance). */
 @Volatile private var backdropScale = 1f
+
+/**
+ * The big picture as Glassio starts (its first half minute): read from the picture cache's own file and decoded here,
+ * past the image loader, which decodes two at a time in the order asked, and every card's picture and Live TV's
+ * look-ups are asked at once as Glassio starts: the big picture, on the TV already, came 6 to 12 s after the asking.
+ */
+private object StartDisk {
+    /** Its own thread, at the screen's priority: as Glassio starts the processor is taken by everything starting at once,
+     * and the big picture's file took 5 to 7 s to read on an ordinary one. */
+    val thread = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY); r.run() }, "start-picture").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
+    fun read(loader: coil3.ImageLoader, urls: List<String>, width: Int): androidx.compose.ui.graphics.ImageBitmap? {
+        val up = android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()
+        if (up > 30_000) return null
+        val cache = loader.diskCache ?: return null
+        for (u in urls.distinct()) {
+            val snap = runCatching { cache.openSnapshot(u) }.getOrNull() ?: continue
+            val b = snap.use { s ->
+                runCatching {
+                    val path = s.data.toFile().path
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(path, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= width) sample *= 2
+                    android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply {
+                        inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                    })
+                }.getOrNull()
+            } ?: continue
+            return b.asImageBitmap()
+        }
+        return null
+    }
+}
 
 private fun imgReq(ctx: android.content.Context, data: Any?, w: Int = 1920, h: Int = 1080) =
     ImageRequest.Builder(ctx).data(data).size(if (w == 1920) (w * backdropScale).toInt() else w, if (w == 1920) (h * backdropScale).toInt() else h)
@@ -471,7 +509,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             var fullBmp: ImageBitmap? = null
             var upgrade: kotlinx.coroutines.Deferred<coil3.request.ImageResult?>? = null
             val high = settings.imageQuality == "high"
-            val pinnedBmp = GlassCache.pinnedFull[u]
+            // As Glassio starts: straight from the picture cache's file, past the queue (StartDisk).
+            com.glasslauncher.tv.data.StartLog.mark("first picture asked")
+            val pinnedBmp = GlassCache.pinnedFull[u] ?: withContext(StartDisk.thread) {
+                StartDisk.read(loader, listOf(if (high) sized(u, "w1280") else u, sized(u, "w1280")), (1920 * backdropScale).toInt())
+            }
             val orig = async { if (pinnedBmp != null) null else loader.execute(imgReq(ctx, if (high) sized(u, "w1280") else u)) }
             val next = kotlinx.coroutines.coroutineScope {
                 // Glass copies: ready (prepared ahead), or made from the page picture itself once it is here.
@@ -486,6 +528,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     fullBmp = kotlinx.coroutines.withTimeoutOrNull(1500) { bmpOf(loader.execute(imgReq(ctx, sized(u, "w780")))) }
                     if (fullBmp != null) upgrade = orig else fullBmp = bmpOf(orig.await())
                 } else if (fullBmp == null) fullBmp = bmpOf(orig.await())
+                if (fullBmp != null) com.glasslauncher.tv.data.StartLog.mark(if (pinnedBmp != null) "first picture here (cache file or pinned)" else "first picture here (loader)")
                 (g.await() ?: fullBmp?.let { fb -> withContext(Dispatchers.Default) { runCatching { GlassCache.fromBitmap(u, settings.blurRadius, fb.asAndroidBitmap().let { b ->
                     if (b.config == android.graphics.Bitmap.Config.HARDWARE) b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else b }) }.getOrNull() } })
                     ?.let { Triple(it.blurred, it.sharp, it.heavy) }
@@ -500,6 +543,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 tries++
             }
             if (fullBmp == null) return@collectLatest
+            com.glasslauncher.tv.data.StartLog.mark("first picture loaded, glass made")
             val first = backImgs == null
             // Changing title Quick (Settings › Home): the big picture's crossfade as on the streaming apps (measured from a
             // recording): 850 ms, a quick start that settles slowly.
@@ -519,6 +563,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // took a quarter of a second, so the fade was over almost as soon as it was seen).
             runCatching { baked.asAndroidBitmap().prepareToDraw() }
             androidx.compose.runtime.withFrameNanos { }
+            com.glasslauncher.tv.data.StartLog.mark("first picture ready to show")
             if (com.glasslauncher.tv.data.Glog.timing) com.glasslauncher.tv.data.Glog.i("Slide ready in ${android.os.SystemClock.uptimeMillis() - t0} ms (${u.substringAfterLast('/')})")
             // Prime Video's: the new picture under the dark, once the old one is out and it has been dark a moment.
             if (snappy && goingDark) {
@@ -705,6 +750,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // Prime Video's motion: Home goes out in 200 ms, its picture too (all but the title's name, TitleFlight), and
             // comes back after the page has gone (200 ms), in 400 ms. No sinking back.
             val primeNav = LocalPrimeMotion.current
+            // Home's bar, back from a tab: there at once (the tab page's went at once). Read as the screen changes.
+            val lastScreenSeen = remember { arrayOf(screen) }
+            val homeBarSolid = remember { booleanArrayOf(false) }
+            if (lastScreenSeen[0] != screen) { homeBarSolid[0] = screen == Screen.Home && screenIsTab(lastScreenSeen[0]); lastScreenSeen[0] = screen }
             val homeIn = screen == Screen.Home && !folderOpen
             val homeAlphaState = animateAtOwnSpeed(if (homeIn) 1f else 0f,
                 if (!primeNav) tween(220, easing = Motion.EaseOut)
@@ -720,7 +769,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // Kept under a title's page opened from Home (its row, its scroll stay as they were).
             if (homeVisible || (screen == Screen.Home && !folderOpen) || (screen == Screen.Title && titleFrom == Screen.Home)) Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    alpha = homeAlphaState.value * cineAlpha.value
+                    // (Prime Video's motion: the page and the bar each fade on their own, below.)
+                    alpha = (if (primeNav) 1f else homeAlphaState.value) * cineAlpha.value
                     // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion, nor Prime Video's).
                     if (!motionOff && !primeNav) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
                 }
@@ -738,6 +788,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         }
                     }
             ) {
+                Box(Modifier.fillMaxSize().graphicsLayer { if (primeNav) alpha = homeAlphaState.value }) {
                 // A kids profile: its own Home (mockup 34); the grown-ups' way out is the profile menu, behind the PIN.
                 if (settings.kidsMode && settings.kidsHome) {
                     LaunchedEffect(Unit) { backdrop = null; trailer = null; trailerItem = null }
@@ -769,9 +820,15 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     restoreFocus = restoreFocus,
                     onToday = { onScreen(Screen.Today) },
                 ) }
+                }
                 // Settings › Home › Hide the top bar: out of the way on Home until you go up to it, as on Apple TV.
                 val barShown = TopBarRules.shown(settings.topAutoHide, topBarFocused || tabFocused)
-                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).topBarReveal(barShown, s).graphicsLayer { alpha = 1f - pageDown.floatValue }) {
+                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).topBarReveal(barShown, s).graphicsLayer {
+                    // Prime Video's motion: between Home and a tab the bar stays (this one goes, the tab page's is there at
+                    // once, and back); elsewhere it goes and comes with Home.
+                    val bar = if (!primeNav) 1f else if (screenIsTab(screen)) 0f else if (homeBarSolid[0]) 1f else homeAlphaState.value
+                    alpha = (1f - pageDown.floatValue) * bar
+                }) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
                     TopBar(app, s, gearReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
@@ -860,17 +917,29 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val isTab = tabPageNow == Screen.Library || tabPageNow == Screen.LiveTv || tabPageNow == Screen.Following || tabPageNow == Screen.Search || tabPageNow == Screen.News
             // Prime Video's motion: one layer for all the tabs' pages, so the bar stays as the page under it changes (below).
             val lastTab = remember { mutableStateOf(Screen.Library) }
+            var pageBarFocused by remember { mutableStateOf(false) }
+            // (Arriving by the tabs, Prime Video's motion: shown from the start, as the bar you were on just was; it took
+            // its tab a moment later and slid in, the bar gone for a beat.)
+            val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused || primeNav && TabHandoff.barFocused)
+            val backFromPage: () -> Unit = {
+                if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
+            }
+            // The tabs' bar, and what scrolls up behind it: in the page's own colour, so nothing reads through them and the
+            // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
+            @Composable fun androidx.compose.foundation.layout.BoxScope.pageBar(tabPage: Screen) {
+                Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).topBarReveal(pageBarShown, s).drawBehind {
+                    drawRect(if (tabPage == Screen.LiveTv || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
+                        else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
+                })
+                TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
+                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; onScreen(to) }
+            }
             if (isTab) lastTab.value = tabPageNow
             PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
                 Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
             ) {
                 val onTop = screen != Screen.Title
-                var pageBarFocused by remember { mutableStateOf(false) }
-                val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused)
-                val backFromPage: () -> Unit = {
-                    if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
-                }
                 // Live TV's picture runs up behind the tabs; the others start under them.
                 // (Prime Video's motion: another tab's page fades out, then the new one in, under the bar.)
                 // (The page drawn is the one PrimePresence shows: the one before, until it has gone.)
@@ -888,13 +957,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 }
                 // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the
                 // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
-                if (onTop) Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).topBarReveal(pageBarShown, s).drawBehind {
-                    drawRect(if (tabPage == Screen.LiveTv || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
-                        else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
-                })
-                if (onTop) TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
-                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; onScreen(to) }
+                if (onTop && !primeNav) pageBar(tabPage)
             } }
+            // Prime Video's motion: the bar over the tabs' pages, not fading with them (there at once, from Home and back).
+            if (primeNav && isTab && screen != Screen.Title) Box(Modifier.fillMaxSize()) { pageBar(lastTab.value) }
             // A row opened as a page (the card sheet's See all), over Home; a title opens over it, and Back from that comes back here.
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
                 RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } }
@@ -2172,3 +2238,6 @@ private fun FolderOverlay(
     }
 }
 }
+
+/** A page with the tabs over it (Prime Video's motion keeps the bar between them and Home). Pure. */
+internal fun screenIsTab(s: Screen): Boolean = s == Screen.Library || s == Screen.LiveTv || s == Screen.Following || s == Screen.Search || s == Screen.News
