@@ -2,6 +2,13 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.13.1 — 2026-12-06
+
+**Updates no longer leave a long black screen**
+- 3.13.0 installed updates with Glassio's compile profile, so the TV compiled all of Glassio during the install, after it had already closed it: the screen stayed black for about 40 seconds on a TCL. Updates install plainly again (about 17 seconds there), and Glassio compiles itself in the background a couple of minutes after the new version starts, so title pages stay quick.
+- After an update, Glassio is opened again by name and tried up to three times, so it comes back on screen even when the TV isn't ready the first time.
+- This update itself is installed by 3.13.0, so it still shows the long black screen once. Leave the TV on until Glassio comes back; updates after this one are quick.
+
 ## 3.13.0 — 2026-12-06
 
 Glassio moves as Prime Video does, and it's quicker to start, to open a title and to come back to.
