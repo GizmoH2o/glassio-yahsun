@@ -257,6 +257,24 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     fun above(r: FocusRequester) = stops.getOrNull(stops.indexOf(r) - 1) ?: FocusRequester.Cancel
     fun below(r: FocusRequester) = stops.getOrNull(stops.indexOf(r) + 1) ?: FocusRequester.Cancel
     val top = stops.first()
+    // The details below the first screen (episodes, trailers, cast, more like this): made once the page has come in
+    // and draws smoothly, or at the first Down. Made with the page, unseen, their rows' pictures (some 35) were decoded
+    // and every row laid out as it opened: most of the second this TV took to show a title's page.
+    var detailsMade by remember(item.key) { mutableStateOf(false) }
+    // And a row a frame (all of them in one frame held this TV up for half a second).
+    var rowsMade by remember(item.key) { mutableIntStateOf(0) }
+    var downAsked by remember(item.key) { mutableStateOf(false) }
+    LaunchedEffect(item.key) {
+        delay(TITLE_DETAILS_AFTER_MS); awaitSmoothFrames(); detailsMade = true
+        while (rowsMade < TITLE_ROWS) { androidx.compose.runtime.withFrameNanos { }; rowsMade++ }
+    }
+    // Down before they were all there: the rest at once, and into them.
+    LaunchedEffect(downAsked) {
+        if (!downAsked) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
+        runCatching { below(top).requestFocus() }
+        downAsked = false
+    }
     val nextAiring = onNow.firstOrNull() ?: later.firstOrNull()
 
     // The page's colour, under the picture and where it fades: the theme's ground (Black's black, Light's off-white,
@@ -275,6 +293,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 // Cinematic: OK on Play plays; any other button brings the page back, and does nothing else.
                 cinematic && ev.isSelect -> false
                 cinematic && down -> { cinematic = false; swallowUp = true; true }
+                // Down before the details are made: they're made now, and the selection goes into them then.
+                (!detailsMade || rowsMade < TITLE_ROWS) && down && androidx.compose.ui.input.key.Key(ev.nativeKeyEvent.keyCode) == androidx.compose.ui.input.key.Key.DirectionDown && stops.size > 1 ->
+                    { detailsMade = true; rowsMade = TITLE_ROWS; downAsked = true; true }
                 swallowUp && !down -> { swallowUp = false; true }
                 else -> false
             }
@@ -455,7 +476,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // left above for a row's heading.
         val pinTop = remember(headroom, footroom) { KeepInView(headroom, footroom) }
         val pinLeft = remember(edgePx) { PinAt(edgePx) }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = detailsA; if (!reduce) translationY = (1f - detailsA) * rise }) {
+        if (detailsMade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = detailsA; if (!reduce) translationY = (1f - detailsA) * rise }) {
             Row(Modifier.fillMaxWidth().height(headerH).padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (14 * s).dp), verticalAlignment = Alignment.Top) {
                 RawText(shown.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width((10 * s).dp))
@@ -468,7 +489,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             Column(Modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) inDetails = true }.verticalScroll(scroll).padding(bottom = screenH * 0.6f)) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides pinLeft) {
 
-            if (hasSeasons) {
+            if (rowsMade > 0 && hasSeasons) {
                 val now = remember { System.currentTimeMillis() }
                 val fromResume = remember(resume?.sub) { Regex("S(\\d+)").find(resume?.sub.orEmpty())?.groupValues?.get(1)?.toIntOrNull() }
                 val epNow = remember(resume?.sub) { Regex("E(\\d+)").find(resume?.sub.orEmpty())?.groupValues?.get(1)?.toIntOrNull() }
@@ -587,7 +608,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (anywhere > 0) {
+            if (rowsMade > 1 && anywhere > 0) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Where to watch" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Where to watch", s, Modifier.padding(start = (EDGE * s).dp))
@@ -619,7 +640,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (extras.videos.isNotEmpty()) {
+            if (rowsMade > 2 && extras.videos.isNotEmpty()) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Trailers & more" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Trailers & more", s, Modifier.padding(start = (EDGE * s).dp))
@@ -632,7 +653,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (series.size > 1) {
+            if (rowsMade > 3 && series.size > 1) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Collection" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading(extras.collectionName.ifBlank { Lang.tr("The whole series") }, s, Modifier.padding(start = (EDGE * s).dp))
@@ -645,7 +666,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (people.cast.isNotEmpty()) {
+            if (rowsMade > 4 && people.cast.isNotEmpty()) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Cast" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Cast", s, Modifier.padding(start = (EDGE * s).dp))
@@ -663,7 +684,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (theirs.isNotEmpty()) {
+            if (rowsMade > 5 && theirs.isNotEmpty()) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "More like this" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading(Lang.tr("More with") + " " + person?.name.orEmpty(), s, Modifier.padding(start = (EDGE * s).dp))
@@ -679,7 +700,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
 
-            if (more.isNotEmpty()) {
+            if (rowsMade > 6 && more.isNotEmpty()) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "More like this" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("More like this", s, Modifier.padding(start = (EDGE * s).dp))
@@ -898,6 +919,10 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
 /** More info: before its trailer plays (ms on the page), and before the page steps aside for it (ms of the trailer untouched). */
 internal const val TITLE_TRAILER_AFTER_MS = 4_000L
 internal const val TITLE_CINEMATIC_AFTER_MS = 5_000L
+/** A title's page makes its details this long after it opens (and once it draws smoothly), or at the first Down. */
+internal const val TITLE_DETAILS_AFTER_MS = 900L
+/** The details' rows, made one a frame (episodes, where to watch, trailers, collection, cast, theirs, more like this). */
+internal const val TITLE_ROWS = 7
 
 /** A round button with a drawn icon (More info): white when selected; [onFocus] tells which, for its name under the row. */
 @Composable
