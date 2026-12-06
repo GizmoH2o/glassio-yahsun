@@ -93,13 +93,20 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
             try {
                 val f = download(r)
                 status.value = "Installing…"
+                // Its compile profile goes with it: Android compiles Glassio as it installs it (DexMetadata).
+                val dm = DexMetadata.make(ctx, f)
                 // 1) The TV's adb shell: silent, then Glass opens again by itself.
-                val viaShell = LocalShell.install(ctx, f)
+                var viaShell = LocalShell.install(ctx, f, dm = dm)
+                // (Refused with the profile: once more without it, the update itself mustn't fail for it.)
+                if (dm != null && viaShell.exceptionOrNull() is LocalShell.InstallRefused) {
+                    Glog.w("Update with its profile refused (${viaShell.exceptionOrNull()?.message}): again without")
+                    viaShell = LocalShell.install(ctx, f)
+                }
                 if (viaShell.isSuccess) { status.value = "Installed, restarting…"; return@launch }
                 // The TV's installer refused it: no point asking Android's installer, it says the same.
                 (viaShell.exceptionOrNull() as? LocalShell.InstallRefused)?.let { status.value = refusal(it.reason); return@launch }
                 // 2) Android's installer (asks to confirm; needs "Install unknown apps" for Glass).
-                installWithPackageInstaller(f)
+                installWithPackageInstaller(f, dm)
             } catch (e: Exception) {
                 status.value = "Update failed: ${e.message}"
             }
@@ -144,13 +151,17 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
         return out
     }
 
-    private fun installWithPackageInstaller(apk: File) {
+    private fun installWithPackageInstaller(apk: File, dm: File?) {
         val pi = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
             s.openWrite("glass.apk", 0, apk.length()).use { o -> apk.inputStream().use { it.copyTo(o) }; s.fsync(o) }
+            // Its compile profile, named as the APK (Android pairs them by name).
+            if (dm != null) runCatching {
+                s.openWrite(DexMetadata.nameFor("glass.apk"), 0, dm.length()).use { o -> dm.inputStream().use { it.copyTo(o) }; s.fsync(o) }
+            }.onFailure { Glog.w("Update profile not added: ${it.message}") }
             val intent = Intent(ctx, InstallResultReceiver::class.java)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             s.commit(PendingIntent.getBroadcast(ctx, 7, intent, flags).intentSender)

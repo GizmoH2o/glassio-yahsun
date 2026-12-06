@@ -63,9 +63,12 @@ object LocalShell {
      * ([InstallRefused]) instead of the update hanging on "Installing…". The connection and the copy have a time
      * limit: a TV still asking "Allow USB debugging?" (or one that was refused) no longer waits for ever.
      */
-    fun install(ctx: Context, apk: File, port: Int = 5555): Result<Unit> {
+    fun install(ctx: Context, apk: File, port: Int = 5555,
+        /** Its compile profile (DexMetadata): installed with it, Android compiles Glassio as it installs it. */
+        dm: File? = null): Result<Unit> {
         val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
         val remote = "/data/local/tmp/glass-update.apk"
+        val remoteDm = "/data/local/tmp/" + DexMetadata.nameFor("glass-update.apk")
         val log = "/data/local/tmp/glass-update.log"
         try {
             // Connect and copy (a 12 MB copy takes a few seconds).
@@ -74,8 +77,16 @@ object LocalShell {
                     synchronized(this) {
                         val d = conn ?: Dadb.create("127.0.0.1", port, keyPair(ctx)).also { conn = it }
                         d.push(apk, remote)
-                        val cmd = "rm -f $log; nohup sh -c 'pm install -r -d $remote > $log 2>&1; rm -f $remote; " +
-                            "grep -q Success $log && am start -n ${ctx.packageName}/.MainActivity' >/dev/null 2>&1 &"
+                        if (dm != null) d.push(dm, remoteDm)
+                        // With the profile: through an install session (pm install takes each file for an APK). Only the
+                        // commit's answer goes to the log (each write says "Success: streamed", which isn't the install's).
+                        val installs = if (dm == null) "pm install -r -d $remote > $log 2>&1"
+                            else "sid=\$(pm install-create -r -d | tr -dc 0-9); " +
+                                "pm install-write \$sid glass-update.apk $remote >/dev/null 2>&1 && " +
+                                "pm install-write \$sid ${remoteDm.substringAfterLast('/')} $remoteDm >/dev/null 2>&1 && " +
+                                "pm install-commit \$sid > $log 2>&1 || echo Failure [session] >> $log"
+                        val cmd = "rm -f $log; nohup sh -c '$installs; rm -f $remote $remoteDm; " +
+                            "grep -q Success $log && am start -n ${ctx.packageName}/${com.glasslauncher.tv.MainActivity::class.java.name}' >/dev/null 2>&1 &"
                         val r = d.shell(cmd)
                         check(r.exitCode == 0) { r.allOutput.trim().ifBlank { "exit ${r.exitCode}" } }
                         d
