@@ -368,7 +368,14 @@ internal fun HomePage(
     val entry = remember { mutableStateMapOf<Part, FocusRequester>() }
     fun req(p: Part) = if (p == Part.Hero) heroFocus else if (p == Part.Apps) appsFocus else entry.getOrPut(p) { FocusRequester() }
     fun above(p: Part) = req(parts.getOrNull(parts.indexOf(p) - 1) ?: Part.Hero)
-    fun below(p: Part) = parts.getOrNull(parts.indexOf(p) + 1)?.let { req(it) } ?: FocusRequester.Cancel
+    // Home's rows as it first shows: the first few at once, the rest one a frame after (all at once, Glassio's first frame
+    // took this TV 613 ms, most of it laying out rows far below the screen). Down never goes to one not made yet.
+    var rowsMade by remember { androidx.compose.runtime.mutableIntStateOf(HOME_FIRST_ROWS) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }
+        while (rowsMade < 64) { androidx.compose.runtime.withFrameNanos { }; rowsMade++ }
+    }
+    fun below(p: Part) = parts.getOrNull(parts.indexOf(p) + 1)?.takeIf { parts.indexOf(it) < rowsMade }?.let { req(it) } ?: FocusRequester.Cancel
     var inPart by remember { mutableStateOf(Part.Hero) }
     // Which row the selection is in, for its cards' sheets (move or hide the row from there).
     // Each row of titles, by its part: what See all opens.
@@ -837,8 +844,8 @@ internal fun HomePage(
                     }
                 }
                 }
-                parts.forEach { p ->
-                    androidx.compose.runtime.key(p) {
+                parts.forEachIndexed { i, p ->
+                    if (i < rowsMade) androidx.compose.runtime.key(p) {
                         when (p) {
                             Part.Hero -> {}
                             Part.Airing -> airingRow()
@@ -1966,3 +1973,6 @@ object RowHere {
     /** Where the selection goes back to on Home (the row it was in, on the card it was on), e.g. after the Up next card. */
     @Volatile var back: androidx.compose.ui.focus.FocusRequester? = null
 }
+
+/** Home's rows made with its first frame (the big picture counts as one); the rest come one a frame after. */
+private const val HOME_FIRST_ROWS = 4
