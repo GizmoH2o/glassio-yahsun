@@ -393,7 +393,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.heroChange = cycle(listOf("quick", "steps", "fade"), st.heroChange, it) }),
                 Adjust("Motion", "Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Glassio: cards lift, and the title change above",
                     { if (st.motion == "smooth") "Glassio" else "Prime Video" },
-                    { st.motion = cycle(listOf("prime", "smooth"), st.motion, it) }),
+                    { st.motion = cycle(listOf("prime", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setPrimeMotion(ctx, st.motion != "smooth") }),
                 Adjust("Going down the page", "Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened",
                     { if (st.heroScroll == "stay") "Stays" else "Scrolls away" },
                     { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }),

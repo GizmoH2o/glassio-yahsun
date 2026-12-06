@@ -253,6 +253,16 @@ public final class LiveHome {
     public static void setMatchGlassio(Context c, boolean on) { LiveTheme.matchGlassio(c, on); }
     public static boolean matchesGlassio(Context c) { return LiveTheme.matchesGlassio(c); }
 
+    /** Settings › Home › Motion › Prime Video, for Live TV's own rows (its Channels tab). */
+    public static void setPrimeMotion(Context c, boolean on) {
+        java.io.File f = new java.io.File(c.getFilesDir(), "ui_prime");
+        try {
+            if (!on) f.delete();
+            else if (!f.exists()) f.createNewFile();
+        } catch (java.io.IOException ignored) {
+        }
+    }
+
     public static void setReduceMotion(Context c, boolean on) {
         java.io.File f = new java.io.File(c.getFilesDir(), "ui_still");
         try {

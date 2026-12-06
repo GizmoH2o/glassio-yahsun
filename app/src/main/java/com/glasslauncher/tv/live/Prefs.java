@@ -17,6 +17,11 @@ final class Prefs {
         Spring.still = new java.io.File(app.getFilesDir(), "ui_still").exists();
     }
 
+    /** Settings › Home › Motion is Prime Video (its rows move as Prime Video's). Read each time (a file's there or not). */
+    static boolean primeMotion() {
+        return app != null && new java.io.File(app.getFilesDir(), "ui_prime").exists();
+    }
+
     /** Live TV reads as Glassio does (Settings › Look & motion). "auto": the TV's own language. */
     static String language() {
         try {

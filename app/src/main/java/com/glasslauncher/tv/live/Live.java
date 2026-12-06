@@ -829,6 +829,10 @@ public class Live extends Activity {
                 if (playing != null) offerHelp(3);
                 return;
             }
+            if (i.getBooleanExtra("channels", false)) {     // the Channels row, open over what's on
+                view.testChannels();
+                return;
+            }
             if (i.getBooleanExtra("upnext", false)) {     // the Up next card, on whatever's on
                 view.testUpNext();
                 return;

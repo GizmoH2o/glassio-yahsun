@@ -3668,6 +3668,12 @@ final class LiveView extends View {
         overlay.testUpNext();
     }
 
+    /** The Channels row, open (TestHook). */
+    void testChannels() {
+        overlay.cardChannels();
+        invalidate();
+    }
+
     void testMoments(int count, boolean locked) {
         overlay.testMoments(count, locked);
     }
