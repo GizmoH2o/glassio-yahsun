@@ -12,12 +12,12 @@ class ReminderItemTest {
             start = 1000; end = 2000; title = "T"
             lead = 5; auto = true; at = 900; was = 500
         }
-        val back = LiveSchedule.Item.of(it.json())
+        val back = LiveSchedule.Item.of(it.json())!!
         assertEquals(5, back.lead)
         assertTrue(back.auto)
         assertEquals(900L, back.at)
         assertEquals(500L, back.was)
-        val older = LiveSchedule.Item.of(it.json().apply { remove("lead"); remove("auto"); remove("at"); remove("was") })
+        val older = LiveSchedule.Item.of(it.json().apply { remove("lead"); remove("auto"); remove("at"); remove("was") })!!
         assertEquals(-1, older.lead)      // set before these were
         assertEquals(0L, older.at)
         assertEquals(0L, it.`as`(LiveSchedule.RECORD).at)      // put off: the reminder's alone

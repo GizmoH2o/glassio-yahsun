@@ -141,7 +141,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
         val c = context
         LiveSeries.unskip(c, undo!!)
         LiveFollow.unskip(c, undo)
-        LiveSchedule.add(c, undo)
+        LiveSchedule.add(c, undo!!)
         undo = null
         tell(Ui.tr("Lembrete de volta", "Reminder back"))
         reload()
@@ -193,7 +193,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
 
     private fun from(item: LiveSchedule.Item): String {
         if (item.was > 0 && item.was != item.start) return Ui.tr("mudou das ", "moved from ") + Ui.time(item.was)
-        if (LiveFollow.isAlert(item)) return LiveFollow.named(context, item.series.substring(LiveFollow.SERIES.length))
+        if (LiveFollow.isAlert(item)) return LiveFollow.named(context, item.series!!.substring(LiveFollow.SERIES.length))
         return if (item.series != null) Ui.tr("todos os episódios", "every episode") else ""
     }
 
@@ -292,9 +292,9 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 val x = r.left + 210 * k
                 val w = r.right - 30 * k - tw - 40 * k - x
                 c.drawText(early, r.right - 30 * k - tw, mid + Ui.halfCap(sub), sub)
-                c.drawText(cut(if (it.title.isEmpty()) it.ch.name else it.title, name, w), x, mid - 6 * k, name)
+                c.drawText(cut(if (it.title.isEmpty()) it.ch!!.name else it.title, name, w), x, mid - 6 * k, name)
                 val source = from(it)
-                c.drawText(cut((if (it.ch.num > 0) it.ch.num.toString() + "  " else "") + view.nameWithCountry(it.ch) + (if (source.isEmpty()) "" else "  ·  $source"), sub, w), x, mid + 26 * k, sub)
+                c.drawText(cut((if (it.ch!!.num > 0) it.ch!!.num.toString() + "  " else "") + view.nameWithCountry(it.ch) + (if (source.isEmpty()) "" else "  ·  $source"), sub, w), x, mid + 26 * k, sub)
             }
             c.restore()
             val undone = undo

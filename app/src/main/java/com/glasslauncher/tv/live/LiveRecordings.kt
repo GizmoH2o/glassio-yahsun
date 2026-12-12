@@ -310,7 +310,7 @@ internal object LiveRecordings {
     fun missed(c: Context, it: LiveSchedule.Item, why: String, playlist: String?) {
         val r = Rec()
         r.playlist = (playlist ?: LivePlaylists.active(c)).toString()
-        r.id = idOf(it.ch.id, it.start)
+        r.id = idOf(it.ch!!.id, it.start)
         r.ch = it.ch
         r.title = it.title
         r.about = it.about

@@ -36,12 +36,12 @@ internal object LiveMatchDay {
             val items = ArrayList<LiveSchedule.Item>(LiveSchedule.onNow(c))
             items.addAll(LiveSchedule.all(c))
             for (it in items) {
-                if (it.series == null || !it.series.startsWith(LiveFollow.SERIES) || it.ch == null) continue
+                if (it.series == null || !it.series!!.startsWith(LiveFollow.SERIES) || it.ch == null) continue
                 if (it.end <= now || it.start > now + AHEAD) continue
                 val had = cached
                 if (had != null && it.start >= had.start) continue
                 val m = Match()
-                m.term = it.series.substring(LiveFollow.SERIES.length)
+                m.term = it.series!!.substring(LiveFollow.SERIES.length)
                 m.title = it.title
                 m.ch = it.ch
                 m.start = it.start

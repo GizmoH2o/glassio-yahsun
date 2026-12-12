@@ -196,7 +196,7 @@ object LivePhone {
         for (it in items) {
             if (it.ch == null || it.end <= now) continue
             out.put(JSONObject().put("key", it.key()).put("kind", if (LiveSchedule.reminder(it)) "remind" else "record")
-                .put("title", it.title).put("name", nameOf(c, it.ch, cats)).put("num", it.ch.num).put("country", countryOf(c, it.ch, cats))
+                .put("title", it.title).put("name", nameOf(c, it.ch!!, cats)).put("num", it.ch!!.num).put("country", countryOf(c, it.ch!!, cats))
                 .put("start", it.start).put("end", it.end))
         }
         return out
@@ -264,9 +264,9 @@ object LivePhone {
         for (it in LiveSchedule.all(c)) {
             if (it.ch == null || it.end <= now || it.start > to) continue
             val remind = LiveSchedule.reminder(it)
-            seen.add(it.ch.id.toString() + ":" + it.start)
-            out.add(IcsWriter.Item(IcsWriter.uid(if (remind) "remind" else "record", it.ch.id, it.start),
-                it.title, where(c, it.ch, cats), if (remind) "Reminder in Glassio" else "Recording in Glassio", it.start, it.end))
+            seen.add(it.ch!!.id.toString() + ":" + it.start)
+            out.add(IcsWriter.Item(IcsWriter.uid(if (remind) "remind" else "record", it.ch!!.id, it.start),
+                it.title, where(c, it.ch!!, cats), if (remind) "Reminder in Glassio" else "Recording in Glassio", it.start, it.end))
         }
         if (Xtream.ready(c)) {
             for (term in LiveFollow.all(c)) {
@@ -317,7 +317,7 @@ object LivePhone {
         it.start = start
         it.end = end
         it.title = title?.jtrim() ?: ""
-        it.about = LiveNames.about(c, it.title, "")
+        it.about = LiveNames.about(c, it.title, "")!!
         if (record && start <= now) {
             if (LiveRecordings.recording(c, ch.id, start)) return "Already recording"
             val full = LiveStreams.refusal(c)
