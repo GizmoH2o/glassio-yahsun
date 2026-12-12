@@ -213,8 +213,8 @@ object LivePhone {
         for (r in LiveRecordings.all(c)) if (LiveRecordings.DONE == r.state && r.ch != null) recs.add(r)
         Collections.sort(recs) { a, b -> java.lang.Long.compare(b.start, a.start) }
         for (r in recs) {
-            out.put(JSONObject().put("id", r.id).put("title", if (r.title.isEmpty()) nameOf(c, r.ch, cats) else r.title)
-                .put("name", nameOf(c, r.ch, cats)).put("num", r.ch.num).put("country", countryOf(c, r.ch, cats))
+            out.put(JSONObject().put("id", r.id).put("title", if (r.title.isEmpty()) nameOf(c, r.ch!!, cats) else r.title)
+                .put("name", nameOf(c, r.ch!!, cats)).put("num", r.ch!!.num).put("country", countryOf(c, r.ch!!, cats))
                 .put("start", r.start).put("end", r.end).put("size", r.size))
         }
         return out

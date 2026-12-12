@@ -1,31 +1,23 @@
-package com.glasslauncher.tv.live;
+package com.glasslauncher.tv.live
 
-import android.content.Context;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import android.content.Context
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.regex.Matcher
+import java.util.regex.Pattern
 
 /**
  * A team's other names in the guide: "Manchester United" is "Man Utd" on some channels. The names here, and those added
  * by hand on the team's page (Also called). A known team's names are whole phrases, so following Manchester United
  * doesn't catch "Manchester City v West Ham United"; anything else followed keeps matching by its words.
  */
-final class LiveNames {
-    private LiveNames() {}
-
+internal object LiveNames {
     /**
      * One team per line, folded, its main name first. "name~a,b": a name other teams or sports share, so following
      * those words alone stays as typed (Spurs may be San Antonio), and a title with phrase a or b isn't this team.
      */
-    private static final String[] TEAMS = {
+    private val TEAMS = arrayOf(
+
             // England
             "manchester united|manchester utd|man united|man utd|man u|mufc",
             "manchester city|man city|mcfc",
@@ -54,8 +46,8 @@ final class LiveNames {
             // Spain
             "barcelona|fc barcelona|barca",
             "real madrid|r madrid",
-            "atletico madrid|atletico de madrid|atl madrid|atleti"
-                    + "|atletico~atletico mineiro,atletico nacional,atletico paranaense,atletico san luis,atletico tucuman,atletico goianiense",
+            "atletico madrid|atletico de madrid|atl madrid|atleti" +
+                    "|atletico~atletico mineiro,atletico nacional,atletico paranaense,atletico san luis,atletico tucuman,atletico goianiense",
             "athletic bilbao|athletic club|bilbao",
             "real sociedad|sociedad",
             "real betis|betis",
@@ -82,8 +74,8 @@ final class LiveNames {
             // Portugal, the Netherlands
             "fc porto|porto~",
             "sl benfica|benfica",
-            "sporting cp|sporting lisbon|sporting lisbona|sporting lissabon|sporting clube de portugal"
-                    + "|sporting~sporting kansas city,sporting kc,sporting gijon,sporting cristal,sporting charleroi",
+            "sporting cp|sporting lisbon|sporting lisbona|sporting lissabon|sporting clube de portugal" +
+                    "|sporting~sporting kansas city,sporting kc,sporting gijon,sporting cristal,sporting charleroi",
             "afc ajax|ajax",
             "psv eindhoven|psv",
             // The NBA and the NFL
@@ -153,233 +145,249 @@ final class LiveNames {
             "inter miami|inter miami cf",
             "la galaxy|los angeles galaxy",
             "lafc|los angeles fc",
-            "new york city fc|nycfc",
-    };
+            "new york city fc|nycfc"
+    )
 
     // Left out of a name when looking it up: "FC Barcelona" and "Manchester United FC" are known teams.
-    private static final Set<String> CLUB_WORDS = new HashSet<>(Arrays.asList("fc", "afc", "cf", "sc", "the"));
+    private val CLUB_WORDS: Set<String> = HashSet(listOf("fc", "afc", "cf", "sc", "the"))
 
-    private static final Map<String, String> MAIN = new HashMap<>();        // any name → the team's main name
-    private static final Map<String, List<String>> NAMES = new HashMap<>(); // main name → all its names
-    private static final Map<String, String[]> NOT = new HashMap<>();       // a shared name → the titles it isn't in
-    private static final List<String> REPEATED = new ArrayList<>();
+    private val MAIN: MutableMap<String, String> = HashMap()        // any name → the team's main name
+    private val NAMES: MutableMap<String, List<String>> = HashMap() // main name → all its names
+    private val NOT: MutableMap<String, Array<String>> = HashMap()       // a shared name → the titles it isn't in
+    private val REPEATED: MutableList<String> = ArrayList()
 
-    static {
-        for (String line : TEAMS) {
-            String[] parts = line.split("\\|");
-            String main = parts[0];
-            List<String> names = new ArrayList<>();
-            for (String part : parts) {
-                int tilde = part.indexOf('~');
-                String name = tilde < 0 ? part : part.substring(0, tilde);
-                if (tilde >= 0) NOT.put(name, part.substring(tilde + 1).split(","));
-                if (MAIN.put(name, main) != null) REPEATED.add(name);
-                names.add(name);
+    init {
+        for (line in TEAMS) {
+            val parts = line.jsplit("\\|")
+            val main = parts[0]
+            val names = ArrayList<String>()
+            for (part in parts) {
+                val tilde = part.indexOf('~')
+                val name = if (tilde < 0) part else part.substring(0, tilde)
+                if (tilde >= 0) NOT[name] = part.substring(tilde + 1).jsplit(",")
+                if (MAIN.put(name, main) != null) REPEATED.add(name)
+                names.add(name)
             }
-            NAMES.put(main, Collections.unmodifiableList(names));
+            NAMES[main] = Collections.unmodifiableList(names)
         }
     }
 
     /** Names in the table twice (a test keeps this empty). */
-    static List<String> repeated() {
-        return REPEATED;
+    @JvmStatic
+    fun repeated(): List<String> {
+        return REPEATED
     }
 
     // MARK: - One followed name's names
 
     /** What's looked for when `term` is followed. */
-    static final class Names {
-        private final String term;
-        private final boolean known;
-        private final List<String> phrases = new ArrayList<>();
+    class Names internal constructor(private val term: String, mine: Collection<String>) {
+        private val known: Boolean
+        private val phrases: MutableList<String> = ArrayList()
 
-        private Names(String term, Collection<String> mine) {
-            this.term = term;
-            String main = known(term);
-            known = main != null;
+        init {
+            val main = known(term)
+            known = main != null
             if (known) {
-                phrases.addAll(NAMES.get(main));
-                if (!phrases.contains(term)) phrases.add(term);
+                phrases.addAll(NAMES[main]!!)
+                if (!phrases.contains(term)) phrases.add(term)
             }
-            for (String name : mine) if (!phrases.contains(name) && !name.equals(term)) phrases.add(name);
+            for (name in mine) if (!phrases.contains(name) && name != term) phrases.add(name)
         }
 
         /** Whether a title (folded) is about it. */
-        boolean in(String title) {
-            if (!known && LiveFollow.matches(term, title)) return true;
-            String t = " " + title + " ";
-            for (String p : phrases) if (t.contains(" " + p + " ") && !blocked(p, t)) return true;
-            return false;
+        fun `in`(title: String): Boolean {
+            if (!known && LiveFollow.matches(term, title)) return true
+            val t = " $title "
+            for (p in phrases) if (t.contains(" $p ") && !blocked(p, t)) return true
+            return false
         }
 
         /** Whether a team on a scoreboard is this one: `name`, one of its names, of the team called `full` (both folded). */
-        boolean isTeam(String name, String full) {
-            String n = " " + name + " ";
+        fun isTeam(name: String, full: String): Boolean {
+            val n = " $name "
             if (!known) {
-                String t = " " + term + " ";
-                if (name.equals(term) || t.contains(n) || n.contains(t)) return true;
+                val t = " $term "
+                if (name == term || t.contains(n) || n.contains(t)) return true
             }
-            String f = " " + full + " ";
-            for (String p : phrases) if (n.contains(" " + p + " ") && !blocked(p, f)) return true;
-            return false;
+            val f = " $full "
+            for (p in phrases) if (n.contains(" $p ") && !blocked(p, f)) return true
+            return false
         }
 
         /** Whether it's a team of the table (else a followed term by its words). */
-        boolean isKnown() {
-            return known;
+        fun isKnown(): Boolean {
+            return known
         }
 
         /** What to ask the guide: each name as one phrase; a term of no known team by its words. */
-        List<String[]> search() {
-            List<String[]> out = new ArrayList<>();
-            if (!known && !term.isEmpty()) out.add(term.split(" "));
+        fun search(): List<Array<String>> {
+            val out = ArrayList<Array<String>>()
+            if (!known && !term.isEmpty()) out.add(term.jsplit(" "))
             // A name with another inside it ("man utd" has "man u") would find nothing more.
-            for (String p : phrases) {
-                boolean covered = false;
-                for (String q : phrases) covered |= !q.equals(p) && p.contains(q);
-                if (!covered) out.add(new String[] {p});
+            for (p in phrases) {
+                var covered = false
+                for (q in phrases) covered = covered or (q != p && p.contains(q))
+                if (!covered) out.add(arrayOf(p))
             }
-            return out;
-        }
-
-        private static boolean blocked(String phrase, String paddedTitle) {
-            String[] not = NOT.get(phrase);
-            if (not == null) return false;
-            for (String b : not) if (!b.isEmpty() && paddedTitle.contains(" " + b + " ")) return true;
-            return false;
+            return out
         }
     }
 
-    static Names of(String term, Collection<String> mine) {
-        return new Names(term, mine);
+    private fun blocked(phrase: String, paddedTitle: String): Boolean {
+        val not = NOT[phrase] ?: return false
+        for (b in not) if (!b.isEmpty() && paddedTitle.contains(" $b ")) return true
+        return false
+    }
+
+    @JvmStatic
+    fun of(term: String, mine: Collection<String>): Names {
+        return Names(term, mine)
     }
 
     /** `term` (folded) with the names added to it by hand. */
-    static Names of(Context c, String term) {
-        refresh(c);
-        Names n = CACHE.get(term);
+    @JvmStatic
+    fun of(c: Context, term: String?): Names {
+        refresh(c)
+        var n = CACHE[term!!]
         if (n == null) {
-            List<String> mine = byHand.get(term);
-            n = new Names(term, mine == null ? Collections.<String>emptyList() : mine);
-            CACHE.put(term, n);
+            val mine = byHand[term]
+            n = Names(term, mine ?: Collections.emptyList())
+            CACHE[term] = n
         }
-        return n;
+        return n
     }
 
     /** The guide's airings of `names` between the times. Background thread. */
-    static List<XmltvStore.Found> find(Context c, Names names, long from, long to, int limit) {
-        List<XmltvStore.Found> out = new ArrayList<>();
-        for (XmltvStore.Found f : XmltvStore.findAny(c, names.search(), from, to, limit)) {
-            if (names.in(Xtream.fold(f.title))) out.add(f);
+    @JvmStatic
+    fun find(c: Context, names: Names, from: Long, to: Long, limit: Int): List<XmltvStore.Found> {
+        val out = ArrayList<XmltvStore.Found>()
+        for (f in XmltvStore.findAny(c, names.search(), from, to, limit)) {
+            if (names.`in`(Xtream.fold(f.title))) out.add(f)
         }
-        return out;
+        return out
     }
 
     // MARK: - One team, whatever it's called
 
     /** The team a followed name is, by its main name, else null. A name other teams share is none. */
-    static String known(String term) {
-        String main = NOT.containsKey(term) ? null : MAIN.get(term);
-        if (main != null) return main;
-        String bare = withoutClubWords(term);
-        return NOT.containsKey(bare) ? null : MAIN.get(bare);
+    @JvmStatic
+    fun known(term: String): String? {
+        val main = if (NOT.containsKey(term)) null else MAIN[term]
+        if (main != null) return main
+        val bare = withoutClubWords(term)
+        return if (NOT.containsKey(bare)) null else MAIN[bare]
     }
 
-    private static String withoutClubWords(String term) {
-        StringBuilder b = new StringBuilder();
-        for (String w : term.split(" ")) {
-            if (w.isEmpty() || CLUB_WORDS.contains(w)) continue;
-            if (b.length() > 0) b.append(' ');
-            b.append(w);
+    private fun withoutClubWords(term: String): String {
+        val b = StringBuilder()
+        for (w in term.jsplit(" ")) {
+            if (w.isEmpty() || CLUB_WORDS.contains(w)) continue
+            if (b.length > 0) b.append(' ')
+            b.append(w)
         }
-        return b.toString();
+        return b.toString()
     }
 
     /** One key per team: following "Man Utd" and "Manchester United" is following one team. */
-    static String key(String term) {
-        String folded = Xtream.fold(term), main = known(folded);
-        return main != null ? main : folded;
+    @JvmStatic
+    fun key(term: String?): String {
+        val folded = Xtream.fold(term)
+        val main = known(folded)
+        return main ?: folded
     }
 
     /** One side of a match (folded, without club words) by its team's main name: both listings of a match are one. */
-    static String side(String name) {
-        String main = MAIN.get(name);
-        if (main != null) return main;
-        main = sides.get(name);
-        return main != null ? main : name;
+    @JvmStatic
+    fun side(name: String): String {
+        var main = MAIN[name]
+        if (main != null) return main
+        main = sides[name]
+        return main ?: name
     }
 
     // MARK: - Spoiler-free
 
     /** Whether a title (folded) is about a team kept spoiler-free. */
-    static boolean spoiled(Context c, String title) {
-        Set<String> teams = LiveOptions.spoilerFree(c);
-        if (teams.isEmpty() || title == null) return false;
-        String folded = Xtream.fold(title);
-        for (String team : teams) if (of(c, team).in(folded)) return true;
-        return false;
+    @JvmStatic
+    fun spoiled(c: Context, title: String?): Boolean {
+        val teams = LiveOptions.spoilerFree(c)
+        if (teams.isEmpty() || title == null) return false
+        val folded = Xtream.fold(title)
+        for (team in teams) if (of(c, team).`in`(folded)) return true
+        return false
     }
 
     /** A show's description, unless it's about a team kept spoiler-free: descriptions often give the result. */
-    static String about(Context c, String title, String about) {
-        return about == null || about.isEmpty() || !spoiled(c, title) ? about : "";
+    @JvmStatic
+    fun about(c: Context, title: String?, about: String?): String? {
+        return if (about == null || about.isEmpty() || !spoiled(c, title)) about else ""
     }
 
-    private static final java.util.regex.Pattern RESULT = java.util.regex.Pattern.compile("(?<![\\d:.])(\\d{1,2})\\s*[-–:]\\s*(\\d{1,2})(?![\\d:.])");
+    private val RESULT = Pattern.compile("(?<![\\d:.])(\\d{1,2})\\s*[-–:]\\s*(\\d{1,2})(?![\\d:.])")
 
     /** A title without the result in it ("Man Utd 2-1 Roma" reads "Man Utd v Roma"); a time like 20:30 stays. Pure. */
-    static String withoutResult(String title) {
-        java.util.regex.Matcher m = RESULT.matcher(title);
-        StringBuffer out = new StringBuffer();
+    @JvmStatic
+    fun withoutResult(title: String): String {
+        val m = RESULT.matcher(title)
+        val out = StringBuffer()
         while (m.find()) {
-            boolean goals = Integer.parseInt(m.group(1)) < 20 && Integer.parseInt(m.group(2)) < 20;
-            m.appendReplacement(out, goals ? "v" : java.util.regex.Matcher.quoteReplacement(m.group()));
+            val goals = Integer.parseInt(m.group(1)!!) < 20 && Integer.parseInt(m.group(2)!!) < 20
+            m.appendReplacement(out, if (goals) "v" else Matcher.quoteReplacement(m.group()))
         }
-        m.appendTail(out);
-        return out.toString();
+        m.appendTail(out)
+        return out.toString()
     }
 
     // MARK: - Names added by hand
 
     /** A typed list ("Man U, MUFC") as names: folded, at least 2 letters, each once. */
-    static List<String> parse(String typed) {
-        List<String> out = new ArrayList<>();
-        if (typed == null) return out;
-        for (String part : typed.split(",")) {
-            String name = Xtream.fold(part);
-            if (name.length() >= 2 && !out.contains(name)) out.add(name);
+    @JvmStatic
+    fun parse(typed: String?): List<String> {
+        val out = ArrayList<String>()
+        if (typed == null) return out
+        for (part in typed.jsplit(",")) {
+            val name = Xtream.fold(part)
+            if (name.length >= 2 && !out.contains(name)) out.add(name)
         }
-        return out;
+        return out
     }
 
-    private static final long FRESH = 3000;     // the file is written from another process too
-    private static final Map<String, Names> CACHE = new ConcurrentHashMap<>();
-    private static volatile Map<String, List<String>> byHand = Collections.emptyMap();
-    private static volatile Map<String, String> sides = Collections.emptyMap();
-    private static Map<String, String> lastRead;
-    private static long readAt;
+    private const val FRESH = 3000L     // the file is written from another process too
+    private val CACHE: MutableMap<String, Names> = ConcurrentHashMap()
+    @Volatile
+    private var byHand: Map<String, List<String>> = Collections.emptyMap()
+    @Volatile
+    private var sides: Map<String, String> = Collections.emptyMap()
+    private var lastRead: Map<String, String>? = null
+    private var readAt = 0L
 
-    private static synchronized void refresh(Context c) {
-        long now = System.currentTimeMillis();
-        if (now - readAt < FRESH && lastRead != null) return;
-        readAt = now;
-        Map<String, String> read = LiveFollow.alsoAll(c);
-        if (read.equals(lastRead)) return;
-        lastRead = read;
-        Map<String, List<String>> names = new HashMap<>();
-        Map<String, String> s = new HashMap<>();
-        for (Map.Entry<String, String> e : read.entrySet()) {
-            List<String> list = parse(e.getValue());
-            names.put(e.getKey(), list);
-            for (String name : list) s.put(name, key(e.getKey()));
+    private fun refresh(c: Context) {
+        synchronized(this) {
+            val now = System.currentTimeMillis()
+            if (now - readAt < FRESH && lastRead != null) return
+            readAt = now
+            val read = LiveFollow.alsoAll(c)
+            if (read == lastRead) return
+            lastRead = read
+            val names = HashMap<String, List<String>>()
+            val s = HashMap<String, String>()
+            for ((key1, value) in read) {
+                val list = parse(value)
+                names[key1] = list
+                for (name in list) s[name] = key(key1)
+            }
+            byHand = names
+            sides = s
+            CACHE.clear()
         }
-        byHand = names;
-        sides = s;
-        CACHE.clear();
     }
 
     /** The names just changed here: read again. */
-    static synchronized void changed() {
-        readAt = 0;
+    @JvmStatic
+    fun changed() {
+        synchronized(this) {
+            readAt = 0
+        }
     }
 }

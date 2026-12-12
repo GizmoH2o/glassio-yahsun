@@ -57,7 +57,7 @@ internal object LiveStreams {
     }
 
     @JvmStatic
-    fun name(r: LiveRecordings.Rec): String? = if (r.title.isEmpty()) r.ch.name else r.title
+    fun name(r: LiveRecordings.Rec): String? = if (r.title.isEmpty()) r.ch!!.name else r.title
 
     /** "Your account plays 2 streams at once". */
     @JvmStatic
