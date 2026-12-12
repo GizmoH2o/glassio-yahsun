@@ -1,8 +1,11 @@
-package com.glasslauncher.tv.live;
+package com.glasslauncher.tv.live
 
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.IntentFilter;
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import java.io.File
+import java.io.IOException
+import java.util.TreeMap
 
 /**
  * For checking looks on the TV from a computer, without touching anyone's settings: a broadcast only adb can send
@@ -50,62 +53,71 @@ import android.content.IntentFilter;
  *                                                                    which channels show a country, into live-countries.txt
  *                                                                    (Android/data/com.glassioyahsun.tv/files; names only)
  */
-final class TestHook {
-    private TestHook() {}
+internal object TestHook {
+    const val ACTION = "com.glasslauncher.tv.live.TEST"
+    private const val DUMP = "android.permission.DUMP"
+    private const val RECEIVER_EXPORTED = 2       // Context.RECEIVER_EXPORTED (Android 13), the shell sends it
 
-    static final String ACTION = "com.glasslauncher.tv.live.TEST";
-    private static final String DUMP = "android.permission.DUMP";
-    private static final int RECEIVER_EXPORTED = 2;       // Context.RECEIVER_EXPORTED (Android 13), the shell sends it
-
-    static void register(Context c, BroadcastReceiver r) {
-        c.registerReceiver(r, new IntentFilter(ACTION), DUMP, null, RECEIVER_EXPORTED);
+    @JvmStatic
+    fun register(c: Context, r: BroadcastReceiver) {
+        c.registerReceiver(r, IntentFilter(ACTION), DUMP, null, RECEIVER_EXPORTED)
     }
 
-    static void unregister(Context c, BroadcastReceiver r) {
+    @JvmStatic
+    fun unregister(c: Context, r: BroadcastReceiver) {
         try {
-            c.unregisterReceiver(r);
-        } catch (IllegalArgumentException ignored) {
+            c.unregisterReceiver(r)
+        } catch (ignored: IllegalArgumentException) {
         }
     }
 
     /** Writes (live-countries.txt in the app's external files) how many channels show a country, from where, and the ones without: names only. */
-    static void countries(Context ctx, Xtream.Lineup l) {
-        StringBuilder out = new StringBuilder();
-        java.util.Map<String, String> cats = LiveCountry.categories(l);
-        java.util.Map<String, String> catName = new java.util.HashMap<>();
-        for (Xtream.Category cg : l.categories) if (cg.id != null) catName.put(cg.id, cg.name);
-        int all = 0, byName = 0, byCat = 0, none = 0;
-        java.util.Map<String, int[]> perCat = new java.util.TreeMap<>();
-        for (Xtream.Channel ch : l.all()) {
-            all++;
-            String n = LiveCountry.splitCached(ch.name, false).code, c = LiveCountry.of(ch, cats);
-            String cg = String.valueOf(catName.get(ch.category)) + " => " + (cats.containsKey(ch.category) ? cats.get(ch.category) : "-");
-            int[] t = perCat.get(cg);
-            if (t == null) perCat.put(cg, t = new int[2]);
-            t[0]++;
-            if (!n.isEmpty()) byName++;
-            else if (!c.isEmpty()) byCat++;
+    @JvmStatic
+    fun countries(ctx: Context, l: Xtream.Lineup) {
+        val out = StringBuilder()
+        val cats = LiveCountry.categories(l)
+        val catName = HashMap<String, String>()
+        for (cg in l.categories) if (cg.id != null) catName[cg.id] = cg.name
+        var all = 0
+        var byName = 0
+        var byCat = 0
+        var none = 0
+        val perCat = TreeMap<String, IntArray>()
+        for (ch in l.all()) {
+            all++
+            val n = LiveCountry.splitCached(ch.name, false).code
+            val c = LiveCountry.of(ch, cats)
+            val cg = java.lang.String.valueOf(catName[ch.category]) + " => " + (if (cats.containsKey(ch.category)) cats[ch.category] else "-")
+            var t = perCat[cg]
+            if (t == null) {
+                t = IntArray(2)
+                perCat[cg] = t
+            }
+            t[0]++
+            if (!n.isEmpty()) byName++
+            else if (!c.isEmpty()) byCat++
             else {
-                none++;
-                t[1]++;
-                out.append("none: " + ch.num + " " + ch.name + "  [" + catName.get(ch.category) + "]\n");
+                none++
+                t[1]++
+                out.append("none: " + ch.num + " " + ch.name + "  [" + catName[ch.category] + "]\n")
             }
         }
-        for (java.util.Map.Entry<String, int[]> e : perCat.entrySet())
-            out.append("cat: " + e.getKey() + "  " + e.getValue()[0] + " channels, " + e.getValue()[1] + " without\n");
-        out.append("total " + all + ": name " + byName + ", category " + byCat + ", none " + none + "\n");
+        for ((key, value) in perCat)
+            out.append("cat: " + key + "  " + value[0] + " channels, " + value[1] + " without\n")
+        out.append("total " + all + ": name " + byName + ", category " + byCat + ", none " + none + "\n")
         try {
-            Xtream.write(new java.io.File(ctx.getExternalFilesDir(null), "live-countries.txt"), out.toString());
-        } catch (java.io.IOException e) {
-            AppLog.w("countries: " + e);
+            Xtream.write(File(ctx.getExternalFilesDir(null), "live-countries.txt"), out.toString())
+        } catch (e: IOException) {
+            AppLog.w("countries: $e")
         }
     }
 
     /** A style's index for its name, -1 for off (or an unknown name). */
-    static int style(String name) {
-        String[] names = {"zero", "apple", "youtube", "now", "sky", "sling", "hulu", "custom", "netflix", "prime", "disney", "max",
-                "plex", "pluto", "cinema"};
-        for (int i = 0; i < names.length; i++) if (names[i].equals(name)) return i;
-        return -1;
+    @JvmStatic
+    fun style(name: String?): Int {
+        val names = arrayOf("zero", "apple", "youtube", "now", "sky", "sling", "hulu", "custom", "netflix", "prime", "disney", "max",
+            "plex", "pluto", "cinema")
+        for (i in names.indices) if (names[i] == name) return i
+        return -1
     }
 }
