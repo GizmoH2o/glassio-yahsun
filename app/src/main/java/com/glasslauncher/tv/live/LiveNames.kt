@@ -260,7 +260,7 @@ internal object LiveNames {
 
     /** The guide's airings of `names` between the times. Background thread. */
     @JvmStatic
-    fun find(c: Context, names: Names, from: Long, to: Long, limit: Int): List<XmltvStore.Found> {
+    fun find(c: Context, names: Names, from: Long, to: Long, limit: Int): MutableList<XmltvStore.Found> {
         val out = ArrayList<XmltvStore.Found>()
         for (f in XmltvStore.findAny(c, names.search(), from, to, limit)) {
             if (names.`in`(Xtream.fold(f.title))) out.add(f)
