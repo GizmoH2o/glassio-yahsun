@@ -134,8 +134,9 @@ enum class Screen { Home, Settings, Library, LiveTv, Following, Search, Title, T
 
 /**
  * Test only (am start --ei dbg_hide <bits>): 1 backdrop, 2 carousel text, 4 top bar, 8 dock; 1048576 Continue
- * Watching's shade, 2097152 its row, 4194304 the Live TV pages' card shadows, 8388608 Prime Video rows' dimmed strip.
- * Finds what the GPU spends a frame on.
+ * Watching's shade, 2097152 its row, 4194304 the Live TV pages' card shadows, 8388608 Prime Video rows' dimmed strip;
+ * 67108864 the Top Shelf band drawn every frame (not kept in its texture), 134217728 the app tiles' glass each its own
+ * texture (not drawn from the shared GlassSheet). Finds what the GPU spends a frame on.
  */
 val DebugHide = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -1977,6 +1978,8 @@ internal fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, fl
             // Frosted icons show a blurred copy: crossfading it during a slide looks the same as sliding it
             // and saved the TV GPU half its frame time.
             slideInside = false,
+            // Not selected (no bending): drawn from the picture every plain glass shares (see GlassSheet).
+            shared = true,
         ) {
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center, content = content)
         }

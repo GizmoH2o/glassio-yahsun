@@ -896,6 +896,14 @@ internal fun HomePage(
 private const val SHELF_H = 0.44f
 
 /**
+ * The band is drawn once into its own texture and reused while it doesn't change (a new pick every 7 s): it's a picture
+ * and two gradients the width of the screen, and drawn again on every frame the page moved under it, it cost the TV
+ * about as much as all the apps below.
+ */
+private fun shelfLayer() =
+    if (DebugHide.intValue and 67108864 != 0) androidx.compose.ui.graphics.CompositingStrategy.Auto else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+
+/**
  * Keeps an apps row's place on the page ([top], [bottom], px) unless it really moved. It's measured on screen with the
  * page's offset added back, again on every frame while the page moves, and that sum carries float noise (3385.9998,
  * then 3386.0002): stored as is, each new value was a new place to go to, which restarted the page's move from a
@@ -921,7 +929,7 @@ private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List
     val pick = picks.getOrNull(at)
     val ctx = LocalContext.current
     if (music != null) { MusicShelf(s, screenH, label, music, a, ground); return }
-    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a }.drawBehind { drawRect(ground()) }) {
+    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a; compositingStrategy = shelfLayer() }.drawBehind { drawRect(ground()) }) {
         androidx.compose.animation.Crossfade(pick, animationSpec = tween(500), label = "shelfPick") { p ->
             Box(Modifier.fillMaxSize()) {
                 val pic = p?.background?.ifBlank { p.poster }.orEmpty()
@@ -953,7 +961,7 @@ private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List
 @Composable
 private fun MusicShelf(s: Float, screenH: Float, label: String, t: com.glasslauncher.tv.data.NowPlaying.Track, a: Float, ground: () -> Color) {
     val art = remember(t.art) { t.art?.asImageBitmap() }
-    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a }.drawBehind { drawRect(ground()) }) {
+    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a; compositingStrategy = shelfLayer() }.drawBehind { drawRect(ground()) }) {
         if (art != null) androidx.compose.foundation.Image(art, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f })
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ground())) })
         Row(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (22 * s).dp), verticalAlignment = Alignment.Bottom) {

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -320,6 +321,8 @@ fun LiquidSurface(
      *  clip around tiles that clip and cast shadows themselves sent every one of their draws down the GPU's masked
      *  path, and moving the focus in the folder took the TV twice as long per frame. Its content keeps clear of the corners. */
     clipContent: Boolean = true,
+    /** Plain glass drawn from one shared picture of the whole screen (the app tiles): see [GlassSheet]. */
+    shared: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val env = LocalGlassEnv.current
@@ -455,6 +458,36 @@ fun LiquidSurface(
                         shade(bmp)
                         veil()
                     }
+                } else if (shared && wobble <= 0f && !videoBehind && DebugHide.intValue and 134217728 == 0) {
+                    // Glass whose picture, shades and tint are the same as every other such glass, fixed to the screen:
+                    // they're put together once in one small picture of the whole screen (GlassSheet) and each glass draws
+                    // its own part of it, one small draw, no texture of its own. Each app tile was its own texture, drawn
+                    // again on every frame the page moved: ~35 extra passes a frame, which halved the TV's frame rate going
+                    // through your apps. The selected one bends light by an effect on this same drawing (switching it to
+                    // another way of drawing remade two tiles' layers on every move). Crossfade and veil as below.
+                    Canvas(Modifier.matchParentSize().graphicsLayer { renderEffect = still }) {
+                        val p0 = pics.value
+                        val v = if (DebugHide.intValue and 16 == 0) env.veil?.value ?: 0f else 0f
+                        val heavy = if (DebugHide.intValue and 32768 == 0) p0.heavy else null
+                        val shown = if (DebugHide.intValue and 256 == 0) tint else Color.Transparent
+                        // The darkened blurred picture over the glass covers it all: nothing under it is drawn.
+                        if (!(heavy != null && v > 0.995f)) {
+                            fun shadeOf(b: ImageBitmap) = if (DebugHide.intValue and 128 != 0) 0
+                                else if (!(env.sharpIsPage && (b === env.sharp || b === env.prevSharp))) 2 else if (env.pageNoSideShade) 1 else 0
+                            val prev = prevOf(p0)
+                            val cur = cur(p0)
+                            if (prev != null) drawSheetRegion(GlassSheet.of(prev, env.rootW, env.rootH, shadeOf(prev), shown), env.rootW, env.rootH, pos.value)
+                            if (cur != null) drawSheetRegion(GlassSheet.of(cur, env.rootW, env.rootH, shadeOf(cur), shown), env.rootW, env.rootH, pos.value,
+                                alpha = if (prev != null) env.mix?.value ?: 1f else 1f)
+                            // No darkened picture: the dock's veil is a plain dimming.
+                            if (heavy == null && v > 0.01f) drawRect(Color.Black.copy(alpha = v * VEIL_DIM))
+                        }
+                        if (heavy != null && v > 0.005f) {
+                            drawBackdropRegion(heavy, env.rootW, env.rootH, pos.value, alpha = v, scrims = false, colorFilter = VeilFilter)
+                            if (shown.alpha > 0f) drawRect(shown, alpha = v)
+                        }
+                    }
+                    tintDone = true
                 } else {
                     // While the page crossfades, the old and the new glass are two cached layers and only the
                     // top one's opacity changes: in step with the page, without redrawing or re-refracting the glass.
@@ -734,6 +767,68 @@ private object DotsShader {
 }
 
 /** A page picture as a shader in a glass element's own coordinates (element at [pos] on screen). */
+/**
+ * Plain glass as it looks across the whole screen: a page picture fitted to the screen as the page shows it, its
+ * shades ([shade] 1: the side one, 2: and the bottom one) and the glass's tint, put together once in a small picture
+ * (it's a heavy blur and smooth shades: a quarter of the screen's size loses nothing). Kept for the last few pictures,
+ * as every plain glass on screen shares them. Main thread only.
+ */
+internal object GlassSheet {
+    private const val W = 480
+    private class Key(val bmp: ImageBitmap, val rootW: Int, val rootH: Int, val shade: Int, val tint: Color) {
+        override fun equals(other: Any?) = other is Key && other.bmp === bmp && other.rootW == rootW && other.rootH == rootH && other.shade == shade && other.tint == tint
+        override fun hashCode() = (((System.identityHashCode(bmp) * 31 + rootW) * 31 + rootH) * 31 + shade) * 31 + tint.hashCode()
+    }
+    private val made = object : LinkedHashMap<Key, ImageBitmap>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, ImageBitmap>?) = size > 6
+    }
+
+    fun of(bmp: ImageBitmap, rootW: Int, rootH: Int, shade: Int, tint: Color): ImageBitmap =
+        made.getOrPut(Key(bmp, rootW, rootH, shade, tint)) { paint(bmp, rootW, rootH, shade, tint) }
+
+    private fun paint(bmp: ImageBitmap, rootW: Int, rootH: Int, shade: Int, tint: Color): ImageBitmap {
+        val w = W; val h = max(1, (W.toFloat() * rootH / max(1, rootW)).roundToInt())
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val p = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.DITHER_FLAG)
+        val src = bmp.asAndroidBitmap()
+        // Fitted as drawBackdropRegion fits it: covering the screen, centred.
+        val sc = max(w.toFloat() / src.width, h.toFloat() / src.height)
+        val dw = src.width * sc; val dh = src.height * sc
+        c.drawBitmap(src, null, android.graphics.RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f), p)
+        val full = android.graphics.Rect(0, 0, w, h)
+        if (shade >= 1) c.drawBitmap(Scrims.side.asAndroidBitmap(), null, full, p)
+        if (shade >= 2) c.drawBitmap(Scrims.bottom.asAndroidBitmap(), null, full, p)
+        if (tint.alpha > 0f) c.drawColor(tint.toArgb())
+        return out.copy(Bitmap.Config.ARGB_8888, false).also { out.recycle(); it.prepareToDraw() }.asImageBitmap()
+    }
+}
+
+/** This glass's part of a [GlassSheet] (the whole screen in small), drawn over it. */
+private fun DrawScope.drawSheetRegion(sheet: ImageBitmap, rootW: Int, rootH: Int, pos: Offset, alpha: Float = 1f) {
+    val r = sheetRegion(sheet.width, sheet.height, rootW, pos.x, pos.y, size.width, size.height) ?: return
+    drawImage(
+        sheet, srcOffset = IntOffset(r[0], r[1]), srcSize = IntSize(r[2], r[3]),
+        dstOffset = IntOffset(r[4], r[5]), dstSize = IntSize(r[6], r[7]),
+        alpha = alpha, filterQuality = FilterQuality.Low,
+    )
+}
+
+/**
+ * The part of a sheet ([sheetW]×[sheetH], the whole screen [rootW] wide in small) under a glass at ([x], [y]) of [w]×[h]
+ * screen px: source left, top, width, height in the sheet, then where it goes in the glass (left, top, width, height).
+ * Whole source pixels, placed where they fall on screen, so the glass doesn't shimmer as it moves. null: no screen. Pure.
+ */
+internal fun sheetRegion(sheetW: Int, sheetH: Int, rootW: Int, x: Float, y: Float, w: Float, h: Float): IntArray? {
+    if (rootW <= 0 || sheetW <= 0 || sheetH <= 0) return null
+    val k = sheetW.toFloat() / rootW
+    val l = (x * k).coerceIn(0f, sheetW - 1f); val t = (y * k).coerceIn(0f, sheetH - 1f)
+    val r = ((x + w) * k).coerceIn(l + 1f, sheetW.toFloat()); val b = ((y + h) * k).coerceIn(t + 1f, sheetH.toFloat())
+    val sl = l.toInt(); val st = t.toInt()
+    val sw = (kotlin.math.ceil(r).toInt() - sl).coerceIn(1, sheetW - sl); val sh = (kotlin.math.ceil(b).toInt() - st).coerceIn(1, sheetH - st)
+    return intArrayOf(sl, st, sw, sh, (sl / k - x).roundToInt(), (st / k - y).roundToInt(), (sw / k).roundToInt(), (sh / k).roundToInt())
+}
+
 private class PageShader(val bmp: ImageBitmap) {
     val shader = android.graphics.BitmapShader(bmp.asAndroidBitmap(), android.graphics.Shader.TileMode.DECAL, android.graphics.Shader.TileMode.DECAL)
     private val m = android.graphics.Matrix()
