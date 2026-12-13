@@ -69,11 +69,11 @@ internal class LiveSettingsPages(
             val locked = LiveOptions.locked(live)      // never by name on this page, PIN or not
             locked.addAll(LiveOptions.adultIds(lineup.categories))
             val groups = HashMap<String, String>()
-            for (g in lineup.categories) groups[g.id] = g.name
+            for (g in lineup.categories) groups[g.id!!] = g.name!!
             var with = 0
             var expected = 0
             for (ch in ArrayList(all)) {
-                if (ch.epg != null && guided.contains(ch.epg.lowercase(Locale.ROOT))) {
+                if (ch.epg != null && guided.contains(ch.epg!!.lowercase(Locale.ROOT))) {
                     with++
                     expected++
                 } else if (LiveGuideMatch.expectsGuide(groups[ch.category], ch.name)) {

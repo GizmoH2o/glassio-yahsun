@@ -141,8 +141,8 @@ internal class LiveSearch(c: Context, private val view: LiveView, private val li
                 if (l != null && !found.isEmpty()) {
                     val byEpg: MutableMap<String, MutableList<Xtream.Channel>> = HashMap()
                     for (ch in l.all()) {
-                        if (ch.epg == null || ch.epg.isEmpty()) continue
-                        val id = ch.epg.lowercase(Locale.ROOT)
+                        if (ch.epg == null || ch.epg!!.isEmpty()) continue
+                        val id = ch.epg!!.lowercase(Locale.ROOT)
                         var list = byEpg[id]
                         if (list == null) {
                             list = ArrayList()
@@ -153,7 +153,7 @@ internal class LiveSearch(c: Context, private val view: LiveView, private val li
                     for (f in found) {
                         val chs = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                         val p = Xtream.Program()
-                        p.title = f.title
+                        p.title = f.title!!
                         p.start = f.start
                         p.end = f.end
                         p.icon = f.icon ?: ""
@@ -176,7 +176,7 @@ internal class LiveSearch(c: Context, private val view: LiveView, private val li
         val list = groups[g]
         if (list.size >= 40 || !seen.add(ch.id.toString() + ":" + p.start)) return
         // The same show on another copy of the channel (same name, other quality or list): once.
-        if (!seen.add(ch.name.jtrim().lowercase(Locale.ROOT) + "|" + p.title + "|" + p.start)) return
+        if (!seen.add(ch.name!!.jtrim().lowercase(Locale.ROOT) + "|" + p.title + "|" + p.start)) return
         list.add(Hit(ch, p, whenOf(g, p, now)))
     }
 

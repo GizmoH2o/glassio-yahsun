@@ -726,7 +726,7 @@ internal class Multiview : Activity() {
             val now = System.currentTimeMillis()
             var found: Xtream.Program? = null
             try {
-                var list = if (ch.epg == null || ch.epg.isEmpty()) null else XmltvStore.programs(app, ch.epg, now - 6 * 3600_000L, now + 6 * 3600_000L)
+                var list = if (ch.epg == null || ch.epg!!.isEmpty()) null else XmltvStore.programs(app, ch.epg, now - 6 * 3600_000L, now + 6 * 3600_000L)
                 if (list == null || list.isEmpty()) list = Xtream.programs(app, ch.id, 2)
                 for (p in list!!) if (p.start <= now && p.end > now) found = p
             } catch (ignored: Exception) {
@@ -1005,7 +1005,7 @@ internal class Multiview : Activity() {
         val at: MutableList<Int> = ArrayList()
         for (i in 0 until layout) {
             if (i == from || boxes[i].channel == null) continue
-            names.add(boxes[i].channel!!.name)
+            names.add(boxes[i].channel!!.name!!)
             at.add(i)
         }
         if (at.size == 1) {
@@ -1249,7 +1249,7 @@ internal class Multiview : Activity() {
                     val line2 = (if (channel.num > 0) channel.num.toString() + "  " else "") + LiveCountry.named(this@Multiview, channel)
                     val line1 = if (!b.status.isEmpty() && b.status != "…") b.status
                         else if (b.onNow == null) channel.name else b.onNow!!.title
-                    c.drawText(ellipsize(line1, name, room), x, r.bottom - 48 * k, name)
+                    c.drawText(ellipsize(line1!!, name, room), x, r.bottom - 48 * k, name)
                     c.drawText(ellipsize(line2, meta, room), x, r.bottom - 20 * k, meta)
                     if (!b.score.isEmpty()) {
                         val pw = pill.measureText(b.score) + 30 * k

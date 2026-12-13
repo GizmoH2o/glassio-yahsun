@@ -126,11 +126,11 @@ internal class LiveShowPage(
             val byEpg: MutableMap<String, Xtream.Channel> = HashMap()
             // This channel first: another one with the same guide (the same feed, in another category) would list this
             // very airing as another, under the other's number.
-            if (channel.epg != null && !channel.epg.isEmpty()) byEpg[channel.epg.lowercase(Locale.ROOT)] = channel
+            if (channel.epg != null && !channel.epg!!.isEmpty()) byEpg[channel.epg!!.lowercase(Locale.ROOT)] = channel
             val hide = LiveHide.away(app, lineup, false)
             for (ch in lineup.all()) {
-                if (ch.epg == null || ch.epg.isEmpty() || hide.contains(ch.id)) continue
-                val id = ch.epg.lowercase(Locale.ROOT)
+                if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id)) continue
+                val id = ch.epg!!.lowercase(Locale.ROOT)
                 if (!byEpg.containsKey(id)) byEpg[id] = ch
             }
             val chs: MutableList<Xtream.Channel> = ArrayList()
@@ -146,7 +146,7 @@ internal class LiveShowPage(
                 if (ch.id == channel.id && f.start == show.start) continue        // this one
                 if (f.end <= now) continue                                         // over already
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 p.icon = f.icon ?: ""
@@ -198,7 +198,7 @@ internal class LiveShowPage(
             if (ch == null || ch.archive <= 0 || f.end > now || f.start < now - ch.archive * 24 * 3600_000L) continue
             if (Xtream.fold(LiveArt.name(f.title)) != folded || !seen.add(f.start)) continue
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.start = f.start
             p.end = f.end
             p.icon = f.icon ?: ""
@@ -454,7 +454,7 @@ internal class LiveShowPage(
 
         /** "S2 · E7  The Signal Box", or the show's name without an episode. */
         private fun episodeLine(p: Xtream.Program): String {
-            val ep = LiveEpisode.of(context, p, false, Runnable { postInvalidate() }) ?: return if (p.title.isEmpty()) channel.name else p.title
+            val ep = LiveEpisode.of(context, p, false, Runnable { postInvalidate() }) ?: return if (p.title.isEmpty()) channel.name!! else p.title
             val n = (if (ep.season > 0) "S" + ep.season + " · " else "") + (if (ep.episode > 0) "E" + ep.episode else "")
             return if (ep.title.isEmpty()) n else n + "  " + ep.title
         }
@@ -569,7 +569,7 @@ internal class LiveShowPage(
                 box.set(x, bottom - lh, x + lw, bottom)
                 image.alpha = Math.round(255 * a)
                 c.drawBitmap(logo, null, box, image)
-            } else c.drawText(ellipsize(name, g3Title, 1500 * k), x, titleBase, g3Title)
+            } else c.drawText(ellipsize(name!!, g3Title, 1500 * k), x, titleBase, g3Title)
             // Year, genres, the episode, how long, the age, the score.
             val ep = LiveEpisode.of(context, show, true, Runnable { postInvalidate() })
             val m = StringBuilder()
@@ -775,7 +775,7 @@ internal class LiveShowPage(
             c.drawText(ellipsize(rest, kicker, x + PAGE_TEXT_W * k - lineEnd), lineEnd, y, kicker)
             y += 92 * k
             val name = if (show.title.isEmpty()) channel.name else show.title
-            c.drawText(ellipsize(name, title, 1500 * k), x, y, title)
+            c.drawText(ellipsize(name!!, title, 1500 * k), x, y, title)
 
             // Pills and facts: LIVE / LATER / CATCH-UP, year, genres, rating, TMDB score.
             y += 62 * k

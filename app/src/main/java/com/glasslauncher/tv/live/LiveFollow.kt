@@ -340,8 +340,8 @@ internal object LiveFollow {
         val away = away(c, l)
         val byEpg = HashMap<String, MutableList<Xtream.Channel>>()
         for (ch in l.all()) {
-            if (ch.epg == null || ch.epg.isEmpty() || away.contains(ch.id)) continue
-            val id = ch.epg.lowercase(Locale.ROOT)
+            if (ch.epg == null || ch.epg!!.isEmpty() || away.contains(ch.id)) continue
+            val id = ch.epg!!.lowercase(Locale.ROOT)
             var at = byEpg[id]
             if (at == null) {
                 at = ArrayList()
@@ -357,7 +357,7 @@ internal object LiveFollow {
             if (Xtream.fold(f.title) != key && (teams == null || teams != LiveHome.teamsKey(f.title))) continue
             val chs = byEpg[f.epg!!.lowercase(Locale.ROOT)] ?: continue
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.start = f.start
             p.end = f.end
             for (ch in chs) if (ch.id != it.ch!!.id) more.add(arrayOf(ch, p))
@@ -422,8 +422,8 @@ internal object LiveFollow {
         val byEpg = HashMap<String, MutableList<Xtream.Channel>>()
         val hide = LiveHide.away(c, lineup, false)
         for (ch in lineup.all()) {
-            if (ch.epg == null || ch.epg.isEmpty() || hide.contains(ch.id)) continue
-            val id = ch.epg.lowercase(Locale.ROOT)
+            if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id)) continue
+            val id = ch.epg!!.lowercase(Locale.ROOT)
             var l = byEpg[id]
             if (l == null) {
                 l = ArrayList()
@@ -437,7 +437,7 @@ internal object LiveFollow {
         for (f in LiveNames.find(c, LiveNames.of(c, term), it.start, it.start + SAME_MATCH, 80)) {
             if (f.epg == null) continue
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.start = f.start
             p.end = f.end
             Xtream.mark(p)
@@ -475,8 +475,8 @@ internal object LiveFollow {
         val rank = if (LiveOptions.bestChannel(c)) Rank(c) else null
         val ranks = HashMap<Int, Long>()
         for (ch in lineup.all()) {
-            if (ch.epg == null || ch.epg.isEmpty() || hide.contains(ch.id)) continue
-            val id = ch.epg.lowercase(Locale.ROOT)
+            if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id)) continue
+            val id = ch.epg!!.lowercase(Locale.ROOT)
             val had = byEpg[id]
             if (rank != null) ranks[ch.id] = rank.of(ch) - (if (away.contains(ch.id)) 2_000_000_000L else 0L)
             if (had == null || rank != null && ranks[ch.id]!! > ranks[had.id]!!) byEpg[id] = ch
@@ -498,7 +498,7 @@ internal object LiveFollow {
                 if (f.start <= now) continue
                 val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 Xtream.mark(p)
@@ -600,7 +600,7 @@ internal object LiveFollow {
 
     /** `it` at its channel's new time (the same title there, at no longer `it`'s time), or null. */
     private fun moved(it: LiveSchedule.Item, list: List<Array<Any?>>): LiveSchedule.Item? {
-        if (it.at > 0 || it.ch!!.epg == null || it.ch!!.epg.isEmpty()) return null
+        if (it.at > 0 || it.ch!!.epg == null || it.ch!!.epg!!.isEmpty()) return null
         var to: Xtream.Program? = null
         for (one in list) {
             val p = one[1] as Xtream.Program

@@ -63,8 +63,8 @@ object LiveSuggest {
         for (ch in l.all()) {
             if (away.contains(ch.id)) continue
             byId[ch.id] = ch
-            if (ch.epg == null || ch.epg.isEmpty()) continue
-            val e = ch.epg.lowercase()
+            if (ch.epg == null || ch.epg!!.isEmpty()) continue
+            val e = ch.epg!!.lowercase()
             var at = byEpg[e]
             if (at == null) {
                 at = ArrayList()
@@ -98,8 +98,8 @@ object LiveSuggest {
             val o = One()
             o.id = ch.id
             o.num = ch.num
-            o.name = ch.name
-            o.logo = if (ch.logo == null) "" else ch.logo
+            o.name = ch.name!!
+            o.logo = ch.logo ?: ""
             o.why = value
             if (value == "time") {
                 val minutes = seconds[ch.id]!! / 60

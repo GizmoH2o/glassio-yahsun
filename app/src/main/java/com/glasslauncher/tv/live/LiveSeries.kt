@@ -39,7 +39,7 @@ internal object LiveSeries {
         fun json(): JSONObject {
             val s = JSONArray()
             for (t in skip) s.put(t)
-            return JSONObject().put("kind", kind).put("ch", Xtream.json(ch)).put("title", title).put("new", newOnly).put("skip", s)
+            return JSONObject().put("kind", kind).put("ch", Xtream.json(ch!!)).put("title", title).put("new", newOnly).put("skip", s)
         }
 
         companion object {
@@ -198,7 +198,7 @@ internal object LiveSeries {
             val ch = r.ch!!
             if (!done.add(ch.id)) continue
             var list: List<Xtream.Program>? = null
-            if (LiveOptions.fullGuide(c) && ch.epg != null && !ch.epg.isEmpty()) {
+            if (LiveOptions.fullGuide(c) && ch.epg != null && !ch.epg!!.isEmpty()) {
                 list = XmltvStore.programs(c, ch.epg, now, now + AHEAD)
             }
             if (list == null || list.isEmpty()) {

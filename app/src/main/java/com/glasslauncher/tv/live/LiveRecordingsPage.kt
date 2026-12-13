@@ -255,7 +255,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 for (x in l.all()) {
                     if (x.epg == null || !x.epg.equals(f.epg, ignoreCase = true)) continue
                     val p = Xtream.Program()
-                    p.title = f.title
+                    p.title = f.title!!
                     p.start = f.start
                     p.end = f.end
                     best = arrayOf(x, p)
@@ -617,13 +617,13 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 val whole = if (one is LiveRecordings.Rec) one else null
                 if (whole == null) {
                     val it = one as LiveSchedule.Item
-                    t1 = if (it.title.isEmpty()) it.ch!!.name else it.title
+                    t1 = if (it.title.isEmpty()) it.ch!!.name!! else it.title
                     ch = it.ch
                     start = it.start
                     end = it.end
                 } else {
                     val rec: LiveRecordings.Rec = whole
-                    t1 = if (rec.title.isEmpty()) rec.ch!!.name else rec.title
+                    t1 = if (rec.title.isEmpty()) rec.ch!!.name!! else rec.title
                     ch = rec.ch
                     start = rec.start
                     end = rec.end

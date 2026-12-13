@@ -481,7 +481,7 @@ internal class RecordService : Service() {
                     val trickle = Trickle()
                     try {
                         val src = source
-                        conn = open(Xtream.`as`(LivePlaylists.loginOf(this, r.playlist), Xtream.Ask { Xtream.resolve(this, Xtream.streamUrl(this, src, "ts")) }), 20_000)
+                        conn = open(Xtream.`as`(LivePlaylists.loginOf(this, r.playlist), Xtream.Ask { Xtream.resolve(this, Xtream.streamUrl(this, src!!, "ts"))!! }), 20_000)
                         val code = conn.responseCode
                         if (code != 200) throw IOException("HTTP $code")
                         conn.inputStream.use { input ->

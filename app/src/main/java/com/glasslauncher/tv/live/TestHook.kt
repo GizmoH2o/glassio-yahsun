@@ -77,7 +77,7 @@ internal object TestHook {
         val out = StringBuilder()
         val cats = LiveCountry.categories(l)
         val catName = HashMap<String, String>()
-        for (cg in l.categories) if (cg.id != null) catName[cg.id] = cg.name
+        for (cg in l.categories) if (cg.id != null) catName[cg.id!!] = cg.name!!
         var all = 0
         var byName = 0
         var byCat = 0

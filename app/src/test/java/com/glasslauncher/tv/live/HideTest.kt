@@ -22,7 +22,7 @@ class HideTest {
         LiveHide.apply(l, setOf(3, 4))
         assertEquals(listOf(1, 2, 9), l.all().map { it.id })
         assertEquals(listOf(1, 2, 3, 4, 9), l.every().map { it.id })
-        assertEquals(3, l.find(3).id)
+        assertEquals(3, l.find(3)!!.id)
         assertEquals(listOf(2, 3, 4, 9), l.categories[3].channels.map { it.id })       // its category, for when it's shown again
     }
 

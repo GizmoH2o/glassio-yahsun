@@ -88,7 +88,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         if (lineup.categories.size > 0) add(Ui.tr("Favoritos", "Favorites"), lineup.categories[0].channels)
         val group = view.playingCategory()
         val own = group != null && lineup.categories.indexOf(group) > 1
-        if (own) add(group!!.name, group.channels)
+        if (own) add(group!!.name!!, group.channels)
         if (lineup.categories.size > 1) add(Ui.tr("Todos", "All"), lineup.categories[1].channels)
         if (lists.isEmpty()) return
         filter = if (favorites && recent < lists.size) recent else 0

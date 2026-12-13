@@ -205,7 +205,7 @@ internal object LiveVoice {
                 }
             }
             score += liked.applyAsInt(ch)
-            if (best == null || score > bestScore || score == bestScore && ch.name.length < best.name.length) {
+            if (best == null || score > bestScore || score == bestScore && ch.name!!.length < best.name!!.length) {
                 best = ch
                 bestScore = score
             }

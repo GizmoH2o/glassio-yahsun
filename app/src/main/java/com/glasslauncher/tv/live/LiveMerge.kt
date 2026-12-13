@@ -29,7 +29,7 @@ internal object LiveMerge {
      */
     @JvmStatic
     fun copyOf(all: Iterable<Xtream.Channel>, ch: Xtream.Channel, tried: Set<Int>, locked: Predicate<Xtream.Channel>): Xtream.Channel? {
-        if (ch.epg == null || ch.epg.isEmpty()) return null
+        if (ch.epg == null || ch.epg!!.isEmpty()) return null
         for (o in all) {
             if (o === ch || o.id == ch.id || tried.contains(o.id) || !ch.epg.equals(o.epg, ignoreCase = true)) continue
             if (!locked.test(o)) return o
@@ -167,7 +167,7 @@ internal object LiveMerge {
     @JvmStatic
     fun hdTwins(ch: Xtream.Channel, sameName: List<Xtream.Channel>): MutableList<Xtream.Channel> {
         val out = ArrayList<Xtream.Channel>()
-        if (ch.quality != SD || ch.epg == null || ch.epg.isEmpty()) return out
+        if (ch.quality != SD || ch.epg == null || ch.epg!!.isEmpty()) return out
         for (o in sameName) {
             if (o !== ch && o.quality > SD && ch.epg.equals(o.epg, ignoreCase = true) && ch.category.toString() != o.category) out.add(o)
         }
@@ -322,12 +322,12 @@ internal object LiveMerge {
         var shortest = members[0]
         // Its id is one of its own: a visitor's belongs to that channel, in its category.
         for (s in src) if (!visiting.contains(s) && (anchor == null || s.archive > anchor.archive)) anchor = s
-        for (s in members) if (s.name.length < shortest.name.length) shortest = s
+        for (s in members) if (s.name!!.length < shortest.name!!.length) shortest = s
         anchor!!
         val lead = Xtream.Channel()
         lead.id = anchor.id
         lead.num = members[0].num
-        lead.name = shown(shortest.name)
+        lead.name = shown(shortest.name!!)
         lead.key = Xtream.fold(lead.name)
         lead.archive = anchor.archive
         lead.category = members[0].category
@@ -335,9 +335,9 @@ internal object LiveMerge {
         lead.catchupMode = anchor.catchupMode
         lead.catchupSource = anchor.catchupSource
         lead.logo = anchor.logo
-        for (s in src) if (lead.logo == null || lead.logo.isEmpty()) lead.logo = s.logo
+        for (s in src) if (lead.logo == null || lead.logo!!.isEmpty()) lead.logo = s.logo
         lead.epg = anchor.epg
-        for (s in src) if (lead.epg == null || lead.epg.isEmpty()) lead.epg = s.epg
+        for (s in src) if (lead.epg == null || lead.epg!!.isEmpty()) lead.epg = s.epg
         lead.quality = src[0].quality
         lead.hevc = src[0].hevc
         lead.group = group

@@ -81,7 +81,7 @@ object LivePhone {
 
     private fun nameOf(c: Context, ch: Xtream.Channel, cats: Map<String, String>?): String {
         if (ch.name == null) return ""
-        return if (LiveOptions.countryTags(c)) LiveCountry.shownName(ch, cats) else ch.name
+        return if (LiveOptions.countryTags(c)) LiveCountry.shownName(ch, cats) else ch.name!!
     }
 
     private fun countryOf(c: Context, ch: Xtream.Channel, cats: Map<String, String>?): String {
@@ -89,7 +89,7 @@ object LivePhone {
     }
 
     private fun guide(c: Context, ch: Xtream.Channel, now: Long): List<Xtream.Program>? {
-        if (LiveOptions.fullGuide(c) && ch.epg != null && !ch.epg.isEmpty()) {
+        if (LiveOptions.fullGuide(c) && ch.epg != null && !ch.epg!!.isEmpty()) {
             val l = XmltvStore.programs(c, ch.epg, now - 6 * HOUR, now + 12 * HOUR)
             if (l != null && !l.isEmpty()) return l
         }
@@ -149,8 +149,8 @@ object LivePhone {
         if (LiveOptions.fullGuide(c)) {
             val byEpg = HashMap<String, MutableList<Xtream.Channel>>()
             for (ch in l.all()) {
-                if (ch.epg == null || ch.epg.isEmpty()) continue
-                val id = ch.epg.lowercase(Locale.ROOT)
+                if (ch.epg == null || ch.epg!!.isEmpty()) continue
+                val id = ch.epg!!.lowercase(Locale.ROOT)
                 var chs = byEpg[id]
                 if (chs == null) {
                     chs = ArrayList()
@@ -162,7 +162,7 @@ object LivePhone {
             for (f in found) {
                 val chs = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 for (ch in chs) all.add(arrayOf(ch, p))

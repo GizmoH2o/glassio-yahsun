@@ -181,7 +181,7 @@ internal object LiveCountry {
     @JvmStatic
     fun named(c: Context, ch: Xtream.Channel?): String {
         if (ch == null || ch.name == null) return ""
-        if (!LiveOptions.countryTags(c)) return ch.name
+        if (!LiveOptions.countryTags(c)) return ch.name!!
         val cats = savedCategories(c)
         return withCode(shownName(ch, cats), of(ch, cats))!!
     }
@@ -190,9 +190,9 @@ internal object LiveCountry {
     @JvmStatic
     fun shownName(ch: Xtream.Channel?, categoryCountry: Map<String, String>?): String {
         if (ch == null || ch.name == null) return ""
-        if (startsWithUsState(ch, categoryCountry)) return ch.name
+        if (startsWithUsState(ch, categoryCountry)) return ch.name!!
         val n = splitCached(ch.name, false).name
-        return if (n.isEmpty()) ch.name else n
+        return if (n.isEmpty()) ch.name!! else n
     }
 
     /** US local channels start with their state, and many states' codes are countries' too: AL Albania, CA Canada, AR Arabic. */
@@ -204,7 +204,7 @@ internal object LiveCountry {
     /** In a US category, "AL | Birmingham" is Alabama. Elsewhere the code keeps its usual meaning. */
     private fun startsWithUsState(ch: Xtream.Channel, categoryCountry: Map<String, String>?): Boolean {
         if (ch.name == null || ch.category == null || categoryCountry == null || "US" != categoryCountry[ch.category]) return false
-        val m = PUNCT_PREFIX.matcher(ch.name.jtrim())
+        val m = PUNCT_PREFIX.matcher(ch.name!!.jtrim())
         return m.matches() && US_STATES.contains(m.group(1))
     }
 
@@ -263,7 +263,7 @@ internal object LiveCountry {
         for (cg in l.categories) {
             if (cg.id == null) continue
             val c = categoryCode(cg.name)
-            if (!c.isEmpty()) out[cg.id] = c
+            if (!c.isEmpty()) out[cg.id!!] = c
         }
         return out
     }

@@ -66,7 +66,7 @@ internal object LiveSchedule {
 
         @Throws(JSONException::class)
         fun json(): JSONObject {
-            return JSONObject().put("kind", kind).put("ch", Xtream.json(ch)).put("start", start).put("end", end)
+            return JSONObject().put("kind", kind).put("ch", Xtream.json(ch!!)).put("start", start).put("end", end)
                 .put("title", title).put("about", about).put("series", series ?: "")
                 .put("lead", lead).put("auto", auto).put("at", at).put("was", was).put("mine", mine)
         }

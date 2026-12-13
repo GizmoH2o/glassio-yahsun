@@ -114,7 +114,7 @@ class LiveGuideMatchTest {
         LiveMerge.apply(l, setOf(LiveMerge.TWINS))
         assertEquals(2, l.all().size)
         assertEquals(1, l.categories[3].channels.size)
-        assertEquals(2, l.categories[3].channels[0].sources.size)
+        assertEquals(2, l.categories[3].channels[0].sources!!.size)
     }
 
     @Test fun `the SD channel gets the visitor as a source and keeps its own id`() {
@@ -124,7 +124,7 @@ class LiveGuideMatchTest {
         LiveMerge.apply(l, setOf(LiveMerge.TWINS))
         val shown = l.categories[2].channels[0]
         assertEquals(1, shown.id)
-        assertEquals(2, shown.sources.size)
+        assertEquals(2, shown.sources!!.size)
         assertEquals(2, l.categories[3].channels[0].id)
         assertEquals(null, l.categories[3].channels[0].sources)
     }

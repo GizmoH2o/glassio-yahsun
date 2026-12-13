@@ -44,7 +44,7 @@ object LiveHome {
 
         fun categories(): MutableList<String> {
             val out: MutableList<String> = ArrayList()
-            for (cg in categories) out.add(cg.name)
+            for (cg in categories) out.add(cg.name!!)
             return out
         }
 
@@ -155,7 +155,7 @@ object LiveHome {
             val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
             if (ch == null || filler(f.title)) continue
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.start = f.start
             p.end = f.end
             p.icon = f.icon ?: ""
@@ -190,7 +190,7 @@ object LiveHome {
             val sport = LiveSport.of(f.title)
             if (LiveSport.OTHER == sport) continue    // a word inside another word, not a sport
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.start = f.start
             p.end = f.end
             p.icon = f.icon ?: ""
@@ -916,7 +916,7 @@ object LiveHome {
             for (f in LiveNames.find(c, names, now, now + ahead, max * 2)) {
                 val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 p.icon = f.icon ?: ""
@@ -965,7 +965,7 @@ object LiveHome {
                 val key = teamsKey(f.title) ?: continue
                 // Only a live broadcast was the game: a classic of the same two teams earlier made the coming game a "replay".
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 Xtream.mark(p)
@@ -1417,13 +1417,13 @@ object LiveHome {
 
     /** `ch`'s address asked for now (a MAG portal's), for the small window; null when it can't be had. */
     private fun miniOf(c: Context, l: Xtream.Lineup, ch: Xtream.Channel): Mini? {
-        val src = if (ch.sources != null && !ch.sources.isEmpty()) ch.sources[0] else ch
+        val src = if (ch.sources != null && !ch.sources!!.isEmpty()) ch.sources!![0] else ch
         var format = LiveOptions.format(c)
         if (format == LiveOptions.AUTO) format = l.format
         try {
             val url = Xtream.resolve(c, Xtream.streamUrl(c, src, format))
             val m = Mini()
-            m.url = url
+            m.url = url!!
             m.mime = Xtream.mime(c, url, format) ?: ""
             m.name = ch.name ?: ""
             m.logo = ch.logo ?: ""
@@ -1545,8 +1545,8 @@ object LiveHome {
         val byGuide: MutableMap<String, Xtream.Channel> = HashMap()
         val hide: Set<Int> = if (pick) LiveHide.away(c, l, false) else Collections.emptySet()
         for (ch in l.all()) {
-            if (ch.epg == null || ch.epg.isEmpty() || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
-            val key = ch.epg.lowercase(Locale.ROOT)
+            if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
+            val key = ch.epg!!.lowercase(Locale.ROOT)
             if (!byGuide.containsKey(key)) byGuide[key] = ch
         }
         val theirs: MutableList<XmltvStore.Found> = ArrayList()
@@ -1554,12 +1554,12 @@ object LiveHome {
         val mine: MutableSet<String> = HashSet()
         val own: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
         own.addAll(Xtream.recent(c))
-        for (ch in own) if (ch.epg != null && !ch.epg.isEmpty()) mine.add(ch.epg.lowercase(Locale.ROOT))
+        for (ch in own) if (ch.epg != null && !ch.epg!!.isEmpty()) mine.add(ch.epg!!.lowercase(Locale.ROOT))
         for (f in LiveSearchRules.shows(theirs, mine, now, max)) {
             val p = Xtream.Program()
-            p.title = f.title
+            p.title = f.title!!
             p.about = ""
-            p.icon = f.icon
+            p.icon = f.icon!!
             p.start = f.start
             p.end = f.end
             Xtream.mark(p)
@@ -1585,24 +1585,24 @@ object LiveHome {
             val o = if (f.start > now || f.end <= now) null else LiveMatchGroup.of(f.title, f.start)
             if (o == null || o.show || !match.same(o, null)) continue
             val q = Xtream.Program()
-            q.title = f.title
+            q.title = f.title!!
             q.about = ""
-            q.icon = f.icon
+            q.icon = f.icon!!
             q.start = f.start
             q.end = f.end
             on[f.epg] = q
         }
         if (on.isEmpty()) return null
         // Not another copy of the same channel; yours first.
-        val own = if (ch.epg == null) "" else ch.epg.lowercase(Locale.ROOT)
+        val own = if (ch.epg == null) "" else ch.epg!!.lowercase(Locale.ROOT)
         val hide = LiveHide.away(c, l, false)
         val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
         order.addAll(Xtream.recent(c))
         order.addAll(l.all())
         for (o in order) {
             val at = l.find(o.id)
-            if (at == null || at.id == ch.id || at.epg == null || at.epg.isEmpty() || hide.contains(at.id) || LiveOptions.isLockedAnyProcess(c, at.category)) continue
-            val key = at.epg.lowercase(Locale.ROOT)
+            if (at == null || at.id == ch.id || at.epg == null || at.epg!!.isEmpty() || hide.contains(at.id) || LiveOptions.isLockedAnyProcess(c, at.category)) continue
+            val key = at.epg!!.lowercase(Locale.ROOT)
             if (key != own && on.containsKey(key)) return airing(c, at, on[key])
         }
         return null
@@ -1620,7 +1620,7 @@ object LiveHome {
             if (LiveRecordings.RECORDING == r.state || r.file!!.isEmpty() || !LiveSearchRules.matches(r.title, words)) continue
             val a = Airing()
             a.title = r.title
-            a.channelName = if (r.ch == null || r.ch!!.name == null) "" else r.ch!!.name
+            a.channelName = if (r.ch == null || r.ch!!.name == null) "" else r.ch!!.name!!
             a.start = r.start
             a.end = r.end
             a.recording = r.id!!
@@ -1669,7 +1669,7 @@ object LiveHome {
         val groups: MutableMap<String, String> = HashMap()
         for (i in 2 until l.categories.size) {
             val g = l.categories[i]
-            if (g.id != null) groups[g.id] = g.name ?: ""
+            if (g.id != null) groups[g.id!!] = g.name ?: ""
         }
         val now = System.currentTimeMillis()
         val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
@@ -1852,7 +1852,7 @@ object LiveHome {
                 val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
                 if (ch == null || filler(f.title) || !seen.add(Xtream.fold(f.title) + "|" + f.start)) continue
                 val p = Xtream.Program()
-                p.title = f.title
+                p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 p.icon = f.icon ?: ""
@@ -1920,8 +1920,8 @@ object LiveHome {
         val l = Xtream.saved(c) ?: return out
         val hide = LiveHide.away(c, l, false)
         for (ch in l.all()) {
-            if (ch.epg == null || ch.epg.isEmpty() || hide.contains(ch.id)) continue
-            val id = ch.epg.lowercase(Locale.ROOT)
+            if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id)) continue
+            val id = ch.epg!!.lowercase(Locale.ROOT)
             if (!out.containsKey(id)) out[id] = ch
         }
         return out

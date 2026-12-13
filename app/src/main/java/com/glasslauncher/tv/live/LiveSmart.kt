@@ -147,8 +147,8 @@ internal object LiveSmart {
             val read = ArrayList<String>()
             val hide = LiveHide.away(c)
             for (ch in own) {
-                if (read.size >= NEW_CHANNELS || ch.epg == null || ch.epg.isEmpty() || read.contains(ch.epg) || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
-                read.add(ch.epg)
+                if (read.size >= NEW_CHANNELS || ch.epg == null || ch.epg!!.isEmpty() || read.contains(ch.epg) || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
+                read.add(ch.epg!!)
                 val list = XmltvStore.programs(c, ch.epg, now, now + AHEAD)
                 if (list != null) for (p in list) if (p.fresh) add(found, p, ch)
             }
@@ -162,10 +162,10 @@ internal object LiveSmart {
                     val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase()]) ?: continue
                     if (LiveOptions.isLockedAnyProcess(c, ch.category)) continue
                     val p = Xtream.Program()
-                    p.title = f.title
+                    p.title = f.title!!
                     p.start = f.start
                     p.end = f.end
-                    p.icon = if (f.icon == null) "" else f.icon
+                    p.icon = f.icon ?: ""
                     p.about = if (f.about == null) "" else f.about
                     Xtream.mark(p)
                     LiveTags.apply(c, p, f.tags)
@@ -178,7 +178,7 @@ internal object LiveSmart {
 
     private fun add(found: MutableList<Xtream.Program>, p: Xtream.Program, ch: Xtream.Channel) {
         p.via = ch
-        p.sub = ch.name     // the tile's second line: where it's on
+        p.sub = ch.name!!     // the tile's second line: where it's on
         found.add(p)
     }
 

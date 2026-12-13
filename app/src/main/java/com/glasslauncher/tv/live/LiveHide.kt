@@ -17,7 +17,7 @@ internal object LiveHide {
         val shown = HashSet<Int>(keep)
         for (i in 2 until categories.size) {
             val cg = categories[i]
-            val into = if (out.test(cg.id)) away else shown
+            val into = if (out.test(cg.id!!)) away else shown
             for (ch in cg.channels) into.add(ch.id)
         }
         away.removeAll(shown)

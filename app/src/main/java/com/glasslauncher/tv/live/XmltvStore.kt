@@ -555,7 +555,7 @@ internal object XmltvStore {
         val found: MutableSet<Int> = HashSet()
         for (ch in l.every()) {
             if (byHand.contains(ch.id)) continue       // chosen by hand (Guide…): kept, listings or not
-            if (ch.epg != null && guided.contains(ch.epg.lowercase(Locale.ROOT))) continue
+            if (ch.epg != null && guided.contains(ch.epg!!.lowercase(Locale.ROOT))) continue
             val id = LiveGuideMatch.find(ch.name, names) ?: continue
             ch.epg = id
             found.add(ch.id)
@@ -565,7 +565,7 @@ internal object XmltvStore {
         AppLog.w("guide: $matched channels found their guide by name")
         if (key != null) {
             val keep: MutableMap<Int, String> = HashMap()
-            for (ch in l.every()) if (found.contains(ch.id)) keep[ch.id] = ch.epg
+            for (ch in l.every()) if (found.contains(ch.id)) keep[ch.id] = ch.epg!!
             writeMatches(c, key, keep)
         }
     }
@@ -703,8 +703,8 @@ internal object XmltvStore {
             val days: MutableMap<String, Int> = HashMap()
             val kept = LiveOptions.pastDays(c)
             for (ch in lineup.every()) {
-                if (ch.epg != null && !ch.epg.isEmpty()) {
-                    val key = ch.epg.lowercase(Locale.ROOT)
+                if (ch.epg != null && !ch.epg!!.isEmpty()) {
+                    val key = ch.epg!!.lowercase(Locale.ROOT)
                     wanted.add(key)
                     val had = days[key]
                     days[key] = Math.max(had ?: 0, pastDaysOf(ch.archive, kept))

@@ -75,7 +75,7 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
             while (!done && tries < 20) {
                 var conn: HttpURLConnection? = null
                 try {
-                    conn = open(Xtream.resolve(app, Xtream.streamUrl(app, channel, "ts")))
+                    conn = open(Xtream.resolve(app, Xtream.streamUrl(app, channel!!, "ts")))
                     val code = conn.responseCode
                     if (code != 200) throw IOException("HTTP $code")
                     conn.inputStream.use { input ->

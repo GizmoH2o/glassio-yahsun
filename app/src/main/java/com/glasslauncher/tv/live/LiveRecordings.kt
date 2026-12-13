@@ -78,7 +78,7 @@ internal object LiveRecordings {
         @Throws(JSONException::class)
         fun json(): JSONObject {
             return JSONObject().put("id", id).put("title", title).put("about", about).put("file", file).put("state", state)
-                .put("ch", Xtream.json(ch)).put("start", start).put("end", end).put("size", size)
+                .put("ch", Xtream.json(ch!!)).put("start", start).put("end", end).put("size", size)
                 .put("why", why).put("beat", beat).put("gaps", gapsJson()).put("showEnd", showEnd).put("dismissed", dismissed)
                 .put("playlist", playlist).put("from", from).put("fetch", fetch).put("waiting", waiting).put("got", got).put("tries", tries)
         }

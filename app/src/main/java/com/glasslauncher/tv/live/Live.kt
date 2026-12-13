@@ -1474,8 +1474,8 @@ internal class Live : Activity() {
             if (ch.providerLogo == null) ch.providerLogo = if (ch.logo == null) "" else ch.logo
             val source = sourceOf(ch, setting, picks)
             if (source == LiveOptions.LOGOS_PUBLIC) anyPublic = true
-            val fromGuide = if (ch.epg == null || ch.epg.isEmpty()) null else guide[ch.epg.lowercase(Locale.ROOT)]
-            val own = if (ch.providerLogo.isEmpty()) null else ch.providerLogo
+            val fromGuide = if (ch.epg == null || ch.epg!!.isEmpty()) null else guide[ch.epg!!.lowercase(Locale.ROOT)]
+            val own = if (ch.providerLogo!!.isEmpty()) null else ch.providerLogo
             val chosen = if (source == LiveOptions.LOGOS_GUIDE) first(fromGuide, own) else first(own, fromGuide)
             ch.logo = chosen ?: ""
         }
@@ -1551,7 +1551,7 @@ internal class Live : Activity() {
     private fun saveShown(app: Context, all: List<Xtream.Channel>) {
         val shown: MutableMap<Int, String?> = HashMap()
         for (ch in all) {
-            if (ch.logo != null && !ch.logo.isEmpty() && ch.logo != ch.providerLogo) shown[ch.id] = ch.logo
+            if (ch.logo != null && !ch.logo!!.isEmpty() && ch.logo != ch.providerLogo) shown[ch.id] = ch.logo
         }
         io.execute { LiveLogoChoice.saveShown(app, shown) }
     }
@@ -1707,7 +1707,7 @@ internal class Live : Activity() {
         prefs().edit().putInt("channel", ch.id).putString("category", view.categoryId()).apply()
         val app = applicationContext
         io.execute { Xtream.watched(app, ch) }     // the home screen's On now row
-        com.glasslauncher.tv.data.HaEvents.playing(this, "live", ch.name)     // Home Assistant: a channel on
+        com.glasslauncher.tv.data.HaEvents.playing(this, "live", ch.name!!)     // Home Assistant: a channel on
         start(ch)
         view.showBanner(ch)
     }
@@ -1976,7 +1976,7 @@ internal class Live : Activity() {
                 return
             }
             resultCode = RESULT_FIRST_USER
-            askForStream(it, title)
+            askForStream(it, title!!)
         }
     }
 
@@ -2059,8 +2059,8 @@ internal class Live : Activity() {
             return
         }
         val item = MediaItem.Builder()
-            .setUri(Xtream.streamUrl(this, source, format))
-            .setMimeType(Xtream.mime(this, Xtream.streamUrl(this, source, format), format))
+            .setUri(Xtream.streamUrl(this, source!!, format))
+            .setMimeType(Xtream.mime(this, Xtream.streamUrl(this, source!!, format), format))
             .build()
         view.setStatus("")
         view.setBuffering(true)
@@ -2310,13 +2310,13 @@ internal class Live : Activity() {
      */
     fun openElsewhere(ch: Xtream.Channel) {
         val src = if (ch === playing && source != null) source
-        else if (ch.sources != null && !ch.sources.isEmpty()) ch.sources[0] else ch
+        else if (ch.sources != null && !ch.sources!!.isEmpty()) ch.sources!![0] else ch
         val format = chosenFormat()
         val app = applicationContext
         io.execute {
             val url: String
             try {
-                url = Xtream.resolve(app, Xtream.streamUrl(app, src, format))
+                url = Xtream.resolve(app, Xtream.streamUrl(app, src!!, format))!!
             } catch (e: IOException) {
                 main.post { view.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
                 return@execute
@@ -3201,7 +3201,7 @@ internal class Live : Activity() {
         io.execute {
             val url: String
             try {
-                url = Xtream.resolve(app, Xtream.streamUrl(app, src, format))
+                url = Xtream.resolve(app, Xtream.streamUrl(app, src, format))!!
             } catch (e: IOException) {
                 main.post { view.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
                 return@execute

@@ -1111,7 +1111,7 @@ internal object LiveOptions {
     @JvmStatic
     fun adultIds(categories: List<Xtream.Category>): MutableSet<String> {
         val out: MutableSet<String> = HashSet()
-        for (c in categories) if (c.name != null && looksAdult(c.name)) out.add(c.id)
+        for (c in categories) if (c.name != null && looksAdult(c.name)) out.add(c.id!!)
         return out
     }
 
