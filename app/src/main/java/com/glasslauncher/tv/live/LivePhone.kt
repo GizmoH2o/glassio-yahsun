@@ -271,9 +271,9 @@ object LivePhone {
         if (Xtream.ready(c)) {
             for (term in LiveFollow.all(c)) {
                 for (a in LiveHome.team(c, term).matches) {
-                    if (a.ch == null || a.end <= now || a.start > to || !seen.add(a.ch.id.toString() + ":" + a.start)) continue
-                    out.add(IcsWriter.Item(IcsWriter.uid("match", a.ch.id, a.start),
-                        a.title, where(c, a.ch, cats), "You follow $term", a.start, a.end))
+                    if (a.ch == null || a.end <= now || a.start > to || !seen.add(a.ch!!.id.toString() + ":" + a.start)) continue
+                    out.add(IcsWriter.Item(IcsWriter.uid("match", a.ch!!.id, a.start),
+                        a.title, where(c, a.ch!!, cats), "You follow $term", a.start, a.end))
                 }
             }
         }

@@ -768,7 +768,7 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
                             if (ch.num > 0) {
                                 RawText(ch.num.toString(), color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1, modifier = Modifier.width((44 * s).dp))
                             }
-                            RawText(ch.name, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            RawText(ch.name!!, color = LocalTheme.current.ink, fontSize = (11 * s).sp, maxLines = 1, modifier = Modifier.weight(1f))
                             if (on) Text("Favorite", color = LocalTheme.current.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
