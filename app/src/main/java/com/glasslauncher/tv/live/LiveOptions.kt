@@ -340,7 +340,7 @@ internal object LiveOptions {
     /** The buttons' order: LiveOverlay.BAR's, or as arranged in the settings. */
     @JvmStatic
     fun playerOrder(c: Context): IntArray {
-        return LiveOverlay.order(sp(c).getString("playerOrder", ""))
+        return LiveOverlay.order(sp(c).getString("playerOrder", "")!!)
     }
 
     @JvmStatic
