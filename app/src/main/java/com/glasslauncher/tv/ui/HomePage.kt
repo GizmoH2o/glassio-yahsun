@@ -814,7 +814,7 @@ internal fun HomePage(
                 val appsRow: @Composable () -> Unit = {
                 if (anyApps) section(Part.Apps, "Apps") {
                     AppsGrid(app, s, settings.appsPerRow, appsFocus, above(Part.Apps), below(Part.Apps), folderFocus, tileFocus, movingPkg, onMoveKey, onAppMenu, onFolder, onFolderMenu,
-                        onRow = { r, top, bottom -> appRows[r] = (top + offset.value) to (bottom + offset.value) }, onFocusRow = { appRow = it },
+                        onRow = { r, top, bottom -> keepRow(appRows, r, top + offset.value, bottom + offset.value) }, onFocusRow = { appRow = it },
                         inputs = if (inputsApart) InputsShown.Without else InputsShown.With, onAppFocus = { shelfApp = it; shelfFolder = it == null })
                 }
                 }
@@ -894,6 +894,17 @@ internal fun HomePage(
 
 /** Top Shelf's band: how much of the screen it takes. */
 private const val SHELF_H = 0.44f
+
+/**
+ * Keeps an apps row's place on the page ([top], [bottom], px) unless it really moved. It's measured on screen with the
+ * page's offset added back, again on every frame while the page moves, and that sum carries float noise (3385.9998,
+ * then 3386.0002): stored as is, each new value was a new place to go to, which restarted the page's move from a
+ * standstill every frame, so with Top Shelf the page crept and the selected row sat under the band. Pure but for [rows].
+ */
+internal fun keepRow(rows: MutableMap<Int, Pair<Float, Float>>, r: Int, top: Float, bottom: Float) {
+    val old = rows[r]
+    if (old == null || kotlin.math.abs(old.first - top) > 0.5f || kotlin.math.abs(old.second - bottom) > 0.5f) rows[r] = top to bottom
+}
 
 /**
  * Top Shelf, as on Apple TV: the selected app's titles in a band across the top while you're in your apps (one after

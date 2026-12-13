@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -315,6 +316,10 @@ fun LiquidSurface(
     /** Keep the glass in its own cached texture. Off while the surface is resizing (the open/close of the
      *  dock): a texture re-made at a new size every frame showed one frame late, so the glass flickered. */
     cache: Boolean = true,
+    /** Clip what's on the glass to its rounded shape too. Off for a panel of many tiles (the Apps folder): a rounded
+     *  clip around tiles that clip and cast shadows themselves sent every one of their draws down the GPU's masked
+     *  path, and moving the focus in the folder took the TV twice as long per frame. Its content keeps clear of the corners. */
+    clipContent: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val env = LocalGlassEnv.current
@@ -341,164 +346,182 @@ fun LiquidSurface(
     }
     Box(
         modifier
-            .then(if (DebugHide.intValue and 262144 != 0) Modifier else Modifier.clip(RoundedCornerShape(radius)))
+            .then(if (!clipContent || DebugHide.intValue and 262144 != 0) Modifier else Modifier.clip(RoundedCornerShape(radius)))
             .onGloballyPositioned { pos.value = it.positionInRoot(); if (it.size != sz) sz = it.size },
     ) {
-        // The tint is drawn inside the cached glass layers when they're used (one less pass every frame).
-        var tintDone = false
-        fun androidx.compose.ui.graphics.drawscope.DrawScope.tintIn(t: Color) { if (t.alpha > 0f && DebugHide.intValue and 256 == 0) drawRect(t) }
-        if (hasPicture) {
-            fun isPage(b: ImageBitmap) = env.sharpIsPage && (b === env.sharp || b === env.prevSharp)
-            // Page pictures carry their shades (with Slide all but the side shade); small copies carry none.
-            fun androidx.compose.ui.graphics.drawscope.DrawScope.shade(b: ImageBitmap) {
-                if (!isPage(b)) drawScrims(env.rootW, env.rootH, pos.value, true)
-                else if (env.pageNoSideShade) drawScrims(env.rootW, env.rootH, pos.value, false)
-            }
-            fun androidx.compose.ui.graphics.drawscope.DrawScope.picture(b: ImageBitmap, shift: Float, withShade: Boolean = true) {
-                if (DebugHide.intValue and 64 == 0) drawBackdropRegion(b, env.rootW, env.rootH, pos.value, scrims = false, shift = shift)
-                if (withShade && DebugHide.intValue and 128 == 0) shade(b)
-            }
-            fun androidx.compose.ui.graphics.drawscope.DrawScope.veil() {
-                val v = env.veil?.value ?: 0f
-                if (v > 0.01f && DebugHide.intValue and 16 == 0) {
-                    val heavy = if (!videoBehind && DebugHide.intValue and 32768 == 0) env.heavy else null
-                    // Same as the page veil: dimmed while the dock opens, then the darkened blurred picture fades in.
-                    // Like the page veil: the darkened blurred picture over the glass, one pass.
-                    if (heavy != null) drawBackdropRegion(heavy, env.rootW, env.rootH, pos.value, alpha = v, scrims = false, colorFilter = VeilFilter)
-                    else drawRect(Color.Black.copy(alpha = v * VEIL_DIM))
+        // clipContent off: only the glass takes the rounded shape, and without a clip. It's its own layer, its corners
+        // cut away inside it once, so while what's on it changes the TV draws it as one plain picture. (Even on the glass
+        // alone, the rounded clip cost the Apps folder half its frame time on every move.)
+        val corners = remember(sz, rPx) { if (clipContent) null else cornersOf(sz, rPx) }
+        Box(if (corners == null) Modifier.matchParentSize() else Modifier.matchParentSize()
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent { drawContent(); drawPath(corners, Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.Clear) }) {
+            // The tint is drawn inside the cached glass layers when they're used (one less pass every frame).
+            var tintDone = false
+            fun androidx.compose.ui.graphics.drawscope.DrawScope.tintIn(t: Color) { if (t.alpha > 0f && DebugHide.intValue and 256 == 0) drawRect(t) }
+            if (hasPicture) {
+                fun isPage(b: ImageBitmap) = env.sharpIsPage && (b === env.sharp || b === env.prevSharp)
+                // Page pictures carry their shades (with Slide all but the side shade); small copies carry none.
+                fun androidx.compose.ui.graphics.drawscope.DrawScope.shade(b: ImageBitmap) {
+                    if (!isPage(b)) drawScrims(env.rootW, env.rootH, pos.value, true)
+                    else if (env.pageNoSideShade) drawScrims(env.rootW, env.rootH, pos.value, false)
                 }
-            }
-            if (sliding && Build.VERSION.SDK_INT >= 33) {
-                // Slide, Android 13+: the middle of the glass is drawn like the page (two plain pictures, cheap),
-                // and only the rim band, where the refraction is, is drawn with a shader brush that reads both
-                // pictures and bends them itself. No offscreen layer is redrawn and re-refracted per frame, and
-                // the rims look exactly as when the glass is still, so nothing jumps when the move ends.
-                // (Composed per move: its shaders are made for the two pictures of this one.)
-                val p0 = pics.value
-                val bmp = cur(p0)!!
-                val prev = prevOf(p0)!!
-                val dir = p0.slide
-                val curS = remember(bmp) { PageShader(bmp) }
-                val prevS = remember(prev) { PageShader(prev) }
-                val ring = remember(sz, rPx, bPx) {
-                    val w = sz.width.toFloat(); val h = sz.height.toFloat()
-                    val rr = min(rPx, min(w, h) / 2f); val b = max(1f, bPx)
-                    androidx.compose.ui.graphics.Path().apply {
-                        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-                        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(rr)))
-                        if (w > 2 * b && h > 2 * b) addRoundRect(androidx.compose.ui.geometry.RoundRect(b, b, w - b, h - b,
-                            androidx.compose.ui.geometry.CornerRadius(max(0f, rr - b))))
+                fun androidx.compose.ui.graphics.drawscope.DrawScope.picture(b: ImageBitmap, shift: Float, withShade: Boolean = true) {
+                    if (DebugHide.intValue and 64 == 0) drawBackdropRegion(b, env.rootW, env.rootH, pos.value, scrims = false, shift = shift)
+                    if (withShade && DebugHide.intValue and 128 == 0) shade(b)
+                }
+                fun androidx.compose.ui.graphics.drawscope.DrawScope.veil() {
+                    val v = env.veil?.value ?: 0f
+                    if (v > 0.01f && DebugHide.intValue and 16 == 0) {
+                        val heavy = if (!videoBehind && DebugHide.intValue and 32768 == 0) env.heavy else null
+                        // Same as the page veil: dimmed while the dock opens, then the darkened blurred picture fades in.
+                        // Like the page veil: the darkened blurred picture over the glass, one pass.
+                        if (heavy != null) drawBackdropRegion(heavy, env.rootW, env.rootH, pos.value, alpha = v, scrims = false, colorFilter = VeilFilter)
+                        else drawRect(Color.Black.copy(alpha = v * VEIL_DIM))
                     }
                 }
-                Canvas(Modifier.matchParentSize()) {
-                    val p = pos.value
-                    val W = env.rootW.toFloat()
-                    val f = slideFrame(env.slideKind, dir, env.mix?.value ?: 1f, W)
-                    // Clear glass showing the page pictures themselves: its middle is exactly the page that is
-                    // already drawn underneath, so it is left empty and only the rim is drawn. Small (blurred)
-                    // copies differ from the page, so they are drawn in full.
-                    if (!isPage(bmp)) {
+                if (sliding && Build.VERSION.SDK_INT >= 33) {
+                    // Slide, Android 13+: the middle of the glass is drawn like the page (two plain pictures, cheap),
+                    // and only the rim band, where the refraction is, is drawn with a shader brush that reads both
+                    // pictures and bends them itself. No offscreen layer is redrawn and re-refracted per frame, and
+                    // the rims look exactly as when the glass is still, so nothing jumps when the move ends.
+                    // (Composed per move: its shaders are made for the two pictures of this one.)
+                    val p0 = pics.value
+                    val bmp = cur(p0)!!
+                    val prev = prevOf(p0)!!
+                    val dir = p0.slide
+                    val curS = remember(bmp) { PageShader(bmp) }
+                    val prevS = remember(prev) { PageShader(prev) }
+                    val ring = remember(sz, rPx, bPx) {
+                        val w = sz.width.toFloat(); val h = sz.height.toFloat()
+                        val rr = min(rPx, min(w, h) / 2f); val b = max(1f, bPx)
+                        androidx.compose.ui.graphics.Path().apply {
+                            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(rr)))
+                            if (w > 2 * b && h > 2 * b) addRoundRect(androidx.compose.ui.geometry.RoundRect(b, b, w - b, h - b,
+                                androidx.compose.ui.geometry.CornerRadius(max(0f, rr - b))))
+                        }
+                    }
+                    Canvas(Modifier.matchParentSize()) {
+                        val p = pos.value
+                        val W = env.rootW.toFloat()
+                        val f = slideFrame(env.slideKind, dir, env.mix?.value ?: 1f, W)
+                        // Clear glass showing the page pictures themselves: its middle is exactly the page that is
+                        // already drawn underneath, so it is left empty and only the rim is drawn. Small (blurred)
+                        // copies differ from the page, so they are drawn in full.
+                        if (!isPage(bmp)) {
+                            picture(prev, f.prevShift, withShade = false)
+                            if (f.dim > 0f) drawRect(Color.Black.copy(alpha = f.dim))
+                            val e = f.edge - p.x
+                            clipRect(left = if (f.curRight) e else -1e5f, right = if (f.curRight) 1e5f else e) { picture(bmp, f.curShift, withShade = false) }
+                            shade(bmp)
+                        }
+                        if (fPx < 0.5f) { veil(); return@Canvas }
+                        curS.place(env.rootW, env.rootH, p); prevS.place(env.rootW, env.rootH, p)
+                        val sh = GlassSlideShader.get()
+                        sh.setInputShader("cur", curS.shader)
+                        sh.setInputShader("prev", prevS.shader)
+                        sh.setFloatUniform("size", size.width, size.height)
+                        sh.setFloatUniform("radius", min(rPx, min(size.width, size.height) / 2f))
+                        sh.setFloatUniform("bezel", max(1f, bPx))
+                        sh.setFloatUniform("strength", fPx)
+                        sh.setFloatUniform("pos", p.x, p.y)
+                        sh.setFloatUniform("root", W, env.rootH.toFloat())
+                        sh.setFloatUniform("shc", f.curShift)
+                        sh.setFloatUniform("shp", f.prevShift)
+                        sh.setFloatUniform("edge", f.edge)
+                        sh.setFloatUniform("curRight", if (f.curRight) 1f else 0f)
+                        sh.setFloatUniform("dim", f.dim)
+                        val page = isPage(bmp)
+                        sh.setFloatUniform("side", if (!page || env.pageNoSideShade) 1f else 0f)
+                        sh.setFloatUniform("bottom", if (!page) 1f else 0f)
+                        drawPath(ring, androidx.compose.ui.graphics.ShaderBrush(sh))
+                        veil()
+                    }
+                } else if (sliding) {
+                    // Slide: both pictures move behind the glass exactly as the page does. The rim refraction stays
+                    // on: switching it off for the move made the rims jump when it came back (worse the stronger it is).
+                    Canvas(Modifier.matchParentSize().graphicsLayer { renderEffect = still }) {
+                        val p0 = pics.value
+                        val bmp = cur(p0) ?: return@Canvas
+                        val prev = prevOf(p0) ?: return@Canvas
+                        val f = slideFrame(env.slideKind, p0.slide, env.mix?.value ?: 1f, env.rootW.toFloat())
                         picture(prev, f.prevShift, withShade = false)
                         if (f.dim > 0f) drawRect(Color.Black.copy(alpha = f.dim))
-                        val e = f.edge - p.x
-                        clipRect(left = if (f.curRight) e else -1e5f, right = if (f.curRight) 1e5f else e) { picture(bmp, f.curShift, withShade = false) }
+                        val e = f.edge - pos.value.x
+                        clipRect(
+                            left = if (f.curRight) e else -1e5f, right = if (f.curRight) 1e5f else e,
+                        ) { picture(bmp, f.curShift, withShade = false) }
                         shade(bmp)
+                        veil()
                     }
-                    if (fPx < 0.5f) { veil(); return@Canvas }
-                    curS.place(env.rootW, env.rootH, p); prevS.place(env.rootW, env.rootH, p)
-                    val sh = GlassSlideShader.get()
-                    sh.setInputShader("cur", curS.shader)
-                    sh.setInputShader("prev", prevS.shader)
-                    sh.setFloatUniform("size", size.width, size.height)
-                    sh.setFloatUniform("radius", min(rPx, min(size.width, size.height) / 2f))
-                    sh.setFloatUniform("bezel", max(1f, bPx))
-                    sh.setFloatUniform("strength", fPx)
-                    sh.setFloatUniform("pos", p.x, p.y)
-                    sh.setFloatUniform("root", W, env.rootH.toFloat())
-                    sh.setFloatUniform("shc", f.curShift)
-                    sh.setFloatUniform("shp", f.prevShift)
-                    sh.setFloatUniform("edge", f.edge)
-                    sh.setFloatUniform("curRight", if (f.curRight) 1f else 0f)
-                    sh.setFloatUniform("dim", f.dim)
-                    val page = isPage(bmp)
-                    sh.setFloatUniform("side", if (!page || env.pageNoSideShade) 1f else 0f)
-                    sh.setFloatUniform("bottom", if (!page) 1f else 0f)
-                    drawPath(ring, androidx.compose.ui.graphics.ShaderBrush(sh))
-                    veil()
-                }
-            } else if (sliding) {
-                // Slide: both pictures move behind the glass exactly as the page does. The rim refraction stays
-                // on: switching it off for the move made the rims jump when it came back (worse the stronger it is).
-                Canvas(Modifier.matchParentSize().graphicsLayer { renderEffect = still }) {
-                    val p0 = pics.value
-                    val bmp = cur(p0) ?: return@Canvas
-                    val prev = prevOf(p0) ?: return@Canvas
-                    val f = slideFrame(env.slideKind, p0.slide, env.mix?.value ?: 1f, env.rootW.toFloat())
-                    picture(prev, f.prevShift, withShade = false)
-                    if (f.dim > 0f) drawRect(Color.Black.copy(alpha = f.dim))
-                    val e = f.edge - pos.value.x
-                    clipRect(
-                        left = if (f.curRight) e else -1e5f, right = if (f.curRight) 1e5f else e,
-                    ) { picture(bmp, f.curShift, withShade = false) }
-                    shade(bmp)
-                    veil()
-                }
-            } else {
-                // While the page crossfades, the old and the new glass are two cached layers and only the
-                // top one's opacity changes: in step with the page, without redrawing or re-refracting the glass.
-                // The old glass is refracted too (rendered once, it doesn't change), so the rims don't thin out
-                // and snap back while the new one fades in on top.
-                // The open-dock veil is its own layer above (see below): only its opacity changes while it fades
-                // in, so these stay cached instead of being redrawn (picture, shades, refraction) every frame.
-                // Both layers are always there: between slides the old one has nothing to draw, no effect and no opacity
-                // (the TV skips it), so a slide only redraws them. Adding and removing it at each crossfade recomposed
-                // every glass on screen twice a slide.
-                val heavyOn = !videoBehind && DebugHide.intValue and 32768 == 0
-                val hasVeilPic by remember(pics, heavyOn) { androidx.compose.runtime.derivedStateOf { heavyOn && pics.value.heavy != null } }
-                val covered = { hasVeilPic && (env.veil?.value ?: 0f) > 0.995f && DebugHide.intValue and 16 == 0 }
-                Canvas(Modifier.matchParentSize().graphicsLayer {
-                    val gone = prevOf(pics.value) == null
-                    renderEffect = if (gone) null else still
-                    alpha = if (gone || covered()) 0f else 1f
-                }) {
-                    val prev = prevOf(pics.value) ?: return@Canvas
-                    picture(prev, 0f); if (!hasVeilPic) veil(); tintIn(tint)
-                }
-                Canvas(Modifier.matchParentSize().graphicsLayer {
-                    val w = if (wobble > 0f && live != null) live.value * wobble else 0f
-                    renderEffect = if (videoBehind && DebugHide.intValue and 2048 != 0) null else if (!cache && DebugHide.intValue and 16384 != 0) null else if (w < 0.01f) still else refractor.effect(size.width, size.height, rPx, bPx, fPx, w)
-                    alpha = if (covered()) 0f else if (prevOf(pics.value) != null) (env.mix?.value ?: 1f) else 1f
-                    // Rendered once into its own texture and reused while nothing behind the glass changes:
-                    // moving focus over the dock then costs one copy instead of the picture and its shades again.
-                    if (cache && DebugHide.intValue and 1024 == 0) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                }) {
-                    // A video behind: the glass shows its live frames (sharp or frosted), with the page's shades.
-                    val frame = if (sharp) VideoFrames.sharp.value else VideoFrames.soft.value
-                    if (frame != null) {
-                        drawBackdropRegion(frame, env.rootW, env.rootH, pos.value, scrims = false)
-                    } else cur(pics.value)?.let { picture(it, 0f) }
-                    if (!hasVeilPic) veil()
-                    tintIn(tint)
-                }
-                if (hasVeilPic && DebugHide.intValue and 16 == 0) {
-                    val veilOn by remember(env.veil) { androidx.compose.runtime.derivedStateOf { (env.veil?.value ?: 0f) > 0.005f } }
-                    if (veilOn) Canvas(Modifier.matchParentSize().graphicsLayer {
-                        alpha = env.veil?.value ?: 0f
-                        renderEffect = still
+                } else {
+                    // While the page crossfades, the old and the new glass are two cached layers and only the
+                    // top one's opacity changes: in step with the page, without redrawing or re-refracting the glass.
+                    // The old glass is refracted too (rendered once, it doesn't change), so the rims don't thin out
+                    // and snap back while the new one fades in on top.
+                    // The open-dock veil is its own layer above (see below): only its opacity changes while it fades
+                    // in, so these stay cached instead of being redrawn (picture, shades, refraction) every frame.
+                    // Both layers are always there: between slides the old one has nothing to draw, no effect and no opacity
+                    // (the TV skips it), so a slide only redraws them. Adding and removing it at each crossfade recomposed
+                    // every glass on screen twice a slide.
+                    val heavyOn = !videoBehind && DebugHide.intValue and 32768 == 0
+                    val hasVeilPic by remember(pics, heavyOn) { androidx.compose.runtime.derivedStateOf { heavyOn && pics.value.heavy != null } }
+                    val covered = { hasVeilPic && (env.veil?.value ?: 0f) > 0.995f && DebugHide.intValue and 16 == 0 }
+                    Canvas(Modifier.matchParentSize().graphicsLayer {
+                        val gone = prevOf(pics.value) == null
+                        renderEffect = if (gone) null else still
+                        alpha = if (gone || covered()) 0f else 1f
+                    }) {
+                        val prev = prevOf(pics.value) ?: return@Canvas
+                        picture(prev, 0f); if (!hasVeilPic) veil(); tintIn(tint)
+                    }
+                    Canvas(Modifier.matchParentSize().graphicsLayer {
+                        val w = if (wobble > 0f && live != null) live.value * wobble else 0f
+                        renderEffect = if (videoBehind && DebugHide.intValue and 2048 != 0) null else if (!cache && DebugHide.intValue and 16384 != 0) null else if (w < 0.01f) still else refractor.effect(size.width, size.height, rPx, bPx, fPx, w)
+                        alpha = if (covered()) 0f else if (prevOf(pics.value) != null) (env.mix?.value ?: 1f) else 1f
+                        // Rendered once into its own texture and reused while nothing behind the glass changes:
+                        // moving focus over the dock then costs one copy instead of the picture and its shades again.
                         if (cache && DebugHide.intValue and 1024 == 0) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }) {
-                        val heavy = pics.value.heavy ?: return@Canvas
-                        drawBackdropRegion(heavy, env.rootW, env.rootH, pos.value, scrims = false, colorFilter = VeilFilter)
+                        // A video behind: the glass shows its live frames (sharp or frosted), with the page's shades.
+                        val frame = if (sharp) VideoFrames.sharp.value else VideoFrames.soft.value
+                        if (frame != null) {
+                            drawBackdropRegion(frame, env.rootW, env.rootH, pos.value, scrims = false)
+                        } else cur(pics.value)?.let { picture(it, 0f) }
+                        if (!hasVeilPic) veil()
                         tintIn(tint)
                     }
+                    if (hasVeilPic && DebugHide.intValue and 16 == 0) {
+                        val veilOn by remember(env.veil) { androidx.compose.runtime.derivedStateOf { (env.veil?.value ?: 0f) > 0.005f } }
+                        if (veilOn) Canvas(Modifier.matchParentSize().graphicsLayer {
+                            alpha = env.veil?.value ?: 0f
+                            renderEffect = still
+                            if (cache && DebugHide.intValue and 1024 == 0) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }) {
+                            val heavy = pics.value.heavy ?: return@Canvas
+                            drawBackdropRegion(heavy, env.rootW, env.rootH, pos.value, scrims = false, colorFilter = VeilFilter)
+                            tintIn(tint)
+                        }
+                    }
+                    tintDone = true
                 }
-                tintDone = true
+            } else {
+                Box(Modifier.matchParentSize().background(Color(0xFF1A1A22)))
             }
-        } else {
-            Box(Modifier.matchParentSize().background(Color(0xFF1A1A22)))
+            if (!tintDone && tint.alpha > 0f && DebugHide.intValue and 256 == 0) Box(Modifier.matchParentSize().background(tint))
         }
-        if (!tintDone && tint.alpha > 0f && DebugHide.intValue and 256 == 0) Box(Modifier.matchParentSize().background(tint))
         content()
+    }
+}
+
+/** What lies outside a rounded rectangle of [size] and corner [radius] (px): its four corners, to cut away. */
+private fun cornersOf(size: IntSize, radius: Float): androidx.compose.ui.graphics.Path {
+    val w = size.width.toFloat(); val h = size.height.toFloat()
+    return androidx.compose.ui.graphics.Path().apply {
+        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+        addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h))
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, androidx.compose.ui.geometry.CornerRadius(min(radius, min(w, h) / 2f))))
     }
 }
 
@@ -512,30 +535,33 @@ fun GlassPanel(
     refract: Boolean = true,
     /** Keep the glass in a cached texture (off while the panel is resizing). */
     cache: Boolean = refract,
+    /** Clip the content to the rounded shape (see [LiquidSurface]'s clipContent). */
+    clipContent: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val env = LocalGlassEnv.current
     val shape = RoundedCornerShape(radius)
+    val clip = if (clipContent) Modifier.clip(shape) else Modifier
     when (style) {
-        "amoled" -> Box(modifier.clip(shape).background(Color.Black.copy(alpha = 0.94f)).border(0.6.dp, Color.White.copy(alpha = 0.08f), shape), content = content)
-        "bow" -> Box(modifier.clip(shape).background(Color(0xF2F2F2F5)), content = content)
+        "amoled" -> Box(modifier.then(clip).background(Color.Black.copy(alpha = 0.94f), shape).border(0.6.dp, Color.White.copy(alpha = 0.08f), shape), content = content)
+        "bow" -> Box(modifier.then(clip).background(Color(0xF2F2F2F5), shape), content = content)
         // Glass like glass: almost no frost or tint, strong rim bending, ripples after a move.
         "water", "water_still" -> LiquidSurface(
             modifier, radius, if (refract) (env.refractionDp * 1.5f).dp else 0.dp, (radius * 1.2f).coerceIn(12.dp, 34.dp),
-            tint = Color.Black.copy(alpha = darken.coerceAtMost(0.9f)), sharp = true, wobble = if (refract && style == "water") env.wobble else 0f, cache = cache,
+            tint = Color.Black.copy(alpha = darken.coerceAtMost(0.9f)), sharp = true, wobble = if (refract && style == "water") env.wobble else 0f, cache = cache, clipContent = clipContent,
         ) {
             content()
             Box(Modifier.matchParentSize().border(0.6.dp, Color.White.copy(alpha = 0.16f), shape))
         }
         // Frosted panels show a blurred copy: during a slide they crossfade (looks the same, half the GPU work).
-        "clear" -> LiquidSurface(modifier, radius, 0.dp, 10.dp, tint = Color.White.copy(alpha = 0.06f), slideInside = false, cache = cache) {
-            if (darken > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = darken)))
+        "clear" -> LiquidSurface(modifier, radius, 0.dp, 10.dp, tint = Color.White.copy(alpha = 0.06f), slideInside = false, cache = cache, clipContent = clipContent) {
+            if (darken > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = darken), shape))
             content()
             Box(Modifier.matchParentSize().border(0.6.dp, Color.White.copy(alpha = 0.10f), shape))
         }
         else -> LiquidSurface(
             modifier, radius, if (refract) env.refractionDp.dp else 0.dp, (radius * 1.1f).coerceIn(10.dp, 30.dp),
-            tint = Color.Black.copy(alpha = (0.14f + darken).coerceAtMost(0.9f)), slideInside = false, cache = cache,
+            tint = Color.Black.copy(alpha = (0.14f + darken).coerceAtMost(0.9f)), slideInside = false, cache = cache, clipContent = clipContent,
         ) {
             content()
             Box(Modifier.matchParentSize().border(0.6.dp, Color.White.copy(alpha = 0.10f), shape))

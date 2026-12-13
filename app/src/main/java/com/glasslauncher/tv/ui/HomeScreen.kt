@@ -2187,7 +2187,14 @@ private fun FolderOverlay(
     }
     BackHandler(enabled = moving != null, onBack = onMoveDone)
     BackHandler(enabled = moving == null && !blocked, onBack = onClose)
-    LaunchedEffect(Unit) { delay(180); runCatching { first.requestFocus() } }
+    // The focus on the first app as soon as it's there (a frame or two): with a fixed wait, a key pressed just after
+    // opening went nowhere, as nothing had the focus yet.
+    LaunchedEffect(Unit) {
+        repeat(20) {
+            if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect
+            delay(16)
+        }
+    }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
 
@@ -2207,9 +2214,15 @@ private fun FolderOverlay(
         AnimatedVisibility(shown, enter = fadeIn(tween(160))) {
             Column(Modifier.fillMaxWidth(0.9f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Apps", color = Color.White, fontSize = (26 * s).sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(bottom = (12 * s).dp))
-                GlassPanel(Modifier.fillMaxWidth().heightIn(max = (screenH * 0.74f).dp), radius = (radius * 1.6f * s).dp, style = app.settings.dockStyle, refract = false) {
+                // Only the glass is clipped to the rounded corners, not the grid (see clipContent): the grid scrolls in
+                // a plain rectangle that stays inside them, and keeps its own room for the selected app to rise and grow.
+                val corner = radius * 1.6f * s
+                val pad = 20 * s
+                val inset = folderCornerInset(corner, pad)
+                GlassPanel(Modifier.fillMaxWidth().heightIn(max = (screenH * 0.74f).dp), radius = corner.dp, style = app.settings.dockStyle, refract = false, clipContent = false) {
                     Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding((20 * s).dp),
+                        Modifier.fillMaxWidth().padding(vertical = inset.dp).verticalScroll(rememberScrollState())
+                            .padding(horizontal = pad.dp, vertical = maxOf(pad - inset, 14 * s).dp),
                         verticalArrangement = Arrangement.spacedBy((14 * s).dp),
                     ) {
                         val folderRows = list.chunked(DOCK_COLUMNS)
@@ -2240,6 +2253,16 @@ private fun FolderOverlay(
         }
     }
 }
+}
+
+/**
+ * How far in from the top and bottom (dp) the Apps folder's grid must stop so that a rectangle starting [side] in from
+ * the sides stays inside corners of radius [corner]: where the corner's curve crosses that line. Pure.
+ */
+internal fun folderCornerInset(corner: Float, side: Float): Float {
+    if (corner <= side) return 0f
+    val d = corner - side
+    return corner - kotlin.math.sqrt(corner * corner - d * d)
 }
 
 /** A page with the tabs over it (Prime Video's motion keeps the bar between them and Home). Pure. */

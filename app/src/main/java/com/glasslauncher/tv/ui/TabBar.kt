@@ -126,8 +126,11 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
                         TabHandoff.barFocused = focusedTab != null
                     }
                     // Down to the page: asked of the page itself, as the arrow alone can land on a list as a whole, with nothing selected.
+                    // Up: nothing, as on Apple TV (the tabs are the top row). Left to itself, the arrow jumped to the nearest thing a
+                    // little higher, the buttons at the far right of the bar; Right from the last tab still goes there.
                     .tvPress(onKey = { ev ->
-                        if (onDown != null && ev.key == Key.DirectionDown) { if (ev.type == KeyEventType.KeyDown) onDown(); true } else false
+                        if (onDown != null && ev.key == Key.DirectionDown) { if (ev.type == KeyEventType.KeyDown) onDown(); true }
+                        else ev.key == Key.DirectionUp
                     }, onClick = { if (to != Screen.Home && to != current) TabHandoff.pending = to; onTab(to) })
                     // The page you're on: a small dot under its name too (tvOS), seen while the selection is elsewhere.
                     .drawBehind {
