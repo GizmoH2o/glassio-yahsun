@@ -531,10 +531,10 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** ◀ ▶ in the peek: the channel's later shows (back to the one on now); false when there are none that way. */
     fun peekStep(dir: Int): Boolean {
         if (!showing || peek == null) return false
-        val list = view.programsOf(peek)
+        val list = view.programsOf(peek!!)
         val now = nowIndex(list)
         if (now < 0) return false
-        val to = Math.max(0, Math.min(list.size - 1 - now, peekAhead + dir))
+        val to = Math.max(0, Math.min(list!!.size - 1 - now, peekAhead + dir))
         lastKey = SystemClock.uptimeMillis()
         if (to == peekAhead) return false
         peekAhead = to
@@ -552,9 +552,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** The peek's show, also while it fades out (what's drawn until it's gone). */
     private fun peekShow(): Xtream.Program? {
         if (peek == null) return null
-        val list = view.programsOf(peek)
+        val list = view.programsOf(peek!!)
         val now = nowIndex(list)
-        return if (now < 0 || now + peekAhead >= list.size) null else list[now + peekAhead]
+        return if (now < 0 || now + peekAhead >= list!!.size) null else list[now + peekAhead]
     }
 
     /** The channel shown instead of what's playing (↑ ↓), or null. */
@@ -1368,7 +1368,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         cardFor = dueCard(System.currentTimeMillis())
         AppLog.w("live: test: up next " + (if (cardFor == null) "none" else cardFor!!.title) + ", also " + alsoOn.size +
             ", controls " + (if (showing) "up" else "down") + ", watching " + view.watching() + ", option " + LiveOptions.upNextCard(live) +
-            ", guide " + (if (live.playing() == null || view.programsOf(live.playing()) == null) "none" else view.programsOf(live.playing()).size.toString()))
+            ", guide " + (if (live.playing() == null || view.programsOf(live.playing()!!) == null) "none" else view.programsOf(live.playing()!!)!!.size.toString()))
         view.invalidate()
     }
 
@@ -1822,7 +1822,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                     LiveSpeech.say(view, name(buttons[focus], false))
                 }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    if (upNext != null && live.playing() != null) view.laterPlaying(live.playing(), upNext)
+                    if (upNext != null && live.playing() != null) view.laterPlaying(live.playing()!!, upNext!!)
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     // The Apple TV look: on down from Up next, the player's tabs.
@@ -1918,7 +1918,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             RECORD -> view.toggleRecording()
             SPEED -> live.setSpeeding(!live.speeding())
             LAST -> {
-                if (live.previous() != null) view.tuneFromPlayer(live.previous())
+                if (live.previous() != null) view.tuneFromPlayer(live.previous()!!)
                 return
             }
             FAVORITE -> view.toggleFavorite(ch)

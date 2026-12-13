@@ -244,7 +244,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         val key = Xtream.fold(title)
         if (key.isEmpty()) return null
         var best: Array<Any?>? = null
-        val own = view.programsOf(ch)
+        val own = view.programsOf(ch!!)
         if (own != null) for (p in own) {
             if (p.start > from && Xtream.fold(p.title) == key && (best == null || p.start < (best[1] as Xtream.Program).start)) best = arrayOf(ch, p)
         }
@@ -662,7 +662,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 } else {
                     logo.set(r)
                     logo.inset(90 * k, 60 * k)
-                    view.drawLogo(c, ch, logo, 1f)
+                    view.drawLogo(c, ch!!, logo, 1f)
                 }
                 if (on && soft) {
                     line.style = Paint.Style.STROKE
