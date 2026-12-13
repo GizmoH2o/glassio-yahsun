@@ -411,6 +411,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     var folderOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val gearReq = remember { FocusRequester() }
+    val bellReq = remember { FocusRequester() }
     // Just closed: focus can pass over the settings button on its way back, which must not open it again.
     var menuClosedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var folderMoving by remember { mutableStateOf<String?>(null) }
@@ -617,7 +618,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     }
     LaunchedEffect(app.homeRev.intValue) {
         folderOpen = false; folderMoving = null; pickerFor = null; dialog = null; movingPkg = null
-        if (app.homeRev.intValue > 0) menuOpen = false
+        if (app.homeRev.intValue > 0) { menuOpen = false; inboxOpen = false }
     }
     LaunchedEffect(app.requestSettingsRev.intValue) {
         val c = app.requestSettings.intValue
@@ -775,7 +776,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion, nor Prime Video's).
                     if (!motionOff && !primeNav) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
                 }
-                    .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !welcomeOn && !Handoff.cardOn.value && RowHere.open.value == null }
+                    .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !inboxOpen && !welcomeOn && !Handoff.cardOn.value && RowHere.open.value == null }
                     .onPreviewKeyEvent { ev ->
                         when {
                             // OK plays the title (as on its page); any other button brings the page back, and does nothing else.
@@ -832,7 +833,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 }) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
-                    TopBar(app, s, gearReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
+                    TopBar(app, s, gearReq, bellReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
                         // Kids mode: the menu only when asked for (OK on the button), and after the PIN.
                         if (settings.kidsMode) { if (pressed && !menuOpen) askPin { menuOpen = true } }
                         else if (!menuOpen && (pressed || android.os.SystemClock.uptimeMillis() - menuClosedAt > 400)) menuOpen = true
@@ -1004,7 +1005,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             InboxWatch(app)
             Presence(if (inboxOpen && screen == Screen.Home) true else null, if (motionOff) Motion.PLAIN_MS else 280, if (motionOff) Motion.PLAIN_MS else 200, Modifier.fillMaxSize(),
                 transform = { k, _ -> alpha = k; if (!motionOff) translationX = (1f - k) * 40 * this.density }) {
-                InboxPanel(app, s, onTitle = openTitle) { inboxOpen = false; scope.launch { delay(60); runCatching { gearReq.requestFocus() } } }
+                // Closed: back on the bell it was opened from. (On the menu button, as before, the menu opened at once.)
+                InboxPanel(app, s, onTitle = openTitle) { inboxOpen = false; scope.launch { delay(60); runCatching { bellReq.requestFocus() } } }
             }
             // Back from watching: what's next for it.
             if (screen == Screen.Home) UpNextHost(app, s, heroFocus)
@@ -1597,7 +1599,7 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
 // ───────────────────────────── top bar ─────────────────────────────
 
 @Composable
-private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, onSettings: () -> Unit, onMenu: (pressed: Boolean) -> Unit, modifier: Modifier,
+private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: FocusRequester, onSettings: () -> Unit, onMenu: (pressed: Boolean) -> Unit, modifier: Modifier,
                    onProfile: () -> Unit = {}, onQuick: () -> Unit = {}, keepShown: Boolean = false, onInbox: () -> Unit = {}) {
     val settings = app.settings
     // The settings button opens the menu (as soon as it is selected, or with OK), or Settings when the menu is off.
@@ -1676,7 +1678,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, onSettings:
                 }
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
-                BellButton(s, onInbox) { barFocused = it }
+                BellButton(s, onInbox, bellReq) { barFocused = it }
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
                 GearButton(s, gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
@@ -1688,7 +1690,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, onSettings:
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
-                BellButton(s, onInbox) { barFocused = it }
+                BellButton(s, onInbox, bellReq) { barFocused = it }
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
                 GearButton(s, gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
@@ -1814,7 +1816,7 @@ private fun GearButton(s: Float, onClick: () -> Unit, req: FocusRequester, onUp:
 
 /** A small glass circle in the top bar, white when selected ([content] gets whether it is). */
 @Composable
-private fun TopCircle(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit, content: @Composable (Boolean) -> Unit) {
+private fun TopCircle(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit, req: FocusRequester? = null, content: @Composable (Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.16f else 1f, spring(0.8f, 900f), label = "topCircle")
     Box(
@@ -1823,6 +1825,7 @@ private fun TopCircle(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit,
             .clip(CircleShape)
             .background(if (focused) Color.White.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.18f))
             .border((1 * s).dp, Color.White.copy(alpha = if (focused) 0f else 0.85f), CircleShape)
+            .then(if (req != null) Modifier.focusRequester(req) else Modifier)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
             .tvPress(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1846,7 +1849,7 @@ private fun QuickButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Uni
 
 /** The inbox (Inbox): a bell, with a red dot while there's something not seen. */
 @Composable
-private fun BellButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, onClick, onFocus) { focused ->
+private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) = TopCircle(s, onClick, onFocus, req) { focused ->
     val c = if (focused) Color.Black else Color.White
     Box {
         androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {

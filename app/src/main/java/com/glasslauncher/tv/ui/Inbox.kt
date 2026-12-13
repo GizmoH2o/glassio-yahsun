@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -113,6 +115,7 @@ fun InboxWatch(app: GlassApp) {
 }
 
 /** The inbox panel at the right (Back closes it); OK on a line does what it says. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -127,6 +130,9 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
         Column(
             Modifier.padding(top = (40 * s).dp, end = (20 * s).dp, bottom = (20 * s).dp).width((280 * s).dp).fillMaxHeight()
                 .clip(RoundedCornerShape((Ds.R_SHEET * s).dp)).background(LocalTheme.current.sheet).padding((11 * s).dp)
+                // The arrows stay in the inbox (as in a menu): they walked out into the page under it, which went on
+                // moving while the inbox stayed open, and Back then went to the page instead of closing it.
+                .focusProperties { @Suppress("DEPRECATION") exit = { FocusRequester.Cancel } }.focusGroup()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {
