@@ -141,7 +141,7 @@ internal class LiveShowPage(
             for (f in found) {
                 if (nextN >= MAX_AIRINGS) break
                 if (f.start <= now && nowN >= MAX_NOW) continue
-                val ch = if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]
+                val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
                 if (ch == null || Xtream.fold(LiveArt.name(f.title)) != folded) continue
                 if (ch.id == channel.id && f.start == show.start) continue        // this one
                 if (f.end <= now) continue                                         // over already
@@ -194,7 +194,7 @@ internal class LiveShowPage(
             out.add(arrayOf(r.ch, p, r))
         }
         for (f in XmltvStore.findAll(app, folded.jsplit(" "), now - 14 * 24 * 3600_000L, now, 200)) {
-            val ch = if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]
+            val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
             if (ch == null || ch.archive <= 0 || f.end > now || f.start < now - ch.archive * 24 * 3600_000L) continue
             if (Xtream.fold(LiveArt.name(f.title)) != folded || !seen.add(f.start)) continue
             val p = Xtream.Program()

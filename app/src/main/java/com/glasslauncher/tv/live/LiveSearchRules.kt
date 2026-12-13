@@ -28,7 +28,7 @@ internal object LiveSearchRules {
         val out = ArrayList<XmltvStore.Found>()
         for (f in list) {
             if (out.size >= max) break
-            if (seen.add(plain(f.title) + "|" + f.start)) out.add(f)
+            if (seen.add(plain(f.title!!) + "|" + f.start)) out.add(f)
         }
         return out
     }

@@ -355,7 +355,7 @@ internal object LiveFollow {
         for (f in XmltvStore.findAny(c, words, it.start - 15 * 60_000L, it.start + 15 * 60_000L, 200)) {
             if (Math.abs(f.start - it.start) > 15 * 60_000L || f.epg == null) continue
             if (Xtream.fold(f.title) != key && (teams == null || teams != LiveHome.teamsKey(f.title))) continue
-            val chs = byEpg[f.epg.lowercase(Locale.ROOT)] ?: continue
+            val chs = byEpg[f.epg!!.lowercase(Locale.ROOT)] ?: continue
             val p = Xtream.Program()
             p.title = f.title
             p.start = f.start
@@ -443,7 +443,7 @@ internal object LiveFollow {
             Xtream.mark(p)
             LiveTags.apply(c, p, f.tags)
             if (!p.live && !all) continue      // Match alerts: live events only
-            val chs = byEpg[f.epg.lowercase(Locale.ROOT)] ?: continue
+            val chs = byEpg[f.epg!!.lowercase(Locale.ROOT)] ?: continue
             for (ch in chs) if (names.add(Xtream.fold(ch.name))) more.add(arrayOf(ch, p))
         }
         Collections.sort(more) { a, b -> Integer.compare((a[0] as Xtream.Channel).num, (b[0] as Xtream.Channel).num) }
@@ -496,7 +496,7 @@ internal object LiveFollow {
             val list = ArrayList<Array<Any?>>()        // {channel, program, its match or null}
             for (f in found) {
                 if (f.start <= now) continue
-                val ch = (if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]) ?: continue
+                val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
                 p.title = f.title
                 p.start = f.start
@@ -628,7 +628,7 @@ internal object LiveFollow {
     }
 
     private fun rankOn(f: XmltvStore.Found, byEpg: Map<String, Xtream.Channel>, ranks: Map<Int, Long>): Long {
-        val ch = if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]
+        val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
         val r = if (ch == null) null else ranks[ch.id]
         return r ?: Long.MIN_VALUE
     }

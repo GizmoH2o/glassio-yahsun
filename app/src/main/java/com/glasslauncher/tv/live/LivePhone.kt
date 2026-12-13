@@ -160,7 +160,7 @@ object LivePhone {
             }
             val found = if (names.isKnown()) LiveNames.find(c, names, now, to, 200) else XmltvStore.findAll(c, q.jsplit(" "), now, to, 200)
             for (f in found) {
-                val chs = (if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]) ?: continue
+                val chs = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
                 p.title = f.title
                 p.start = f.start

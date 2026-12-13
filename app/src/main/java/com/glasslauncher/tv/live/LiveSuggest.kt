@@ -123,7 +123,7 @@ object LiveSuggest {
             for (term in LiveFollow.all(c)) {
                 val found = LiveNames.find(c, LiveNames.of(c, Xtream.fold(term)), now, now + 7 * 24 * 3600_000L, 300)
                 for (f in found) {
-                    val chs = (if (f.epg == null) null else byEpg[f.epg.lowercase()]) ?: continue
+                    val chs = (if (f.epg == null) null else byEpg[f.epg!!.lowercase()]) ?: continue
                     val ch = chs[0]
                     val was = n[ch.id]
                     n[ch.id] = if (was == null) 1 else was + 1

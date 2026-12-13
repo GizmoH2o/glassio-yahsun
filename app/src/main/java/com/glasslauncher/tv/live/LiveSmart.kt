@@ -159,7 +159,7 @@ internal object LiveSmart {
                 phrases.add(parts)
                 val byEpg = LiveHome.byEpg(c)
                 for (f in XmltvStore.findAny(c, phrases, now, now + AHEAD, FOUND_MAX)) {
-                    val ch = (if (f.epg == null) null else byEpg[f.epg.lowercase()]) ?: continue
+                    val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase()]) ?: continue
                     if (LiveOptions.isLockedAnyProcess(c, ch.category)) continue
                     val p = Xtream.Program()
                     p.title = f.title

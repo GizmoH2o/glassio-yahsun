@@ -151,7 +151,7 @@ internal class LiveSearch(c: Context, private val view: LiveView, private val li
                         list.add(ch)
                     }
                     for (f in found) {
-                        val chs = (if (f.epg == null) null else byEpg[f.epg.lowercase(Locale.ROOT)]) ?: continue
+                        val chs = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                         val p = Xtream.Program()
                         p.title = f.title
                         p.start = f.start
