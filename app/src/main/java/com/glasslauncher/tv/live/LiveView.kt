@@ -6197,7 +6197,8 @@ internal class LiveView(a: Live) : View(a) {
         r.set(right - cw, top, right, top + (if (offer != null) 190 else 140) * k)
         val save = c.saveLayerAlpha(r.left - 2, r.top - 2, r.right + 2, r.bottom + 2, Math.round(255 * a))
         fill.shader = null
-        fill.color = LiveTheme.sheet()      // Glassio: its dark glass
+        // Glassio: its dark glass, but solid: it sits on the info bar's clock, which showed through it.
+        fill.color = LiveTheme.sheet() or 0xFF000000.toInt()
         c.drawRoundRect(r, LiveTheme.panelRound(24 * k), LiveTheme.panelRound(24 * k), fill)
         fill.color = LIVE_RED
         c.drawRoundRect(r.left + 18 * k, r.top + 26 * k, r.left + 24 * k, r.bottom - 26 * k, 3 * k, 3 * k, fill)
