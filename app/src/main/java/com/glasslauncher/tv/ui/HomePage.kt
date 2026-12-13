@@ -119,7 +119,8 @@ import kotlinx.coroutines.launch
 /** The page's left edge, as the big picture's text (dp at 960 wide). */
 internal const val EDGE = 48f
 private const val ROW_GAP = 14f
-internal const val AIRING_W = 104f
+// 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
+internal const val AIRING_W = 136f
 private const val WATCH_W = 168f
 private const val POSTER_W = 100f
 /** A poster rested on opens up to this much wider (its picture on top, its details under it). */
@@ -1359,7 +1360,8 @@ private fun daysBetween(now: Long, at: Long): Int {
 
 /** "Today 01:40", "Tomorrow 23:30", "Friday 11:15", "Mon 3 Nov 20:00". */
 private fun airDay(at: Long, now: Long): String {
-    val time = Dates.time(at)
+    // Out already: the day is what tells (Yesterday · Out now); the hour only while it's still to come.
+    val time = if (at <= now) "" else Dates.time(at)
     val d = daysBetween(now, at)
     val day = when {
         d == 0 -> "Today"
@@ -1368,7 +1370,7 @@ private fun airDay(at: Long, now: Long): String {
         d in 2..6 -> Dates.weekday(at)
         else -> Dates.shortDay(at)
     }
-    return "$day $time"
+    return if (time.isEmpty()) day else "$day $time"
 }
 
 /** How long until it's out: "35m", "21h 47m" within a day, else by the calendar ("1 day" tomorrow, "3 days"). */

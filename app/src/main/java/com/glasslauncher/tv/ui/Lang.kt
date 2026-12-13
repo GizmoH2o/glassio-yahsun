@@ -144,9 +144,10 @@ fun Text(
     style: TextStyle = LocalTextStyle.current,
 ) {
     Lang.code.value
+    val unit = screenUnit()
     MaterialText(
-        Lang.tr(text), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
-        letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+        Lang.tr(text), modifier = modifier, color = color, fontSize = legibleSize(fontSize, unit), fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = legibleLine(lineHeight, fontSize, unit), overflow = overflow,
         softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
     )
 }
@@ -165,5 +166,35 @@ fun RawText(
     overflow: TextOverflow = TextOverflow.Clip,
     maxLines: Int = Int.MAX_VALUE,
 ) {
-    MaterialText(text, modifier = modifier, color = color, fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, maxLines = maxLines)
+    val unit = screenUnit()
+    MaterialText(text, modifier = modifier, color = color, fontSize = legibleSize(fontSize, unit), fontWeight = fontWeight, letterSpacing = letterSpacing, textAlign = textAlign,
+        lineHeight = legibleLine(lineHeight, fontSize, unit), overflow = overflow, maxLines = maxLines)
+}
+
+/** The screens' unit [s] (their width over 960 dp), which every size is written in. */
+@Composable
+private fun screenUnit(): Float = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 960f
+
+/** From this size up (in the screens' unit [s]) text is drawn as written; smaller text is lifted toward it. */
+internal const val LEGIBLE_FROM = 13f
+
+/**
+ * Small text made readable from the sofa: a size under [LEGIBLE_FROM] (in [s], the screens' unit) is lifted halfway
+ * toward it, so the order of sizes stays (a caption is still smaller than a line) but none is tiny. At 1080p the
+ * smallest labels were 11 to 15 px, well under the ~24 px a TV seen from across a room needs. Text size (Settings ›
+ * Home) still scales it all after this. Sizes not in sp are left as they are. Pure.
+ */
+internal fun legibleSp(size: Float, s: Float): Float {
+    if (s <= 0f) return size
+    val x = size / s
+    return if (x >= LEGIBLE_FROM) size else (x + (LEGIBLE_FROM - x) * 0.5f) * s
+}
+
+private fun legibleSize(size: TextUnit, s: Float): TextUnit =
+    if (size.type != androidx.compose.ui.unit.TextUnitType.Sp) size else androidx.compose.ui.unit.TextUnit(legibleSp(size.value, s), androidx.compose.ui.unit.TextUnitType.Sp)
+
+/** A line height written for [size]: grown as much as the text, so lines don't run into each other. */
+private fun legibleLine(line: TextUnit, size: TextUnit, s: Float): TextUnit {
+    if (line.type != androidx.compose.ui.unit.TextUnitType.Sp || size.type != androidx.compose.ui.unit.TextUnitType.Sp || size.value <= 0f) return line
+    return androidx.compose.ui.unit.TextUnit(line.value * legibleSp(size.value, s) / size.value, androidx.compose.ui.unit.TextUnitType.Sp)
 }

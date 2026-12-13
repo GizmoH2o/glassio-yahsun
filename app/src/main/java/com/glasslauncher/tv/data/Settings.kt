@@ -428,6 +428,8 @@ class Settings(private val ctx: Context) {
 
     // ---- Clock / dock look
     var topAutoHide: Boolean get() = b("topAutoHide", true); set(v) = putB("topAutoHide", v)
+    /** The top bar's round buttons say what they are (Inbox, Menu…) under them while selected. */
+    var topNames: Boolean get() = b("topNames", true); set(v) = putB("topNames", v)
     var topHideSec: Int get() = i("topHideSec", 2); set(v) = putI("topHideSec", v.coerceIn(2, 30))
     var cornerRadius: Int get() = i("cornerRadius", 18); set(v) = putI("cornerRadius", v.coerceIn(0, 40))
     /** Index of the Apps folder among the dock apps; -1 = after the last app. */

@@ -20,6 +20,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.wrapContentSize
 import kotlinx.coroutines.async
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -833,6 +836,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 }) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
+                    CompositionLocalProvider(LocalTopNames provides settings.topNames) {
                     TopBar(app, s, gearReq, bellReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
                         // Kids mode: the menu only when asked for (OK on the button), and after the PIN.
                         if (settings.kidsMode) { if (pressed && !menuOpen) askPin { menuOpen = true } }
@@ -840,6 +844,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     }, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
                         onProfile = { openWho() },
                         onQuick = { dialog = QuickPanelState }, keepShown = tabFocused, onInbox = { inboxOpen = true })
+                    }
                     TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
                         onFocus = { tabFocused = it }, onDown = { runCatching { heroFocus.requestFocus() } }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
@@ -1662,10 +1667,16 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 }
                 // At most what leaves the tabs clear: from where they end to where the weather must stop, less its icon.
                 val tabsEnd = tabsRight.floatValue
-                val room = if (tabsEnd <= 0f || weatherEnd <= 0f) (170 * s).dp
-                    else with(density) { (weatherEnd - tabsEnd).toDp() } - (34 * s).dp
-                Text(parts.joinToString("  ·  "), color = Color.White.copy(alpha = 0.9f), fontSize = (10 * s).sp, fontWeight = FontWeight.Medium, style = shade,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = room.coerceIn(0.dp, (170 * s).dp)))
+                val room = (if (tabsEnd <= 0f || weatherEnd <= 0f) (170 * s).dp
+                    else with(density) { (weatherEnd - tabsEnd).toDp() } - (34 * s).dp).coerceIn(0.dp, (170 * s).dp)
+                // Whole parts only, as many as fit (the city goes first, then the condition): cut mid-word with "…" it read
+                // as "Drizzle · Mo…". Measured at the size it's drawn at (small text is lifted: see legibleSp).
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val look = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = legibleSp(10 * s, s).sp)
+                val roomPx = with(density) { room.toPx() }
+                val line = fittingParts(parts) { measurer.measure(it, look, maxLines = 1, softWrap = false).size.width <= roomPx }
+                Text(line, color = Color.White.copy(alpha = 0.9f), fontSize = (10 * s).sp, fontWeight = FontWeight.Medium, style = shade,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = room))
             }
         }
         if (right) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
@@ -1681,7 +1692,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 BellButton(s, onInbox, bellReq) { barFocused = it }
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
-                GearButton(s, gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
+                GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
             }
             weatherRow()
         } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
@@ -1693,7 +1704,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 BellButton(s, onInbox, bellReq) { barFocused = it }
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
-                GearButton(s, gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
+                GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
             }
         }
     }
@@ -1797,44 +1808,82 @@ private fun dateText(): String =
     java.text.SimpleDateFormat("d MMM ''yy", Lang.locale()).format(java.util.Date()).uppercase()
 
 @Composable
-private fun GearButton(s: Float, onClick: () -> Unit, req: FocusRequester, onUp: () -> Boolean = { false }, onFocus: (Boolean) -> Unit) {
+private fun GearButton(s: Float, name: String, onClick: () -> Unit, req: FocusRequester, onUp: () -> Boolean = { false }, onFocus: (Boolean) -> Unit) {
     // tvOS 26 top-right button: a small glass circle with the gearshape glyph; selected it turns white.
     var focused by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.16f else 1f, spring(0.8f, 900f), label = "gear")
     val lit = animateFloatAsState(if (focused) 1f else 0f, tween(120), label = "gearLit")
+    Box(Modifier.size((20 * s).dp)) {
+    TopName(name, s, focused)
     Box(
-        Modifier.size((20 * s).dp)
+        Modifier.fillMaxSize()
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .focusRequester(req)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .tvPress(onKey = { ev -> ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && onUp() }, onClick = onClick),
+            .tvPress(onKey = { ev -> ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && onUp() }, onClick = onClick)
+            .semantics { contentDescription = Lang.tr(name) },
         contentAlignment = Alignment.Center,
     ) {
         SlidersGlyph(Modifier.fillMaxSize(), Color.White) { lit.value }
     }
+    }
 }
 
-/** A small glass circle in the top bar, white when selected ([content] gets whether it is). */
+/** A small glass circle in the top bar, white when selected ([content] gets whether it is), its [name] under it then. */
 @Composable
-private fun TopCircle(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit, req: FocusRequester? = null, content: @Composable (Boolean) -> Unit) {
+private fun TopCircle(s: Float, name: String, onClick: () -> Unit, onFocus: (Boolean) -> Unit, req: FocusRequester? = null, content: @Composable (Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.16f else 1f, spring(0.8f, 900f), label = "topCircle")
+    Box(Modifier.size((20 * s).dp)) {
+    TopName(name, s, focused)
     Box(
-        Modifier.size((20 * s).dp)
+        Modifier.fillMaxSize()
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .clip(CircleShape)
             .background(if (focused) Color.White.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.18f))
             .border((1 * s).dp, Color.White.copy(alpha = if (focused) 0f else 0.85f), CircleShape)
             .then(if (req != null) Modifier.focusRequester(req) else Modifier)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .tvPress(onClick = onClick),
+            .tvPress(onClick = onClick)
+            .semantics { contentDescription = Lang.tr(name) },
         contentAlignment = Alignment.Center,
     ) { content(focused) }
+    }
 }
+
+/**
+ * The name of a round button of the top bar, under it while it's selected (Settings › Clock & glass › Button names):
+ * icons alone didn't say that the switch is the quick panel or that the sliders open the menu. Drawn past the
+ * button's own bounds, so the bar doesn't move.
+ */
+@Composable
+private fun BoxScope.TopName(name: String, s: Float, shown: Boolean) {
+    if (!LocalTopNames.current) return
+    val a by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 160 else 100), label = "topName")
+    if (a <= 0.01f) return
+    Text(
+        name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+        modifier = Modifier.align(Alignment.TopCenter).wrapContentSize(Alignment.TopCenter, unbounded = true)
+            .offset(y = (26 * s).dp).graphicsLayer { alpha = a }
+            .clip(Ds.Pill).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = (7 * s).dp, vertical = (2.5f * s).dp),
+    )
+}
+
+/**
+ * As many of [parts] as [fits] (joined with " · "), from the first: the last ones go first. The first stays even when
+ * nothing fits (the line then ends in "…"). Pure.
+ */
+internal fun fittingParts(parts: List<String>, fits: (String) -> Boolean): String {
+    for (n in parts.size downTo 1) { val t = parts.take(n).joinToString("  ·  "); if (fits(t)) return t }
+    return parts.firstOrNull().orEmpty()
+}
+
+/** Settings › Clock & glass › Button names, for the top bar's buttons. */
+internal val LocalTopNames = androidx.compose.runtime.compositionLocalOf { true }
 
 /** The quick panel's button (inputs, sleep timer, volume): a switch glyph. */
 @Composable
-private fun QuickButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, onClick, onFocus) { focused ->
+private fun QuickButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, "Quick panel", onClick, onFocus) { focused ->
     val c = if (focused) Color.Black else Color.White
     androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {
         val w = size.width; val h = size.height
@@ -1849,7 +1898,7 @@ private fun QuickButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Uni
 
 /** The inbox (Inbox): a bell, with a red dot while there's something not seen. */
 @Composable
-private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) = TopCircle(s, onClick, onFocus, req) { focused ->
+private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) = TopCircle(s, "Inbox", onClick, onFocus, req) { focused ->
     val c = if (focused) Color.Black else Color.White
     Box {
         androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {
@@ -1872,7 +1921,7 @@ private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFoc
 
 /** Who's watching: the profile on's first letter. */
 @Composable
-private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, onClick, onFocus) { focused ->
+private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, "Who's watching", onClick, onFocus) { focused ->
     val name = app.profiles.current().name
     // On the profile's own colour (its accent), as a streaming app's profile picture.
     Box(Modifier.size((15 * s).dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {

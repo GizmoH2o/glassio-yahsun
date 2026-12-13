@@ -1,5 +1,6 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -158,8 +159,9 @@ fun SideMenu(app: GlassApp, s0: Float, onClose: () -> Unit, onLibrary: () -> Uni
                         if (w.humidity >= 0) add("${w.humidity}%")
                         if (!w.windKmh.isNaN()) add("${w.windKmh.roundToInt()} km/h")
                     }
+                    // Up to two lines: at a readable size it no longer fits one (it was cut at the panel's edge).
                     if (bits.isNotEmpty()) Text(bits.joinToString("  ·  "), color = soft, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = (6 * s).dp, end = (6 * s).dp, top = (6 * s).dp), maxLines = 1)
+                        modifier = Modifier.padding(start = (6 * s).dp, end = (6 * s).dp, top = (6 * s).dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 } else if (st.menuCity && st.menuWeather) Text(st.weatherCity, color = soft, fontSize = (8.5f * s).sp, modifier = Modifier.padding(start = (6 * s).dp, top = (6 * s).dp))
                 sys?.let { y ->
                     val bits = buildList {
@@ -169,17 +171,13 @@ fun SideMenu(app: GlassApp, s0: Float, onClose: () -> Unit, onLibrary: () -> Uni
                         if (st.sysRam && y.ramTotal > 0) add("RAM" to "${com.glasslauncher.tv.data.SystemInfo.gb(y.ramUsed)} / ${com.glasslauncher.tv.data.SystemInfo.gb(y.ramTotal)}")
                         if (st.sysStorage && y.storeTotal > 0) add("Storage" to "${com.glasslauncher.tv.data.SystemInfo.gb(y.storeUsed)} / ${com.glasslauncher.tv.data.SystemInfo.gb(y.storeTotal)}")
                     }
+                    // One to a row: two to a row, the second's value was cut at the panel's edge ("Storage 8.2 GB /").
                     if (bits.isNotEmpty()) Column(Modifier.padding(start = (6 * s).dp, end = (6 * s).dp, top = (8 * s).dp)) {
-                        bits.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = (1.5f * s).dp)) {
-                                pair.forEach { (k, v) ->
-                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(k, color = soft, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.6f * s).sp)
-                                        Box(Modifier.padding(horizontal = (5 * s).dp).width(0.8.dp).height((9 * s).dp).background(ink.copy(alpha = 0.3f)))
-                                        Text(v, color = ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                    }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        bits.forEach { (k, v) ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = (1.5f * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(k, color = soft, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.6f * s).sp)
+                                Box(Modifier.padding(horizontal = (5 * s).dp).width(0.8.dp).height((9 * s).dp).background(ink.copy(alpha = 0.3f)))
+                                Text(v, color = ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

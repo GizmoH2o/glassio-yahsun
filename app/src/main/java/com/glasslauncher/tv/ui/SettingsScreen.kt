@@ -547,6 +547,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
                 Toggle("Fahrenheit", "", { st.weatherF }, { st.weatherF = it }),
                 Toggle("Hide the top bar", "As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first", { st.topAutoHide }, { st.topAutoHide = it }),
+                Toggle("Button names", "The round buttons at the top right say what they are (Inbox, Quick panel, Who's watching, Menu) while selected", { st.topNames }, { st.topNames = it }),
                 Adjust("Corner radius", "The Apps folder and its tiles (0 = square)", { "${st.cornerRadius}" }, { st.cornerRadius += it * 2 }),
                 Adjust("Glass blur", "0 turns blur off", { "${st.blurRadius}" }, { st.blurRadius += it * 4 }),
                 refractionRow(st),
@@ -1881,7 +1882,8 @@ private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation
             // Clear of the rows (a fine line over it) and of the screen's edge (TVs crop it a little).
             ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
             Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().height((52 * s).dp).padding(start = (13 * s).dp, end = (13 * s).dp, top = (8 * s).dp, bottom = (16 * s).dp))
+                // Two lines at the size small text is drawn at (legibleSp): at 52 the second was cut off.
+                modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp, end = (13 * s).dp, top = (8 * s).dp, bottom = (16 * s).dp))
         }
     }
 }
