@@ -325,7 +325,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 live.recordNow(LiveRecordings.itemOf(r))
             })
         }
-        val archive = live.archiveOf(r.ch)
+        val archive = live.archiveOf(r.ch!!)
         if (LiveRecordings.inCatchup(r.showStart(), r.showEnd(), archive, nowMs) && LiveOptions.missedShows(c) != LiveOptions.MISSED_OFF) {
             val have = LiveRecordings.find(c, LiveRecordings.fetchId(r.ch!!.id, r.showStart()))
             if (have == null || LiveRecordings.trouble(have)) {
@@ -333,7 +333,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 icons.add("history")
                 acts.add(Runnable {
                     val it = LiveRecordings.itemOf(r)
-                    it.ch = live.channelOf(r.ch)
+                    it.ch = live.channelOf(r.ch!!)
                     if (r.fetch) LiveRecordings.delete(c, r.id)
                     RecordService.fetch(c, it)
                     view.flash(Ui.tr("Da reprise, assim que houver um canal livre", "From catch-up, as soon as there's a stream"))
@@ -351,7 +351,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 p.start = r.showStart()
                 p.end = r.showEnd()
                 dismiss()
-                view.playPast(live.channelOf(r.ch), p)
+                view.playPast(live.channelOf(r.ch!!), p)
             })
         }
         if (!empty(r)) {
@@ -641,7 +641,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                     val o = against(one as LiveSchedule.Item)
                     t2 = dayTime(start) + "  ·  " + Ui.tr("Sem canal livre", "No stream to spare") + (if (o.isEmpty()) "" else Ui.tr(" com ", " with ") + (if (o.size == 1) nameOf(o[0]) else o.size.toString() + Ui.tr(" outras", " others")))
                 } else if (kind == ATTENTION) {
-                    t2 = whatHappened(whole!!) + (if (LiveRecordings.inCatchup(whole.showStart(), whole.showEnd(), live.archiveOf(ch), nowMs))
+                    t2 = whatHappened(whole!!) + (if (LiveRecordings.inCatchup(whole.showStart(), whole.showEnd(), live.archiveOf(ch!!), nowMs))
                         "  ·  " + Ui.tr("A reprise tem", "Catch-up has it") else "")
                 } else
                 t2 = if (!why.isEmpty()) Character.toUpperCase(why[0]).toString() + why.substring(1) + "  ·  " + view.nameWithCountry(ch)

@@ -111,7 +111,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
             acts.add(Runnable {
                 dismiss()
                 view.closeSettings()
-                live.switchPlaylist(p.id)
+                live.switchPlaylist(p.id!!)
             })
         }
         labels.add(Ui.tr("Renomear", "Rename"))

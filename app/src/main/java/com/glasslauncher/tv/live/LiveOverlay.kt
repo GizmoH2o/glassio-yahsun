@@ -663,7 +663,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         return when (b) {
             START_OVER -> ch.archive > 0
             RECORD -> view.recordable() != null
-            LAST -> live.previous() != null && live.previous().id != ch.id
+            LAST -> live.previous() != null && live.previous()!!.id != ch.id
             MATCH -> match != null && !match!!.event.isEmpty() && LiveOptions.matchCentre(live)
             MOMENTS -> match != null && !match!!.moments.isEmpty()
             else -> true
@@ -2126,7 +2126,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val m = match
         if (m == null || p == null) return
         val past = live.catchup() != null
-        val canGo = past || live.playing() != null && live.playing().archive > 0
+        val canGo = past || live.playing() != null && live.playing()!!.archive > 0
         moments.show(m, matchHidden(p, past), Runnable {
             revealed = showKey(p)
             moments.unlock()

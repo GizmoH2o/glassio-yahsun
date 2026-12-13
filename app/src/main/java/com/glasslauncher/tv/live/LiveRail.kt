@@ -239,7 +239,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         if (p != null) {
             note.color = ink
             note.alpha = 240
-            val here = live.playing() != null && live.playing().id == ch.id
+            val here = live.playing() != null && live.playing()!!.id == ch.id
             val left2 = LiveView.minutesLeft(Math.max(1L, Math.round((p.end - now) / 60_000.0)).toInt())
             c.drawText(ellipsize(if (here) Ui.tr("Assistindo", "Watching") + "  ·  " + left2 else left2, note, inner), left + pad, top + 158 * k, note)
             val y = top + 182 * k
