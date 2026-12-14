@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -643,11 +644,23 @@ private fun Suggested(app: GlassApp, list: List<com.glasslauncher.tv.live.LiveSu
                         (10 * s).dp,
                         onClick = { chosen = if (on) chosen - ch.id else chosen + ch.id },
                         look = Look.ROW,
-                    ) { _ ->
-                        Row(Modifier.fillMaxSize().padding((10 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size((72 * s).dp, (50 * s).dp).background(LocalTheme.current.surfaceHi, androidx.compose.foundation.shape.RoundedCornerShape((7 * s).dp)), contentAlignment = Alignment.Center) {
-                                if (ch.logo.isNotEmpty()) Logo(ch.logo, Modifier.fillMaxSize().padding((7 * s).dp))
-                                else RawText(ch.name.take(3).uppercase(), color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1)
+                    ) { f ->
+                        // In or out at a glance: a check on the logo of those in, the ones out dimmed (not the selected
+                        // one, which stays readable). It was only the small "✓ In" / "Not in" line.
+                        Row(Modifier.fillMaxSize().graphicsLayer { alpha = if (on) 1f else 0.45f + 0.55f * f }.padding((10 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size((72 * s).dp, (50 * s).dp)) {
+                                Box(Modifier.fillMaxSize().background(LocalTheme.current.surfaceHi, androidx.compose.foundation.shape.RoundedCornerShape((7 * s).dp)), contentAlignment = Alignment.Center) {
+                                    if (ch.logo.isNotEmpty()) Logo(ch.logo, Modifier.fillMaxSize().padding((7 * s).dp))
+                                    else RawText(ch.name.take(3).uppercase(), color = LocalTheme.current.text2, fontSize = (10 * s).sp, maxLines = 1)
+                                }
+                                if (on) Box(Modifier.align(Alignment.TopEnd).offset((5 * s).dp, (-5 * s).dp).size((17 * s).dp)
+                                    .background(Ds.On, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                                    androidx.compose.foundation.Canvas(Modifier.size((9 * s).dp)) {
+                                        val w = size.width
+                                        drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0.1f * w, 0.52f * w); lineTo(0.4f * w, 0.8f * w); lineTo(0.92f * w, 0.22f * w) },
+                                            Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(0.16f * w, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                                    }
+                                }
                             }
                             Spacer(Modifier.width((10 * s).dp))
                             Column(Modifier.weight(1f)) {
@@ -1546,7 +1559,8 @@ private fun SportBoard(
                 Text("SPORTS", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(start = (12 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp))
             }
-            item(key = "all") { SideRow("All sports", gamesLine(all, now), "", show == SHOW_ALL, s, Modifier.mark(show == SHOW_ALL, sideFocus)) { onShow(SHOW_ALL) } }
+            // The guide still being read: no count yet, rather than "0 games" beside "Looking in the guide…".
+            item(key = "all") { SideRow("All sports", if (board == null) "" else gamesLine(all, now), "", show == SHOW_ALL, s, Modifier.mark(show == SHOW_ALL, sideFocus)) { onShow(SHOW_ALL) } }
             items(sports.size, key = { "sp:" + sports[it] }) { i ->
                 val sp = sports[i]
                 SideRow(sp, gamesLine(bySport[sp].orEmpty(), now), "", show == sp, s, Modifier.mark(show == sp, sideFocus)) { onShow(sp) }
@@ -1575,8 +1589,9 @@ private fun SportBoard(
                         item(key = "follow") { ChipView("+  Follow a team or show", s, (if (terms.isEmpty()) Modifier.focusRequester(first) else Modifier).nav(up = toTabs), null, follow) }
                     }
                 }
-                // Jump to: each row's name and count; OK goes down to it.
-                if (show != SHOW_TEAMS && rows.size > 1) item(key = "jump") {
+                // Jump to: each row's name and count; OK goes down to it. Off by default (Settings › Menu & themes › Sport's Jump to):
+                // the column at the left lists the same sports with the same counts.
+                if (app.settings.sportJump && show != SHOW_TEAMS && rows.size > 1) item(key = "jump") {
                     Column {
                         Text("JUMP TO", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
                             letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(bottom = (6 * s).dp))

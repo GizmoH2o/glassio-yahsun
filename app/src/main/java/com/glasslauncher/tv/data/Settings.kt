@@ -167,7 +167,8 @@ class Settings(private val ctx: Context) {
     /** Back on the home screen starts the screensaver (like Apple TV). */
     var backSaver: Boolean get() = b("backSaver", true); set(v) = putB("backSaver", v)
     var synopsisScale: Float get() = f("synopsisScale", 1.0f); set(v) = putF("synopsisScale", v.coerceIn(0.6f, 2.0f))
-    var synopsisLines: Int get() = i("synopsisLines", 5); set(v) = putI("synopsisLines", v.coerceIn(1, 8))
+    /** The big picture's summary, in lines: 3 by default (5 ran on and was cut mid-word; the title's page has it all). */
+    var synopsisLines: Int get() = i("synopsisLines", 3); set(v) = putI("synopsisLines", v.coerceIn(1, 8))
     /** window (dots on a pill) | liquid (liquid-glass drops, no pill) | progress | hidden */
     var dotsMode: String get() = s("dotsMode", "liquid"); set(v) = putS("dotsMode", v)
     /** apple (Apple TV: the new picture opens up from the side with parallax) | slide (push) | fade */
@@ -298,6 +299,8 @@ class Settings(private val ctx: Context) {
     var sportLook: String get() = s("sportLook", "new"); set(v) = putS("sportLook", v)
     /** The Sport page as a tab in the top bar (while you follow a team or a show). */
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
+    /** The Sport page's Jump to chips above its rows (off: the sports column at the left does the same). */
+    var sportJump: Boolean get() = b("sportJump", false); set(v) = putB("sportJump", v)
     /** The News page in the top bar: BBC News headlines and your Live TV news channels. */
     var newsTab: Boolean get() = b("newsTab", true); set(v) = putB("newsTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)

@@ -618,6 +618,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.sportLook == "classic") "Classic" else "New" },
                     { st.sportLook = cycle(listOf("new", "classic"), st.sportLook, it) }),
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
+                Toggle("Sport's Jump to", "Chips above the Sport page's rows that go straight to one (the sports column at the left lists the same)", { st.sportJump }, { st.sportJump = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
                 Toggle("News tab", "A News page in the top bar: the day's headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
                 Adjust("News source", "Where the News page's headlines come from",
@@ -1709,6 +1710,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             .padding(horizontal = (11 * s).dp, vertical = (6.5f * s).dp),
                     )
                     categories.forEachIndexed { i, c ->
+                        // A heading over each group of pages: some twenty in one list were hard to find your way in.
+                        settingsGroup(c.title)?.let { h ->
+                            Text(h.uppercase(), color = th.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
+                                modifier = Modifier.padding(start = (11 * s).dp, top = ((if (i == 0) 4 else 12) * s).dp, bottom = (3 * s).dp))
+                        }
                         var f by remember { mutableStateOf(false) }
                         Text(
                             c.title, color = if (f) th.selInk else if (cat == i) th.ink else th.ink.copy(alpha = 0.82f), fontSize = (12.5f * s).sp,
@@ -1886,6 +1892,15 @@ private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation
                 modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp, end = (13 * s).dp, top = (8 * s).dp, bottom = (16 * s).dp))
         }
     }
+}
+
+/** The heading over Settings' list where a group of pages starts (at the page named [title]); null inside a group. Pure. */
+internal fun settingsGroup(title: String): String? = when (title) {
+    "Home" -> "Home & look"
+    "Catalogs" -> "Watching"
+    "Accounts & Home Assistant" -> "Accounts & this TV"
+    "Cameras" -> "Extras"
+    else -> null
 }
 
 /** Rows above a help line: their descriptions go there, for the selected row. */

@@ -69,11 +69,16 @@ object Inbox {
         runCatching {
             val f = com.glasslauncher.tv.live.LiveHome.following(app)
             val all = listOfNotNull(f.spot) + f.also + f.next + f.shows
-            for (a in all.distinctBy { "${it.channel}:${it.start}" }.sortedBy { it.start }.take(6)) {
+            // One line a match: the same one on six channels (each calling it something else) was six lines.
+            val sorted = all.distinctBy { "${it.channel}:${it.start}" }.sortedBy { it.start }
+            val groups = sorted.associateWith { com.glasslauncher.tv.live.LiveMatchGroup.of(it.title, it.start) }
+            for (b in bundle(sorted) { x, y -> groups[x]?.same(groups[y], null) == true }.take(6)) {
+                val a = b.first()
                 val on = a.start <= now && now < a.end
                 if (!on && a.start - now > 12 * 3_600_000L) continue
+                val where = if (b.size > 1) "${a.channelName} +${b.size - 1} more" else a.channelName
                 out += Entry(if (on) "STARTING NOW" else if (a.remind) "REMINDER" else "COMING UP", a.title,
-                    listOf(a.channelName, if (on) "OK to watch" else Dates.time(a.start)).filter { it.isNotBlank() }.joinToString(" · "),
+                    listOf(where, if (on) "OK to watch" else Dates.time(a.start)).filter { it.isNotBlank() }.joinToString(" · "),
                     a.art.ifBlank { a.logo }, "live:${a.channel}:${a.start}", on, channel = a.channel)
             }
         }
@@ -101,6 +106,13 @@ object Inbox {
         sp(c).edit().putStringSet("seen", entries.value.map { it.id }.toSet()).apply()
         unseen.value = false
     }
+}
+
+/** [items] in bundles of those [same] says go together, each with the first it met, in their order. Pure. */
+internal fun <T> bundle(items: List<T>, same: (T, T) -> Boolean): List<List<T>> {
+    val out = ArrayList<MutableList<T>>()
+    for (x in items) out.firstOrNull { same(it.first(), x) }?.add(x) ?: out.add(mutableListOf(x))
+    return out
 }
 
 /** Keeps the inbox current while Home is up (every few minutes), for the bell's dot. */

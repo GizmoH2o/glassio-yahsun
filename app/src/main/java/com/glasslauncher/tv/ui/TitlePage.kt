@@ -901,7 +901,9 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
                 .watchedBar(h.key, s),
             contentAlignment = Alignment.Center,
         ) {
-            RawText(h.name, color = Text2, fontSize = (8 * s).sp, modifier = Modifier.padding((4 * s).dp))
+            // Under the picture, and all there is when a title has none: its name as the card's face, not a grey caption.
+            RawText(h.name, color = LocalTheme.current.ink.copy(alpha = 0.9f), fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 4,
+                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding((6 * s).dp))
             // The poster style (Settings › Home): the poster painted as the streaming apps' (PosterArt), once made.
             val shownArt = art
             if (shownArt != null) androidx.compose.foundation.Image(shownArt, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
