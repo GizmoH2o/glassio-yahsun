@@ -755,7 +755,8 @@ private fun PersonCard(p: TitlePeople.Person, s: Float, modifier: Modifier, onCl
         // Two lines: at a readable size a whole name ("Tomokazu Sugita") rarely fits one under the photo.
         RawText(p.name, color = th.ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        RawText(p.role.ifBlank { " " }, color = Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        RawText(p.role.ifBlank { " " }, color = Text2, fontSize = (7.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

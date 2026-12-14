@@ -1339,7 +1339,7 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
             modifier = Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (3 * s).dp))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = (5 * s).dp, vertical = (4 * s).dp)) {
             RawText(a.item.name, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val line = listOfNotNull("S${e.season} · E${e.episode}", e.title.takeIf { it.isNotBlank() }, if (a.more > 0) "+${a.more} more" else null).joinToString(" · ")
+            val line = listOfNotNull("S${e.season} · E${e.episode}", episodeTitleShown(e.title), if (a.more > 0) "+${a.more} more" else null).joinToString(" · ")
             Text(line, color = Color.White.copy(alpha = 0.75f), fontSize = (6 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // One line however large the text (Settings › Home › Text size): the day gives way first.
@@ -1374,6 +1374,17 @@ private fun airDay(at: Long, now: Long): String {
         else -> Dates.shortDay(at)
     }
     return if (time.isEmpty()) day else "$day $time"
+}
+
+/**
+ * An episode's title worth showing beside "S2 · E11": none for a placeholder the guides give before the real one
+ * ("Episode 11", "TBA"), which said E11 twice and pushed the rest of the line out. Pure.
+ */
+internal fun episodeTitleShown(title: String): String? {
+    val t = title.trim()
+    if (t.isEmpty()) return null
+    if (Regex("(?i)^(episode|ep\\.?|chapter)\\s*\\d+$").matches(t) || t.equals("TBA", true) || t.equals("TBD", true)) return null
+    return t
 }
 
 /** How long until it's out: "35m", "21h 47m" within a day, else by the calendar ("1 day" tomorrow, "3 days"). */
