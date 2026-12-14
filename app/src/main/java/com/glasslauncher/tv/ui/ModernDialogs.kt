@@ -141,10 +141,13 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
     }
 }
 
-/** Whether a menu choice undoes or removes something (it reads red). */
+/**
+ * Whether a menu choice undoes or removes something (it reads red). Not Hide: every Hide (an app, a row, the scores)
+ * is undone by its Show, and red made it look like Delete.
+ */
 fun destructiveChoice(label: String): Boolean {
     val l = label.trim().lowercase()
-    return listOf("remove", "delete", "hide", "sign out", "forget", "clear", "uninstall", "reset", "unlink", "disconnect", "erase", "stop following")
+    return listOf("remove", "delete", "sign out", "forget", "clear", "uninstall", "reset", "unlink", "disconnect", "erase", "stop following")
         .any { l.startsWith(it) }
 }
 

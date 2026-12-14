@@ -1474,8 +1474,10 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
             if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 640, 360) }, item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        // Top left: LIVE, or the app it came from; top right: how many newer episodes are out.
-        if (live && item.type != LiveCards.TYPE_RECORDING && item.type != LiveCards.TYPE_RESUME) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
+        // Top left, one badge: LIVE with the channel's resolution in it (Live TV › Settings › Channels › Resolution badges),
+        // or the app it came from. (LIVE at one corner and FHD at the other was two badges for one card.)
+        val liveTag = live && item.type != LiveCards.TYPE_RECORDING && item.type != LiveCards.TYPE_RESUME
+        if (liveTag) RawText(Lang.tr("LIVE") + if (item.badge.isNotEmpty()) "  ·  ${item.badge}" else "", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(RED).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
         sourceTag(item.source)?.let { (name, dot) ->
             Row(Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(Color.Black.copy(alpha = 0.55f))
@@ -1485,10 +1487,8 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
                 Text(name, color = Color.White.copy(alpha = 0.92f), fontSize = (6.5f * s).sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (newer > 0) Text("+$newer", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopEnd).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(RED).padding(horizontal = (4 * s).dp, vertical = (0.5f * s).dp))
-        // A Live TV channel's resolution (Live TV › Settings › Channels › Resolution badges), as on Live TV's own cards.
-        else if (live && item.badge.isNotEmpty()) ResBadge(item.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
+        // A recording or a resumed show from Live TV (no LIVE badge): its resolution at the right, as on Live TV's own cards.
+        if (live && !liveTag && item.badge.isNotEmpty()) ResBadge(item.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
         // The title: its logo, else its name.
         if (!logoOnly) {
             if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
@@ -1496,7 +1496,8 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
             else RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp, end = (8 * s).dp))
         }
-        if (newer > 0) Text("NEW EPISODE", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
+        // How many newer episodes are out, in the one label (it was "+2" at the top as well).
+        if (newer > 0) Text(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (4 * s).dp))
         else if (item.upNext) Text("UP NEXT", color = Color.Black, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(Color.White).padding(horizontal = (4 * s).dp))

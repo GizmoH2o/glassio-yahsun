@@ -457,7 +457,10 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     } else     Row(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
         // No scrolling or focus group on either side (it all fits): those columns take the focus themselves, with nothing to show for it.
         Column(Modifier.width((206 * s).dp).fillMaxHeight()) {
-            Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
+            // The page's name as My List, Sport and News have theirs, what it searches under it.
+            Text("Search", color = LocalTheme.current.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
+            Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = (2 * s).dp))
             Spacer(Modifier.height((4 * s).dp))
             Box(Modifier.fillMaxWidth().clip(Ds.Pill).background(LocalTheme.current.surface).padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp)) {
                 Text(q.ifEmpty { "Type with the keys below" }, color = if (q.isEmpty()) Text2 else LocalTheme.current.ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
