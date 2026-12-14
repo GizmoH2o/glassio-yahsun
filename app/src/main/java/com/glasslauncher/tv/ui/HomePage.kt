@@ -1640,17 +1640,23 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
         val zoomFrom = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
         val zoomNow = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
         val zoomOn = look.zoom && !still
+        // Its picture's size (px), for a frame each time its farthest edge has moved half a pixel (zoomStepMs), not every
+        // frame: resting on a poster, the card and the page drew ~37 frames a second for a zoom no eye sees step.
+        val cardPx = remember { IntArray(2) }
         LaunchedEffect(shownOpen, zoomOn) {
             if (!zoomOn) { zoomFrom.longValue = 0L; return@LaunchedEffect }
             if (!shownOpen) return@LaunchedEffect
             zoomFrom.longValue = android.os.SystemClock.uptimeMillis()
             while (slowZoomOf(zoomFrom.longValue, zoomNow.longValue, CARD_ZOOM_PER_S) < SLOW_ZOOM_MAX) {
+                val step = zoomStepMs(cardPx[0], cardPx[1], CARD_ZOOM_X, CARD_ZOOM_Y, CARD_ZOOM_PER_S)
+                if (step > 0L) delay(step)
                 androidx.compose.runtime.withFrameMillis { zoomNow.longValue = android.os.SystemClock.uptimeMillis() }
             }
         }
         val zoom = { if (zoomFrom.longValue == 0L) 1f else slowZoomOf(zoomFrom.longValue, zoomNow.longValue, CARD_ZOOM_PER_S) }
         val picH = if (look.wide) h else (pw * OPEN_W * 9 / 16 * s).dp
-        if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height(picH).clipToBounds().graphicsLayer { alpha = picA }) {
+        if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height(picH).clipToBounds().graphicsLayer { alpha = picA }
+            .onSizeChanged { cardPx[0] = it.width; cardPx[1] = it.height }) {
             val pic = item.background.ifBlank { item.poster }
             trailerIds?.let { ids ->
                 CardTrailer(ids, Modifier.fillMaxSize(), followTv = look.followTv, insetPx = kotlin.math.ceil(1.8f * s * LocalDensity.current.density).toInt(),
