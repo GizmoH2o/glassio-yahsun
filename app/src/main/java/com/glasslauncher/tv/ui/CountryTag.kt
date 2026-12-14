@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.sp
 /**
  * A channel's country (US, UK, CA…) on a small glass pill, as Live TV draws it beside the name (LiveCountry):
  * nothing for "" (the tags off in Live TV's settings, or no country known). [onLight]: on a white card (the focus),
- * a dark pill instead.
+ * a dark pill instead; by default as the page is (a light page's tags were white on white).
  */
 @Composable
-fun CountryTag(code: String, s: Float, modifier: Modifier = Modifier, onLight: Boolean = false) {
+fun CountryTag(code: String, s: Float, modifier: Modifier = Modifier, onLight: Boolean = LocalTheme.current.light) {
     if (code.isEmpty()) return
     val shape = RoundedCornerShape(50)
     val ink = if (onLight) Ds.Ink else Color.White

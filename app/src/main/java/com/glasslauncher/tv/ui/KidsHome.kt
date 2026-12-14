@@ -96,7 +96,8 @@ fun KidsHome(app: GlassApp, s: Float, first: FocusRequester, active: Boolean, on
     // The ground's gradient as a small picture stretched: painted live over the whole screen it took a TV's graphics
     // chip 14 ms a frame (Kids Home at 30 fps); this, under 1.
     Box(Modifier.fillMaxSize().stretchedGradient(listOf(0f to KIDS_BG, 1f to Color(0xFF0E1830)))) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = (58 * s).dp, bottom = (36 * s).dp)) {
+        // Clear of the top bar and the name under its selected button (Button names): at 58 that name sat on Grown-ups.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = (72 * s).dp, bottom = (36 * s).dp)) {
             Row(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size((30 * s).dp).clip(CircleShape).background(KIDS_SUN), contentAlignment = Alignment.Center) {
                     RawText(name.take(1).uppercase(), color = KIDS_BG, fontSize = (15 * s).sp, fontWeight = FontWeight.Black)

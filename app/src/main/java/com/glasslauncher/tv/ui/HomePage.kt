@@ -1129,7 +1129,9 @@ private fun HeroText(
     LaunchedEffect(onPlayBtn || onSaveBtn || onSvc || onMoreHeld) { onFocus(onPlayBtn || onSaveBtn || onSvc || onMoreHeld) }
     // High contrast: a solid panel behind the words, whatever the picture is.
     val backing = if (LocalHighContrast.current) Modifier.clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(Color.Black.copy(alpha = 0.78f)).padding((8 * s).dp) else Modifier
-    Column(modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp).width(((if (LocalHighContrast.current) 380 else 330) * s).dp).then(backing)) {
+    // High contrast: the solid backing clips what's in it, so it's as wide as the buttons' row (380 cut the last button,
+    // "+ My Lis…"), and wider with a larger text size.
+    Column(modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp).width((if (LocalHighContrast.current) 420 * textGrow() else 330f).let { (it * s).dp }).then(backing)) {
         // In steps or Quick the page fades the words itself: only the current title's are drawn (an AnimatedContent with
         // no transition kept the old ones a frame longer, and a busy start-up left both on screen). All at once: they fade.
         val words: @Composable (HeroItem) -> Unit = { it ->
@@ -1865,7 +1867,11 @@ private fun AppTile(
                 .onGloballyPositioned { c -> val b = c.boundsInWindow(); val seen = b.width > 0f && b.height > 0f; if (seen != onScreen) onScreen = seen }
                 .onFocusChanged { focused = it.isFocused }
                 .tvPress(onLong = onLong, onKey = { ev -> onMoveKey(ev) || back(ev) }, onClick = onClick)
-                .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f),
+                .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f)
+                // White tiles (Black on white): the selected one gets a dark ring. Lifted a little and a shade greyer, it
+                // was hard to pick out among the others.
+                .then(if (focused && app.settings.tileStyle == "bow") Modifier.border((2.2f * s).dp, Ds.Ink,
+                    RoundedCornerShape(((if (appleLook()) maxOf(7f, Ds.R_ROW) else 7f) * s).dp)) else Modifier),
             contentAlignment = Alignment.Center,
         // Settings › Apps & icons › App tiles: Glass (live, the picture through) or Frosted (the theme's frosted plate,
         // as the Apps folder draws many tiles: lighter for a slow TV).
@@ -1879,7 +1885,7 @@ private fun AppTile(
                             row.forEach { e ->
                                 val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.settings.iconPack, app.icons.rev.intValue) { value = app.apps.artwork(e) }
                                 Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape((3 * s).dp)).background(Color.White.copy(alpha = 0.06f))) {
-                                    IconArt(art, "", "liquid", s * 0.35f)
+                                    IconArt(art, "", app.settings.tileStyle, s * 0.35f)
                                 }
                             }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -1892,8 +1898,9 @@ private fun AppTile(
                 // the selected one in its own colours on the focus plate chosen.
                 if (app.settings.focusColor) {
                     val lit = animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "appLit")
-                    FocusColorArt(art, entry.label, s, lit, app.settings.focusPlate)
-                } else IconArt(art, entry.label, "liquid", s)
+                    // On white tiles (Black on white) the icons rest dark: white glyphs (HDMI…) were white on white.
+                    FocusColorArt(art, entry.label, s, lit, app.settings.focusPlate, restOnLight = app.settings.tileStyle == "bow")
+                } else IconArt(art, entry.label, app.settings.tileStyle, s)
             }
             if (moving) Text("◀ ▶ ▲ ▼  ·  OK", color = Color.White, fontSize = (7 * s).sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (3 * s).dp).clip(RoundedCornerShape((4 * s).dp))

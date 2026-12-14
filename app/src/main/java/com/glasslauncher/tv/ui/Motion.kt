@@ -128,7 +128,12 @@ internal fun <T : Any> Presence(
 internal fun <T : Any> PageLayer(target: T?, reduce: Boolean, origin: Offset? = null,
     /** A title's page (Prime Video's motion: it rises into place, the title's name gliding to it). */
     title: Boolean = false, content: @Composable (T) -> Unit) {
-    if (LocalPrimeMotion.current && !reduce) { PrimePresence(target, title) { v -> content(v) }; return }
+    // The way it moves is chosen as the page opens and kept while it's up: switching Reduce motion swapped Prime Video's
+    // way for the plain one under an open page, which made it a new page (Settings, where the switch is, lost its search
+    // and its place). The next page opened moves the new way.
+    val primeNow = LocalPrimeMotion.current && !reduce
+    val prime = remember(target == null) { primeNow }
+    if (prime) { PrimePresence(target, title) { v -> content(v) }; return }
     val rise = with(LocalDensity.current) { 20.dp.toPx() }
     val enterMs = if (reduce) Motion.PLAIN_MS else Motion.ENTER_MS + if (origin != null) 60 else 0
     Presence(target, enterMs, if (reduce) Motion.PLAIN_MS else Motion.EXIT_MS, Modifier.fillMaxSize(), transform = { k, _ ->

@@ -1811,7 +1811,7 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
         is Note -> Text(row.text, color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(horizontal = (8 * s).dp, vertical = (6 * s).dp))
         is Toggle -> Frame(s, onClick = { row.set(!row.get()) }) { f ->
             Label(row.title, row.desc, s, Modifier.weight(1f), f)
-            DsSwitch(row.get(), s)
+            DsSwitch(row.get(), s, onPlate = f)
         }
         is Adjust -> {
             var editing by remember { mutableStateOf(false) }

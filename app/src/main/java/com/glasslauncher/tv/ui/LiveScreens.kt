@@ -1038,7 +1038,8 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (now) channelLine(a) else "${LiveHome.time(a.start)} · ${LiveHome.until(a.start - System.currentTimeMillis())} · ${a.channelName}",
-                color = AppleSecondary.copy(alpha = 0.8f), fontSize = (8.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                // The theme's secondary grey: the fixed light one was all but white on a light page.
+                color = Text2, fontSize = (8.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             if (a.country.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(a.country, s) }
         }

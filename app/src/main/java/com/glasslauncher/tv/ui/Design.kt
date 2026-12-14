@@ -252,9 +252,11 @@ fun DsButton(
 
 /** The switch of a setting, like tvOS's: green when on; off, a grey that shows on the theme's plate. */
 @Composable
-fun DsSwitch(on: Boolean, s: Float) {
+fun DsSwitch(on: Boolean, s: Float, onPlate: Boolean = false) {
     val t = LocalTheme.current
-    val off = if (t.light) Color(0xFFC7C7CC) else if (t.glass) Color.White.copy(alpha = 0.26f) else Ds.OffTrack
+    // [onPlate]: on the selected row's plate, the track in the selection's own ink: the glass themes' see-through white
+    // track and white knob were all but invisible on the white plate, so an Off switch vanished when you selected it.
+    val off = if (onPlate) t.selInk.copy(alpha = 0.3f) else if (t.light) Color(0xFFC7C7CC) else if (t.glass) Color.White.copy(alpha = 0.26f) else Ds.OffTrack
     Box(Modifier.width((34 * s).dp).height((20 * s).dp).clip(RoundedCornerShape(50)).background(if (on) Ds.On else off).padding((2.5f * s).dp)) {
         Box(Modifier.width((15 * s).dp).height((15 * s).dp).clip(RoundedCornerShape(50)).background(Color.White).align(if (on) Alignment.CenterEnd else Alignment.CenterStart))
     }
