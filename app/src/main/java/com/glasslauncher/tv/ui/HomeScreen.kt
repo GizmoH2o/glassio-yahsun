@@ -1325,6 +1325,11 @@ private fun FadeBackdrop(prev: ImageBitmap?, cur: ImageBitmap?, mix: androidx.co
     // shows it through glass drawn again too, which on a weak TV halved Home's frame rate as you navigated (34 ms a
     // frame, 20 without). The zoom is slow enough that the pause can't be seen; it goes on from where it was.
     val app = LocalContext.current.applicationContext as GlassApp
+    // While only the zoom moves, a frame each time the screen's farthest edge has moved half a pixel (~16 a second at
+    // 1080p), not 60: a whole screen drawn again for an eighth of a pixel kept the TV's graphics busy all the time Home
+    // sat still. During a crossfade, every frame.
+    val dm = LocalContext.current.resources.displayMetrics
+    val stepMs = remember(dm.widthPixels, dm.heightPixels) { zoomStepMs(dm.widthPixels, dm.heightPixels, HERO_ZOOM_X, HERO_ZOOM_Y, HERO_ZOOM_PER_S) }
     LaunchedEffect(slide, slowZoom, cur == null) {
         if (!slowZoom || cur == null) return@LaunchedEffect
         // Paused: nothing changes (no redraw). Going on: the time it was paused is added to when each picture came in,
@@ -1336,10 +1341,13 @@ private fun FadeBackdrop(prev: ImageBitmap?, cur: ImageBitmap?, mix: androidx.co
                 // (Waiting without asking for frames: no frame at all for the zoom while paused.)
                 if (pausedAt == 0L) pausedAt = now.longValue
                 kotlinx.coroutines.delay(100)
-            } else androidx.compose.runtime.withFrameMillis {
-                val f = android.os.SystemClock.uptimeMillis()
-                if (pausedAt != 0L) { val gap = f - pausedAt; since[0] += gap; since[1] += gap; pausedAt = 0L }
-                now.longValue = f
+            } else {
+                if (mix.value >= 1f && stepMs > 0L) kotlinx.coroutines.delay(stepMs)
+                androidx.compose.runtime.withFrameMillis {
+                    val f = android.os.SystemClock.uptimeMillis()
+                    if (pausedAt != 0L) { val gap = f - pausedAt; since[0] += gap; since[1] += gap; pausedAt = 0L }
+                    now.longValue = f
+                }
             }
         }
     }
@@ -1400,6 +1408,16 @@ internal fun slowZoomOf(since: Long, now: Long, perSecond: Float): Float =
 /** Cinematic: how long a trailer plays untouched before the page fades away from over it. */
 internal const val CINEMATIC_AFTER_MS = 4000L
 internal const val SLOW_ZOOM_MAX = 1.12f
+
+/**
+ * How long (ms) a picture of [w]×[h] px zooming [perSecond] around ([ox], [oy]) takes for its farthest edge to move
+ * [px]: the time between the frames the zoom needs. 0 for no zoom. Pure.
+ */
+internal fun zoomStepMs(w: Int, h: Int, ox: Float, oy: Float, perSecond: Float, px: Float = 0.5f): Long {
+    val far = maxOf(w * maxOf(ox, 1f - ox), h * maxOf(oy, 1f - oy))
+    if (far <= 0f || perSecond <= 0f) return 0L
+    return (px / (perSecond * far) * 1000f).toLong()
+}
 internal const val HERO_ZOOM_PER_S = 0.0047f
 internal const val HERO_ZOOM_X = 0.87f
 internal const val HERO_ZOOM_Y = 0.46f
@@ -2057,19 +2075,22 @@ internal fun FocusColorArt(art: Art?, label: String, s: Float, litState: android
     val crop = wide && !art.transparent
     val mod = Modifier.fillMaxSize().padding(if (crop) 0.dp else (8 * s).dp)
     val scale = if (crop) ContentScale.Crop else ContentScale.Fit
-    // All three layers stay composed; only their alpha changes, read while drawing (no recomposition).
+    // The colour layers (plate, the icon in its own colours) only while it's selected or fading: at rest they draw
+    // nothing, yet every tile made and recorded them, three layers a tile; the Apps folder's ~40 at once stalled its
+    // opening for a quarter of a second. Their alpha is still read while drawing: one recomposition as it lights or goes out.
+    val lit by remember(litState) { androidx.compose.runtime.derivedStateOf { litState.value > 0.001f } }
     Box(Modifier.fillMaxSize()) {
         // White: soft frosted white (not paper white). Dark: near-black glass. Glass: no plate at all, the tile
         // stays as it is and only the icon's colours come in. Black AMOLED: pure black.
         val light = plate == "light"
         // ModulateAlpha: each layer is one draw, so its opacity goes straight into the draw instead of an
         // off-screen pass per icon (eighteen of them every frame while the dock opened).
-        if (plate != "glass") Box(Modifier.fillMaxSize().graphicsLayer { alpha = litState.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }
+        if (lit && plate != "glass") Box(Modifier.fillMaxSize().graphicsLayer { alpha = litState.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }
             .background(when (plate) { "light" -> Color(0xE6E4E4EA); "glass" -> Color.Transparent; "amoled" -> Color.Black; else -> Color(0xF0141416) }))
         Image(bm, label, colorFilter = if (art.transparent) (if (restOnLight) blackGlyph else whiteGlyph) else grayscale, contentScale = scale,
             filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
             modifier = mod.graphicsLayer { alpha = (1f - litState.value) * if (art.transparent) 0.92f else 0.75f; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha })
-        Image(if (light) art.onLight else bm, label, contentScale = scale, filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        if (lit) Image(if (light) art.onLight else bm, label, contentScale = scale, filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
             modifier = mod.graphicsLayer { alpha = litState.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha })
     }
 }
