@@ -1541,7 +1541,7 @@ private fun SportBoard(
         // The column of sports: it moves only as far as needed (the page's pivot cut its "Sport" heading off).
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides NearestScroll) {
         LazyColumn(
-            Modifier.width((206 * s).dp).fillMaxHeight()
+            Modifier.width((206 * s * textGrow()).dp).fillMaxHeight()
                 .focusProperties { @Suppress("DEPRECATION") exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) { toRight(); FocusRequester.Cancel } else FocusRequester.Default } }
                 .focusGroup(),
             state = sideState,
@@ -1697,7 +1697,8 @@ private fun SportHero(a: LiveHome.Airing, s: Float, first: FocusRequester, toggl
     val t = LocalTheme.current
     val now = System.currentTimeMillis()
     val on = a.onNow(now)
-    Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
+    // Taller with a larger text size (textGrow): at Larger its buttons were cut off at the bottom.
+    Row(Modifier.fillMaxWidth().height((196 * s * textGrow()).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
             val m = matchOf(a)
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), on)
@@ -1888,7 +1889,8 @@ private fun storyCard(st: com.glasslauncher.tv.data.NewsFeed.Story) = LiveHome.A
 @Composable
 private fun NewsHero(st: com.glasslauncher.tv.data.NewsFeed.Story, channel: LiveHome.Airing?, s: Float, readMod: Modifier, toTabs: FocusRequester?, onRead: () -> Unit, watch: (LiveHome.Airing) -> Unit) {
     val t = LocalTheme.current
-    Row(Modifier.fillMaxWidth().height((196 * s).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
+    // Taller with a larger text size (textGrow): at Larger its buttons were cut off at the bottom.
+    Row(Modifier.fillMaxWidth().height((196 * s * textGrow()).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
             if (st.picture.isNotEmpty()) Picture(st.picture, Modifier.fillMaxSize(), 960, 540)
         }

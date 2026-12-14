@@ -1323,7 +1323,8 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(30_000); value = System.currentTimeMillis() } }
     val e = a.episode
     Box(
-        modifier.width((AIRING_W * s).dp).height((AIRING_W * 0.58f * s).dp)
+        // Wider with a larger text size (textGrow), as its lines are.
+        modifier.width((AIRING_W * s * textGrow()).dp).height((AIRING_W * 0.58f * s * textGrow()).dp)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen)
             .cardFocus(s, focused, 5f)

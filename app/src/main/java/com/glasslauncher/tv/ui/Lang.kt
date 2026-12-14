@@ -175,6 +175,13 @@ fun RawText(
 @Composable
 private fun screenUnit(): Float = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 960f
 
+/**
+ * How much larger text is drawn than written: Settings › Home › Text size, times the TV's own font size (1 at Normal).
+ * Boxes that are sized for the text in them grow by it, so a larger text size doesn't cut their words or buttons.
+ */
+@Composable
+internal fun textGrow(): Float = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+
 /** From this size up (in the screens' unit [s]) text is drawn as written; smaller text is lifted toward it. */
 internal const val LEGIBLE_FROM = 13f
 

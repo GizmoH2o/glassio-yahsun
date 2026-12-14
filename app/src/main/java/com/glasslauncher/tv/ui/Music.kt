@@ -67,7 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
+import com.glasslauncher.tv.ui.RawText as Text   // its sizes lifted as every screen's are (legibleSp), words as they are
 import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.data.NowPlaying
 import kotlinx.coroutines.delay
