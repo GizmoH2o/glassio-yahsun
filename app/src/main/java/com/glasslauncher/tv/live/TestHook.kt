@@ -56,11 +56,10 @@ import java.util.TreeMap
 internal object TestHook {
     const val ACTION = "com.glasslauncher.tv.live.TEST"
     private const val DUMP = "android.permission.DUMP"
-    private const val RECEIVER_EXPORTED = 2       // Context.RECEIVER_EXPORTED (Android 13), the shell sends it
 
     @JvmStatic
     fun register(c: Context, r: BroadcastReceiver) {
-        c.registerReceiver(r, IntentFilter(ACTION), DUMP, null, RECEIVER_EXPORTED)
+        androidx.core.content.ContextCompat.registerReceiver(c, r, IntentFilter(ACTION), DUMP, null, androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
     }
 
     @JvmStatic

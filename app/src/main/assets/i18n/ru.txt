@@ -1179,3 +1179,7 @@ Basketball	Баскетбол
 Hockey	Хоккей
 Baseball	Бейсбол
 Your teams	Ваши команды
+Record every episode	Записывать каждую серию
+Recording every episode	Запись каждой серии
+Repeats	Повторы
+Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Ничего в ближайшие 7 дней. Серии появятся здесь, как только будут в программе.

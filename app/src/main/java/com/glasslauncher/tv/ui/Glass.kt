@@ -228,6 +228,7 @@ half4 main(float2 fc) {
  */
 private object SharedShader {
     private var shader: Any? = null
+    @androidx.annotation.RequiresApi(33)
     fun get(): Any = shader ?: RuntimeShader(LIQUID_SKSL).also { shader = it }
 }
 
@@ -660,6 +661,7 @@ half4 main(float2 fc) {
 
 private object GlassSlideShader {
     private var shader: Any? = null
+    @androidx.annotation.RequiresApi(33)
     fun get(): RuntimeShader = (shader ?: RuntimeShader(GLASS_SLIDE_SKSL).also { shader = it }) as RuntimeShader
 }
 
@@ -763,6 +765,7 @@ half4 main(float2 fc) {
 
 private object DotsShader {
     private var shader: Any? = null
+    @androidx.annotation.RequiresApi(33)
     fun get(): RuntimeShader = (shader ?: RuntimeShader(DOTS_SKSL).also { shader = it }) as RuntimeShader
 }
 
@@ -829,6 +832,7 @@ internal fun sheetRegion(sheetW: Int, sheetH: Int, rootW: Int, x: Float, y: Floa
     return intArrayOf(sl, st, sw, sh, (sl / k - x).roundToInt(), (st / k - y).roundToInt(), (sw / k).roundToInt(), (sh / k).roundToInt())
 }
 
+@androidx.annotation.RequiresApi(31)
 private class PageShader(val bmp: ImageBitmap) {
     val shader = android.graphics.BitmapShader(bmp.asAndroidBitmap(), android.graphics.Shader.TileMode.DECAL, android.graphics.Shader.TileMode.DECAL)
     private val m = android.graphics.Matrix()
@@ -860,11 +864,11 @@ fun GlassDots(count: Int, head: () -> Float, tail: () -> Float, s: Float, modifi
     val cur = env.sharp?.takeIf { env.sharpIsPage }
     val prev = env.prevSharp?.takeIf { env.sharpIsPage }
     // DECAL bitmap shaders need Android 12+; the shader path itself needs 13, so only build them there.
-    val curS = remember(cur) { if (shaderOk) cur?.let { PageShader(it) } else null }
-    val prevS = remember(prev) { if (shaderOk) prev?.let { PageShader(it) } else null }
+    val curS = remember(cur) { if (Build.VERSION.SDK_INT >= 33) cur?.let { PageShader(it) } else null }
+    val prevS = remember(prev) { if (Build.VERSION.SDK_INT >= 33) prev?.let { PageShader(it) } else null }
     Canvas(modifier.width(wDp).height(hDp).onGloballyPositioned { pos.value = it.positionInRoot() }) {
         val h = head(); val t = tail()
-        if (shaderOk && curS != null) {
+        if (Build.VERSION.SDK_INT >= 33 && curS != null) {
             val p = pos.value
             curS.place(env.rootW, env.rootH, p)
             prevS?.place(env.rootW, env.rootH, p)

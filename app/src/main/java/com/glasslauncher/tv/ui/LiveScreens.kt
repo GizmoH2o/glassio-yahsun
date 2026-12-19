@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
@@ -510,16 +511,20 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
             }
             if (kit.popular && !popularFirst) popularRows(kit, s, true, country, popLeague, { popLeague = it }, Modifier)
         } else {
+            // A show followed: its episodes, no scores to hide.
+            val isShow = kinds[t] == com.glasslauncher.tv.live.LivePopular.Kind.SHOW
             header(t, "The next 7 days in the guide · Remind and Record at the right", s)
             item(key = "teamChips") {
                 Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
                     ChipView("‹  Following", s, Modifier.focusRequester(first), null) { leaveTeam() }
-                    scoresChoice(ctx, t, { dialog = it }) { reload++ }.let { (label, act) -> ChipView(label, s, Modifier, null, act) }
-                    ChipView(if (LiveHome.recordsMatches(ctx, t)) "Recording every match" else "Record every match", s, Modifier, null) {
+                    if (!isShow) scoresChoice(ctx, t, { dialog = it }) { reload++ }.let { (label, act) -> ChipView(label, s, Modifier, null, act) }
+                    val recording = LiveHome.recordsMatches(ctx, t)
+                    ChipView(if (isShow) (if (recording) "Recording every episode" else "Record every episode")
+                        else if (recording) "Recording every match" else "Record every match", s, Modifier, null) {
                         val on = !LiveHome.recordsMatches(ctx, t)
                         scope.launch {
                             withContext(Dispatchers.IO) { LiveHome.setRecordsMatches(app, t, on) }
-                            toast(ctx, if (on) "Recording every match · $t" else "Reminders only · $t")
+                            toast(ctx, if (on) (if (isShow) "Recording every episode · $t" else "Recording every match · $t") else "Reminders only · $t")
                             reload++
                         }
                     }
@@ -547,12 +552,13 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
                 }
             }
             if (td == null) { hint("Looking in the guide…", s); return@LivePage }
-            if (td.matches.isEmpty() && td.shows.isEmpty()) hint("No matches in the next 7 days. They show here as soon as they're in the guide.", s)
+            if (td.matches.isEmpty() && td.shows.isEmpty()) hint(if (isShow) "Nothing in the next 7 days. Episodes show here as soon as they're in the guide."
+                else "No matches in the next 7 days. They show here as soon as they're in the guide.", s)
             td.matches.forEach { a ->
                 if (a.day.isNotEmpty()) section(a.day, s, "day:" + a.key())
                 item(key = "m:" + a.key()) { EventRowView(a, s, shown, true, toggle) { watch(a) } }
             }
-            eventRows("Replays and shows", td.shows, s, true, shown, toggle, watch)
+            eventRows(if (isShow) "Repeats" else "Replays and shows", td.shows, s, true, shown, toggle, watch)
             info?.let { teamInfoRows(it, s) }
         }
     }
@@ -631,7 +637,7 @@ private fun TableRowView(s: Float, rank: String, team: String, numbers: Array<St
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun LivePage(s: Float, top: Float = 34f, state: androidx.compose.foundation.lazy.LazyListState? = null, bg: Color? = null, content: LazyListScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (bg == null) Modifier.themeGround() else Modifier.background(bg))) {
+    Box(Modifier.fillMaxSize().then(if (bg == null) Modifier.themeGround() else Modifier.background(bg))) {
         val rowScroll = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides RowPivot, LocalRowScroll provides rowScroll) {
             LazyColumn(
@@ -1894,9 +1900,10 @@ private fun followedLine(kit: FollowKit): String {
     if (!kit.byKind) return "${kit.terms.size} followed"
     val n = { k: com.glasslauncher.tv.live.LivePopular.Kind -> kit.terms.count { (kit.kinds[it] ?: com.glasslauncher.tv.live.LivePopular.Kind.SHOW) == k } }
     val parts = listOf(
-        n(com.glasslauncher.tv.live.LivePopular.Kind.TEAM).let { if (it == 0) "" else "$it " + (if (it == 1) "team" else "teams") },
-        n(com.glasslauncher.tv.live.LivePopular.Kind.LEAGUE).let { if (it == 0) "" else "$it " + (if (it == 1) "league" else "leagues") },
-        n(com.glasslauncher.tv.live.LivePopular.Kind.SHOW).let { if (it == 0) "" else "$it " + (if (it == 1) "show" else "shows") },
+        // A no-break space: a line that wraps keeps "1 show" together.
+        n(com.glasslauncher.tv.live.LivePopular.Kind.TEAM).let { if (it == 0) "" else "$it\u00A0" + (if (it == 1) "team" else "teams") },
+        n(com.glasslauncher.tv.live.LivePopular.Kind.LEAGUE).let { if (it == 0) "" else "$it\u00A0" + (if (it == 1) "league" else "leagues") },
+        n(com.glasslauncher.tv.live.LivePopular.Kind.SHOW).let { if (it == 0) "" else "$it\u00A0" + (if (it == 1) "show" else "shows") },
     ).filter { it.isNotEmpty() }
     return parts.joinToString(" · ")
 }
@@ -1925,13 +1932,15 @@ private fun SportHint(text: String, s: Float) {
 @Composable
 private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val t = LocalTheme.current
-    Focusable(modifier.fillMaxWidth().height(((if (sub.isEmpty()) 32 else 40) * s).dp), (10 * s).dp, onClick = onClick, grow = 1.02f, look = Look.PLATE) { f ->
+    // A line under the name that doesn't fit ("1 team · 1 league · 1 show") takes a second line, not cut off.
+    val minH = ((if (sub.isEmpty()) 32 else 40) * s).dp
+    Focusable(modifier.fillMaxWidth().heightIn(min = minH), (10 * s).dp, onClick = onClick, grow = 1.02f, look = Look.PLATE) { f ->
         val ink = lerp(if (on) t.ink else t.ink.copy(alpha = 0.78f), t.selInk, f)
         if (on && f < 0.5f) Box(Modifier.matchParentSize().background(t.ink.copy(alpha = 0.10f)))
-        Row(Modifier.fillMaxSize().padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = minH).padding(horizontal = (12 * s).dp, vertical = (4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, color = ink, fontSize = (11 * s).sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 1)
+                if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 2)
             }
             if (count.isNotEmpty()) Text(count, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(LIVE_RED).padding(horizontal = (6 * s).dp, vertical = (1.5f * s).dp))

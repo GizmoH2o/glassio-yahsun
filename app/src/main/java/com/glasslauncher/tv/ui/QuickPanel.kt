@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -182,7 +183,7 @@ private fun ControlCenter(
                 onDismiss(); QuickAsk.profiles.intValue++
             }
             // Music playing on the TV: Now Playing, full screen (as Apple TV's Control Center has it).
-            val song = com.glasslauncher.tv.data.NowPlaying.track.value
+            val song = com.glasslauncher.tv.data.NowPlaying.track.collectAsState().value
             if (song != null && song.title.isNotBlank()) CcTile(song.title, Lang.tr(if (song.playing) "Now playing" else "Paused") + (if (song.artist.isNotBlank()) " · " + song.artist else ""),
                 song.playing, Modifier.fillMaxWidth()) { onDismiss(); MusicUi.fullOpen.value = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

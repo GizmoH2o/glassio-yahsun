@@ -1178,3 +1178,7 @@ Basketball	Pallacanestro
 Hockey	Hockey
 Baseball	Baseball
 Your teams	Le tue squadre
+Record every episode	Registra ogni episodio
+Recording every episode	Registrazione di ogni episodio
+Repeats	Repliche
+Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Niente nei prossimi 7 giorni. Gli episodi compaiono qui appena sono nella guida.

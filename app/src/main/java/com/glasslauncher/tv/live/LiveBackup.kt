@@ -253,6 +253,7 @@ internal object LiveBackup {
     /** `name` in Downloads, the old one replaced. */
     @Throws(IOException::class)
     private fun write(c: Context, name: String, text: String) {
+        if (Build.VERSION.SDK_INT < 29) throw IOException("Downloads needs Android 10")     // available() says so first
         val r = c.contentResolver
         val old = find(c, name)
         if (old != null) r.delete(old, null, null)

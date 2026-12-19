@@ -485,6 +485,7 @@ internal object LiveFollow {
         val skipped = skipped(c)
         for (term in terms) {
             val k = Xtream.fold(term)
+            val episodes = episodes(c, k)
             var n = 0
             val found = LiveNames.find(c, LiveNames.of(c, k), now, now + AHEAD, 80)
             if (rank != null) {     // the same match on several: the best channel's first (it's the one set)
@@ -503,7 +504,7 @@ internal object LiveFollow {
                 p.end = f.end
                 Xtream.mark(p)
                 LiveTags.apply(c, p, f.tags)     // its LIVE mark (taken out of the title)
-                if (p.live || LiveOptions.followAll(c)) list.add(arrayOf(ch, p, LiveMatchGroup.of(p.title, p.start)))
+                if (p.live || LiveOptions.followAll(c) || episodes) list.add(arrayOf(ch, p, LiveMatchGroup.of(p.title, p.start)))
             }
             // One listing of each match: the match itself before a show about it, then the best channel's, then the first.
             val team = LiveNames.known(k)
@@ -635,7 +636,8 @@ internal object LiveFollow {
 
     /** A reminder for `p` on `ch` (unless one is there for that show then, on any channel, or it was cancelled). */
     private fun remind(c: Context, term: String, ch: Xtream.Channel, p: Xtream.Program, skipped: Set<String>): Boolean {
-        if (!p.live && !LiveOptions.followAll(c)) return false     // Match alerts: live events only
+        val episodes = episodes(c, term)
+        if (!p.live && !LiveOptions.followAll(c) && !episodes) return false     // Match alerts: live events only (a show recorded: all)
         val id = Xtream.fold(p.title) + "|" + p.start
         if (skipped.contains(id)) return false
         // The same match under another name ("Man Utd v Roma"), or a show about it: cancelled, told of or set already is the same.
@@ -663,7 +665,7 @@ internal object LiveFollow {
         }
         if (mine >= PER_TERM) return false
         val it = LiveSchedule.Item()
-        it.kind = if (match != null && recordsMatches(c, term)) LiveSchedule.RECORD else LiveSchedule.REMIND     // a show about it: a reminder
+        it.kind = if ((match != null || episodes) && recordsMatches(c, term)) LiveSchedule.RECORD else LiveSchedule.REMIND     // a show about it: a reminder
         it.ch = ch
         it.start = p.start
         it.end = p.end
@@ -674,6 +676,10 @@ internal object LiveFollow {
         AppLog.w("follow: reminder at " + p.start)
         return true
     }
+
+    /** A show followed with Record every episode: each of its airings ahead is recorded, live or not. */
+    private fun episodes(c: Context, term: String): Boolean =
+        recordsMatches(c, term) && LiveHome.kind(c, term) == LivePopular.Kind.SHOW
 
     private fun skipped(c: Context): Set<String> {
         val out = HashSet<String>()

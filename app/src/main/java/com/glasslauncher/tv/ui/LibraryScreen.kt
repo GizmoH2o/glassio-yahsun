@@ -215,7 +215,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (following) Box(Modifier.fillMaxSize().paneEnter(FOLLOWING)) { FollowingScreen(app, downAsk = downAsk + followDown, toTabs = selPill, embedded = true, top = 20f) { onClose() } }
-            else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            else Box(Modifier.fillMaxSize()) {
         // TV scrolling: the selected row always sits at the same height. Moving left / right inside a row never
         // scrolls (the default "just bring it into view" nudged the page up and down with every poster).
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides PivotScroll) {

@@ -23,6 +23,7 @@ internal abstract class Recording {
     abstract fun setTranslationY(y: Float)
     abstract fun draw(c: Canvas)
 
+    @androidx.annotation.RequiresApi(29)
     private class Node(name: String?) : Recording() {
         private val node = RenderNode(name)
 

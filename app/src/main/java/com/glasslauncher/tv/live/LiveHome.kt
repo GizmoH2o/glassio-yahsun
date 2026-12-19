@@ -789,7 +789,9 @@ object LiveHome {
         val first = firstAirings(list, earlier)
         var matches: MutableList<Array<Any?>> = ArrayList()
         val shows: MutableList<Array<Any?>> = ArrayList()
-        for (a in list) (if (firstAiring(a, first)) matches else shows).add(a)
+        // A show: its airings by day (first airings and repeats are a match's).
+        val isShow = kind(c, name) == LivePopular.Kind.SHOW
+        for (a in list) (if (isShow || firstAiring(a, first)) matches else shows).add(a)
         matches = merged(matches)
         var day: String? = null
         var i = 0
@@ -931,6 +933,8 @@ object LiveHome {
             folded.add(k)
             if (byEpg.isEmpty()) continue
             val names = LiveNames.of(c, k)
+            // A show followed: its every episode (live or not). Its reminders still follow Match alerts (live only, unless all).
+            val anyAiring = all || kind(c, term) == LivePopular.Kind.SHOW
             for (f in LiveNames.find(c, names, now, now + ahead, max * 2)) {
                 val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
@@ -940,7 +944,7 @@ object LiveHome {
                 p.icon = f.icon ?: ""
                 Xtream.mark(p)
                 LiveTags.apply(c, p, f.tags)
-                if (!p.live && !all) continue
+                if (!p.live && !anyAiring) continue
                 if (!names.`in`(Xtream.fold(p.title))) continue
                 if (!seen.add(Xtream.fold(p.title) + "|" + p.start)) continue
                 out.add(arrayOf(ch, p, k))

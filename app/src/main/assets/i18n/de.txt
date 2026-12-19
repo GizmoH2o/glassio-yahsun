@@ -1179,3 +1179,7 @@ Basketball	Basketball
 Hockey	Eishockey
 Baseball	Baseball
 Your teams	Deine Teams
+Record every episode	Jede Folge aufnehmen
+Recording every episode	Jede Folge wird aufgenommen
+Repeats	Wiederholungen
+Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Nichts in den nächsten 7 Tagen. Folgen erscheinen hier, sobald sie im Programm stehen.
