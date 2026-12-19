@@ -111,6 +111,24 @@ object LiveHome {
         return if (f == null) "" else f.crest
     }
 
+    /** A crest, else a popular league's or team's logo ("": none). */
+    @JvmStatic
+    fun picture(c: Context, term: String?): String = crest(c, term).ifEmpty { LivePopular.picture(term) }
+
+    /** Whether something followed is a team, a league or sport, or a show (a team ESPN found counts as one). */
+    @JvmStatic
+    fun kind(c: Context, term: String?): LivePopular.Kind {
+        val f = LiveTeamInfo.saved(c, Xtream.fold(term))
+        return LivePopular.kind(term, f != null && !f.none())
+    }
+
+    /** Follows a popular one, with its other names in the guide (F1 for Formula 1). Background thread. */
+    @JvmStatic
+    fun followPopular(c: Context, term: String, also: String) {
+        LiveFollow.add(c, term)
+        if (also.isNotBlank() && LiveFollow.alsoCalled(c, term).isBlank()) LiveFollow.setAlsoCalled(c, term, also)
+    }
+
     /** Looks the followed teams up, for their crests. Background thread. */
     @JvmStatic
     fun findTeams(c: Context) {
@@ -1454,6 +1472,10 @@ object LiveHome {
     }
 
     /** Live TV's side: the channel the small window left on (-1: none), read once. */
+    /** Whether the small window changed channel since Live TV last opened (takeNextChannel would give it). */
+    @JvmStatic
+    fun nextChannelPending(c: Context): Boolean = File(c.filesDir, NEXT_CHANNEL_FILE).exists()
+
     @JvmStatic
     fun takeNextChannel(c: Context): Int {
         val f = File(c.filesDir, NEXT_CHANNEL_FILE)
@@ -1540,8 +1562,12 @@ object LiveHome {
         val now = System.currentTimeMillis()
         val phrases: MutableList<Array<String>> = ArrayList()
         phrases.add(parts)
-        // More than asked for: one show on many channels comes down to one.
-        val found = XmltvStore.findAny(c, phrases, now, now + LiveOptions.daysAhead(c) * 24 * 3600_000L, max * 40)
+        // More than asked for: one show on many channels comes down to one. A known team under all its names ("Man Utd"
+        // finds Manchester United too, and not "outdoor"), as Live TV's own search found them.
+        val to = now + LiveOptions.daysAhead(c) * 24 * 3600_000L
+        val names = if (pick) null else LiveNames.of(c, Xtream.fold(words).jtrim())
+        val found = if (names != null && names.isKnown()) LiveNames.find(c, names, now, to, max * 40)
+            else XmltvStore.findAny(c, phrases, now, to, max * 40)
         val byGuide: MutableMap<String, Xtream.Channel> = HashMap()
         val hide: Set<Int> = if (pick) LiveHide.away(c, l, false) else Collections.emptySet()
         for (ch in l.all()) {
@@ -1646,6 +1672,15 @@ object LiveHome {
         val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
+        // A number typed: that channel first (as Live TV's own search found it), then the names with it.
+        val typed = Xtream.fold(words).jtrim()
+        if (typed.isNotEmpty() && typed.all { it in '0'..'9' }) {
+            for (ch in order) {
+                if (out.size >= max) break
+                if (ch.num.toString() != typed || ch.name == null || LiveOptions.isLockedAnyProcess(c, ch.category) || !seen.add(ch.id)) continue
+                out.add(airing(c, ch, onNow(c, ch, now)))
+            }
+        }
         for (ch in order) {
             if (out.size >= max) break
             if (ch.name == null || !seen.add(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
@@ -1655,6 +1690,107 @@ object LiveHome {
             if (all) out.add(airing(c, ch, onNow(c, ch, now)))
         }
         return out
+    }
+
+    /** The channels watched lately, newest first, with what's on now (Search's Live TV results before anything is typed). Blocking. */
+    @JvmStatic
+    fun recentChannels(c: Context, max: Int): MutableList<Airing> {
+        val out: MutableList<Airing> = ArrayList()
+        if (!Xtream.ready(c)) return out
+        val now = System.currentTimeMillis()
+        val seen: MutableSet<Int> = HashSet()
+        for (ch in LiveHide.shown(c, Xtream.recent(c))) {
+            if (out.size >= max) break
+            if (ch.name == null || LiveOptions.isLockedAnyProcess(c, ch.category) || !seen.add(ch.id)) continue
+            out.add(airing(c, ch, onNow(c, ch, now)))
+        }
+        return out
+    }
+
+    /**
+     * Shows that are over but still kept by their channel's catch-up, with these words in their title, the latest first;
+     * one show on copies of a channel once. The full guide's, and the guides saved on the TV. Blocking.
+     */
+    @JvmStatic
+    fun findCatchup(c: Context, words: String?, max: Int): MutableList<Airing> {
+        val out: MutableList<Airing> = ArrayList()
+        if (!Xtream.ready(c) || LiveProfiles.kids(c)) return out
+        val l = Xtream.saved(c) ?: return out
+        val parts = Xtream.fold(words).jtrim().jsplit("\\s+")
+        if (parts.size == 0 || parts[0].isEmpty()) return out
+        val now = System.currentTimeMillis()
+        // The channels that keep catch-up, by guide id (of copies, the one keeping most days).
+        val byGuide: MutableMap<String, Xtream.Channel> = HashMap()
+        var days = 0
+        for (ch in l.all()) {
+            if (ch.archive <= 0 || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
+            days = Math.max(days, ch.archive)
+            val e = ch.epg
+            if (e == null || e.isEmpty()) continue
+            val k = e.lowercase(Locale.ROOT)
+            val had = byGuide[k]
+            if (had == null || ch.archive > had.archive) byGuide[k] = ch
+        }
+        if (days == 0) return out
+        val from = now - Math.min(14, days) * 24 * 3600_000L
+        val hits: MutableList<Array<Any>> = ArrayList()
+        if (LiveOptions.fullGuide(c) && byGuide.isNotEmpty()) {
+            val phrases: MutableList<Array<String>> = ArrayList()
+            phrases.add(parts)
+            // A known team under all its names, as findShows. The last two days first (the guide lists oldest first, up to
+            // the limit), the rest when that's not enough.
+            val names = LiveNames.of(c, Xtream.fold(words).jtrim())
+            val ask = { a: Long -> if (names.isKnown()) LiveNames.find(c, names, a, now, max * 40) else XmltvStore.findAny(c, phrases, a, now, max * 40) }
+            var found = ask(now - 2 * 24 * 3600_000L)
+            if (found.size < max && from < now - 2 * 24 * 3600_000L) found = ask(from)
+            for (f in found) {
+                val ch = byGuide[f.epg] ?: continue
+                val p = Xtream.Program()
+                p.title = f.title!!
+                p.about = ""
+                p.icon = f.icon ?: ""
+                p.start = f.start
+                p.end = f.end
+                Xtream.mark(p)
+                LiveTags.apply(c, p, f.tags)
+                hits.add(arrayOf(ch, p))
+            }
+        }
+        for (o in LiveSearch.savedShows(c, l, parts, from)) hits.add(o)
+        for (o in catchupPicks(hits, now, max)) out.add(airing(c, o[0] as Xtream.Channel, o[1] as Xtream.Program))
+        return out
+    }
+
+    /**
+     * Of `hits` ({channel, programme}), those over and still kept by their channel's catch-up, the latest first, one
+     * show on copies of a channel (or found twice) once, `max` at most. Pure.
+     */
+    @JvmStatic
+    fun catchupPicks(hits: List<Array<Any>>, now: Long, max: Int): MutableList<Array<Any>> {
+        val kept = hits.filter { LiveView.replayable(it[0] as Xtream.Channel, it[1] as Xtream.Program, now) }
+            .sortedByDescending { (it[1] as Xtream.Program).start }
+        val out: MutableList<Array<Any>> = ArrayList()
+        val seen: MutableSet<String> = HashSet()
+        for (o in kept) {
+            if (out.size >= max) break
+            val ch = o[0] as Xtream.Channel
+            val p = o[1] as Xtream.Program
+            if (!seen.add(ch.id.toString() + ":" + p.start) || !seen.add(Xtream.fold(ch.name) + "|" + p.title + "|" + p.start)) continue
+            out.add(o)
+        }
+        return out
+    }
+
+    /** Live TV playing show `a` (over, kept by its channel's catch-up) from its start. */
+    @JvmStatic
+    fun openCatchup(c: Context, a: Airing): Intent {
+        return HomeApps.liveIntent(c, -1, false)
+            .setData(android.net.Uri.parse("zero-live://catchup/" + a.channel + "/" + a.start))     // a distinct intent per show
+            .putExtra(Live.EXTRA_RESUME_CHANNEL, a.channel)
+            .putExtra(Live.EXTRA_RESUME_START, a.start)
+            .putExtra(Live.EXTRA_RESUME_END, a.end)
+            .putExtra(Live.EXTRA_RESUME_TITLE, a.p?.title ?: a.title)
+            .putExtra(Live.EXTRA_RESUME_AT, 0L)
     }
 
     /**

@@ -336,8 +336,13 @@ class MainActivity : ComponentActivity() {
         if (i?.hasExtra("kids_test") == true) com.glasslauncher.tv.data.KidsTest.on.value = i.getBooleanExtra("kids_test", false)
         if (i?.hasExtra("offline_test") == true) com.glasslauncher.tv.data.Online.up.value = !i.getBooleanExtra("offline_test", false)
         // Live TV's More info on a programme TMDB doesn't know: Search, on Titles, for its name.
-        i?.getStringExtra("open_search")?.takeIf { it.isNotBlank() }?.let {
-            app.requestSearchFilter = i.getStringExtra("open_search_filter") ?: "titles"
+        // From Live TV (its Search key, its menu): Search on Live TV's results (or everything, as set), maybe nothing typed,
+        // and Back goes back to Live TV.
+        i?.getStringExtra("open_search")?.takeIf { it.isNotBlank() || i.getStringExtra("open_search_back") == "live" }?.let {
+            val back = i.getStringExtra("open_search_back").orEmpty()
+            val filter = i.getStringExtra("open_search_filter") ?: "titles"
+            app.requestSearchFilter = if (back == "live" && filter == "live") app.settings.liveSearchFrom else filter
+            app.requestSearchBack = back
             app.requestSearchFor = System.identityHashCode(this)     // this home screen's (not another copy's)
             app.requestSearch.value = it
         }

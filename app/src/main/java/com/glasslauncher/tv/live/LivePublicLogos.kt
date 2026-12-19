@@ -137,6 +137,10 @@ internal object LivePublicLogos {
      * What the last look-up matched, kept so the next opening has the logos at once without reading the database:
      * each channel (its id) with what it was matched by (`signature`) and its logo ("" for none), and the index's time.
      */
+    /** The matches last read, for the file as it was then (its time and size); read-only to callers. */
+    private var read: Matches? = null
+    private var readStamp = -1L
+
     class Matches {
         @JvmField var indexAt = 0L
         /** The channels' fingerprint when they were matched (Live.logoPrint): the same, every match still holds. */
@@ -156,6 +160,12 @@ internal object LivePublicLogos {
             val m = Matches()
             val f = File(c.filesDir, MATCHES)
             if (!f.exists()) return m
+            // Read already (Live TV opening reads it beside the channels, not after them): that one, for the same file.
+            val stamp = f.lastModified() * 31 + f.length()
+            val had = read
+            if (had != null && readStamp == stamp) return had
+            read = m
+            readStamp = stamp
             try {
                 FileInputStream(f).use { input ->
                     val o = JSONObject(Xtream.read(input))

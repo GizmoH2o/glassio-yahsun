@@ -356,6 +356,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             searchQuery.value = q
             SearchFilter.now.value = app.requestSearchFilter
             app.requestSearchFilter = "titles"
+            SearchFilter.backTo.value = app.requestSearchBack
+            app.requestSearchBack = ""
             onScreenNow(Screen.Search)
         }
     }
@@ -367,7 +369,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             seen = n
             if (!com.glasslauncher.tv.AskFor.takes(com.glasslauncher.tv.AskFor.owner(0, app.frontHome), me)) return@collect     // the front one listens
             searchQuery.value = ""
-            SearchFilter.now.value = "all"
+            SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""
             SearchFilter.listen.value = true
             onScreenNow(Screen.Search)
         }
@@ -847,7 +849,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     }
                     TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
-                        onFocus = { tabFocused = it }, onDown = { runCatching { heroFocus.requestFocus() } }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
+                        onFocus = { tabFocused = it }, onDown = { runCatching { heroFocus.requestFocus() } }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
                     // A followed team playing now: its score under the tabs, going with them as the page scrolls
                     // (Settings › Home › Live match ticker).
                     if (settings.homeTicker) MatchTicker(app, s, Modifier.align(Alignment.TopCenter).padding(top = (50 * s).dp))
@@ -939,7 +941,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
                 })
                 TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
-                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; onScreen(to) }
+                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) }
             }
             if (isTab) lastTab.value = tabPageNow
             PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
@@ -954,7 +956,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
                 tabBody(tabPage) { tabPage ->
                 Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv) 0.dp else (48 * s).dp)) {
-                    if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
+                    if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }

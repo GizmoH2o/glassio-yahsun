@@ -142,6 +142,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     @Volatile var requestSearchFilter = "titles"
     /** The home screen (its activity's identity hash) [requestSearch] is for; 0: whichever ([AskFor.takes]). */
     @Volatile var requestSearchFor = 0
+    /** Where Back from the Search [requestSearch] opens goes: "live" (Live TV, which opened it), "" (Home, as usual). */
+    @Volatile var requestSearchBack = ""
     /** The home screen last in front (its activity's identity hash; 0: none yet): requests no launch named go to it. */
     @Volatile var frontHome = 0
     /** Bumped with every request, so asking for the same tab twice (or while the screen was asleep) still works. */

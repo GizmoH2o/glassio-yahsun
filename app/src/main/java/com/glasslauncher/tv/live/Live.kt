@@ -229,6 +229,8 @@ internal class Live : Activity() {
 
         /** Running out for this long counts. */
         private const val WAIT_MS = 1000L
+        /** Live through the TV's buffer: in hand before a tuned channel first plays (LiveOptions.Unstuck.startMs). */
+        private const val START_RESERVE_MS = 5_000L
         private const val LONG_WAIT_MS = 4000L
 
         private const val MULTIVIEW = 7
@@ -355,6 +357,7 @@ internal class Live : Activity() {
                 if (wasReady && bufferingSince > 0 && up - bufferingSince >= LONG_WAIT_MS) noteStop()
                 if (playing != null && catchup == null && recordingFile == null) playedOn = playing!!.id
             }
+            if (state == Player.STATE_READY && loadGuard != null) loadGuard!!.startMs = 0     // started: the reserve's for running out now
             bufferingSince = if (state == Player.STATE_BUFFERING) up else 0
             if (loadGuard != null) loadGuard!!.reserveMs = if (catchup == null && recordingFile == null && !shifted()) LiveOptions.liveReserve(this@Live) * 1000L else 0
             // Rewind any channel on a poor connection: its one long download falls behind (a lossy line slows a single
@@ -543,11 +546,33 @@ internal class Live : Activity() {
         override fun onTransferEnd(s: DataSource, spec: DataSpec, network: Boolean) {}
     }
 
+    /** When this Live TV was made (uptime), for the log's "channels shown after"; 0 once said. */
+    private var madeAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        madeAt = SystemClock.uptimeMillis()
         super.onCreate(savedInstanceState)
         Prefs.init(this)      // the language too: it may have changed since this process started
         AppLog.keepIn(File(filesDir, "live-log.txt"))
         LivePlaylists.finish(this)
+        // The last stream again at once (opened plainly on the last channel): the provider takes a second or two to answer.
+        if (savedInstanceState == null && plainIntent(intent)) earlyFromLast()
+        // The saved list read now (in the language just set, the playlist switched to), while the screen is made: load() then finds it in memory.
+        run {
+            val app = applicationContext
+            // The list as Live TV last showed it, to show at once (load() takes it); without one, the saved list read and
+            // merged now, and the public logos' last matches, while the screen is made: load() then finds them in memory.
+            val logos = LiveOptions.logoSource(this) == LiveOptions.LOGOS_PUBLIC || LiveLogoChoice.picks(this).isNotEmpty()
+            val task = java.util.concurrent.FutureTask(java.util.concurrent.Callable {
+                readPrepared(app) ?: run {
+                    Xtream.warm(app)
+                    if (logos) LivePublicLogos.matches(app)
+                    null
+                }
+            })
+            preparedTask = task
+            Thread(task, "list-read").start()
+        }
         if (!freezesWatched) {
             freezesWatched = true
             CrashLog.watchFreezes(this)
@@ -1181,6 +1206,7 @@ internal class Live : Activity() {
     private var trackSelector: DefaultTrackSelector? = null
 
     private fun releasePlayer() {
+        dropEarly()
         if (player == null) return
         player!!.removeListener(listener)
         player!!.release()
@@ -1350,28 +1376,200 @@ internal class Live : Activity() {
         val run = loadRun
         view.setStatus(Ui.tr("Carregando os canais…", "Loading channels…"))
         val app = applicationContext
+        // Opened plainly (on the last channel, nothing else asked for): its stream can be opened while the list is made
+        // ready, as the provider takes a second or two to answer.
+        val plain = !earlyAsked && playing == null && askChannel < 0 && askResume < 0 && askRecording == null && askSearch == null && !askGuide &&
+            askDigit < 0 && askPlaylist == null && askSettings == -2
+        val task = preparedTask
+        preparedTask = null
         io.execute {
-            val saved = Xtream.saved(app)
-            if (saved != null) {
-                val ready = prepare(saved)
-                main.post { if (run == loadRun) show(ready) }
-            }
-            // An empty list is never recent enough: the provider is asked again each time Live TV opens.
-            if (saved != null && !saved.every().isEmpty() && System.currentTimeMillis() - saved.at < Xtream.LIST_EVERY && saved.version >= Xtream.LIST_VERSION) {
-                if (run == loadRun) loading = false
+            // The list as last shown: on screen now, checked against the list prepared afresh a few seconds on (not
+            // against the opening's own work, on a TV with few cores).
+            val shownBefore = try { task?.get() } catch (e: Exception) { null }
+            if (shownBefore != null) {
+                main.post {
+                    if (run != loadRun || isFinishing || isDestroyed) return@post
+                    if (lineup == null) {
+                        preparedShown = true
+                        show(shownBefore)
+                    }
+                    main.postDelayed({ if (run == loadRun) io.execute { loadRest(app, run, false) } }, PREPARED_CHECK_MS)
+                }
                 return@execute
             }
-            try {
-                val fresh = prepare(Xtream.fetch(app))
-                main.post { if (run == loadRun) show(fresh) }
-            } catch (e: Exception) {
-                val message = if (e.message == null) e.toString() else e.message!!
-                AppLog.w("live: list: $message")
-                if (saved == null) main.post { if (run == loadRun) view.setStatus(message) }
-            } finally {
-                if (run == loadRun) loading = false
-            }
+            loadRest(app, run, plain)
         }
+    }
+
+    /** What the list as last shown waits before it's checked (load). */
+    private val PREPARED_CHECK_MS = 4_000L
+
+    /** The future reading the list as last shown (onCreate), for load(); null once taken. */
+    private var preparedTask: java.util.concurrent.FutureTask<Xtream.Lineup?>? = null
+
+    /**
+     * The saved list, made ready and shown (or, the list as last shown being on screen, kept when it's the same), then
+     * the provider's when the saved one is old. `plain`: the last channel's stream may be opened meanwhile. On io.
+     */
+    private fun loadRest(app: Context, run: Int, plain: Boolean) {
+        val saved = Xtream.saved(app)
+        if (plain && saved != null && run == loadRun) {
+            val got = earlyStream(saved)
+            if (got != null) main.post { keepEarly(got.first, got.second, run) }
+        }
+        if (saved != null) {
+            val ready = prepare(saved)
+            // The list shown already from last time (readPrepared) stays when it's this one; else this one, and kept.
+            val print = LiveLineupFile.print(ready)
+            val keep = if (print != preparedPrint) snapshot(ready) else null      // before the screen adds its own rows to it
+            main.post {
+                if (run != loadRun) return@post
+                if (preparedShown && preparedPrint == print) AppLog.w("live: the list as last shown still holds")
+                else show(ready)
+                preparedShown = false
+            }
+            if (keep != null) keepPrepared(app, keep)
+        }
+        // An empty list is never recent enough: the provider is asked again each time Live TV opens.
+        if (saved != null && !saved.every().isEmpty() && System.currentTimeMillis() - saved.at < Xtream.LIST_EVERY && saved.version >= Xtream.LIST_VERSION) {
+            if (run == loadRun) loading = false
+            return
+        }
+        try {
+            val fresh = prepare(Xtream.fetch(app))
+            main.post { if (run == loadRun) show(fresh) }
+        } catch (e: Exception) {
+            val message = if (e.message == null) e.toString() else e.message!!
+            AppLog.w("live: list: $message")
+            if (saved == null) main.post { if (run == loadRun) view.setStatus(message) }
+        } finally {
+            if (run == loadRun) loading = false
+        }
+    }
+
+    /** The print (LiveLineupFile.print) of the list read from last time; 0: none. And whether it's the one shown now. */
+    @Volatile private var preparedPrint = 0L
+    private var preparedShown = false
+
+    /**
+     * Live TV's list as it last showed it, shown as it opens, before the list is read and prepared (a third of a second
+     * and more): for the same list, favorites and profile. load() prepares it all the same and puts its own in place
+     * when anything differs (an edit, a group, a logo). Background thread.
+     */
+    private fun readPrepared(app: Context): Xtream.Lineup? {
+        try {
+            if (!Xtream.signedIn(app)) return null
+            val key = Xtream.preparedKey(app)
+            if (key.isEmpty()) return null
+            val l = LiveLineupFile.read(LiveLineupFile.preparedFile(Xtream.listFile(app)), key) ?: return null
+            if (l.every().isEmpty()) return null
+            preparedPrint = LiveLineupFile.print(l)
+            return l
+        } catch (e: RuntimeException) {
+            AppLog.w("live: list as last shown: $e")
+            return null
+        }
+    }
+
+    /** A copy of `l` as prepared, to keep: the screen adds its own rows (History, Smart channels) to the one it shows. */
+    private fun snapshot(l: Xtream.Lineup): Xtream.Lineup {
+        val c = Xtream.copyOf(l)
+        c.countries = l.countries
+        return c
+    }
+
+    /** `l` (a snapshot of the list just prepared) kept as the list shown, for next time (readPrepared). Its own thread. */
+    private fun keepPrepared(app: Context, l: Xtream.Lineup) {
+        Thread({
+            val key = Xtream.preparedKey(app)
+            if (key.isNotEmpty()) LiveLineupFile.write(LiveLineupFile.preparedFile(Xtream.listFile(app)), key, l)
+        }, "list-keep").start()
+    }
+
+    /** The last channel's stream opened as Live TV opens (through the TV's buffer), and its address; null: none. */
+    private var early: LiveTimeshift? = null
+    private var earlyUrl: String? = null
+
+    /**
+     * The last channel's stream, opened before its list is ready: Rewind any channel on, nothing that would stop it
+     * playing at once (a PIN, a Kids profile's limits, a recording using the account's streams, the small window's
+     * channel). Its source is the likeliest one; play() takes it only if it asks for the same address. Background thread.
+     */
+    private fun earlyStream(l: Xtream.Lineup): Pair<LiveTimeshift, String>? {
+        try {
+            if (!LiveOptions.rewindAny(this) || LiveProfiles.kids(this) || lockAge() > 0 || familyApplies()) return null
+            if (LiveStreams.recording(this).isNotEmpty() || LiveHome.nextChannelPending(this)) return null
+            val ch = l.find(prefs().getInt("channel", -1)) ?: return null
+            if (ch.smart || LiveOptions.isLocked(this, ch.category)) return null
+            val sources = ch.sources
+            if (sources != null) for (s in sources) if (LiveOptions.isLocked(this, s.category)) return null
+            val src = if (sources == null) ch else {
+                val chosen = LiveMerge.preferred(this, ch)
+                sources.firstOrNull { it.id == chosen } ?: LiveMerge.pick(this, ch, false, HashSet()) ?: ch
+            }
+            val url = Xtream.streamUrl(this, src, "ts")
+            return LiveTimeshift(this, src, LiveTimeshift.ROLLING_MS) to url
+        } catch (e: RuntimeException) {
+            AppLog.w("live: early stream: $e")
+            return null
+        }
+    }
+
+    /** The stream opened early, kept for play() a few seconds; not taken by then (another channel, a PIN asked), closed. */
+    private fun keepEarly(sh: LiveTimeshift, url: String, run: Int) {
+        if (run != loadRun || playing != null || isFinishing || isDestroyed) {
+            sh.stop()
+            return
+        }
+        dropEarly()
+        early = sh
+        earlyUrl = url
+        main.postDelayed({ if (early === sh) dropEarly() }, 10_000)
+    }
+
+    /** The early stream was asked for as Live TV opened (from the last one played): load() doesn't ask again. */
+    private var earlyAsked = false
+
+    /** Opened with nothing asked of it (no channel, guide, search, recording, catch-up, playlist or settings). */
+    private fun plainIntent(i: Intent?): Boolean {
+        if (i == null) return true
+        for (k in arrayOf(EXTRA_CHANNEL, EXTRA_GUIDE, EXTRA_DIGIT, EXTRA_SEARCH, EXTRA_RESUME_CHANNEL, EXTRA_RECORDING, EXTRA_PLAYLIST, EXTRA_SETTINGS))
+            if (i.hasExtra(k)) return false
+        return true
+    }
+
+    /**
+     * The stream last played (kept as it started: its source's id, address and group, and the channel it was for), opened
+     * as Live TV opens, before the list is read, when the last channel is still that one and earlyStream's rules hold.
+     */
+    private fun earlyFromLast() {
+        val p = prefs()
+        val forId = p.getInt("earlyFor", -1)
+        if (forId < 0 || forId != p.getInt("channel", -2)) return
+        val src = Xtream.Channel()
+        src.id = p.getInt("earlyId", -1)
+        src.url = p.getString("earlyUrl", "") ?: ""
+        src.category = p.getString("earlyCat", null)
+        if (src.id < 0) return
+        earlyAsked = true
+        val app = applicationContext
+        Thread({
+            try {
+                if (!Xtream.signedIn(app) || !LiveOptions.rewindAny(app) || LiveProfiles.kids(app) || lockAge() > 0 || familyApplies()) return@Thread
+                if (LiveStreams.recording(app).isNotEmpty() || LiveHome.nextChannelPending(app) || LiveOptions.isLocked(app, src.category)) return@Thread
+                val url = Xtream.streamUrl(app, src, "ts")
+                val sh = LiveTimeshift(app, src, LiveTimeshift.ROLLING_MS)
+                main.post { keepEarly(sh, url, 0) }
+            } catch (e: RuntimeException) {
+                AppLog.w("live: early stream: $e")
+            }
+        }, "early-stream").start()
+    }
+
+    private fun dropEarly() {
+        early?.stop()
+        early = null
+        earlyUrl = null
     }
 
     /**
@@ -1387,6 +1585,7 @@ internal class Live : Activity() {
         if (LiveOptions.hideNoGuide(this)) LiveGroups.onlyGuided(l, XmltvStore.guided(this))
         applyLogos(l)
         if (LiveProfiles.kids(this)) l = LiveProfiles.kidsOnly(this, l)     // a Kids profile: the children's channels only
+        l.countries = LiveCountry.categories(l)      // the list's country tags (a fifth of a second on the screen's thread)
         return l
     }
 
@@ -1415,7 +1614,11 @@ internal class Live : Activity() {
         }
         val category = p.getString("category", "")
         view.setLineup(l, category)
-        updateGuide(false)
+        // Whether the guide is due: read off the screen's thread (it waits for the guide's database), fetched from it.
+        run {
+            val app = applicationContext
+            Thread({ if (XmltvStore.due(app)) main.post { updateGuide(false) } }, "guide-due").start()
+        }
         if (l.every().isEmpty()) {
             view.setStatus(Ui.tr("O provedor não tem canais ao vivo nesta conta.", "The provider has no live channels on this account."))
             return
@@ -1428,6 +1631,10 @@ internal class Live : Activity() {
             if (recorded++ < 5) some.append(if (some.length == 0) "" else ", ").append(ch.num).append(' ').append(ch.name)
         }
         AppLog.w("live: " + l.all().size + " channels, " + recorded + " with catch-up" + (if (recorded > 0) " ($some)" else ""))
+        if (madeAt != 0L) {
+            AppLog.w("live: channels shown " + (SystemClock.uptimeMillis() - madeAt) + " ms after opening")
+            madeAt = 0L
+        }
         if (playing != null) {      // a refresh while watching: keep going (as the channel in the new list)
             val now = l.find(playing!!.id)
             if (now != null) {
@@ -1484,15 +1691,14 @@ internal class Live : Activity() {
             saveShown(app, all)
             return
         }
-        val categoryCountry = LiveCountry.categories(l)
         // What the last look-up matched, at once: the public logos are there as Live TV opens, and the database (14 MB)
         // is read again only for a channel not matched yet (new, renamed) or when the database itself is new.
         val saved = LivePublicLogos.matches(app)
-        var complete = saved.indexAt != 0L && saved.indexAt == LivePublicLogos.indexAt(app) && !LivePublicLogos.due(app)
+        val fresh = saved.indexAt != 0L && saved.indexAt == LivePublicLogos.indexAt(app) && !LivePublicLogos.due(app)
         // The same channels as last time (names, groups, guide ids): every match holds, applied by id at once. Working
         // out each channel's country for its signature took seconds for 16,000 channels, every time Live TV opened.
         val print = logoPrint(all, setting, picks)
-        if (complete && saved.print == print) {
+        if (fresh && saved.print == print) {
             for (ch in all) {
                 if (sourceOf(ch, setting, picks) != LiveOptions.LOGOS_PUBLIC) continue
                 val m = saved.byId[ch.id]
@@ -1502,45 +1708,56 @@ internal class Live : Activity() {
             saveShown(app, all)
             return
         }
+        // Other channels than last time (the provider's list changed): the last look-up's logos by id at once, then each
+        // checked on a thread of its own, and looked up again where it changed. Checking every channel's signature here
+        // held the channels and the guide up by two seconds or more.
+        val before: MutableMap<Xtream.Channel, String?> = IdentityHashMap()
         for (ch in all) {
             if (sourceOf(ch, setting, picks) != LiveOptions.LOGOS_PUBLIC) continue
+            before[ch] = ch.logo
             val m = saved.byId[ch.id]
-            if (m == null || m[0] != LivePublicLogos.signature(ch.name, LiveCountry.of(ch, categoryCountry), ch.epg)) {
-                complete = false
-            } else if (!m[1].isEmpty()) {
-                ch.logo = m[1]
-            }
+            if (m != null && !m[1].isEmpty()) ch.logo = m[1]
         }
-        if (complete) {
-            AppLog.w("live: public logos from the last look-up")
-            // Next time, straight from the fingerprint.
-            val at = saved.indexAt
-            val byId = saved.byId
-            io.execute { LivePublicLogos.saveMatches(app, at, byId, print) }
-            saveShown(app, all)
-            return
-        }
-        // Its own thread: the first time fetches the database, which mustn't hold up the channels and the guide.
         Thread({
-            val idx = LivePublicLogos.index(app)
-            val found: MutableMap<Xtream.Channel, String> = IdentityHashMap()
-            if (idx != null) {
-                val matches: MutableMap<Int, Array<String>> = HashMap()
-                for (ch in all) {
-                    if (sourceOf(ch, setting, picks) != LiveOptions.LOGOS_PUBLIC) continue
-                    val name = LiveCountry.splitCached(ch.name, false).name
-                    val country = LiveCountry.of(ch, categoryCountry)
-                    val url = LivePublicLogos.find(idx.byName, if (name.isEmpty()) ch.name else name, country, ch.epg)
-                    if (url != null) found[ch] = url
-                    matches[ch.id] = arrayOf(LivePublicLogos.signature(ch.name, country, ch.epg), url ?: "")
+            val categoryCountry = LiveCountry.categories(l)
+            var complete = fresh
+            if (complete) for (ch in before.keys) {
+                val m = saved.byId[ch.id]
+                if (m == null || m[0] != LivePublicLogos.signature(ch.name, LiveCountry.of(ch, categoryCountry), ch.epg)) {
+                    complete = false
+                    break
                 }
-                LivePublicLogos.saveMatches(app, LivePublicLogos.indexAt(app), matches, print)
-                AppLog.w("live: public logos for " + found.size + " of " + all.size + " channels")
             }
+            if (complete) {
+                AppLog.w("live: public logos from the last look-up")
+                // Next time, straight from the fingerprint.
+                LivePublicLogos.saveMatches(app, saved.indexAt, saved.byId, print)
+                main.post { saveShown(app, all) }
+                return@Thread
+            }
+            // The first time fetches the database.
+            val idx = LivePublicLogos.index(app) ?: return@Thread
+            val found: MutableMap<Xtream.Channel, String> = IdentityHashMap()
+            val matches: MutableMap<Int, Array<String>> = HashMap()
+            for (ch in before.keys) {
+                val name = LiveCountry.splitCached(ch.name, false).name
+                val country = LiveCountry.of(ch, categoryCountry)
+                val url = LivePublicLogos.find(idx.byName, if (name.isEmpty()) ch.name else name, country, ch.epg)
+                if (url != null) found[ch] = url
+                matches[ch.id] = arrayOf(LivePublicLogos.signature(ch.name, country, ch.epg), url ?: "")
+            }
+            LivePublicLogos.saveMatches(app, LivePublicLogos.indexAt(app), matches, print)
+            AppLog.w("live: public logos for " + found.size + " of " + all.size + " channels")
             main.post {
                 // The setting or a pick changed meanwhile: that applyLogos does it.
                 if (LiveOptions.logoSource(this) != setting || picks != LiveLogoChoice.picks(this)) return@post
-                for ((key, value) in found) key.logo = value
+                // A channel with no public logo now goes back to the one it had (not the last look-up's).
+                for ((ch, was) in before) {
+                    ch.logo = found[ch] ?: was
+                    // The list shown is another copy (as last shown, it still held): the same logos on it.
+                    val shown = lineup
+                    if (shown != null && shown !== l) shown.find(ch.id)?.let { if (it.id == ch.id) it.logo = ch.logo }
+                }
                 view.invalidate()
                 saveShown(app, all)
             }
@@ -1572,7 +1789,9 @@ internal class Live : Activity() {
         io.execute {
             val saved = Xtream.saved(app) ?: return@execute
             val l = prepare(saved)
+            val keep = snapshot(l)
             main.post { show(l) }
+            keepPrepared(app, keep)
         }
     }
 
@@ -1582,6 +1801,7 @@ internal class Live : Activity() {
         io.execute {
             val saved = Xtream.saved(app)
             val l = if (saved == null) null else prepare(saved)
+            if (l != null) keepPrepared(app, snapshot(l))
             if (l != null) main.post {
                 show(l)
                 view.guideReplaced()       // the shows kept per channel were its old guide's: read again
@@ -2058,6 +2278,7 @@ internal class Live : Activity() {
             startRolling(ch)
             return
         }
+        dropEarly()
         val item = MediaItem.Builder()
             .setUri(Xtream.streamUrl(this, source!!, format))
             .setMimeType(Xtream.mime(this, Xtream.streamUrl(this, source!!, format), format))
@@ -3657,11 +3878,27 @@ internal class Live : Activity() {
      */
     private fun startRolling(ch: Xtream.Channel) {
         endShift()
-        shift = LiveTimeshift(this, source, LiveTimeshift.ROLLING_MS)
+        // Opened early for this very stream (Live TV opening): taken on, already connected; else closed first (the
+        // account's streams are few).
+        val pre = early
+        early = null
+        if (pre != null && earlyUrl == Xtream.streamUrl(this, source!!, "ts") && pre.failure() == null) {
+            AppLog.w("live: " + ch.name + ": its stream was opened early")
+            shift = pre
+        } else {
+            pre?.stop()
+            shift = LiveTimeshift(this, source, LiveTimeshift.ROLLING_MS)
+        }
+        earlyUrl = null
+        // For next time: this stream, opened again as Live TV opens if it's still the channel (earlyFromLast).
+        source?.let { s -> prefs().edit().putInt("earlyFor", ch.id).putInt("earlyId", s.id).putString("earlyUrl", s.url)
+            .putString("earlyCat", s.category).apply() }
         rolling = true
         atLive = true
         view.setStatus("")
         view.tuning()
+        // A few seconds in hand before the first go (live, through the TV's buffer): see LiveOptions.Unstuck.startMs.
+        if (loadGuard != null) loadGuard!!.startMs = START_RESERVE_MS
         playShift(0)       // at the newest as it comes in (the player waits for the first of it)
         val s = shift
         main.postDelayed({

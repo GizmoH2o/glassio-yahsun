@@ -205,6 +205,8 @@ internal object LiveMerge {
         val every = l.all()
         val owner = HashMap<Int, Xtream.Channel>()
         val prefixOf = HashMap<Xtream.Channel, String>()
+        // Each name read once (nameKey's reading, kept): read three times, it was most of the merge's time.
+        val restOf = IdentityHashMap<Xtream.Channel, String>()
         val byRest = LinkedHashMap<String, MutableList<Xtream.Channel>>()
         for (ch in every) {
             owner[ch.id] = ch
@@ -213,6 +215,7 @@ internal object LiveMerge {
             ch.hevc = n.hevc
             if (n.rest.isEmpty()) continue
             prefixOf[ch] = n.prefix
+            restOf[ch] = n.rest
             // Only within the provider's category: the same name in another category is another feed.
             val key = ch.category + "/" + n.rest
             var g = byRest[key]
@@ -228,7 +231,7 @@ internal object LiveMerge {
         if (separate.contains(TWINS)) {
             val byName = HashMap<String, MutableList<Xtream.Channel>>()
             for (ch in prefixOf.keys) {
-                val k = nameKey(ch.name)
+                val k = restOf[ch]!!
                 var same = byName[k]
                 if (same == null) {
                     same = ArrayList()
@@ -238,7 +241,7 @@ internal object LiveMerge {
             }
             for (list in byRest.values) {
                 for (ch in ArrayList(list)) {
-                    for (o in hdTwins(ch, byName[nameKey(ch.name)]!!)) {
+                    for (o in hdTwins(ch, byName[restOf[ch]!!]!!)) {
                         if (!list.contains(o)) {
                             list.add(o)
                             var here = visitors[list]

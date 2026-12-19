@@ -301,6 +301,10 @@ class Settings(private val ctx: Context) {
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
     /** The Sport page's Jump to chips above its rows (off: the sports column at the left does the same). */
     var sportJump: Boolean get() = b("sportJump", false); set(v) = putB("sportJump", v)
+    /** Following's teams, leagues and shows in rows of their own (off: one row of everything followed). */
+    var followKinds: Boolean get() = b("followKinds", true); set(v) = putB("followKinds", v)
+    /** Following offers popular leagues and teams to follow with one press. */
+    var followPopular: Boolean get() = b("followPopular", true); set(v) = putB("followPopular", v)
     /** The News page in the top bar: BBC News headlines and your Live TV news channels. */
     var newsTab: Boolean get() = b("newsTab", true); set(v) = putB("newsTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)
@@ -541,17 +545,14 @@ class Settings(private val ctx: Context) {
     var holdBackHome: Boolean get() = b("holdBackHome", true); set(v) = putB("holdBackHome", v)
     var nowBadge: Boolean get() = b("nowBadge", true); set(v) = putB("nowBadge", v)
     var micSearch: Boolean get() = b("micSearch", true); set(v) = putB("micSearch", v)
+    /** Live TV's Search (its Search key, its menu) opens Glassio's Search on this filter: "live" (Live TV's results) or "all". */
+    var liveSearchFrom: String get() = s("liveSearchFrom", "live"); set(v) = putS("liveSearchFrom", v)
     /** OK on someone (a title's cast, Search's People) opens their page; off: their titles in a row under it, as before. */
     var personPages: Boolean get() = b("personPages", true); set(v) = putB("personPages", v)
     /** Search's Browse by genre row (each genre its own page). */
     var searchGenres: Boolean get() = b("searchGenres", true); set(v) = putB("searchGenres", v)
     /** Search's keyboard: grid (at the left, as before) | row (as on Apple TV: one line of letters across the top, the results under it) */
-    var searchKeys: String get() = s("searchKeys", "grid"); set(v) { putS("searchKeys", v); writeSearchKeysFile() }
-
-    /** Live TV's search reads the keyboard chosen from a small file (it runs in its own process). */
-    fun writeSearchKeysFile() {
-        runCatching { java.io.File(ctx.filesDir, "search_keys").writeText(searchKeys) }
-    }
+    var searchKeys: String get() = s("searchKeys", "grid"); set(v) = putS("searchKeys", v)
     /** Back on Home's first press explained itself (it starts the screensaver). */
     var backSaverHinted: Boolean get() = b("backSaverHinted", false); set(v) = putB("backSaverHinted", v)
     /** Look & motion › Dialog style: "modern" (glass sheets, Glassio's keyboard, glass notices) | "classic". */

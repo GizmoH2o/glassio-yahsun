@@ -227,8 +227,11 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
                     else Handoff.goLive(l.title.ifBlank { l.channelName }, listOf((if (l.number > 0) "${l.number} " else "") + l.channelName).joinToString(), l.art) { open(ctx, LiveHome.open(ctx, l.channel, false)) }
                 },
                 onGuide = { open(ctx, LiveHome.open(ctx, -1, true)) },
-                // One search: Glassio's own, on its Live TV filter (Live TV's own search only without a way to it).
-                onSearch = { if (onSearch != null) { SearchFilter.now.value = "live"; onSearch() } else open(ctx, LiveHome.search(ctx)) },
+                // One search: Glassio's own, on its Live TV filter.
+                onSearch = {
+                    if (onSearch != null) { SearchFilter.now.value = "live"; onSearch() }
+                    else { app.requestSearchFilter = "live"; app.requestSearch.value = "" }
+                },
                 onFollowing = if (app.settings.menuFollowing) null else onFollowing)     // a tab of its own, unless turned off
             }
         }
@@ -330,15 +333,33 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     var today by remember { mutableStateOf<List<LiveHome.Airing>?>(null) }
     var info by remember { mutableStateOf<com.glasslauncher.tv.live.LiveTeamInfo.Info?>(null) }
     BackHandler(enabled = dialog == null) { if (todayShown) { park(); todayShown = false } else if (team != null) leaveTeam() else onClose() }
+    var kinds by remember { mutableStateOf<Map<String, com.glasslauncher.tv.live.LivePopular.Kind>>(emptyMap()) }
     LaunchedEffect(team) {
         info = null
         val t = team
         if (t != null) info = withContext(Dispatchers.IO) { runCatching { LiveHome.teamInfo(app, t) }.getOrNull() }
-        else crests = withContext(Dispatchers.IO) {
-            runCatching { LiveHome.findTeams(app) }
-            LiveHome.followed(app).associateWith { LiveHome.crest(app, it) }
-        }
     }
+    // Each followed one's crest (or logo) and kind: what's saved at once, then again once the new ones are looked up.
+    LaunchedEffect(team, data?.terms) {
+        if (team != null) return@LaunchedEffect
+        val read: () -> Unit = {
+            val terms = LiveHome.followed(app)
+            crests = terms.associateWith { LiveHome.picture(app, it) }
+            kinds = terms.associateWith { LiveHome.kind(app, it) }
+        }
+        withContext(Dispatchers.IO) { read() }
+        withContext(Dispatchers.IO) { runCatching { LiveHome.findTeams(app) }; read() }
+    }
+    // A popular one followed or stopped: shown at once (by its key), till the page reads what's followed again.
+    var picks by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    LaunchedEffect(data) {
+        // Kept only while the page hasn't caught up with them yet.
+        val now = data?.terms.orEmpty().map { com.glasslauncher.tv.live.LiveNames.key(it) }.toSet()
+        picks = picks.filter { (k, on) -> (k in now) != on }
+    }
+    var popLeague by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var orderBy by remember { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(data) { if (orderBy == null) data?.let { orderBy = it.terms.toList() } }
     LaunchedEffect(todayShown) {
         if (!todayShown && wasToday) { wasToday = false; focusFirst(todayChip) }
         if (todayShown) {
@@ -396,11 +417,27 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
     val r = ready
     val shown = rev
     val armed = stopArmedAt != 0L && System.currentTimeMillis() - stopArmedAt < 5_000
+    val followedKeys = remember(d?.terms) { d?.terms.orEmpty().map { com.glasslauncher.tv.live.LiveNames.key(it) }.toSet() }
+    val kit = FollowKit(d?.terms.orEmpty(), crests, kinds, app.settings.followKinds, app.settings.followPopular, orderBy.orEmpty(),
+        following = { term -> val k = com.glasslauncher.tv.live.LiveNames.key(term); picks[k] ?: (k in followedKeys) },
+        pick = { term, name, also ->
+            val k = com.glasslauncher.tv.live.LiveNames.key(term)
+            val on = !(picks[k] ?: (k in followedKeys))
+            picks = picks + (k to on)
+            scope.launch {
+                withContext(Dispatchers.IO) { if (on) LiveHome.followPopular(app, term, also) else LiveHome.unfollow(app, term) }
+                toast(ctx, if (on) "Following $name" else "Stopped following $name")
+                delay(if (on) 1_500 else 0); reload++      // a new one's airings come in the background
+            }
+        })
+    // A TV in America: its leagues first (by its time zone: many TVs elsewhere are set to US English).
+    val country = remember { if (java.util.TimeZone.getDefault().id.startsWith("America/")) "US" else "" }
 
     if (sportNew && t == null && !todayShown) {
-        SportBoard(app, board, d, crests, shown, top, first, toTabs, downAsk, toggle, watch,
+        SportBoard(app, board, d, kit, shown, top, first, toTabs, downAsk, toggle, watch,
             openTeam = { stopArmedAt = 0; team = it }, follow = follow, menu = { dialog = it },
-            show = sportShow, onShow = { sportShow = it }, cameFrom = cameFrom)
+            show = sportShow, onShow = { sportShow = it }, cameFrom = cameFrom,
+            country = country, popLeague = popLeague, onPopLeague = { popLeague = it })
         DialogHost(dialog) { dialog = null }
         return
     }
@@ -434,25 +471,26 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
                     s, Modifier.fillMaxWidth().height((120 * s).dp).nav(up = toTabs).focusRequester(first), onClick = follow,
                 )
             }
-            section("Following", s)
-            item(key = "chips") {
-                EdgeRow(s, (10 * s).dp, (4 * s).dp) { first ->
-                    items(d.terms.size, key = { "t:" + d.terms[it] }) { i ->
-                        val term = d.terms[i]
-                        CrestChip(if (LiveHome.spoilerFree(ctx, term)) "$term · scores hidden" else term, crests[term].orEmpty(), s, modifier = (if (i == 0) first else Modifier).then(if (term == cameFrom) Modifier.focusRequester(chip) else Modifier), onLong = {
-                            dialog = MenuDialog(term, listOf(
-                                "Open" to { park(); stopArmedAt = 0; team = term },
-                                scoresChoice(ctx, term, { dialog = it }) { reload++ },
-                                "Stop following" to {
-                                    scope.launch { withContext(Dispatchers.IO) { LiveHome.unfollow(app, term) }; toast(ctx, "Stopped following $term"); reload++ }
-                                },
-                            ))
-                        }, onClick = { park(); stopArmedAt = 0; team = term })
-                    }
-                    item(key = "more") { ChipView("+  Follow a team or show", s, if (d.terms.isEmpty()) first else Modifier, null, follow) }
-                    if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier.focusRequester(todayChip), null) { park(); todayShown = true } }
-                    if (r) item(key = "search") { ChipView("Search in Live TV", s, Modifier, null) { open(ctx, LiveHome.search(ctx)) } }
-                }
+            // Nothing followed yet: the popular ones first, to start with.
+            val popularFirst = kit.popular && d.terms.isEmpty()
+            if (popularFirst) popularRows(kit, s, true, country, popLeague, { popLeague = it }, Modifier)
+            followedRows(kit, s, true,
+                chipMod = { _, term -> if (term == cameFrom) Modifier.focusRequester(chip) else Modifier },
+                open = { term -> park(); stopArmedAt = 0; team = term },
+                onLong = { term ->
+                    dialog = MenuDialog(term, listOf(
+                        "Open" to { park(); stopArmedAt = 0; team = term },
+                        scoresChoice(ctx, term, { dialog = it }) { reload++ },
+                        "Stop following" to {
+                            scope.launch { withContext(Dispatchers.IO) { LiveHome.unfollow(app, term) }; toast(ctx, "Stopped following $term"); reload++ }
+                        },
+                    ))
+                },
+                label = { term -> if (LiveHome.spoilerFree(ctx, term)) "$term · scores hidden" else term },
+            ) { _ ->
+                item(key = "more") { ChipView("+  Follow by name", s, Modifier, null, follow) }
+                if (r && !sport) item(key = "today") { ChipView("Today in sport", s, Modifier.focusRequester(todayChip), null) { park(); todayShown = true } }
+                if (r) item(key = "search") { ChipView("Search in Live TV", s, Modifier, null) { open(ctx, LiveHome.search(ctx)) } }
             }
             if (sport) {
                 // Live now: every match on air (yours first), as cards; then what's yours later, the rest of today's, the replays.
@@ -470,6 +508,7 @@ fun FollowingScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = n
             eventRows("Coming up", d.next, s, false, shown, toggle, watch)
             eventRows("Replays and shows", d.shows, s, false, shown, toggle, watch)
             }
+            if (kit.popular && !popularFirst) popularRows(kit, s, true, country, popLeague, { popLeague = it }, Modifier)
         } else {
             header(t, "The next 7 days in the guide · Remind and Record at the right", s)
             item(key = "teamChips") {
@@ -797,6 +836,16 @@ private const val MARGIN = 56f
 /** The default sideways scrolling, kept for the rows (the page itself keeps the selected row at one height). */
 private val LocalRowScroll = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }
 
+/**
+ * Right from a row's last card stays on it: the focus search found something up the page instead (My List's Films
+ * filter, which then showed Films).
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun Modifier.stopAtRowEnd(): Modifier = focusProperties {
+    @Suppress("DEPRECATION")
+    exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
+}.focusGroup()
+
 /** A row of cards from one edge of the screen to the other, starting at the page's margin. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -806,7 +855,7 @@ private fun EdgeRow(s: Float, gap: Dp, vertical: Dp, content: androidx.compose.f
     val body = @Composable {
         // Prime Video's motion (Settings › Home › Motion): the row slides under the selected card (PrimeRow).
         PrimeRow(
-            Modifier.requiredWidth((960 * s).dp).focusRestorer(first),
+            Modifier.requiredWidth((960 * s).dp).stopAtRowEnd().focusRestorer(first),
             horizontalArrangement = Arrangement.spacedBy(gap),
             contentPadding = PaddingValues(horizontal = (MARGIN * s).dp, vertical = vertical),
         ) { content(Modifier.focusRequester(first)) }
@@ -912,13 +961,198 @@ private fun ChipView(text: String, s: Float, modifier: Modifier, onLong: (() -> 
 private fun CrestChip(text: String, icon: String, s: Float, modifier: Modifier, onLong: (() -> Unit)?, onClick: () -> Unit) {
     Focusable(modifier.height((30 * s).dp), (15 * s).dp, onLong, onClick, grow = 1.04f, look = Look.PLATE) { f ->
         Row(Modifier.align(Alignment.Center).padding(horizontal = (16 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon.isNotEmpty()) {       // a team's crest
-                AsyncImage(icon, null, contentScale = ContentScale.Fit, modifier = Modifier.size((16 * s).dp))
+            if (icon.isNotEmpty()) {       // a team's crest, a league's logo: on a white disc (a dark one stays seen)
+                Box(Modifier.size((20 * s).dp).clip(RoundedCornerShape(50)).background(Color.White), contentAlignment = Alignment.Center) {
+                    AsyncImage(icon, null, contentScale = ContentScale.Fit, modifier = Modifier.size((14 * s).dp))
+                }
                 Spacer(Modifier.width((7 * s).dp))
             }
             Text(text, color = lerp(LocalTheme.current.ink, LocalTheme.current.selInk, f), fontSize = (11 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
+}
+
+// MARK: - Following, by kind
+
+/**
+ * What Following needs for its own rows: what's followed, each one's crest or logo and kind (Settings › Following by
+ * kind), whether the popular ones are offered, and following or stopping one of them with one press.
+ */
+private class FollowKit(
+    val terms: List<String>, val crests: Map<String, String>, val kinds: Map<String, com.glasslauncher.tv.live.LivePopular.Kind>,
+    val byKind: Boolean, val popular: Boolean,
+    /** What the popular ones are ordered by: what was followed as the page opened (one followed now doesn't move them under the focus). */
+    val orderBy: List<String>,
+    /** Whether something is followed now (a press shows at once, before the page reads it again). */
+    val following: (String) -> Boolean,
+    /** Follows it, or stops following it when it is (with its other names in the guide, for a league). */
+    val pick: (term: String, name: String, also: String) -> Unit,
+)
+
+/** Following's kinds, in the page's order. */
+private val FOLLOW_KINDS = listOf(
+    com.glasslauncher.tv.live.LivePopular.Kind.TEAM to "Teams",
+    com.glasslauncher.tv.live.LivePopular.Kind.LEAGUE to "Leagues & sports",
+    com.glasslauncher.tv.live.LivePopular.Kind.SHOW to "Shows",
+)
+
+/** A row with its heading just above it (its count beside it, as the Sport page's rows have): one item, kept together. */
+private fun LazyListScope.titledRow(key: String, title: String, count: Int, s: Float, content: @Composable () -> Unit) = item(key = key) {
+    val t = LocalTheme.current
+    Column {
+        Row(Modifier.padding(top = (6 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+            RawText(Lang.tr(title), color = t.ink, fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold)
+            if (count > 0) {
+                Spacer(Modifier.width((8 * s).dp))
+                RawText(count.toString(), color = t.ink.copy(alpha = 0.5f), fontSize = (12 * s).sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        Spacer(Modifier.height((4 * s).dp))
+        content()
+    }
+}
+
+/** A row across the page: from edge to edge on Following ([wide]), in the right side on the Sport page. */
+@Composable
+private fun FollowRow(s: Float, wide: Boolean, content: LazyListScope.(first: Modifier) -> Unit) {
+    if (wide) EdgeRow(s, (10 * s).dp, (6 * s).dp, content)
+    else SportRow(s) { content(Modifier) }
+}
+
+/**
+ * What's followed, a row for each kind (Teams with their crests, Leagues & sports with their logos, Shows), or one row
+ * of everything (Following by kind off). [trailing] ends the last row (Follow by name, Today in sport…).
+ */
+private fun LazyListScope.followedRows(
+    kit: FollowKit, s: Float, wide: Boolean,
+    /** The modifier of a chip: the page's first ([i] 0 of the first row), the one to come back to. */
+    chipMod: (first: Boolean, term: String) -> Modifier,
+    open: (String) -> Unit, onLong: ((String) -> Unit)?, label: (String) -> String,
+    trailing: LazyListScope.(firstChip: Boolean) -> Unit,
+) {
+    val groups = if (!kit.byKind) listOf("Following" to kit.terms)
+        else FOLLOW_KINDS.map { (k, name) -> name to kit.terms.filter { (kit.kinds[it] ?: com.glasslauncher.tv.live.LivePopular.Kind.SHOW) == k } }
+            .filter { it.second.isNotEmpty() }
+            .ifEmpty { listOf("Following" to emptyList()) }
+    groups.forEachIndexed { g, (name, list) ->
+        titledRow("fr:$name", name, list.size, s) {
+            FollowRow(s, wide) { restore ->
+                items(list.size, key = { "t:" + list[it] }) { i ->
+                    val term = list[i]
+                    CrestChip(label(term), kit.crests[term].orEmpty(), s,
+                        (if (i == 0) restore else Modifier).then(chipMod(g == 0 && i == 0, term)),
+                        onLong?.let { l -> { l(term) } }) { open(term) }
+                }
+                if (g == groups.size - 1) trailing(list.isEmpty() && groups.size == 1)
+            }
+        }
+    }
+}
+
+/**
+ * The popular leagues and teams, to follow with one press: a row of leagues, then the teams of the league picked
+ * above them (moving along the leagues' names changes the teams under them). A followed one has a tick.
+ */
+private fun LazyListScope.popularRows(
+    kit: FollowKit, s: Float, wide: Boolean, country: String, picked: String, onPick: (String) -> Unit,
+    /** The first league's tile: the page's first when nothing is followed. */
+    firstMod: Modifier,
+) {
+    val leagues = com.glasslauncher.tv.live.LivePopular.ordered(country, kit.orderBy)
+    titledRow("pop:l", "Popular leagues", 0, s) {
+        FollowRow(s, wide) { restore ->
+            items(leagues.size, key = { "pl:" + leagues[it].name }) { i ->
+                val l = leagues[i]
+                PickTile(l.name, l.sport, l.logo, kit.following(l.term), s, (if (i == 0) restore.then(firstMod) else Modifier)) {
+                    kit.pick(l.term, l.name, l.also)
+                }
+            }
+        }
+    }
+    val withTeams = com.glasslauncher.tv.live.LivePopular.withTeams(country, kit.orderBy)
+    if (withTeams.isEmpty()) return
+    val shown = withTeams.firstOrNull { it.name == picked } ?: withTeams[0]
+    titledRow("pop:tl", "Popular teams", 0, s) {
+        FollowRow(s, wide) { restore ->
+            items(withTeams.size, key = { "ptl:" + withTeams[it].name }) { i ->
+                val l = withTeams[i]
+                LeagueTab(l.name, l.logo, l.name == shown.name, s, if (i == 0) restore else Modifier) { onPick(l.name) }
+            }
+        }
+    }
+    item(key = "pop:t") {
+        FollowRow(s, wide) { restore ->
+            // Keyed by the league too: another league's teams start at their first.
+            items(shown.teams.size, key = { "pt:" + shown.name + ":" + shown.teams[it].name }) { i ->
+                val team = shown.teams[i]
+                PickTile(team.name, shown.name, team.crest, kit.following(team.term), s, if (i == 0) restore else Modifier) {
+                    kit.pick(team.term, team.name, "")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A league's name above the popular teams: moving onto it shows its teams (no OK needed); the one shown has its own
+ * plate, the others are text, as tabs.
+ */
+@Composable
+private fun LeagueTab(name: String, logo: String, on: Boolean, s: Float, modifier: Modifier, onShow: () -> Unit) {
+    val t = LocalTheme.current
+    Focusable(modifier.height((30 * s).dp).onFocusChanged { if (it.isFocused) onShow() }, (15 * s).dp, onClick = onShow, grow = 1.04f, look = Look.PLATE) { f ->
+        if (on && f < 0.5f) Box(Modifier.matchParentSize().background(t.ink.copy(alpha = 0.12f)))
+        Row(Modifier.align(Alignment.Center).padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+            if (logo.isNotEmpty()) {
+                Box(Modifier.size((18 * s).dp).clip(RoundedCornerShape(50)).background(Color.White), contentAlignment = Alignment.Center) {
+                    AsyncImage(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.size((13 * s).dp))
+                }
+                Spacer(Modifier.width((7 * s).dp))
+            }
+            val ink = lerp(if (on) t.ink else t.ink.copy(alpha = 0.7f), t.selInk, f)
+            RawText(name, color = ink, fontSize = (11 * s).sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * A popular league or team: its logo or crest on a white disc (dark crests stay seen on the dark page), its name, and
+ * under it what it is, or Following (a tick at the corner too). OK follows it, or stops.
+ */
+@Composable
+private fun PickTile(name: String, sub: String, picture: String, followed: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTheme.current
+    val accent = LocalAccent.current
+    Focusable(modifier.width((118 * s * textGrow()).dp).height((148 * s * textGrow()).dp), (16 * s).dp, onClick = onClick, look = Look.ROW) { _ ->
+        Column(Modifier.fillMaxSize().padding(horizontal = (8 * s).dp, vertical = (12 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size((58 * s).dp).clip(RoundedCornerShape(50)).background(Color.White), contentAlignment = Alignment.Center) {
+                if (picture.isNotEmpty()) AsyncImage(picture, null, contentScale = ContentScale.Fit, modifier = Modifier.size((40 * s).dp))
+                else RawText(monogram(name), color = Color(0xFF1C1C1E), fontSize = (15 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            Spacer(Modifier.height((9 * s).dp))
+            RawText(name, color = t.ink, fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, lineHeight = (12.5f * s).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height((2 * s).dp))
+            // Followed: said in the text's own colour (the accent's red read as an error on the selected tile); the tick is the accent.
+            RawText(if (followed) Lang.tr("Following") else Lang.tr(sub), color = if (followed) t.ink.copy(alpha = 0.85f) else t.ink.copy(alpha = 0.5f),
+                fontSize = (8.5f * s).sp, fontWeight = if (followed) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (followed) Box(Modifier.align(Alignment.TopEnd).padding((8 * s).dp).size((18 * s).dp).clip(RoundedCornerShape(50)).background(accent),
+            contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size((10 * s).dp)) {
+                val p = Path().apply { moveTo(size.width * 0.12f, size.height * 0.55f); lineTo(size.width * 0.42f, size.height * 0.82f); lineTo(size.width * 0.9f, size.height * 0.2f) }
+                drawPath(p, Color.White, style = Stroke(width = size.width * 0.18f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
+/** "MotoGP" → "MG", "Six Nations" → "SN": a tile with no logo. */
+private fun monogram(name: String): String {
+    val words = name.split(' ').filter { it.isNotEmpty() }
+    if (words.size > 1) return (words[0].take(1) + words[1].take(1)).uppercase()
+    val caps = name.filter { it.isUpperCase() }
+    return (if (caps.length >= 2) caps.take(2) else name.take(2)).uppercase()
 }
 
 @Composable
@@ -1456,11 +1690,13 @@ private fun gamesLine(list: List<LiveHome.Airing>, now: Long): String {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun SportBoard(
-    app: GlassApp, board: List<LiveHome.Airing>?, d: LiveHome.Following?, crests: Map<String, String>, rev: Int, top: Float,
+    app: GlassApp, board: List<LiveHome.Airing>?, d: LiveHome.Following?, kit: FollowKit, rev: Int, top: Float,
     first: FocusRequester, toTabs: FocusRequester?, downAsk: Int, toggle: (LiveHome.Airing, Boolean) -> Unit, watch: (LiveHome.Airing) -> Unit,
     openTeam: (String) -> Unit, follow: () -> Unit, menu: (DialogState) -> Unit,
     /** What the column shows (kept by the page, so a team's page and back keeps it), and the team just left (its chip takes the focus). */
     show: String, onShow: (String) -> Unit, cameFrom: String?,
+    /** The popular teams' league picked (kept by the page), and the TV's country (a US TV: its leagues first). */
+    country: String, popLeague: String, onPopLeague: (String) -> Unit,
 ) {
     rev.hashCode()
     val s = LocalScale.current
@@ -1555,7 +1791,7 @@ private fun SportBoard(
             item(key = "live") {
                 SideRow("Live now", "", all.count { liveNow(it, now) }.takeIf { it > 0 }?.toString().orEmpty(), show == SHOW_LIVE, s, Modifier.nav(up = toTabs).mark(show == SHOW_LIVE, sideFocus)) { onShow(SHOW_LIVE) }
             }
-            item(key = "teams") { SideRow("Your teams", d?.terms?.size?.takeIf { it > 0 }?.let { "$it followed" }.orEmpty(), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { onShow(SHOW_TEAMS) } }
+            item(key = "teams") { SideRow(if (kit.byKind) "Following" else "Your teams", followedLine(kit), "", show == SHOW_TEAMS, s, Modifier.mark(show == SHOW_TEAMS, sideFocus)) { onShow(SHOW_TEAMS) } }
             item(key = "head") {
                 Text("SPORTS", color = t.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (1.2f * s).sp, modifier = Modifier.padding(start = (12 * s).dp, top = (12 * s).dp, bottom = (2 * s).dp))
@@ -1580,16 +1816,16 @@ private fun SportBoard(
                 verticalArrangement = Arrangement.spacedBy((14 * s).dp),
             ) {
                 if (board == null && show != SHOW_TEAMS) { item(key = "wait") { SportHint("Looking in the guide…", s) }; return@LazyColumn }
-                if (show == SHOW_TEAMS) item(key = "chips") {
-                    SportRow(s) {
-                        val terms = d?.terms.orEmpty()
-                        items(terms.size, key = { "t:" + terms[it] }) { i ->
-                            CrestChip(terms[i], crests[terms[i]].orEmpty(), s, (if (i == 0) Modifier.focusRequester(first) else Modifier).nav(up = toTabs)
-                                .then(if (terms[i] == cameFrom) Modifier.focusRequester(backChip) else Modifier), null) { openTeam(terms[i]) }
-                        }
-                        item(key = "follow") { ChipView("+  Follow a team or show", s, (if (terms.isEmpty()) Modifier.focusRequester(first) else Modifier).nav(up = toTabs), null, follow) }
-                    }
-                }
+                // Following: what's followed by kind (nothing followed yet: the popular ones first, to start with).
+                val popularFirst = show == SHOW_TEAMS && kit.popular && kit.terms.isEmpty()
+                if (popularFirst) popularRows(kit, s, false, country, popLeague, onPopLeague, Modifier.focusRequester(first).nav(up = toTabs))
+                if (show == SHOW_TEAMS) followedRows(kit, s, false,
+                    chipMod = { isFirst, term ->
+                        (if (isFirst) Modifier.focusRequester(first).nav(up = toTabs) else Modifier)
+                            .then(if (term == cameFrom) Modifier.focusRequester(backChip) else Modifier)
+                    },
+                    open = openTeam, onLong = null, label = { it },
+                ) { only -> item(key = "follow") { ChipView("+  Follow by name", s, (if (only && !popularFirst) Modifier.focusRequester(first) else Modifier).nav(up = toTabs), null, follow) } }
                 // Jump to: each row's name and count; OK goes down to it. Off by default (Settings › Menu & themes › Sport's Jump to):
                 // the column at the left lists the same sports with the same counts.
                 if (app.settings.sportJump && show != SHOW_TEAMS && rows.size > 1) item(key = "jump") {
@@ -1616,7 +1852,7 @@ private fun SportBoard(
                     if (hero != null) Box(Modifier.onFocusChanged { if (it.hasFocus) scope.launch { delay(300); listState.animateScrollToItem(0) } }) { SportHero(hero, s, first, toggle, watch) }
                     else SportHint(if (show == SHOW_LIVE) "Nothing live in the guide right now." else "No live sport in the guide for the next two days.", s)
                 }
-                if (show == SHOW_TEAMS && rows.isEmpty()) item(key = "none") {
+                if (show == SHOW_TEAMS && rows.isEmpty() && kit.terms.isNotEmpty()) item(key = "none") {
                     SportHint(if (d?.terms.isNullOrEmpty()) "Follow a team: its matches show here, with a reminder before each one." else "Nothing for your teams in the guide yet.", s)
                 }
                 rows.forEach { (name, l) ->
@@ -1646,9 +1882,23 @@ private fun SportBoard(
                         }
                     }
                 }
+                if (show == SHOW_TEAMS && kit.popular && !popularFirst) popularRows(kit, s, false, country, popLeague, onPopLeague, Modifier)
             }
         }
     }
+}
+
+/** "3 teams · 1 league · 2 shows" ("2 followed", one row of everything). */
+private fun followedLine(kit: FollowKit): String {
+    if (kit.terms.isEmpty()) return ""
+    if (!kit.byKind) return "${kit.terms.size} followed"
+    val n = { k: com.glasslauncher.tv.live.LivePopular.Kind -> kit.terms.count { (kit.kinds[it] ?: com.glasslauncher.tv.live.LivePopular.Kind.SHOW) == k } }
+    val parts = listOf(
+        n(com.glasslauncher.tv.live.LivePopular.Kind.TEAM).let { if (it == 0) "" else "$it " + (if (it == 1) "team" else "teams") },
+        n(com.glasslauncher.tv.live.LivePopular.Kind.LEAGUE).let { if (it == 0) "" else "$it " + (if (it == 1) "league" else "leagues") },
+        n(com.glasslauncher.tv.live.LivePopular.Kind.SHOW).let { if (it == 0) "" else "$it " + (if (it == 1) "show" else "shows") },
+    ).filter { it.isNotEmpty() }
+    return parts.joinToString(" · ")
 }
 
 /** The sports column's entry on show takes [req] (where Left from the right side goes). */
@@ -1660,7 +1910,7 @@ private fun Modifier.mark(on: Boolean, req: FocusRequester) = if (on) focusReque
 private fun SportRow(s: Float, content: LazyListScope.() -> Unit) {
     val rowScroll = LocalRowScroll.current
     val body = @Composable {
-        PrimeRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
+        PrimeRow(Modifier.fillMaxWidth().stopAtRowEnd(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
             contentPadding = PaddingValues(vertical = (6 * s).dp, horizontal = (4 * s).dp), content = content)
     }
     if (rowScroll != null) CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowScroll) { body() } else body()

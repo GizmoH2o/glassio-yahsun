@@ -1154,3 +1154,27 @@ Your library's posters on Home and My List as the streaming apps' own: the pictu
 Where it streams on posters	Où le regarder, sur les affiches
 With the poster style: the service it's on, at the top left (none: left empty)	Avec le style affiche : le service où il est, en haut à gauche (aucun : vide)
 %d NEW EPISODES	%d NOUVEAUX ÉPISODES
+Not following	Plus suivi
+Catch-up	Replay
+Follow	Suivre
+Recently watched channels	Chaînes regardées récemment
+Search from Live TV	Recherche depuis le direct
+Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV	La touche Recherche du direct et la Recherche de son menu ouvrent cette recherche, sur les chaînes et émissions du direct ou sur tout. Retour revient au direct
+Teams	Équipes
+Leagues & sports	Ligues et sports
+Shows	Émissions
+Popular leagues	Ligues populaires
+Popular teams	Équipes populaires
++  Follow by name	+  Suivre par nom
+Following by kind	Suivis par type
+Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.	Vos équipes, ligues et émissions, chacune dans sa propre rangée. Désactivé : tout sur une rangée.
+Popular teams and leagues	Équipes et ligues populaires
+Following offers them to follow with one press: OK follows, OK again stops	Pour les suivre d'une pression : OK suit, OK à nouveau arrête
+Motorsport	Sport automobile
+Football	Football
+Rugby	Rugby
+American football	Football américain
+Basketball	Basket-ball
+Hockey	Hockey
+Baseball	Baseball
+Your teams	Vos équipes

@@ -101,6 +101,9 @@ internal object Xtream {
         /** Each of the provider's channel ids to the channel that shows it (a merged one for its sources). */
         @JvmField val byId: MutableMap<Int, Channel> = HashMap()
 
+        /** Each category's country (LiveCountry.categories), worked out off the screen's thread; null: not yet. */
+        @JvmField var countries: MutableMap<String, String>? = null
+
         /** The channel showing provider channel `id` (a favorite or a recent one saved before merging finds it too), or null. */
         fun find(id: Int): Channel? {
             return byId[id]
@@ -531,22 +534,26 @@ internal object Xtream {
     /** The saved list (its JSON, read only), kept in this process for the same file (its time and size): read once, not every opening. */
     private var savedJson: JSONObject? = null
     private var savedStamp: Long = -1
+    /**
+     * The saved list read and merged (before Hide everywhere and the favorites), kept in this process for the same file,
+     * merging and language; every caller gets its own copy, which it may change. Reading and merging 12,000 channels took over a
+     * second, and Live TV did it three times as it opened (the list, the hidden channels, what's followed), the home
+     * screen's Search at each letter typed. Favorites are added to each copy.
+     */
+    private var savedLineup: Lineup? = null
+    private var savedLineupKey = ""
 
     @JvmStatic
     fun saved(c: Context): Lineup? {
         val f = listFile(c)
         if (!f.exists()) return null
-        val stamp = f.lastModified() * 31 + f.length()
         try {
-            val json: JSONObject
+            val copy: Lineup
             synchronized(this) {
-                if (savedJson == null || savedStamp != stamp) {
-                    FileInputStream(f).use { input -> savedJson = JSONObject(read(input)) }
-                    savedStamp = stamp
-                }
-                json = savedJson!!
+                copy = copyOf(merged(c, f))
             }
-            return LiveHide.apply(c, parse(json, login(c).format, favorites(c), mergeKeeping(c)))
+            addFavorites(copy, favorites(c))
+            return LiveHide.apply(c, copy)
         } catch (e: IOException) {
             AppLog.w("live: saved list unreadable: " + e.message)
             return null
@@ -557,6 +564,133 @@ internal object Xtream {
             AppLog.w("live: saved list unreadable: " + e.message)
             return null
         }
+    }
+
+    /** The saved list read and merged into this process's memory now (Live TV opening), for saved() to copy. Background thread. */
+    @JvmStatic
+    fun warm(c: Context) {
+        val f = listFile(c)
+        if (!f.exists()) return
+        try {
+            synchronized(this) { merged(c, f) }
+        } catch (e: IOException) {
+            AppLog.w("live: saved list unreadable: " + e.message)
+        } catch (e: JSONException) {
+            AppLog.w("live: saved list unreadable: " + e.message)
+        } catch (e: RuntimeException) {
+            AppLog.w("live: saved list unreadable: " + e.message)
+        }
+    }
+
+    /** The merged list kept for list file `f` as it is now (kept in memory, else in its file, else read and merged). Under this object's lock. */
+    @Throws(IOException::class, JSONException::class)
+    private fun merged(c: Context, f: File): Lineup {
+        val stamp = f.lastModified() * 31 + f.length()
+        val format = login(c).format
+        val separate = mergeKeeping(c)
+        val key = lineupKey(stamp, format, separate, Ui.language)
+        val had = savedLineup
+        if (had != null && savedLineupKey == key) return had
+        // Another process (or Live TV's last opening) merged it already: as it kept it.
+        val kept = LiveLineupFile.file(f)
+        var l = LiveLineupFile.read(kept, key)
+        if (l == null) {
+            if (savedJson == null || savedStamp != stamp) {
+                FileInputStream(f).use { input -> savedJson = JSONObject(read(input)) }
+                savedStamp = stamp
+            }
+            val made = parse(savedJson!!, format, emptyList(), separate)
+            l = made
+            Thread({ LiveLineupFile.write(kept, key, made) }, "lineup-keep").start()
+        }
+        savedLineup = l
+        savedLineupKey = key
+        return l
+    }
+
+    /**
+     * What Live TV's prepared list (LiveLineupFile.preparedFile) is first shown for: the merged list's key, the favorites,
+     * the profile watching and Kids. Anything else that changes it (edits, groups, logos, guide names) is caught after
+     * it shows, by preparing the list again and comparing. "" without a list.
+     */
+    @JvmStatic
+    fun preparedKey(c: Context): String {
+        val f = listFile(c)
+        if (!f.exists()) return ""
+        val stamp = f.lastModified() * 31 + f.length()
+        return lineupKey(stamp, login(c).format, mergeKeeping(c), Ui.language) + "|fav" + favoritesStamp(c) +
+            "|who" + LiveProfiles.active(c).id + "|kids" + LiveProfiles.kids(c)
+    }
+
+    /** What a merged list depends on, as one string: the same key, the same list. Pure. */
+    @JvmStatic
+    fun lineupKey(stamp: Long, format: String, separate: Set<String>?, language: String?): String {
+        val b = StringBuilder().append(stamp).append('|').append(format).append('|').append(language).append('|')
+        if (separate == null) b.append("unmerged") else for (k in separate.sorted()) b.append(k.length).append(':').append(k)
+        return b.toString()
+    }
+
+    /**
+     * The favorites into `l`'s Favorites, as the provider lists them now (a channel it dropped drops out), in the order
+     * they were added (a merged one once). Pure.
+     */
+    @JvmStatic
+    fun addFavorites(l: Lineup, favorites: List<Channel>) {
+        val favs = l.categories.firstOrNull { it.id == FAVORITES } ?: return
+        for (f in favorites) {
+            val ch = l.byId[f.id]
+            if (ch != null && !favs.channels.contains(ch)) favs.channels.add(ch)
+        }
+    }
+
+    /**
+     * A deep copy of `l`: its own categories and channels (a merged channel's sources too), each copied once, so a
+     * channel in two categories is still one channel. Pure.
+     */
+    @JvmStatic
+    fun copyOf(l: Lineup): Lineup {
+        val made = java.util.IdentityHashMap<Channel, Channel>(l.byId.size * 2)
+        fun one(ch: Channel): Channel {
+            made[ch]?.let { return it }
+            val n = Channel()
+            n.id = ch.id
+            n.num = ch.num
+            n.archive = ch.archive
+            n.catchupMode = ch.catchupMode
+            n.catchupSource = ch.catchupSource
+            n.name = ch.name
+            n.logo = ch.logo
+            n.epg = ch.epg
+            n.category = ch.category
+            n.providerLogo = ch.providerLogo
+            n.key = ch.key
+            n.quality = ch.quality
+            n.hevc = ch.hevc
+            n.badge = ch.badge
+            n.group = ch.group
+            n.url = ch.url
+            n.smart = ch.smart
+            made[ch] = n
+            val src = ch.sources
+            if (src != null) n.sources = src.map { one(it) }
+            return n
+        }
+        val out = Lineup()
+        out.at = l.at
+        out.version = l.version
+        out.format = l.format
+        for (cg in l.categories) {
+            val n = Category()
+            n.id = cg.id
+            n.name = cg.name
+            for (ch in cg.channels) n.channels.add(one(ch))
+            out.categories.add(n)
+        }
+        for ((id, ch) in l.byId) out.byId[id] = one(ch)
+        out.away = l.away
+        val every = l.everyone
+        if (every != null) out.everyone = every.mapTo(ArrayList(every.size)) { one(it) }
+        return out
     }
 
     /** Fetches the categories and channels from the provider and saves them. Background thread. */
@@ -1182,12 +1316,7 @@ internal object Xtream {
         } else {
             for (ch in everything.channels) l.byId[ch.id] = ch
         }
-        // The favorites as the provider lists them now (a channel it dropped drops out), in the order they were added
-        // (a merged one once).
-        for (f in favorites) {
-            val ch = l.byId[f.id]
-            if (ch != null && !favs.channels.contains(ch)) favs.channels.add(ch)
-        }
+        addFavorites(l, favorites)
         // Empty categories only get in the way (but Favorites stays, to be found).
         for (k in l.categories.size - 1 downTo 2) if (l.categories[k].channels.isEmpty()) l.categories.removeAt(k)
         return l

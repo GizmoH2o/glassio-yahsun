@@ -66,14 +66,21 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val lastKey = remember { mutableStateOf("a") }
     val keyFocus = remember { FocusRequester() }
     var inResults by remember { mutableStateOf(false) }
-    // Back: from the results to the keyboard, then the words cleared, then out.
+    // Back: from the results to the keyboard, then the words cleared, then out (opened from Live TV: back to it).
     BackHandler(enabled = active) {
         when {
             inResults -> runCatching { keyFocus.requestFocus() }
             query.value.isNotEmpty() -> query.value = ""
+            SearchFilter.backTo.value == "live" -> {
+                SearchFilter.backTo.value = ""
+                onClose()
+                runCatching { ctx.startActivity(com.glasslauncher.tv.live.HomeApps.liveIntent(ctx, -1, false)) }
+            }
             else -> onClose()
         }
     }
+    // Left for another page (a tab, Home): Back from Search goes Home next time, not to Live TV.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SearchFilter.backTo.value = "" } }
     val q = query.value
     // What the titles' search last finished for: until it has, "Searching…", not "Nothing found".
     var searchedFor by remember { mutableStateOf("") }
@@ -89,13 +96,32 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         value = withContext(Dispatchers.IO) { runCatching { LiveHome.findChannels(ctx, q, 12) }.getOrDefault(emptyList()) }
     }
     val everything = app.settings.searchEverything
-    val showsAll by produceState(emptyList<LiveHome.Airing>(), q, everything) {
-        if (q.length < 2 || !everything) { value = emptyList(); return@produceState }
+    // The guide's shows: with Search everything on, or asked for (the Live TV and On now filters).
+    val filterNow = SearchFilter.now.value
+    val guideOn = everything || filterNow == "live" || filterNow == "onnow"
+    val liveOnly = filterNow == "live"
+    val showsAll by produceState(emptyList<LiveHome.Airing>(), q, guideOn, liveOnly) {
+        if (q.length < 2 || !guideOn) { value = emptyList(); return@produceState }
         delay(350)
-        value = withContext(Dispatchers.IO) { runCatching { LiveHome.findShows(ctx, q, 12) }.getOrDefault(emptyList()) }
+        value = withContext(Dispatchers.IO) { runCatching { LiveHome.findShows(ctx, q, if (liveOnly) 30 else 12) }.getOrDefault(emptyList()) }
     }
-    val recordingsAll by produceState(emptyList<LiveHome.Airing>(), q, everything) {
-        if (q.length < 2 || !everything) { value = emptyList(); return@produceState }
+    // Shows that are over but on catch-up (as Live TV's own search had them): OK plays one from its start.
+    val catchupAll by produceState(emptyList<LiveHome.Airing>(), q, guideOn, liveOnly) {
+        if (q.length < 2 || !guideOn) { value = emptyList(); return@produceState }
+        delay(400)
+        value = withContext(Dispatchers.IO) { runCatching { LiveHome.findCatchup(ctx, q, if (liveOnly) 30 else 12) }.getOrDefault(emptyList()) }
+    }
+    // On Live TV's results with nothing typed: the channels watched lately, as Live TV's own search began.
+    val recentChannels by produceState(emptyList<LiveHome.Airing>(), q.isEmpty(), liveOnly) {
+        value = if (q.isNotEmpty() || !liveOnly) emptyList()
+            else withContext(Dispatchers.IO) { runCatching { LiveHome.recentChannels(ctx, 12) }.getOrDefault(emptyList()) }
+    }
+    // Follow (Live TV's own search had it in its bar): what's typed, its airings into reminders and the Following page.
+    val liveReady = remember { LiveHome.ready(ctx) }
+    var followRev by remember { mutableStateOf(0) }
+    val following = remember(q, followRev) { q.trim().length >= 3 && liveReady && runCatching { LiveHome.follows(ctx, q.trim()) }.getOrDefault(false) }
+    val recordingsAll by produceState(emptyList<LiveHome.Airing>(), q, guideOn) {
+        if (q.length < 2 || !guideOn) { value = emptyList(); return@produceState }
         delay(350)
         value = withContext(Dispatchers.IO) { runCatching { LiveHome.findRecordings(ctx, q, 12) }.getOrDefault(emptyList()) }
     }
@@ -118,6 +144,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val titles = if (on("titles")) titlesAll else emptyList()
     val shows = if (on("live", "onnow")) showsAll.filter { filter != "onnow" || it.start <= System.currentTimeMillis() } else emptyList()
     val recordings = if (on("live")) recordingsAll else emptyList()
+    val catchup = if (on("live")) catchupAll else emptyList()
     val channels = if (on("live", "onnow")) channelsAll.distinctBy { it.channel } else emptyList()
     val apps = if (on("apps")) appsAll else emptyList()
     val rows by app.recs.rows.collectAsState()
@@ -218,6 +245,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val showRow = remember { RowEntry() }
     val recordRow = remember { RowEntry() }
     val channelRow = remember { RowEntry() }
+    val catchRow = remember { RowEntry() }
+    val recentRow = remember { RowEntry() }
     val appRow = remember { RowEntry() }
     val moodRow = remember { RowEntry() }
     val likeRow = remember { RowEntry() }
@@ -235,10 +264,13 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     // Settings too (as the streaming apps' search finds their settings): a card that opens them searched for the words.
     val settingsCard = q.trim().length >= 3 && on("settings")
     val hasApps = q.length >= 2 && apps.isNotEmpty() || settingsCard
-    val order = listOfNotNull(moodRow.takeIf { chips }, timeRow.takeIf { chips }, genreRow.takeIf { chips && genresOn && q.length < 2 && !filtering }, likeRow.takeIf { q.length >= 2 && like != null && on("titles") }, mineRow.takeIf { q.length >= 2 && mine.isNotEmpty() }, titleRow.takeIf { hasTitles },
+    val hasRecent = q.isEmpty() && recentChannels.isNotEmpty()
+    val order = listOfNotNull(recentRow.takeIf { hasRecent }, moodRow.takeIf { chips }, timeRow.takeIf { chips }, genreRow.takeIf { chips && genresOn && q.length < 2 && !filtering }, likeRow.takeIf { q.length >= 2 && like != null && on("titles") }, mineRow.takeIf { q.length >= 2 && mine.isNotEmpty() }, titleRow.takeIf { hasTitles },
         epRow.takeIf { episodesFound.isNotEmpty() }, peopleRow.takeIf { q.length >= 2 && people.isNotEmpty() }, theirsRow.takeIf { q.length >= 2 && person != null && theirs.isNotEmpty() },
-        showRow.takeIf { q.length >= 2 && shows.isNotEmpty() }, recordRow.takeIf { q.length >= 2 && recordings.isNotEmpty() },
-        channelRow.takeIf { hasChannels }, appRow.takeIf { hasApps })
+        // On Live TV's results the channels come first (as on Live TV's own page); elsewhere after the shows.
+        channelRow.takeIf { hasChannels && liveOnly },
+        showRow.takeIf { q.length >= 2 && shows.isNotEmpty() }, catchRow.takeIf { q.length >= 2 && catchup.isNotEmpty() }, recordRow.takeIf { q.length >= 2 && recordings.isNotEmpty() },
+        channelRow.takeIf { hasChannels && !liveOnly }, appRow.takeIf { hasApps })
     fun above(r: RowEntry) = order.getOrNull(order.indexOf(r) - 1)?.req
     fun below(r: RowEntry) = order.getOrNull(order.indexOf(r) + 1)?.req ?: FocusRequester.Cancel
     val toResults = order.firstOrNull()?.req ?: FocusRequester.Cancel
@@ -284,6 +316,13 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val rowKeys = app.settings.searchKeys == "row"
     val resultsUp = if (rowKeys) keyFocus else toTabs
     val resultsLeft = if (rowKeys) FocusRequester.Cancel else keyFocus
+    val channelsRow: @Composable () -> Unit = {
+        Spacer(Modifier.height((10 * s).dp))
+        DsHeading("Live TV", s)
+        PrimeRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+            itemsIndexed(channels, key = { _, a -> a.channel }) { i, a -> ChannelCard(a, s, channelRow.of(i).nav(up = above(channelRow) ?: resultsTop, down = below(channelRow), left = if (i == 0) resultsLeft else null, right = edge(i == channels.lastIndex))) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } } }
+        }
+    }
     val results: @Composable (Modifier) -> Unit = { mod ->
         androidx.compose.runtime.CompositionLocalProvider(LocalAppleCards provides appleLook()) {
         Column(mod.fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).onFocusChanged { inResults = it.hasFocus }) {
@@ -294,12 +333,23 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                     color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(bottom = (6 * s).dp))
             }
             if (q.length < 2) {
+                if (hasRecent) {
+                    DsHeading("Recently watched channels", s)
+                    PrimeRow(state = recentRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                        itemsIndexed(recentChannels, key = { _, a -> a.channel }) { i, a ->
+                            ChannelCard(a, s, recentRow.of(i).nav(up = resultsUp, down = below(recentRow), left = if (i == 0) resultsLeft else null, right = edge(i == recentChannels.lastIndex))) {
+                                runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height((10 * s).dp))
+                }
                 if (chips) {
                     DsHeading("In the mood for", s)
                     LazyRow(state = moodRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (3 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
                         val list = if (kids) Moods.ALL.filter { it.label != Moods.KIDS } else Moods.ALL
                         itemsIndexed(list, key = { _, it -> it.label }) { i, it ->
-                            Chip(it.label, mood == it, s, moodRow.of(i).nav(up = resultsUp, down = timeRow.req, left = if (i == 0) resultsLeft else null, right = edge(i == list.lastIndex))) { mood = if (mood == it) null else it }
+                            Chip(it.label, mood == it, s, moodRow.of(i).nav(up = above(moodRow) ?: resultsUp, down = timeRow.req, left = if (i == 0) resultsLeft else null, right = edge(i == list.lastIndex))) { mood = if (mood == it) null else it }
                         }
                     }
                     LazyRow(state = timeRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (2 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
@@ -324,7 +374,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                     val heading = listOfNotNull(mood?.label?.let { Lang.tr(it) }, Moods.TIMES.firstOrNull { it.first == maxMinutes }?.second?.let { Lang.tr(it) }).joinToString("  ·  ")
                     if (fitting.isNotEmpty()) TitlesRow(heading, fitting, s, titleRow, FocusRequester.Cancel, resultsLeft, timeRow.req, lastTitle, lastFocus, onTitle)
                     else Text(if (looking) "Looking through your titles…" else if (mood != null && maxMinutes > 0) "Nothing fits both yet. Try one filter." else "Nothing fits this yet.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
-                } else if (rows.trending.isNotEmpty()) TitlesRow("Trending now", rows.trending, s, titleRow, FocusRequester.Cancel, resultsLeft, if (chips) above(titleRow) ?: timeRow.req else resultsUp, lastTitle, lastFocus, onTitle)
+                } else if (rows.trending.isNotEmpty()) TitlesRow("Trending now", rows.trending, s, titleRow, FocusRequester.Cancel, resultsLeft, if (chips) above(titleRow) ?: timeRow.req else above(titleRow) ?: resultsUp, lastTitle, lastFocus, onTitle)
             } else {
                 // The filters: one search for everything, each kind on its own when wanted (Live TV's search opens on Live TV).
                 // The Apple TV look: the filters together in one glass bar (as My List's), the one on lit in it.
@@ -332,14 +382,32 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 Row(Modifier.padding(bottom = (8 * s).dp).then(if (bar) Modifier.clip(Ds.Pill).background(LocalTheme.current.surface)
                     .border((1 * s).dp, LocalTheme.current.rim, Ds.Pill).padding((3 * s).dp) else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(((if (bar) 2 else 5) * s).dp)) {
+                    // On Live TV's results: Follow what's typed (its airings get reminders; it's on the Following page).
+                    val followChip = filter == "live" && q.trim().length >= 3 && liveReady && !q.trim().all { it.isDigit() }     // not a channel's number
                     SEARCH_FILTERS.forEachIndexed { i, (key, label) ->
                         Chip(label, filter == key, s, inBar = bar, modifier = (if (i == 0) Modifier.focusRequester(resultsTop) else Modifier).nav(up = resultsUp, left = if (i == 0) resultsLeft else null,
-                            right = edge(i == SEARCH_FILTERS.lastIndex))) { SearchFilter.now.value = key }
+                            right = edge(i == SEARCH_FILTERS.lastIndex && !followChip))) { SearchFilter.now.value = key }
+                    }
+                    if (followChip) {
+                        Spacer(Modifier.width((6 * s).dp))
+                        Chip(if (following) Lang.tr("Following") + " “" + q.trim() + "”" else Lang.tr("Follow") + " “" + q.trim() + "”", following, s,
+                            modifier = Modifier.nav(up = resultsUp, right = FocusRequester.Cancel)) {
+                            val t = q.trim()
+                            scope.launch {
+                                val now = withContext(Dispatchers.IO) {
+                                    runCatching { if (LiveHome.follows(ctx, t)) { LiveHome.unfollow(ctx, t); false } else { LiveHome.follow(ctx, t); true } }.getOrNull()
+                                }
+                                if (now != null) toast(ctx, Lang.tr(if (now) "Following" else "Not following") + " " + t)
+                                followRev++
+                            }
+                        }
                     }
                 }
-                if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty() && searchedFor != q) {
+                // Nothing yet (on the Settings filter its card is the result asked for, not a way on from nothing).
+                val none = mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && catchup.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty() && !(settingsCard && filter == "settings")
+                if (none && searchedFor != q) {
                     Text("Searching…", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
-                } else if (mine.isEmpty() && titles.isEmpty() && shows.isEmpty() && recordings.isEmpty() && channels.isEmpty() && apps.isEmpty()) {
+                } else if (none) {
                     // Nothing: say so, and offer the way on (fewer words, or what's trending).
                     Text("Nothing found for “${q.trim()}” yet. Try fewer words, or a person's name.", color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (2 * s).dp))
                     Spacer(Modifier.height((8 * s).dp))
@@ -348,6 +416,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                         DsButton("Clear the search", s, Modifier.nav(left = if (didYouMean == null) resultsLeft else null)) { query.value = "" }
                     }
                 }
+                if (channels.isNotEmpty() && liveOnly) channelsRow()
                 like?.takeIf { on("titles") }?.let { (base, list) ->
                     TitlesRow(Lang.tr("More like") + " " + base.name, list, s, likeRow, below(likeRow), resultsLeft, resultsTop, lastTitle, lastFocus, openTitle)
                     Spacer(Modifier.height((10 * s).dp))
@@ -395,6 +464,19 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                         }
                     }
                 }
+                if (catchup.isNotEmpty()) {
+                    Spacer(Modifier.height((10 * s).dp))
+                    DsHeading("Catch-up", s)
+                    PrimeRow(state = catchRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        itemsIndexed(catchup, key = { _, a -> a.key() }) { i, a ->
+                            TextCard(a.title, LiveHome.day(a.start, System.currentTimeMillis()) + ", " + LiveHome.time(a.start) + "  ·  " + a.channelName, s,
+                                catchRow.of(i).nav(up = above(catchRow), down = below(catchRow), left = if (i == 0) resultsLeft else null, right = edge(i == catchup.lastIndex)), subTag = a.country) {
+                                RecentSearches.add(ctx, q)
+                                runCatching { ctx.startActivity(LiveHome.openCatchup(ctx, a)) }
+                            }
+                        }
+                    }
+                }
                 if (recordings.isNotEmpty()) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading("Your recordings", s)
@@ -406,13 +488,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                         }
                     }
                 }
-                if (channels.isNotEmpty()) {
-                    Spacer(Modifier.height((10 * s).dp))
-                    DsHeading("Live TV", s)
-                    PrimeRow(state = channelRow.state, contentPadding = PaddingValues(end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-                        itemsIndexed(channels, key = { _, a -> a.channel }) { i, a -> ChannelCard(a, s, channelRow.of(i).nav(up = above(channelRow), down = below(channelRow), left = if (i == 0) resultsLeft else null, right = edge(i == channels.lastIndex))) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } } }
-                    }
-                }
+                if (channels.isNotEmpty() && !liveOnly) channelsRow()
                 if (hasApps) {
                     Spacer(Modifier.height((10 * s).dp))
                     DsHeading(if (apps.isNotEmpty()) "Apps and settings" else "Settings", s)
@@ -573,9 +649,11 @@ internal fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
 /** Search's filters: the key, its label. */
 private val SEARCH_FILTERS = listOf("all" to "All", "titles" to "Titles", "live" to "Live TV", "onnow" to "On now", "apps" to "Apps", "settings" to "Settings")
 
-/** The filter Search is on ("all", "titles", "live", "onnow", "apps", "settings"); Live TV's Search sets "live". */
+/** The filter Search is on ("all", "titles", "live", "onnow", "apps", "settings"); Live TV's Search sets "live" (Live TV's own page is this one). */
 object SearchFilter {
     val now = androidx.compose.runtime.mutableStateOf("all")
+    /** Where Back from Search goes: "live" (Live TV opened it: back there), "" (out, as usual). */
+    val backTo = androidx.compose.runtime.mutableStateOf("")
     /** Search asked to start listening (the remote's microphone), taken once the page is up. */
     val listen = androidx.compose.runtime.mutableStateOf(false)
 }

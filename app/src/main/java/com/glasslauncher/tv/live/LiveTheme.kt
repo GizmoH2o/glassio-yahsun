@@ -1356,18 +1356,6 @@ internal object LiveTheme {
         return 0xFF000000.toInt() or (r shl 16) or (g shl 8) or bl
     }
 
-    /** Glassio's Settings › Search › Keyboard is One row (as on Apple TV): from the main app's file; the grid when there's none. */
-    @JvmStatic
-    fun rowKeys(c: Context): Boolean {
-        val f = File(c.applicationContext.filesDir, "search_keys")
-        if (!f.exists()) return false
-        try {
-            FileInputStream(f).use { input -> return "row" == Xtream.read(input).jtrim() }
-        } catch (e: IOException) {
-            return false
-        }
-    }
-
     /** A dialog in the theme: its list's focus on the theme's tile instead of the system's grey. */
     /** Glassio's Dialog style (Settings › Look & motion) is Modern: from the main app's file, Modern when there's none. */
     @JvmStatic

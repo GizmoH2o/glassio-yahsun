@@ -669,6 +669,7 @@ internal class LiveView(a: Live) : View(a) {
 
     fun release() {
         epgIo.shutdownNow()
+        afterRows.shutdownNow()
     }
 
     // MARK: - What Live tells it
@@ -692,7 +693,7 @@ internal class LiveView(a: Live) : View(a) {
 
     fun setLineup(l: Xtream.Lineup, categoryId: String?) {
         lineup = l
-        categoryCountry = LiveCountry.categories(l)
+        categoryCountry = l.countries ?: LiveCountry.categories(l)     // made with the list, off this thread
         val forHome = categoryCountry
         val app = context.applicationContext
         Thread({ LiveCountry.saveCategories(app, forHome) }, "live-countries").start()
@@ -2579,12 +2580,12 @@ internal class LiveView(a: Live) : View(a) {
                     try {
                         context.startActivity(android.content.Intent(context, com.glasslauncher.tv.MainActivity::class.java)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            .putExtra("open_search", said.jtrim()).putExtra("open_search_filter", "all"))
+                            .putExtra("open_search", said.jtrim()).putExtra("open_search_filter", "all").putExtra("open_search_back", "live"))
                         return@Consumer
                     } catch (ignored: RuntimeException) {
                     }
                 }
-                LiveSearch(context, this, live, said.jtrim()).show()
+                LiveSearch.open(context, said.jtrim())
             })
             return true
         }
@@ -3180,17 +3181,15 @@ internal class LiveView(a: Live) : View(a) {
 
     // MARK: - Search
 
-    /** The list on Search, with the keyboard up (the remote's Search key). */
-    /** Search, the page (YouTube TV's, Apple TV's): the keyboard, voice, the channels and the shows found. */
+    /** Search (the remote's Search key, the menu's Search): Glassio's Search page, on Live TV's results. */
     private fun openSearch() {
         searchFor("")
     }
 
-    /** Search, with words already typed (from the home screen's search). */
+    /** Search, with words already typed (a voice command that found nothing, the phone's Search). */
     fun searchFor(words: String?) {
-        if (lineup == null) return
         overlay.hide()
-        LiveSearch(context, this, live, words).show()
+        LiveSearch.open(context, words)
     }
 
     /** Who's watching? (the profiles). */
@@ -3423,7 +3422,7 @@ internal class LiveView(a: Live) : View(a) {
                 if (at < 0) {
                     flash(Ui.tr("Nenhum jogo de ", "No game for ") + cmd.team + Ui.tr(" no guia", " in the guide"))
                     overlay.hide()
-                    LiveSearch(context, this, live, cmd.team).show()
+                    LiveSearch.open(context, cmd.team)
                     return@Runnable
                 }
                 doGame(cmd.kind, found[at][0] as Xtream.Channel, found[at][1] as Xtream.Program)
@@ -3623,19 +3622,6 @@ internal class LiveView(a: Live) : View(a) {
         live.play(channel)
         if (mode != WATCH) leave(WATCH)
         invalidate()
-    }
-
-    /** A show picked in search: on now, its channel; later, remind or record it; over, its catch-up when there is one. */
-    fun showFromSearch(channel: Xtream.Channel, p: Xtream.Program) {
-        val now = System.currentTimeMillis()
-        if (p.start > now) {
-            laterMenu(channel, p, Runnable { watchFromSearch(channel) })
-        } else if (p.end <= now && replayable(channel, p, now)) {
-            resumes = LiveResume.positions(context)
-            playPast(channel, p, Runnable { if (mode != WATCH) leave(WATCH) })
-        } else {
-            watchFromSearch(channel)
-        }
     }
 
     /**
@@ -4578,6 +4564,17 @@ internal class LiveView(a: Live) : View(a) {
     /** When each channel's programs were last asked for (drawn): the ones scrolled past aren't fetched. */
     private val epgWanted: MutableMap<Int, Long> = HashMap()
     // The newest request first (the rows on screen now, not the ones scrolled past on the way).
+    /** The work a row's shows set off once it's drawn (what's followed, series, older catch-up), one at a time. */
+    private val afterRows: ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "guide-after").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+    }
+    /** `r` on afterRows; nothing once Live TV has let go of it (a row then isn't marked as failed). */
+    private fun afterRow(r: Runnable) {
+        try {
+            afterRows.execute(r)
+        } catch (ignored: java.util.concurrent.RejectedExecutionException) {
+        }
+    }
     private val epgIo: ExecutorService = java.util.concurrent.ThreadPoolExecutor(3, 3, 30, java.util.concurrent.TimeUnit.SECONDS,
         object : java.util.concurrent.LinkedBlockingDeque<Runnable>() {
             override fun offer(r: Runnable): Boolean {
@@ -5046,10 +5043,14 @@ internal class LiveView(a: Live) : View(a) {
                     epgAt[channel.id] = now
                     epg[channel.id] = full
                 }
-                LiveSeries.match(c, channel, full)
-                LiveFollow.match(c, channel, full)
                 postInvalidate()
-                addOlder(channel, full, now)
+                // What's followed, the series' rules and the older catch-up (perhaps the provider's, over the network) on a
+                // thread of their own: on this one the next rows waited for them, about a tenth of a second each.
+                afterRow {
+                    LiveSeries.match(c, channel, full)
+                    LiveFollow.match(c, channel, full)
+                    addOlder(channel, full, now)
+                }
                 return
             }
         }
@@ -5079,9 +5080,12 @@ internal class LiveView(a: Live) : View(a) {
             epgAt[channel.id] = at
             epg[channel.id] = got ?: ArrayList()
         }
-        LiveSeries.match(c, channel, got)
-        LiveFollow.match(c, channel, got)
         postInvalidate()
+        val rows = got
+        afterRow {      // as above: not on the rows' threads
+            LiveSeries.match(c, channel, rows)
+            LiveFollow.match(c, channel, rows)
+        }
     }
 
     /**

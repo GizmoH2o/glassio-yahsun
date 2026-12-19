@@ -135,8 +135,22 @@ internal object LiveOptions {
         /** It could go on, and waits for the rest of the reserve. */
         @JvmField @Volatile var holding = false
 
+        /**
+         * Live, starting (a channel just tuned): how much to have in hand before the first go (0: as Media3 does). Going
+         * on with Media3's two and a half seconds, the provider's next lot came late nearly every time: two or three
+         * seconds stopped just after the picture came, then the reserve anyway.
+         */
+        @JvmField @Volatile var startMs: Long = 0
+
         override fun shouldStartPlayback(p: LoadControl.Parameters): Boolean {
             val yes = d.shouldStartPlayback(p)
+            if (yes && !p.rebuffering && startMs > 0) {
+                val up = SystemClock.uptimeMillis()
+                if (readySince == 0L) readySince = up
+                holding = !goOnStarting(p.bufferedDurationUs / 1000, startMs, up - readySince)
+                if (!holding) readySince = 0
+                return !holding
+            }
             if (!yes || !p.rebuffering) {
                 readySince = 0
                 holding = false
@@ -168,6 +182,15 @@ internal object LiveOptions {
 
             /** The longest it waits for the rest. */
             const val HOLD_MS = 7_000L
+
+            /** The longest the first go waits for its reserve. */
+            const val START_HOLD_MS = 4_000L
+
+            /** Whether to start with `buffered`, having waited `waited` since Media3 would have. Pure. */
+            @JvmStatic
+            fun goOnStarting(buffered: Long, reserve: Long, waited: Long): Boolean {
+                return buffered >= reserve || waited >= START_HOLD_MS
+            }
 
             /** Whether to go on with `buffered`, having waited `waited` since it could have. Pure. */
             @JvmStatic

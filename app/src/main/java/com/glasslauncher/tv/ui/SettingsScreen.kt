@@ -619,6 +619,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.sportLook = cycle(listOf("new", "classic"), st.sportLook, it) }),
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
                 Toggle("Sport's Jump to", "Chips above the Sport page's rows that go straight to one (the sports column at the left lists the same)", { st.sportJump }, { st.sportJump = it }),
+                Toggle("Following by kind", "Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.", { st.followKinds }, { st.followKinds = it }),
+                Toggle("Popular teams and leagues", "Following offers them to follow with one press: OK follows, OK again stops", { st.followPopular }, { st.followPopular = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
                 Toggle("News tab", "A News page in the top bar: the day's headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
                 Adjust("News source", "Where the News page's headlines come from",
@@ -1607,6 +1609,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.searchKeys == "row") "One row" else "Grid" },
                     { st.searchKeys = cycle(listOf("grid", "row"), st.searchKeys, it) }))
                 add(Toggle("Browse by genre", "A row of genres in Search, each opening its own page of popular films and series and yours", { st.searchGenres }, { st.searchGenres = it }))
+                add(Adjust("Search from Live TV", "Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV",
+                    { if (st.liveSearchFrom == "all") "Everything" else "Live TV" },
+                    { st.liveSearchFrom = cycle(listOf("live", "all"), st.liveSearchFrom, it) }))
                 add(Toggle("Mic opens Glassio's search", "The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV (\"watch\" and a channel still tunes it)", { st.micSearch }, { st.micSearch = it }))
                 add(Toggle("Navigation sounds", "A soft tick as the selection moves, a click on OK, as on Apple TV (Live TV too)", { st.navSounds }, { st.navSounds = it; com.glasslauncher.tv.live.NavSound.set(ctx, it) }))
                 add(Toggle("High contrast", "A stronger selection and solid backing behind text", { st.highContrast }, { st.highContrast = it }))

@@ -1155,3 +1155,27 @@ Your library's posters on Home and My List as the streaming apps' own: the pictu
 Where it streams on posters	Где смотреть — на постерах
 With the poster style: the service it's on, at the top left (none: left empty)	Со стилем постеров: сервис, где он есть, слева сверху (нет — пусто)
 %d NEW EPISODES	НОВЫЕ СЕРИИ: %d
+Not following	Вы больше не следите
+Catch-up	Архив
+Follow	Следить
+Recently watched channels	Недавно просмотренные каналы
+Search from Live TV	Поиск из эфира
+Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV	Кнопка поиска в эфире и поиск в его меню открывают этот поиск — по каналам и передачам эфира или по всему. «Назад» возвращает в эфир
+Teams	Команды
+Leagues & sports	Лиги и виды спорта
+Shows	Передачи
+Popular leagues	Популярные лиги
+Popular teams	Популярные команды
++  Follow by name	+  Подписаться по названию
+Following by kind	Подписки по типу
+Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.	Ваши команды, лиги и передачи — каждые в своём ряду. Выкл.: всё в одном ряду.
+Popular teams and leagues	Популярные команды и лиги
+Following offers them to follow with one press: OK follows, OK again stops	Подписка одним нажатием: OK — подписаться, ещё раз OK — отписаться
+Motorsport	Автоспорт
+Football	Футбол
+Rugby	Регби
+American football	Американский футбол
+Basketball	Баскетбол
+Hockey	Хоккей
+Baseball	Бейсбол
+Your teams	Ваши команды

@@ -102,8 +102,9 @@ internal object XmltvStore {
             if (db != null) db!!.close()
             db = null
             synchronized(ROWS) {
-                if (rows != null) rows!!.close()
-                rows = null
+                for (d in idleRows) d.close()
+                idleRows.clear()
+                rowsGen++      // those lent out now are closed as they come back
             }
         }
     }
@@ -113,26 +114,40 @@ internal object XmltvStore {
      * the whole guide (seconds, minutes on a busy TV), and every row waited for it on "…".
      */
     private val ROWS = Any()
-    private var rows: SQLiteDatabase? = null
+    /**
+     * A few connections, one per thread reading rows (Live TV's guide reads three channels at a time): with one shared
+     * connection each row waited for the others' queries, a whole screen of rows filling one after another.
+     */
+    private val idleRows = ArrayList<SQLiteDatabase>()
     private var rowsSub = false
     private var rowsStamp: Long = 0
+    /** Counts each time the connections are let go (a new guide, closing): one lent out under an older count is closed. */
+    private var rowsGen = 0
 
-    private fun rows(c: Context): SQLiteDatabase? {
+    /** A connection for reading rows, and its count; null when there's no guide. Under ROWS. */
+    private fun borrowRows(c: Context): Pair<SQLiteDatabase, Int>? {
         val f = c.getDatabasePath(DB)
         val stamp = if (f.exists()) f.lastModified() * 31 + f.length() else 0
-        if (rows != null && stamp != rowsStamp) {
-            rows!!.close()
-            rows = null
-        }
-        if (rows == null && stamp != 0L) {
-            val opened = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY)
-            rows = opened
+        if (stamp != rowsStamp) {
+            for (d in idleRows) d.close()
+            idleRows.clear()
+            rowsGen++
             rowsStamp = stamp
-            opened.rawQuery("SELECT * FROM p LIMIT 0", null).use { q ->
-                rowsSub = q.getColumnIndex("sub") >= 0
-            }
         }
-        return rows
+        if (stamp == 0L) return null
+        if (idleRows.isNotEmpty()) return idleRows.removeAt(idleRows.size - 1) to rowsGen
+        val opened = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY)
+        opened.rawQuery("SELECT * FROM p LIMIT 0", null).use { q ->
+            rowsSub = q.getColumnIndex("sub") >= 0
+        }
+        return opened to rowsGen
+    }
+
+    /** The connection back: kept for the next row (a few at most), or closed when the guide changed meanwhile. */
+    private fun giveBackRows(d: SQLiteDatabase, gen: Int) {
+        synchronized(ROWS) {
+            if (gen == rowsGen && idleRows.size < 4) idleRows.add(d) else d.close()
+        }
     }
 
     /**
@@ -142,24 +157,26 @@ internal object XmltvStore {
     @JvmStatic
     fun programs(c: Context, epg: String?, from: Long, to: Long): MutableList<Xtream.Program>? {
         if (epg == null || epg.isEmpty()) return null
+        val lent: Pair<SQLiteDatabase, Int>
+        val sub: Boolean
         synchronized(ROWS) {
-            val d: SQLiteDatabase?
             try {
-                d = rows(c)
+                lent = borrowRows(c) ?: return null
             } catch (e: RuntimeException) {
                 AppLog.w("guide: rows unreadable: " + e.message)
-                if (rows != null) rows!!.close()
-                rows = null
                 return null
             }
-            if (d == null) return null
+            sub = rowsSub
+        }
+        val d = lent.first
+        try {
             val out: MutableList<Xtream.Program> = ArrayList()
             val shift = LiveOptions.guideShift(c)
             val repeats = LiveOptions.workOutRepeats(c)
             val correct = LiveOptions.correctTags(c)
             val premieres = LiveOptions.premieres(c)
             try {
-                d.rawQuery("SELECT start, stop, title, about, icon, age" + (if (rowsSub) ", sub, rep" else "") +
+                d.rawQuery("SELECT start, stop, title, about, icon, age" + (if (sub) ", sub, rep" else "") +
                     " FROM p WHERE epg = ? AND stop > ? AND start < ? ORDER BY start",
                     arrayOf(epg.lowercase(Locale.ROOT), (from - shift).toString(), (to - shift).toString())).use { q ->
                     while (q.moveToNext()) {
@@ -171,7 +188,7 @@ internal object XmltvStore {
                         p.icon = if (q.isNull(4)) "" else q.getString(4)
                         p.age = if (q.isNull(5)) -1 else q.getInt(5)
                         var bits = 0
-                        if (rowsSub) {
+                        if (sub) {
                             p.sub = if (q.isNull(6)) "" else q.getString(6)
                             bits = q.getInt(7)
                         }
@@ -186,6 +203,8 @@ internal object XmltvStore {
                 return null
             }
             return out
+        } finally {
+            giveBackRows(d, lent.second)
         }
     }
 
@@ -648,6 +667,17 @@ internal object XmltvStore {
      * Fetches the full guide when it's on and old: older than the hours picked, or (updating on start) than an hour.
      * `now`: fetch anyway (Update now). `done` runs on the background thread when a new one is in use.
      */
+    /** Whether updateIfStale would fetch the guide now (not running, old enough). Any thread. */
+    @JvmStatic
+    fun due(context: Context): Boolean {
+        val c = context.applicationContext
+        if (!LiveOptions.fullGuide(c) || running) return false
+        val age = System.currentTimeMillis() - updatedAt(c)
+        if (age < 0 || age > LiveOptions.guideHours(c) * HOUR) return true
+        afterClose = LiveOptions.guideOnStart(c) && age > HOUR
+        return false
+    }
+
     @JvmStatic
     fun updateIfStale(context: Context, lineup: Xtream.Lineup?, now: Boolean, done: Runnable?) {
         val c = context.applicationContext
