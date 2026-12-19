@@ -2,6 +2,38 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 3.14.0 — 2026-12-19
+
+Following sorted into teams, leagues and shows, popular teams and leagues to follow in one press, and a smoother, easier-to-read Glassio.
+
+**Following**
+- **Teams, Leagues & sports, Shows**: what you follow is in rows of its own, with crests and league logos. Settings › Menu & themes › Following by kind (off: one row, as before).
+- **Popular leagues and teams**: the Premier League to the NFL, and each league's top clubs under its name. OK follows, OK again stops; a tick shows what you follow. The sports you already follow come first. Settings › Menu & themes › Popular teams and leagues.
+- The Sport page's Your teams is now **Following**, with what's in it ("1 team · 1 league").
+- Right from the last card of a row stays on it (on My List it jumped up to Films).
+
+**Live TV**
+- **Opens faster**: the channel list is kept ready as it was last shown, instead of read and sorted again each time.
+- **Search from Live TV** opens Glassio's Search on Live TV's channels and shows (or everything: Settings › Search from Live TV), with a Catch-up row; Back goes back to Live TV.
+- **A channel starts more steadily**: it waits for a few seconds of picture in hand (at most 4 s), so it no longer stops just after it starts.
+- A goal card is solid: the clock under it no longer shows through.
+- Live TV is now written entirely in Kotlin; it works as before.
+
+**Easier to read**
+- **Small text is larger** on every screen, and boxes grow with Settings › Home › Text size instead of cutting words.
+- The top bar's round buttons say what they are when selected (Settings › Clock & glass › Button names), and the weather no longer cuts off mid-word.
+- Black on white, High contrast, Kids and Reduce motion: white-on-white icons and tags, hidden switches and cut buttons fixed.
+
+**Smoother**
+- Moving through Home's apps with Top Shelf: about three times smoother. The Apps folder opens and scrolls smoothly, and a key pressed as it opens isn't lost.
+- Home at rest draws a third as many frames (less work for the TV), as does a poster you rest on.
+
+**Fixes and polish**
+- Inbox keeps the focus, closes with Home, and Back no longer opens the menu; the same match on several channels is one line.
+- Continue watching: one badge per card ("LIVE · HD", "2 NEW EPISODES"). Search has its page name. Hide is no longer red.
+- Sport's Jump to is off by default (the column lists the same). Settings has headings over its groups. A poster without a picture shows its title.
+- Airing this week leaves out placeholder titles ("Episode 11"); cast roles take two lines.
+
 ## 3.13.1 — 2026-12-06
 
 **Updates no longer leave a long black screen**
