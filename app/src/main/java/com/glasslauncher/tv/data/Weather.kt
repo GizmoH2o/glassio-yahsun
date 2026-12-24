@@ -62,13 +62,30 @@ class Weather(private val settings: Settings, private val http: Http, private va
     /** Where the weather's city is (latitude, longitude), once found: Light and dark by the sun uses it. */
     @Volatile var coords: Pair<Double, Double>? = null
 
+    @Volatile private var kick = 0L
+    private fun wanted() = settings.weatherMode != "off" || (settings.menuMode != "off" && settings.menuWeather) || (settings.widgetsRow && settings.widgetWeather)
+
     fun start() {
         scope.launch(Dispatchers.IO) {
+            var fails = 0
             while (true) {
-                if (settings.weatherMode != "off" || (settings.menuMode != "off" && settings.menuWeather) || (settings.widgetsRow && settings.widgetWeather)) runCatching { refresh() }
-                delay(15 * 60_000L)
+                val from = System.currentTimeMillis()
+                val ok = !wanted() || runCatching { refresh() }.onFailure { Glog.w("Weather", it) }.getOrDefault(false)
+                fails = if (ok) 0 else fails + 1
+                // Asked again soon after a failure, and at once when the network is back: a TV that started before its
+                // network was up showed no weather for a quarter of an hour.
+                val wait = retryMs(fails)
+                while (System.currentTimeMillis() - from < wait && kick <= from) delay(1000)
             }
         }
+    }
+
+    /** The network is back: read now. */
+    fun wake() { kick = System.currentTimeMillis() }
+
+    companion object {
+        /** How long until the weather is read again after [fails] failures in a row: 15 s, doubling, a quarter of an hour at most. */
+        internal fun retryMs(fails: Int): Long = if (fails <= 0) 15 * 60_000L else (15_000L shl (fails - 1).coerceAtMost(6)).coerceAtMost(15 * 60_000L)
     }
 
     /** The place the city name resolved to, shown in Settings ("Dhī Qār, Iraq"). */
@@ -105,10 +122,11 @@ class Weather(private val settings: Settings, private val http: Http, private va
     /** Called when the city changes in Settings. */
     fun reload() { place = null; scope.launch(Dispatchers.IO) { runCatching { refresh() } } }
 
-    private fun refresh() {
+    /** False: it couldn't be read. (A city nobody knows is an answer.) */
+    private fun refresh(): Boolean {
         val city = settings.weatherCity.ifBlank { "Baghdad" }
         val p = place?.takeIf { it.first == city } ?: run {
-            val ll = locate(city) ?: run { found.value = "City not found"; return }
+            val ll = locate(city) ?: run { found.value = "City not found"; return false }
             Triple(city, ll.first, ll.second).also { place = it }
         }
         coords = p.second to p.third
@@ -116,7 +134,7 @@ class Weather(private val settings: Settings, private val http: Http, private va
             "https://api.open-meteo.com/v1/forecast?latitude=${p.second}&longitude=${p.third}&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=weather_code,precipitation_probability_max,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto",
             10 * 60_000L,
         )
-        val c = j.optJSONObject("current") ?: return
+        val c = j.optJSONObject("current") ?: return false
         val d = j.optJSONObject("daily")
         days.value = d?.optJSONArray("time")?.let { t ->
             (0 until t.length()).map { i ->
@@ -130,5 +148,6 @@ class Weather(private val settings: Settings, private val http: Http, private va
             d?.optJSONArray("temperature_2m_max")?.optDouble(0) ?: Double.NaN, d?.optJSONArray("temperature_2m_min")?.optDouble(0) ?: Double.NaN,
             c.optDouble("apparent_temperature"), c.optInt("relative_humidity_2m", -1), c.optDouble("wind_speed_10m"),
         )
+        return true
     }
 }

@@ -107,7 +107,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
             app.library.removeFromWatchlist(it); toast(ctx, "Removed from the Trakt watchlist · ${it.name}")
         })
         if (st.librarySimkl && app.cw.simkl.connected) add(LibraryTab("simkl", "Simkl", simklAll, "") { it: HeroItem ->
-            app.library.removeFromSimkl(it); toast(ctx, "Removed from Simkl's Plan to watch · ${it.name}")
+            val gone = app.library.removeFromSimkl(it); toast(ctx, if (gone) "Removed from Simkl's Plan to watch · ${it.name}" else "Kept on Simkl: removing it would delete your rating · ${it.name}")
         })
         // Everything in one list, when there's more than one: a title in two of them shows once.
         if (size > 1) {

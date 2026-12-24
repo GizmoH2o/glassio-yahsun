@@ -63,3 +63,32 @@ class Http(ctx: Context) {
         } finally { c.disconnect() }
     }
 }
+
+/** Why something failed, in words for the screen: Java's own network errors name hosts and addresses ("Failed to connect to
+ *  api.trakt.tv/[2606:…]:443"). Glassio's own words, and the rest, as they are. */
+internal val Throwable.why: String? get() = when (this) {
+    is java.net.SocketTimeoutException -> "No answer from the server"
+    is java.net.UnknownHostException, is java.net.SocketException, is javax.net.ssl.SSLException -> "Can't reach the server"
+    is org.json.JSONException -> "The answer couldn't be read"
+    else -> message
+}
+
+/** Trakt and Simkl take one change a second from an account: one right after another is refused (HTTP 429). Counted from the
+ *  answer to the one before: sent 1.1 s apart, two arrived there 0.8 s apart. */
+internal class OneASecond {
+    private var last = 0L
+    @Synchronized fun <T> change(send: () -> T): T {
+        val wait = last + 1_100 - android.os.SystemClock.elapsedRealtime()
+        if (last > 0 && wait > 0) Thread.sleep(wait)
+        try { return send() } finally { last = android.os.SystemClock.elapsedRealtime() }
+    }
+}
+
+/** Titles as Trakt and Simkl take them: {"movies": [{"ids": {"imdb": …}}], "shows": […]}, each with [more] beside its number. */
+internal fun titlesBody(titles: List<HeroItem>, more: JSONObject.() -> Unit = {}): JSONObject = JSONObject().apply {
+    for ((kind, l) in titles.groupBy { if (it.type.equals("movie", true)) "movies" else "shows" })
+        put(kind, JSONArray(l.map { JSONObject().put("ids", JSONObject().put("imdb", it.id)).apply(more) }))
+}
+
+/** QA: Trakt and Simkl at a pretend server ("<base>/trakt", "<base>/simkl"; in memory). */
+internal object AccountsTest { @Volatile var base: String? = null }

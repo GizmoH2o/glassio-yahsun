@@ -152,6 +152,25 @@ class NuvioAccount(ctx: Context) {
     fun signOut() { sp.edit().remove("access").remove("refresh").remove("exp").remove("email").apply() }
 
     companion object {
+        /**
+         * A list read [size] rows at a time while other devices may change it. Each page starts with the last row of the one
+         * before: when it doesn't, or has a row of an earlier page, rows moved between the two and one may be in neither. It is
+         * read again then, three times at most, and what any of them had counts.
+         */
+        internal fun <T> overlapped(size: Int, key: (T) -> String, page: (offset: Int) -> List<T>): List<T> {
+            val all = LinkedHashMap<String, T>()
+            repeat(3) {
+                val seen = LinkedHashSet<String>(); var moved = false; var offset = 0
+                do {
+                    val p = page(offset); val keys = p.map(key)
+                    if (offset > 0 && (keys.firstOrNull() != seen.last() || keys.drop(1).any { it in seen })) moved = true
+                    seen += keys; p.forEachIndexed { i, t -> all[keys[i]] = t }
+                    offset += size - 1
+                } while (p.size == size && (offset < 20_000 || error("the list doesn't end")))
+                if (!moved) return all.values.toList()
+            }
+            return all.values.toList()
+        }
         const val OFFICIAL = "https://api.nuvio.tv"
         const val OFFICIAL_LOGIN = "https://nuvio.tv/tv-login"
     }
@@ -167,45 +186,38 @@ class NuvioAccount(ctx: Context) {
 
     private val clientId: String get() = sp.getString("client", null) ?: java.util.UUID.randomUUID().toString().also { sp.edit().putString("client", it).apply() }
 
-    /**
-     * Adds a title to (or removes it from) the account's Library. The server only takes the whole list, so
-     * this reads it, changes the one title and writes it back; it never writes an empty or half-read list.
-     */
-    fun setSaved(add: Boolean, id: String, type: String, name: String, poster: String, background: String, profile: Int = 1): Boolean = runCatching {
-        var tok = access() ?: return false
-        val rows = ArrayList<JSONObject>()
-        var offset = 0
-        while (offset < 2000) {
+    /** The account's whole Library as the server keeps it, and the token that read it. Never an empty or half-read list for a
+     *  failure: the sync would take every title missing from it for a removed one. */
+    private fun rawLibrary(profile: Int): Pair<List<JSONObject>, String> {
+        var tok = access() ?: error("Nuvio couldn't be reached")
+        return overlapped(500, { it.optString("content_type") + ":" + it.optString("content_id") }) { offset ->
             val (a, t) = rawPage(profile, offset, tok); tok = t
-            for (i in 0 until a.length()) a.optJSONObject(i)?.let { rows += it }
-            if (a.length() < 500) break
-            offset += 500
+            (0 until a.length()).map { a.getJSONObject(it) }
+        } to tok
+    }
+
+    /**
+     * Adds titles to the account's Library, or takes them out: those alone, as Nuvio's own apps do. (The whole list was
+     * written back for each change before: whatever another TV or phone had saved meanwhile went with it, and everything
+     * after the first 2,000 titles.)
+     */
+    fun setSaved(add: Boolean, titles: List<HeroItem>, profile: Int = 1): Boolean = runCatching {
+        val (rows, tok) = rawLibrary(profile)
+        val there = rows.groupBy({ it.optString("content_id") }, { it.optString("content_type") })
+        val now = System.currentTimeMillis()
+        val change = if (add) titles.filter { it.id !in there }.mapIndexed { i, t ->
+            JSONObject().put("content_id", t.id).put("content_type", if (t.type.equals("movie", true)) "movie" else "series").put("name", t.name.ifBlank { "Untitled" })
+                .put("poster", t.poster.ifBlank { JSONObject.NULL }).put("poster_shape", "POSTER").put("background", t.background.ifBlank { JSONObject.NULL })
+                .put("description", "").put("release_info", "").put("imdb_rating", JSONObject.NULL).put("genres", JSONArray()).put("addon_base_url", JSONObject.NULL)
+                // (Each its own moment: the server lists them by it, page by page, and equal ones in any order.)
+                .put("added_at", now - i)
+        } else titles.flatMap { t -> there[t.id].orEmpty().map { type -> JSONObject().put("content_id", t.id).put("content_type", type) } }
+        change.chunked(500).all { some ->
+            val body = JSONObject().put("p_profile_id", profile).put("p_origin_client_id", clientId).put(if (add) "p_items" else "p_keys", JSONArray(some))
+            val (c, _) = call(if (add) "/rest/v1/rpc/sync_push_library_items" else "/rest/v1/rpc/sync_delete_library_items", body, tok)
+            if (c !in 200..299) Glog.w("Nuvio library ${if (add) "add" else "remove"}: HTTP $c")
+            c in 200..299
         }
-        val has = rows.any { it.optString("content_id") == id }
-        if (add == has) return true
-        fun ms(o: JSONObject) = o.opt("added_at").let { v ->
-            (v as? Number)?.toLong() ?: runCatching { java.time.OffsetDateTime.parse(v.toString()).toInstant().toEpochMilli() }.getOrDefault(System.currentTimeMillis())
-        }
-        val keys = listOf("content_id", "content_type", "name", "poster", "poster_shape", "background", "description", "release_info", "imdb_rating", "genres", "addon_base_url", "logo")
-        val out = JSONArray()
-        for (o in rows) {
-            if (!add && o.optString("content_id") == id) continue
-            if (o.optString("content_id").isBlank()) return false
-            val n = JSONObject()
-            for (k in keys) if (o.has(k)) n.put(k, o.get(k))
-            if (!n.has("name")) n.put("name", o.optString("title", "Untitled"))
-            n.put("added_at", ms(o))
-            out.put(n)
-        }
-        if (add) out.put(JSONObject().put("content_id", id).put("content_type", if (type == "movie") "movie" else "series").put("name", name.ifBlank { "Untitled" })
-            .put("poster", poster.ifBlank { JSONObject.NULL }).put("poster_shape", "POSTER").put("background", background.ifBlank { JSONObject.NULL })
-            .put("description", "").put("release_info", "").put("imdb_rating", JSONObject.NULL).put("genres", JSONArray()).put("addon_base_url", JSONObject.NULL)
-            .put("added_at", System.currentTimeMillis()))
-        if (out.length() == 0) { lastError = "Nuvio can't empty the whole list"; return false }
-        val body = JSONObject().put("p_profile_id", profile).put("p_origin_client_id", clientId).put("p_items", out)
-        val (c, _) = call("/rest/v1/rpc/sync_push_library", body, tok)
-        if (c !in 200..299) Glog.w("Nuvio library ${if (add) "add" else "remove"}: HTTP $c")
-        c in 200..299
     }.getOrElse { Glog.w("Nuvio library change", it); false }
 
     private fun get(pathQuery: String, bearer: String): Pair<Int, String> {
@@ -339,27 +351,11 @@ class NuvioAccount(ctx: Context) {
     data class Saved(val id: String, val type: String, val name: String, val poster: String, val background: String,
                      val description: String, val year: String, val at: Long)
 
-    /** The account's Library (profile 1, newest first). */
-    fun library(profile: Int = 1): List<Saved> {
-        var tok = access() ?: return emptyList()
-        val out = ArrayList<Saved>()
-        var offset = 0
-        while (offset < 2000) {
-            val body = JSONObject().put("p_profile_id", profile).put("p_limit", 500).put("p_offset", offset)
-            var (c, t) = call("/rest/v1/rpc/sync_pull_library", body, tok)
-            if (c == 401) { tok = access(force = true) ?: return out; val r = call("/rest/v1/rpc/sync_pull_library", body, tok); c = r.first; t = r.second }
-            check(c in 200..299) { "Nuvio answered HTTP $c" }
-            val a = JSONArray(t)
-            for (i in 0 until a.length()) {
-                val o = a.optJSONObject(i) ?: continue
-                fun str(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
-                val at = runCatching { java.time.OffsetDateTime.parse(str("added_at")).toInstant().toEpochMilli() }.getOrDefault(0L)
-                out += Saved(str("content_id"), str("content_type").ifBlank { "movie" }, str("name"), str("poster"), str("background"),
-                    str("description"), Regex("(19|20)\\d{2}").find(str("release_info"))?.value.orEmpty(), at)
-            }
-            if (a.length() < 500) break
-            offset += 500
-        }
-        return out.sortedByDescending { it.at }
-    }
+    /** The account's Library (profile 1, newest first). Throws when it can't be read whole. */
+    fun library(profile: Int = 1): List<Saved> = rawLibrary(profile).first.map { o ->
+        fun str(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+        val at = runCatching { java.time.OffsetDateTime.parse(str("added_at")).toInstant().toEpochMilli() }.getOrDefault(0L)
+        Saved(str("content_id"), str("content_type").ifBlank { "movie" }, str("name"), str("poster"), str("background"),
+            str("description"), Regex("(19|20)\\d{2}").find(str("release_info"))?.value.orEmpty(), at)
+    }.sortedByDescending { it.at }
 }
