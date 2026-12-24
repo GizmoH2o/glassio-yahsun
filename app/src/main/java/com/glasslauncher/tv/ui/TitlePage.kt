@@ -369,8 +369,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     else -> emptyList()
                 }
             }
-            val bandH = if (apple) (((if (peek.isEmpty()) 132 else 212) * textGrow()) * s).dp else screenH * 0.29f
-            Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = bandH + (6 * s).dp).width(((if (apple) 520 else 420) * s).dp)
+            val bandH = screenH * 0.29f
+            val foot = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            FirstScreen(apple, foot) {
+            Column(Modifier.padding(start = (EDGE * s).dp, bottom = if (apple) (6 * s).dp else bandH + (6 * s).dp).width(((if (apple) 520 else 420) * s).dp)
                 .graphicsLayer { alpha = uiA }.wordsIn(0.2f), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (nextAiring != null) Text((if (nextAiring.onNow(nowTime)) Lang.tr("ON NOW") else Lang.tr("ON LIVE TV")) + "  ·  " + nextAiring.channelName.uppercase(),
@@ -397,9 +399,11 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
 
             // The band: Play and the round buttons, what's left of it, where else it is; the story and the people.
             // Cinematic: the band (Play alone left on it) settles near the bottom edge.
-            val bandDrop = with(androidx.compose.ui.platform.LocalDensity.current) { (bandH - (78 * s).dp).toPx() }
-            Band(apple, s, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(bandH).graphicsLayer { translationY = (1f - uiA) * bandDrop }
-                .padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (8 * s).dp), buttons = {
+            // (Apple TV: room for a whole story and two lines of people from the start, so the page doesn't move as they
+            // come; a taller one pushes the title up.)
+            Band(apple, s, Modifier.fillMaxWidth().then(if (apple) Modifier.heightIn(min = (154 * textGrow() * s).dp) else Modifier.height(bandH))
+                .graphicsLayer { translationY = (1f - uiA) * (size.height + foot.intValue - (78 * s).dp.toPx()) }
+                .padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (8 * s).dp, bottom = (if (apple) 10 * s else 0f).dp), buttons = {
                 Column(Modifier.width(((if (apple) 250 else 228) * s).dp).wordsIn(0.3f), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
                     var label by remember { mutableStateOf("") }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
@@ -441,7 +445,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     Text(Lang.tr("Any other button: back to the page"), color = Color.White.copy(alpha = 0.6f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = (2 * s).dp).graphicsLayer { alpha = 1f - uiA })
                     Column(Modifier.graphicsLayer { alpha = uiA }, verticalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                        if (label.isNotBlank()) Text(label, color = th.ink, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold)
+                        if (label.isNotBlank() && !apple) Text(label, color = th.ink, fontSize = (8 * s).sp, fontWeight = FontWeight.SemiBold)
                         else if (resume != null && resume.progress in 0.01f..0.99f) Row(Modifier.padding(top = (3 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).height((2 * s).dp).clip(RoundedCornerShape(50)).background(th.ink.copy(alpha = 0.25f))) {
                                 Box(Modifier.fillMaxWidth(resume.progress).height((2 * s).dp).background(LocalAccent.current))
@@ -451,7 +455,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             if (canPlay) links.firstOrNull()?.let { add(Lang.tr("Also in") + " " + it.service) }
                             nextAiring?.let { add(Lang.tr("On") + " " + it.channelName + "  " + LiveHome.whenLine(it)) }
                         }
-                        if (where.isNotEmpty()) Text(where.joinToString("  ·  "), color = Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Apple TV: one line, always there (the button's name, or where else it is): the title above it never moves.
+                        if (apple) Text(label.ifBlank { where.joinToString("  ·  ") }.ifBlank { " " }, color = if (label.isBlank()) Text2 else th.ink, fontSize = (8 * s).sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else if (where.isNotEmpty()) Text(where.joinToString("  ·  "), color = Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     }
                 }
@@ -466,17 +473,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     if (who.isNotEmpty()) Text(who.joinToString("  ·  "), color = Text2, fontSize = (7.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            // Cinematic: the title's logo at the top left, on a soft dark corner so it reads over any picture.
-            if (uiA < 0.999f) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - uiA }.background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset.Zero, radius = 900f)))
-                Box(Modifier.padding(start = (EDGE * s).dp, top = (26 * s).dp).width((220 * s).dp).graphicsLayer { alpha = 1f - uiA }) {
-                    Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 0.7f, s)
-                }
-            }
             // The section bar: Down goes to the one in white.
-            if (sections.isNotEmpty() && !apple) SectionBar(sections, sections.first(), s, Modifier.align(Alignment.BottomCenter).padding(bottom = (6 * s).dp).graphicsLayer { alpha = uiA * 0.9f })
-            else if (sections.isNotEmpty()) Column(Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = uiA }) {
+            if (sections.isNotEmpty() && !apple) SectionBar(sections, sections.first(), s, Modifier.padding(bottom = (6 * s).dp).graphicsLayer { alpha = uiA * 0.9f })
+            else if (sections.isNotEmpty()) Column(Modifier.graphicsLayer { alpha = uiA }) {
                 SectionBar(sections, sections.first(), s, Modifier.padding(start = (EDGE * s).dp, bottom = (8 * s).dp))
                 // Their tops only, off the foot of the screen: there's more below (Down brings them up, to choose from).
                 if (peek.isEmpty()) Spacer(Modifier.height((14 * s).dp))
@@ -486,6 +485,15 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         AsyncImage(remember(url) { ImageRequest.Builder(ctx).data(url).size(480, 270).build() }, null, contentScale = ContentScale.Crop,
                             modifier = Modifier.width((160 * s).dp).height((90 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(th.surfaceHi))
                     }
+                }
+            }
+            }
+            // Cinematic: the title's logo at the top left, on a soft dark corner so it reads over any picture.
+            if (uiA < 0.999f) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - uiA }.background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset.Zero, radius = 900f)))
+                Box(Modifier.padding(start = (EDGE * s).dp, top = (26 * s).dp).width((220 * s).dp).graphicsLayer { alpha = 1f - uiA }) {
+                    Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 0.7f, s)
                 }
             }
         }
@@ -889,6 +897,28 @@ private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, no
         // The selected one's story, as on Apple TV, under its name (its two lines' room kept, so the page never moves).
         Box(Modifier.padding(top = (2 * s).dp).height((24 * s).dp)) {
             if (focused) RawText(e.overview, color = Text2, fontSize = (7.5f * s).sp, lineHeight = (11 * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * The first screen's parts, from the foot of the screen: the title, the band with the buttons and the story, then the
+ * section names. [stacked] (Motion › Apple TV): each stands on the one below, whatever their heights (a long story, large
+ * text), so they never cover each other. Otherwise all at the foot, the title held above the band by its own padding.
+ * [foot]: the last one's height, which the band falls through when the trailer takes over.
+ */
+@Composable
+private fun FirstScreen(stacked: Boolean, foot: androidx.compose.runtime.MutableIntState, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxSize()) { parts, c ->
+        val placed = parts.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
+        foot.intValue = if (stacked) placed.drop(2).sumOf { it.height } else 0
+        layout(c.maxWidth, c.maxHeight) {
+            var bottom = c.maxHeight
+            for (i in placed.indices.reversed()) {
+                val p = placed[i]
+                p.place(if (i >= 2 && !stacked) (c.maxWidth - p.width) / 2 else 0, bottom - p.height)
+                if (stacked) bottom -= p.height
+            }
         }
     }
 }

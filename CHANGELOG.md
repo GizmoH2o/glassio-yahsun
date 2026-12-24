@@ -2,8 +2,9 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
-## 5.0.1 — unreleased
+## 5.0.1 — 2026-12-24
 
+- Fixed: on a title's page (More info) the cast was drawn over Trailers & more when the story was long.
 - Fixed: the channel's name ran into the keys in the small window on Home.
 
 ## 5.0.0 — 2026-12-24
