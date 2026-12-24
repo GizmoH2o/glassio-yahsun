@@ -1,12 +1,14 @@
 package com.glasslauncher.tv.ui
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -14,6 +16,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 val KeyEvent.isSelect: Boolean
@@ -33,7 +37,25 @@ fun Modifier.tvPress(
 ): Modifier {
     var longFired by remember { mutableStateOf(false) }
     var downSeen by remember { mutableStateOf(false) }
-    return this.onFocusChanged { if (!it.isFocused) { downSeen = false; longFired = false } }.onKeyEvent { ev ->
+    // A mouse's click selects it and is OK, held it's a hold; with Pointer selects, moving onto it selects it.
+    val mouse = if (!Mouse.here.value) Modifier else {
+        val req = remember { androidx.compose.ui.focus.FocusRequester() }
+        val click by androidx.compose.runtime.rememberUpdatedState(onClick)
+        val long by androidx.compose.runtime.rememberUpdatedState(onLong)
+        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? com.glasslauncher.tv.GlassApp
+        Modifier.focusRequester(req).pointerInput(Unit) {
+            detectTapGestures(onTap = { runCatching { req.requestFocus() }; click() }, onLongPress = { runCatching { req.requestFocus() }; long?.invoke() })
+        }.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    if ((e.type == PointerEventType.Enter || e.type == PointerEventType.Move) && app?.settings?.mouseHover == true && Mouse.moving() && e.changes.none { it.pressed })
+                        runCatching { req.requestFocus() }
+                }
+            }
+        }
+    }
+    return this.then(mouse).onFocusChanged { if (!it.isFocused) { downSeen = false; longFired = false } }.onKeyEvent { ev ->
         if (onKey != null && onKey(ev)) return@onKeyEvent true
         when {
             ev.isSelect -> when (ev.type) {

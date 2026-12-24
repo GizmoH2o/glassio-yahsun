@@ -35,6 +35,10 @@ internal open class LiveDialog(c: Context) : Dialog(c, android.R.style.Theme_Tra
             .start()
     }
 
+    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(context) { dispatchKeyEvent(it) } }
+    override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = mouse.generic(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = mouse.touch(ev, currentFocus, clickIsOk = true) || super.dispatchTouchEvent(ev)
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (leaving) return true
         return super.dispatchKeyEvent(e)

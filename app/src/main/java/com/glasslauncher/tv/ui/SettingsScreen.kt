@@ -184,6 +184,29 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     fun io(block: suspend () -> String) = scope.launch(Dispatchers.IO) {
         toast(ctx, runCatching { block() }.getOrElse { it.message ?: "Failed" })
     }
+    // The TV's own apps that aren't needed (data/Debloat), read and switched through its adb. [note]: what the last press did.
+    fun unneeded(note: String?) {
+        scope.launch {
+            val deb = com.glasslauncher.tv.data.Debloat
+            val r = kotlinx.coroutines.withContext(Dispatchers.IO) { deb.read(ctx) }
+            val list = r.getOrElse { toast(ctx, "Allow TV access (ADB) first: the steps are below"); return@launch }
+            if (list.isEmpty()) { toast(ctx, "None of the apps Glassio knows about is on this TV"); return@launch }
+            fun flip(pkgs: List<String>, on: Boolean) = scope.launch(Dispatchers.IO) {
+                val bad = pkgs.filter { deb.set(ctx, it, on).isFailure }
+                if (bad.isNotEmpty()) toast(ctx, "The TV refused: " + bad.joinToString(", "))
+                kotlinx.coroutines.delay(80)
+                unneeded(null)
+            }
+            val back = deb.byGlassio(ctx).let { mine -> list.filter { !it.on && it.pkg in mine } }
+            dialog = MenuDialog(note ?: "Unneeded apps (✓ = on)", list.map { f ->
+                (if (f.on) "✓  " else "     ") + f.app.title + "  ·  " + f.app.what to {
+                    if (f.on && f.screensaver) toast(ctx, "It is the TV's screensaver: choose another one first")
+                    else flip(listOf(f.pkg), !f.on)
+                    Unit
+                }
+            } + (if (back.isEmpty()) emptyList() else listOf("Turn back on what Glassio turned off (${back.size})" to { flip(back.map { it.pkg }, true); Unit })))
+        }
+    }
     // Simkl (from upstream Glassio): its app id comes from the phone page, then a sign-in code on the TV.
     fun connectSimkl() {
         val sk = app.cw.simkl
@@ -522,6 +545,32 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Note("At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Accounts & Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Manage from phone)."))
                 add(Toggle("At a glance row", "Under the apps on Home", { st.widgetsRow }, { st.widgetsRow = it }))
                 add(Toggle("Weather forecast", "Today and the next four days, for the weather's city (Look & motion)", { st.widgetWeather }, { st.widgetWeather = it }))
+                add(Toggle("Prayer times", if (st.weatherCity.isBlank()) "Set the weather's city first (Look & motion)" else "Today's five and how long to the next, for ${st.weatherCity}: worked out on the TV",
+                    { st.widgetPrayer }, { st.widgetPrayer = it }))
+                if (st.widgetPrayer) {
+                    val ways = listOf("auto") + com.glasslauncher.tv.data.Prayer.METHODS.map { it.key }
+                    add(Adjust("  · Method", "How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is",
+                        { com.glasslauncher.tv.data.Prayer.method(st.prayerMethod).name.let { if (st.prayerMethod == "auto") Lang.tr("Automatic") + " · " + it else it } },
+                        { st.prayerMethod = cycle(ways, st.prayerMethod, it) }))
+                    add(Adjust("  · Asr", "Standard: Shafi'i, Maliki and Hanbali. Hanafi: later", { if (st.prayerHanafi) "Hanafi" else "Standard" }, { st.prayerHanafi = !st.prayerHanafi }))
+                }
+                val wifi = com.glasslauncher.tv.data.GuestWifi
+                val wifiName = remember(tvRev.intValue) { wifi.name(ctx) }
+                add(Toggle("Guest Wi-Fi", "A card with a QR code that puts a guest's phone on your Wi-Fi. The password stays on this TV: never backed up or synced",
+                    { st.widgetWifi }, { on ->
+                        st.widgetWifi = on; tvRev.intValue++
+                        if (on && wifi.code(ctx) == null) toast(ctx, "Now set its name and password below")
+                    }))
+                if (st.widgetWifi) {
+                    add(Act("  · Network name", "Exactly as phones show it", wifiName.ifBlank { "Not set" }) {
+                        dialog = TextEntry("Network name", wifiName, "Your Wi-Fi's name (capitals matter)") { wifi.setName(ctx, it.trim()); tvRev.intValue++ }
+                    })
+                    add(Toggle("  · No password", "An open network", { tvRev.intValue; wifi.open(ctx) }, { wifi.setOpen(ctx, it); tvRev.intValue++ }))
+                    if (!wifi.open(ctx)) add(Act("  · Password", "", if (wifi.hasPassword(ctx)) "Saved" else "Not set", ok = if (wifi.hasPassword(ctx)) true else null) {
+                        dialog = TextEntry("Wi-Fi password", "", "The guest network's password (empty: remove it)", secret = true) { wifi.setPassword(ctx, it); tvRev.intValue++ }
+                    })
+                    wifi.code(ctx)?.let { code -> add(Act("  · Show the code", "", "") { dialog = WifiCodeDialog(wifiName, code) }) }
+                }
                 add(Act("Calendars", if (st.calLinks.isEmpty()) "iCal links, like Google Calendar's secret address" else "${st.calLinks.size} linked: the next 3 events show",
                     if (st.calLinks.isEmpty()) "Add" else "Add or remove") {
                     dialog = MenuDialog("Calendars", st.calLinks.map { l ->
@@ -849,6 +898,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Act("Send a test event", "") { io { NuvioLaunch.testWebhook(st, app.http) } },
                 Toggle("Control from Home Assistant", "Its automations can tune a channel, pause, play and show a notice: the commands to paste are on the phone page (Manage from phone), with Phone remote on",
                     { st.haControl }, { st.haControl = it }),
+                Toggle("Pictures in alerts", "An alert from Home Assistant shows the picture it sends (image: a link, or an entity's own picture; Home Assistant's token goes only to Home Assistant)",
+                    { st.haAlertPictures }, { st.haAlertPictures = it }),
                 // Reading Home Assistant (the At a glance row's readings, chosen in Settings › Home).
                 Act("Home Assistant address", st.haBase.ifBlank { "Not set: like http://homeassistant.local:8123" }, if (st.haUrl.isBlank()) "Set" else "Change") {
                     dialog = TextEntry("Home Assistant address", st.haBase, "Like http://homeassistant.local:8123 (empty: the webhook's)") { st.haUrl = it }
@@ -1210,6 +1261,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         toast(ctx, if (r.isSuccess && homeKeyOn) "Accessibility service turned on" else if (r.isSuccess) "Done, but the TV didn't turn it on. Try the button above" else "Allow TV access (ADB) first: steps below")
                     }
                 },
+                Act("Unneeded apps", "Turn off the TV's own apps that only send reports, show ads or install other apps. Nothing is removed: each can be turned back on", "Choose") { unneeded(null) },
+                Toggle("Mouse", "An air mouse or a USB mouse: click presses, the right button is Back, the wheel moves the selection. In Live TV a click is OK on what's selected",
+                    { st.mouseOn }, { st.mouseOn = it; Mouse.look(ctx) }),
+                Toggle("  · Pointer selects", "What the pointer moves onto is selected by itself, without a click", { st.mouseHover }, { st.mouseHover = it }),
                 Act("Choose default home app", "", "") { openSystem(ctx, AndroidSettings.ACTION_HOME_SETTINGS) },
                 Note("TV access (ADB): Continue Watching from Nuvio Legacy, setting Aerial Views as the screensaver, starting the screensaver and silent updates use the TV's own debugging connection. Turn it on once:"),
                 Note("1. Developer options: open About below and press OK on \"Android TV OS build\" (or \"Build\") 7 times, until it says you are a developer."),
@@ -1271,6 +1326,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 if (st.cameras.isEmpty()) add(Note("No cameras yet: find them on your network or add a link above. From the phone page you can also add, rename and remove them."))
                 add(Note("Where they show"))
                 add(Toggle("Camera in the menu", "Live view in the menu, like Apple TV (◀ ▶ switches camera)", { st.menuCamera }, { st.menuCamera = it }))
+                add(Toggle("  · Move cameras", "Hold OK on the camera: the arrows turn it, OK switches to zoom, Back is done. For cameras that can move (ONVIF, or through Home Assistant)", { st.cameraMove }, { st.cameraMove = it }))
                 add(Toggle("Hold Home shows a camera", "In the corner, over any app (needs the Home button service: System)", { st.homeLong == "camera" },
                     { st.homeLong = if (it) "camera" else "off" }))
                 val camList = st.cameras.mapNotNull { Cam.parse(it) }

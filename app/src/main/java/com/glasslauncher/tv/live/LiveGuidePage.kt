@@ -619,7 +619,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             var mid = (left + right) / 2
             val atLeft = LiveOptions.guideLogosLeft(context)
             cell.set(left + 8 * k, y + 5 * k, right - 8 * k, y + (G_ROW_H - (if (compact) 23 else 28)) * k)
-            view.drawLogoBare(c, channel, cell, 1f, onTile > 0.5f && LiveTheme.lightFocus(), atLeft)
+            view.drawLogoBare(c, channel, cell, 1f, onTile > 0.5f && LiveTheme.plateOnFocus(), atLeft)
             val np = if (r == gRow) guideCells.gNameOn else guideCells.gName
             np.color = if (r == gRow) LiveTheme.onTile(LiveTheme.text, onTile) else LiveTheme.pg(0xB3FFFFFF.toInt())
             val nm = view.nameOf(channel)

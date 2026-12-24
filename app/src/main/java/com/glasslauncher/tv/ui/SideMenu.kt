@@ -218,12 +218,17 @@ fun SideMenu(app: GlassApp, s0: Float, onClose: () -> Unit, onLibrary: () -> Uni
                     }
                 } else if (camPage) {
                     val cam = cams.getOrNull(camIndex.mod(cams.size.coerceAtLeast(1)))
+                    // Hold OK: the arrows move the camera ([Ptz]) until Back; OK there switches them to zoom and its presets.
+                    val pad = remember { CamPad(ctx.applicationContext) }
+                    val padScope = androidx.compose.runtime.rememberCoroutineScope()
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { pad.close() } }
                     Text("Camera" + (if (cams.size > 1) "  ·  ◀ ▶" else "") + "  ·  OK: multi-view", color = soft, fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp,
                         modifier = Modifier.padding(start = (10 * s).dp, bottom = (6 * s).dp))
                     // The card itself takes focus: ◀ ▶ switch cameras, Back returns.
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).focusRequester(reqs[0]).onFocusChanged { }
-                        .tvPress(onKey = { ev ->
+                        .tvPress(onLong = if (st.cameraMove && cam != null) ({ pad.open(cam, padScope) }) else null, onKey = { ev ->
                             when {
+                                pad.on -> pad.key(ev)
                                 ev.type != KeyEventType.KeyDown -> false
                                 ev.key == Key.DirectionRight -> { camIndex++; true }
                                 ev.key == Key.DirectionLeft -> { if (cams.size > 1) camIndex-- else { target = camRow; camPage = false }; true }
@@ -238,6 +243,8 @@ fun SideMenu(app: GlassApp, s0: Float, onClose: () -> Unit, onLibrary: () -> Uni
                         })) {
                         if (cam != null) androidx.compose.runtime.key(cam.url) { CameraView(cam, s, Modifier.fillMaxSize()) }
                     }
+                    if (st.cameraMove) Text(pad.line(), color = if (pad.on) ink else soft, fontSize = (9 * s).sp,
+                        modifier = Modifier.padding(start = (10 * s).dp, top = (6 * s).dp))
                 } else if (!themes) {
                     val rows = buildList<Triple<String, String, () -> Unit>> {
                         // Live TV, Following and the Library are tabs; here, what the tabs don't cover.

@@ -522,6 +522,17 @@ class Settings(private val ctx: Context) {
     /** Today opens by itself the first time Home shows in the morning; the day it last did (yyyymmdd). */
     var todayMorning: Boolean get() = b("todayMorning", false); set(v) = putB("todayMorning", v)
     var todayShownDay: Int get() = sp.getInt("todayShownDay", 0); set(v) { sp.edit().putInt("todayShownDay", v).apply() }
+    /** Today's prayer times at a glance, worked out on the TV for the weather's city. */
+    var widgetPrayer: Boolean get() = b("widgetPrayer", false); set(v) = putB("widgetPrayer", v)
+    var prayerMethod: String get() = s("prayerMethod", "auto"); set(v) = putS("prayerMethod", v)
+    var prayerHanafi: Boolean get() = b("prayerHanafi", false); set(v) = putB("prayerHanafi", v)
+    /** The guest Wi-Fi's card at a glance (its name and password are [GuestWifi]'s own). */
+    var widgetWifi: Boolean get() = b("widgetWifi", false); set(v) = putB("widgetWifi", v)
+    /** A mouse (an air mouse): clicks, right button Back, the wheel as the arrows; and the pointer selecting by itself. */
+    var mouseOn: Boolean get() = b("mouseOn", true); set(v) = putB("mouseOn", v)
+    var mouseHover: Boolean get() = b("mouseHover", false); set(v) = putB("mouseHover", v)
+    /** Hold OK on the menu's camera: the arrows move it. */
+    var cameraMove: Boolean get() = b("cameraMove", true); set(v) = putB("cameraMove", v)
     var widgetWeather: Boolean get() = b("widgetWeather", true); set(v) = putB("widgetWeather", v)
     var calLinks: List<String> get() = list("calLinks"); set(v) = putList("calLinks", v.map { it.trim() }.filter { it.isNotBlank() }.distinct())
     var haUrl: String get() = s("haUrl", ""); set(v) = putS("haUrl", v.trim().trimEnd('/'))
@@ -762,6 +773,8 @@ class Settings(private val ctx: Context) {
     /** Events to Home Assistant: All (HaEvents' newer ones too) or Basic. */
     var haEventsAll: Boolean get() = b("haEventsAll", false); set(v) = putB("haEventsAll", v)
     /** Home Assistant may tune, pause, play and show notices (the phone page's /api/ha/…). */
+    /** An alert from Home Assistant shows the picture sent with it. */
+    var haAlertPictures: Boolean get() = b("haAlertPictures", true); set(v) = putB("haAlertPictures", v)
     var haControl: Boolean get() = b("haControl", true); set(v) = putB("haControl", v)
 
     // ---- Screensaver

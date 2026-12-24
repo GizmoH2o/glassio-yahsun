@@ -438,6 +438,10 @@ internal object LiveTheme {
         return ((tile shr 16) and 255) * 3 + ((tile shr 8) and 255) * 6 + (tile and 255) > 1700
     }
 
+    /** A channel's logo on the focus gets a dark plate: on a light one, and on a red one (many logos are red). */
+    @JvmStatic
+    fun plateOnFocus(): Boolean = lightFocus() || redFocus()
+
     /** Whether the focus color picked applies (the focus is Glassio's; the others bring their own). */
     @JvmStatic
     fun ownColor(): Boolean {

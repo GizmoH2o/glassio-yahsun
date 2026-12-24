@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         hideBars()
         val app = application as GlassApp
         handleExtras(intent)
+        com.glasslauncher.tv.ui.Mouse.watch(this)
         setContent {
             // A launcher never exits on Back; it just returns to its home view.
             BackHandler(enabled = true) { screen = Screen.Home }
@@ -440,6 +441,10 @@ class MainActivity : ComponentActivity() {
         lastInput = System.currentTimeMillis()
         (application as GlassApp).touch()
     }
+
+    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(this) { dispatchKeyEvent(it) } }
+    override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = mouse.generic(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = mouse.touch(ev, currentFocus) || super.dispatchTouchEvent(ev)
 
     // Watch on Home: Back goes to the small window (selects it), and Back on it closes it, before the home screen sees
     // it (its own keys take Back too).

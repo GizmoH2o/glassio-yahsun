@@ -350,7 +350,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         val pad = 20 * k
         val inner = wd - 2 * pad
         logo.set(left + pad, top + pad, left + pad + 112 * k, top + pad + 56 * k)
-        view.drawLogoBare(c, ch, logo, 1f, on && LiveTheme.lightFocus(), true)
+        view.drawLogoBare(c, ch, logo, 1f, on && LiveTheme.plateOnFocus(), true)
         var badgeTop = top + pad
         if (ch.num > 0) {
             note.color = ink

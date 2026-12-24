@@ -3,7 +3,6 @@ package com.glasslauncher.tv
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -15,8 +14,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * A camera over whatever is on (Home Assistant's doorbell, through the phone page's /api/ha/camera): a card at the top
@@ -29,11 +26,13 @@ class CameraActivity : Activity() {
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_SECONDS = "seconds"
         private const val EXTRA_MESSAGE = "message"
+        /** The picture is an alert's own: read once, and the words show without it when it can't be. */
+        private const val EXTRA_STILL = "still"
 
-        /** A notice over whatever is on (Home Assistant's /api/ha/notify): `title`, `message`, for `seconds`. */
-        fun notice(ctx: Context, title: String, message: String, seconds: Int) {
+        /** A notice over whatever is on (Home Assistant's /api/ha/notify): `title`, `message`, for `seconds`, with a still `picture` ("": none). */
+        fun notice(ctx: Context, title: String, message: String, seconds: Int, picture: String = "") {
             ctx.startActivity(Intent(ctx, CameraActivity::class.java)
-                .putExtra(EXTRA_URL, "").putExtra(EXTRA_TITLE, title).putExtra(EXTRA_MESSAGE, message).putExtra(EXTRA_SECONDS, seconds)
+                .putExtra(EXTRA_URL, picture).putExtra(EXTRA_STILL, true).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_MESSAGE, message).putExtra(EXTRA_SECONDS, seconds)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
 
@@ -48,8 +47,9 @@ class CameraActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var picture: ImageView
     private lateinit var caption: TextView
-    private var url = ""
     @Volatile private var running = false
+    /** Counts the requests shown: a picture still coming for an earlier one is dropped. */
+    @Volatile private var turn = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +70,7 @@ class CameraActivity : Activity() {
                 topMargin = (32 * d).toInt(); rightMargin = (40 * d).toInt()
             })
         })
+        running = true
         take(intent)
     }
 
@@ -81,11 +82,13 @@ class CameraActivity : Activity() {
     private val close = Runnable { finish() }
 
     private fun take(i: Intent) {
-        url = i.getStringExtra(EXTRA_URL).orEmpty()
+        val url = i.getStringExtra(EXTRA_URL).orEmpty()
+        val still = i.getBooleanExtra(EXTRA_STILL, false)
         val message = i.getStringExtra(EXTRA_MESSAGE).orEmpty()
-        // No picture: a notice, its title over its message.
-        picture.visibility = if (url.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
-        val title = i.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { if (url.isEmpty()) "" else "Camera" }
+        // No picture (or an alert's, not here yet): a notice, its title over its message.
+        picture.setImageDrawable(null)
+        picture.visibility = if (url.isEmpty() || still) android.view.View.GONE else android.view.View.VISIBLE
+        val title = i.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { if (url.isEmpty() || still) "" else "Camera" }
         caption.text = if (message.isEmpty()) title else android.text.SpannableStringBuilder().apply {
             if (title.isNotEmpty()) {
                 append(title, android.text.style.StyleSpan(android.graphics.Typeface.BOLD), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -96,19 +99,14 @@ class CameraActivity : Activity() {
         caption.maxWidth = (480 * resources.displayMetrics.density).toInt()
         main.removeCallbacks(close)
         main.postDelayed(close, i.getIntExtra(EXTRA_SECONDS, 20).coerceIn(5, 120) * 1000L)
-    }
-
-    override fun onStart() {
-        super.onStart()
-        running = true
+        val mine = ++turn
+        if (url.isEmpty()) return
+        val st = (application as GlassApp).settings
         Thread({
-            while (running && url.isNotEmpty()) {
-                val bmp = runCatching {
-                    val c = URL(url).openConnection() as HttpURLConnection
-                    c.connectTimeout = 3000; c.readTimeout = 5000
-                    try { c.inputStream.use { BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
-                }.getOrNull()
-                if (bmp != null) main.post { picture.setImageBitmap(bmp) }
+            while (running && turn == mine) {
+                val bmp = com.glasslauncher.tv.net.HaPicture.read(st, url)
+                if (bmp != null) main.post { if (turn == mine) { picture.setImageBitmap(bmp); picture.visibility = android.view.View.VISIBLE } }
+                if (still) break
                 Thread.sleep(1000)
             }
         }, "camera").apply { isDaemon = true; start() }

@@ -84,6 +84,9 @@ class ThumbItem(val label: String, val sub: String, val thumb: Any?, val checked
 class ReorderDialog(val title: String, val items: List<Pair<String, String>>, val onDone: (List<String>) -> Unit) : DialogState
 class QrCodeDialog(val title: String, val url: String, val code: kotlinx.coroutines.flow.StateFlow<String?>, val note: String) : DialogState
 
+/** The guest Wi-Fi's QR code ([text]: what a phone's camera reads, the password in it, never shown in words). */
+class WifiCodeDialog(val name: String, val text: String) : DialogState
+
 @Composable
 fun DialogHost(state: DialogState?, onDismiss: () -> Unit) {
     if (state == null) return
@@ -91,6 +94,7 @@ fun DialogHost(state: DialogState?, onDismiss: () -> Unit) {
         when (state) {
             is TextEntry -> TextEntryDialog(state, onDismiss)
             is MenuDialog -> MenuDialogView(state, onDismiss)
+            is WifiCodeDialog -> WifiCodeDialogView(state, onDismiss)
             is QrCodeDialog -> QrCodeDialogView(state, onDismiss)
             is ThumbDialog -> ThumbDialogView(state, onDismiss)
             is ReorderDialog -> ReorderDialogView(state, onDismiss)
@@ -393,6 +397,31 @@ private fun QrCodeDialogView(d: QrCodeDialog, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
 }
 
+
+@Composable
+private fun WifiCodeDialogView(d: WifiCodeDialog, onDismiss: () -> Unit) {
+    val qr = remember(d.text) { runCatching { com.glasslauncher.tv.net.Net.qr(d.text, 480).asImageBitmap() }.getOrNull() }
+    val fr = remember { FocusRequester() }
+    Dialog(onDismissRequest = onDismiss) {
+        DialogSurface(width = 460) {
+            Text("Guest Wi-Fi", color = LocalTheme.current.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (qr != null) androidx.compose.foundation.Image(qr, null, Modifier.width(190.dp).height(190.dp).clip(RoundedCornerShape(10.dp)))
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    RawText(d.name, color = LocalTheme.current.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (qr != null) "Point a phone's camera at the code to join" else "That name and password are too long for a code",
+                        color = LocalTheme.current.ink.copy(alpha = 0.6f), fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            DialogButton("Close", Modifier.focusRequester(fr), onClick = onDismiss)
+        }
+    }
+    LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
+}
 
 @Composable
 private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {

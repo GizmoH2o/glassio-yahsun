@@ -330,7 +330,9 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
                     val title = j.optString("title").trim().take(80)
                     val message = j.optString("message").trim().take(300)
                     require(title.isNotEmpty() || message.isNotEmpty()) { "Send a title or a message" }
-                    com.glasslauncher.tv.CameraActivity.notice(app, title, message, j.optInt("seconds", 8))
+                    // Its picture (a link, or a place on Home Assistant: /api/image_proxy/…), Settings › Pictures in alerts.
+                    val image = j.optString("image").trim().takeIf { app.settings.haAlertPictures && HaPicture.where(app.settings.haBase, it) != null }.orEmpty()
+                    com.glasslauncher.tv.CameraActivity.notice(app, title, message, j.optInt("seconds", 8), image)
                     "Shown on the TV"
                 }
             }
@@ -338,7 +340,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         // Home Assistant: a camera over whatever is on (a doorbell). {"image": snapshot link, "title", "seconds"}.
         "/api/ha/camera" -> {
             val image = j.optString("image").trim()
-            require(image.startsWith("http")) { "Send the camera's picture link as image" }
+            require(HaPicture.where(app.settings.haBase, image) != null) { "Send the camera's picture link as image" }
             com.glasslauncher.tv.CameraActivity.show(app, image, j.optString("title", "Doorbell"), j.optInt("seconds", 20))
             "Showing the camera"
         }
@@ -661,7 +663,7 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 <h2>TMDB token (logos, synopsis, ratings)</h2><p>Paste the <b>API Read Access Token</b> (the long one, starting eyJ...), not the short API Key. themoviedb.org &rarr; Settings &rarr; API.</p><p id="tks"></p><input type="text" id="tk" placeholder="TMDB API Read Access Token"><button onclick="send('/api/tmdb',{token:v('tk')},'tk')">Save token</button>
 <h2>Simkl</h2><p>Simkl needs an app id of your own: simkl.com &rarr; Settings &rarr; Developer &rarr; create an app, then paste its Client ID here. The sign-in code then shows on the TV.</p><input type="text" id="skid" placeholder="Simkl Client ID"><button onclick="send('/api/simkl/client',{id:v('skid')},'skid')">Save Simkl client ID</button>
 <h2>Live TV sign-in</h2><p>Set up Live TV from here instead of typing with the remote. Xtream Codes: the server, your username and password. M3U: the playlist's link (and its guide's, if it has one). The details stay on your TV.</p><select id="lk" onchange="lkShow()"><option value="xtream">Xtream Codes</option><option value="m3u">M3U link</option><option value="mag">MAG portal</option></select><input type="text" id="ls" placeholder="Server (http://example.com:8080)"><input type="text" id="lu" placeholder="Username" autocomplete="off"><input type="password" id="lp" placeholder="Password" autocomplete="off"><button onclick="send('/api/live/signin',{kind:v('lk'),server:v('ls'),user:v('lu'),pass:v('lp')},'lp')">Sign in</button>
-<h2>Home Assistant control</h2><p>Paste into Home Assistant's <b>configuration.yaml</b>, restart it, then use these in automations: <b>rest_command.glassio_tune</b> (channel: a number or a name), <b>glassio_notify</b> (title, message), <b>glassio_pause</b>, <b>glassio_play</b>. Keep it private: the address has the TV's code. Needs Phone remote on (Settings &rsaquo; System).</p>
+<h2>Home Assistant control</h2><p>Paste into Home Assistant's <b>configuration.yaml</b>, restart it, then use these in automations: <b>rest_command.glassio_tune</b> (channel: a number or a name), <b>glassio_notify</b> (title, message, and image if you like: a link or an entity_picture), <b>glassio_pause</b>, <b>glassio_play</b>. Keep it private: the address has the TV's code. Needs Phone remote on (Settings &rsaquo; System).</p>
 <textarea id="hay" rows="12" readonly></textarea><button class="s" onclick="var t=document.getElementById('hay');t.select();try{document.execCommand('copy');say('Copied',true)}catch(e){}">Copy</button>
 <h2>Home Assistant webhook</h2><input type="text" id="ha" placeholder="http://homeassistant.local:8123/api/webhook/your_id"><button onclick="send('/api/ha',{url:v('ha')},'ha')">Save webhook</button>
 <h2>Calendars on Home</h2><p>An iCal link: in Google Calendar on a computer, the calendar's Settings &rarr; <b>Secret address in iCal format</b>. Its next events show in Home's "At a glance" row.</p><div id="cals"></div><input type="text" id="cl" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"><button onclick="send('/api/cal/add',{url:v('cl')},'cl')">Add calendar</button>
@@ -717,7 +719,7 @@ one(0)}
 var BGM=[['carousel','Title backdrops'],['image','My picture'],['video','My video'],['aerial','Screensaver']],poll=0;
 function haYaml(){var b=location.origin+'/api/ha/',q='?t='+encodeURIComponent(T),h='    method: post\n    content_type: "application/json"\n';
 return 'rest_command:\n  glassio_tune:\n    url: "'+b+'tune'+q+'"\n'+h+'    payload: \'{"channel": "{{ channel }}"}\'\n'
-+'  glassio_notify:\n    url: "'+b+'notify'+q+'"\n'+h+'    payload: \'{"title": "{{ title }}", "message": "{{ message }}"}\'\n'
++'  glassio_notify:\n    url: "'+b+'notify'+q+'"\n'+h+'    payload: \'{"title": "{{ title }}", "message": "{{ message }}", "image": "{{ image | default("") }}"}\'\n'
 +'  glassio_pause:\n    url: "'+b+'pause'+q+'"\n'+h+'    payload: "{}"\n'
 +'  glassio_play:\n    url: "'+b+'play'+q+'"\n'+h+'    payload: "{}"\n'}
 function load(){document.getElementById('hay').value=haYaml();api('/api/state').then(function(d){

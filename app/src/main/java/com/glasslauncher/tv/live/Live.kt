@@ -1278,6 +1278,10 @@ internal class Live : Activity() {
     private var backDownAt: Long = 0
     private var backHeldHome = false
 
+    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(this) { dispatchKeyEvent(it) } }
+    override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = mouse.generic(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = mouse.touch(ev, currentFocus, clickIsOk = true) || super.dispatchTouchEvent(ev)
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         NavSound.onKey(this, event)
         // Hold Back: Glassio's Home (Settings › Hold Back for Home), Live TV closing.

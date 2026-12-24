@@ -269,10 +269,22 @@ internal fun HomePage(
             delay(5 * 60_000L)
         }
     }
+    // Prayer times for the weather's city, worked out here (again each day, and when the city is found).
+    val prayers = remember(settings.widgetPrayer, settings.prayerMethod, settings.prayerHanafi, weatherNow, app.weather.coords, widgetNow.atZone(java.time.ZoneId.systemDefault()).toLocalDate(), kids) {
+        val at = app.weather.coords
+        if (!settings.widgetPrayer || kids || at == null || settings.weatherCity.isBlank()) null else runCatching {
+            val p = com.glasslauncher.tv.data.Prayer
+            val day = java.time.LocalDate.now()
+            p.today(at.first, at.second, settings.prayerMethod, settings.prayerHanafi, day) to p.today(at.first, at.second, settings.prayerMethod, settings.prayerHanafi, day.plusDays(1))[0]
+        }.getOrNull()
+    }
+    val wifiCode = if (settings.widgetWifi && !kids) com.glasslauncher.tv.data.GuestWifi.code(app) else null
     val widgetKeys = buildList {
         if (todayCard) add("today")
         if (settings.widgetWeather && weatherNow != null && weatherDays.isNotEmpty()) add("weather")
         if (calLinks.isNotEmpty()) add("calendar")
+        if (prayers != null) add("prayer")
+        if (wifiCode != null) add("wifi")
         readings.forEach { add("ha:" + it.id) }
     }
     val showWidgets = settings.widgetsRow && widgetKeys.isNotEmpty()
@@ -836,6 +848,15 @@ internal fun HomePage(
                         when {
                             k == "today" -> TodayWidget(todayCounts, w?.temp(settings.weatherF).orEmpty(), s, mod) { onToday() }
                             k == "weather" && w != null -> WeatherWidget(w.city, w.temp(settings.weatherF), weatherDays, settings.weatherF, s, mod) { app.weather.reload() }
+                            k == "prayer" && prayers != null -> PrayerWidget(app.weather.found.value.substringBefore(",").ifBlank { settings.weatherCity }, prayers.first, prayers.second,
+                                widgetNow, settings.clock24h, s, mod, onClick = {}, onHold = {
+                                    onDialog(MenuDialog(Lang.tr("Prayer times"), listOf("Remove from Home" to { settings.widgetPrayer = false })))
+                                })
+                            k == "wifi" && wifiCode != null -> com.glasslauncher.tv.data.GuestWifi.name(app).let { n ->
+                                WifiWidget(n, s, mod, onClick = { onDialog(WifiCodeDialog(n, wifiCode)) }, onHold = {
+                                    onDialog(MenuDialog(Lang.tr("Guest Wi-Fi"), listOf("Remove from Home" to { settings.widgetWifi = false })))
+                                })
+                            }
                             k == "calendar" -> CalendarWidget(agenda, widgetNow, s, mod) { widgetBump++ }
                             else -> readings.firstOrNull { "ha:" + it.id == k }?.let { r ->
                                 HaWidget(r, s, mod, onClick = { widgetBump++ }, onHold = {

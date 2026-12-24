@@ -61,6 +61,10 @@ class RecentsActivity : ComponentActivity() {
         }
     }
 
+    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(this) { dispatchKeyEvent(it) } }
+    override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = mouse.generic(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = mouse.touch(ev, currentFocus) || super.dispatchTouchEvent(ev)
+
     fun close() { if (!isFinishing) { finish(); overridePendingTransition(0, android.R.anim.fade_out) } }
 
     override fun onDestroy() {

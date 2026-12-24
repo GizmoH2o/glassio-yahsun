@@ -549,7 +549,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             val rs = C_STEP / 126f
             val half = Math.min(34f, 34 * rs)
             view.dst.set(r.left + 20 * k, r.centerY() - half * k, r.left + (20 + half * 104 / 34) * k, r.centerY() + half * k)
-            view.drawLogoBare(c, channel, view.dst, 1f, onTile > 0.5f && LiveTheme.lightFocus(), false)     // its badge: after the country
+            view.drawLogoBare(c, channel, view.dst, 1f, onTile > 0.5f && LiveTheme.plateOnFocus(), false)     // its badge: after the country
             val x = r.left + (42 + half * 104 / 34) * k
             val right = r.right - 22 * k
             // The marks at the top right: playing, catch-up, favorite.

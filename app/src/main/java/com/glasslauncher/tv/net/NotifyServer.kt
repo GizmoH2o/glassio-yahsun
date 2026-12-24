@@ -13,6 +13,7 @@ import java.net.Socket
  * Home Assistant needs no changes beyond the address. Shows the camera in the corner (like holding Home):
  *   {"camera": "Door"}                                  a camera saved in Glassio, by name
  *   {"media": {"video": {"uri": "rtsp://…"}}}          or any camera link (PiPup's field)
+ *   {"media": {"image": {"uri": "https://…"}}}        a picture with the words (no camera named, none chosen in Settings)
  *   "title", "message", "duration" (seconds)          optional
  * Runs while Settings → Cameras → "Doorbell from Home Assistant" is on.
  */
@@ -89,6 +90,12 @@ object NotifyServer {
         val uri = j.optString("video_url").ifBlank { media?.optJSONObject("video")?.optString("uri").orEmpty() }.trim()
         // The camera chosen in Settings → Cameras comes first; else the one Home Assistant sent.
         val chosen = st.doorbellCamera.takeIf { it.isNotBlank() }?.let { u -> saved.firstOrNull { it.url == u } }
+        val picture = media?.optJSONObject("image")?.optString("uri").orEmpty().ifBlank { j.optString("image") }.trim()
+        if (chosen == null && byName == null && !uri.contains("://") && st.haAlertPictures && HaPicture.where(st.haBase, picture) != null) {
+            com.glasslauncher.tv.CameraActivity.notice(app, j.optString("title").take(80), j.optString("message").take(300),
+                j.optInt("duration", 0).takeIf { it > 0 } ?: st.doorbellSec, picture)
+            return
+        }
         val cam = chosen ?: byName
             ?: uri.takeIf { it.contains("://") }?.let { u -> saved.firstOrNull { it.url == u } ?: com.glasslauncher.tv.ui.Cam(j.optString("title").ifBlank { "Camera" }, u) }
             ?: saved.firstOrNull { it.url == st.cornerCamera } ?: saved.firstOrNull()

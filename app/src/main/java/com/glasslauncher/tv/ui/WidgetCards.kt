@@ -143,3 +143,45 @@ internal fun HaWidget(r: HomeWidgets.Reading, s: Float, modifier: Modifier, onCl
         }
     }
 }
+
+/** Today's prayer times: the next one large and how long to it, the others under it. */
+@Composable
+internal fun PrayerWidget(city: String, times: List<Double?>, tomorrowFajr: Double?, now: Instant, h24: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
+    val accent = LocalAccent.current
+    val t = now.atZone(java.time.ZoneId.systemDefault())
+    val next = com.glasslauncher.tv.data.Prayer.next(times, tomorrowFajr, t.hour * 60 + t.minute + t.second / 60.0)
+    WidgetCard(s, WIDE, modifier, onClick, onHold) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            RawText(Lang.tr("Prayer times") + "  ·  " + city, color = Color.White.copy(alpha = 0.65f), fontSize = (6.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (next != null) {
+                val i = next.first.mod(6)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    RawText(Lang.tr(com.glasslauncher.tv.data.Prayer.NAMES[i]) + "  " + com.glasslauncher.tv.data.Prayer.clock(if (next.first == 6) tomorrowFajr else times[i], h24),
+                        color = Color.White, fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Spacer(Modifier.width((5 * s).dp))
+                    RawText(Lang.tr("in {n}").replace("{n}", com.glasslauncher.tv.data.Prayer.left(next.second)), color = accent, fontSize = (7 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+            Row {
+                for (i in com.glasslauncher.tv.data.Prayer.PRAYERS.sorted()) Column(Modifier.weight(1f)) {
+                    val on = next?.first == i
+                    RawText(Lang.tr(com.glasslauncher.tv.data.Prayer.NAMES[i]), color = Color.White.copy(alpha = if (on) 0.9f else 0.5f), fontSize = (5.2f * s).sp, maxLines = 1)
+                    RawText(com.glasslauncher.tv.data.Prayer.clock(times[i], h24), color = Color.White.copy(alpha = if (on) 1f else 0.75f), fontSize = (5.8f * s).sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** The guest Wi-Fi: OK shows its code. */
+@Composable
+internal fun WifiWidget(name: String, s: Float, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
+    WidgetCard(s, SMALL, modifier, onClick, onHold) {
+        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+            Text("Guest Wi-Fi", color = Color.White.copy(alpha = 0.7f), fontSize = (6.5f * s).sp, maxLines = 1)
+            RawText(name, color = Color.White, fontSize = (9f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("OK for the code", color = Color.White.copy(alpha = 0.45f), fontSize = (5.5f * s).sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}

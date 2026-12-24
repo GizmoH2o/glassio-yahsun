@@ -63,7 +63,7 @@ class Weather(private val settings: Settings, private val http: Http, private va
     @Volatile var coords: Pair<Double, Double>? = null
 
     @Volatile private var kick = 0L
-    private fun wanted() = settings.weatherMode != "off" || (settings.menuMode != "off" && settings.menuWeather) || (settings.widgetsRow && settings.widgetWeather)
+    private fun wanted() = settings.weatherMode != "off" || (settings.menuMode != "off" && settings.menuWeather) || (settings.widgetsRow && (settings.widgetWeather || settings.widgetPrayer))
 
     fun start() {
         scope.launch(Dispatchers.IO) {

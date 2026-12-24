@@ -197,7 +197,9 @@ object Backup {
         File(ctx.applicationInfo.dataDir, "shared_prefs").listFiles().orEmpty()
             .filter { it.name.endsWith(".xml") }.map { it.name.removeSuffix(".xml") }
             // glass_sleep: the sleep timer's time, only for now (restored, it would show a timer that never goes off).
-            .filter { safeName(it) && !it.startsWith("androidx.") && !it.startsWith("com.google.") && !it.startsWith("WebView") && it != "glass_sleep" }
+            .filter { safeName(it) && !it.startsWith("androidx.") && !it.startsWith("com.google.") && !it.startsWith("WebView") && it != "glass_sleep" &&
+                // This TV's own: the guest Wi-Fi's password, and which of its apps are off.
+                it != GuestWifi.FILE && it != Debloat.FILE }
 
     private fun safeName(n: String) = n.isNotBlank() && !n.contains('/') && !n.contains("..")
 
