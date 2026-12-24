@@ -84,6 +84,15 @@ class Weather(private val settings: Settings, private val http: Http, private va
     fun wake() { kick = System.currentTimeMillis() }
 
     companion object {
+        /** "Montego Bay. Jamaica" → Montego Bay, Jamaica. ("St. Louis" stays whole: a full stop after a short form is no divider.) */
+        internal fun townAndPlace(city: String): List<String> = city.split(Regex(",|(?<!\\bSt|\\bSte|\\bMt|\\bFt)\\.\\s")).map { it.trim(' ', '.') }.filter { it.isNotEmpty() }
+
+        /** The first of the search's towns that lies in every one of [rest] (its country, its code, or its region). */
+        internal fun inPlace(towns: org.json.JSONArray?, rest: List<String>): org.json.JSONObject? =
+            (0 until (towns?.length() ?: 0)).mapNotNull { towns!!.optJSONObject(it) }.firstOrNull { t ->
+                rest.all { w -> listOf("country", "country_code", "admin1", "admin2").any { k -> t.optString(k).equals(w, true) } }
+            }
+
         /** How long until the weather is read again after [fails] failures in a row: 15 s, doubling, a quarter of an hour at most. */
         internal fun retryMs(fails: Int): Long = if (fails <= 0) 15 * 60_000L else (15_000L shl (fails - 1).coerceAtMost(6)).coerceAtMost(15 * 60_000L)
     }
@@ -112,7 +121,17 @@ class Weather(private val settings: Settings, private val http: Http, private va
                     r.getString("lat").toDouble() to r.getString("lon").toDouble()
                 }
         }.getOrNull()
+        // "Montego Bay, Jamaica" (or with a full stop): that search knows the town's name alone, so it's picked by the rest.
+        fun meteoIn(town: String, rest: List<String>) = runCatching {
+            val a = http.json("https://geocoding-api.open-meteo.com/v1/search?count=20&name=" + URLEncoder.encode(town, "UTF-8"), month).optJSONArray("results")
+            inPlace(a, rest)?.let { r ->
+                found.value = listOfNotNull(r.optString("name"), r.optString("country").takeIf { it.isNotBlank() }).joinToString(", ")
+                r.getDouble("latitude") to r.getDouble("longitude")
+            }
+        }.getOrNull()
         meteo(city)?.let { return it }
+        val parts = townAndPlace(city)
+        if (parts.size > 1) meteoIn(parts[0], parts.drop(1))?.let { return it }
         osm(city)?.let { return it }
         val w = city.trim()
         if (' ' !in w && w.length in 5..12) for (i in 2..w.length - 2) meteo(w.substring(0, i) + " " + w.substring(i))?.let { return it }

@@ -61,7 +61,9 @@ class RecentsActivity : ComponentActivity() {
         }
     }
 
-    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(this) { dispatchKeyEvent(it) } }
+    private val mouse by lazy { com.glasslauncher.tv.ui.Mouse.Window(this) { key(it) } }
+    @android.annotation.SuppressLint("RestrictedApi") // a normal Activity call; lint misreads the androidx stub
+    private fun key(e: android.view.KeyEvent) = dispatchKeyEvent(e)
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = mouse.generic(ev) || super.dispatchGenericMotionEvent(ev)
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = mouse.touch(ev, currentFocus) || super.dispatchTouchEvent(ev)
 

@@ -527,7 +527,10 @@ fun SaverInfo(app: GlassApp, place: String, change: Int, look: InfoLook = InfoLo
                     Text(label.uppercase(), color = Color.White, fontSize = (13 * k).sp, fontWeight = FontWeight.Bold, letterSpacing = (1.4f * k).sp,
                         style = shade, modifier = Modifier.padding(start = if (bar != null) (10 * k).dp else 0.dp))
                     Box(Modifier.padding(horizontal = (10 * k).dp).width(1.dp).height((16 * k).dp).background(Color.White.copy(alpha = 0.6f)))
-                    Text(value, color = Color.White.copy(alpha = 0.92f), fontSize = (13 * k).sp, fontWeight = FontWeight.Medium, style = shade)
+                    // (A photo's long caption goes on under itself, short of the clock in the middle.)
+                    Text(value, color = Color.White.copy(alpha = 0.92f), fontSize = (13 * k).sp, fontWeight = FontWeight.Medium, style = shade,
+                        maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = (320 - 135 * k).coerceAtLeast(110f).dp))
                 }
             }
         }
@@ -538,7 +541,7 @@ fun SaverInfo(app: GlassApp, place: String, change: Int, look: InfoLook = InfoLo
     val end = corner.endsWith("r")
     Box(Modifier.fillMaxSize().padding(start = (56 * k).dp, end = (56 * k).dp, top = (44 * k).dp + padTop.dp, bottom = (44 * k).dp + padBottom.dp)
         .graphicsLayer { alpha = shown.value * vis; SaverControl.infoOnScreen = shown.value * vis > 0.5f }) {
-        Column(Modifier.align(align), horizontalAlignment = if (end) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy((2 * k).dp)) {
+        Column(Modifier.align(align).widthIn(max = if (corner.startsWith("t")) (375 - 56 * k).coerceAtLeast(200f).dp else 480.dp), horizontalAlignment = if (end) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy((2 * k).dp)) {
             lines.forEach { (label, value) ->
                 if (label == "Time") Text(value, color = Color.White, fontSize = (46 * k).sp, fontWeight = FontWeight.Light, style = shade)
                 else if (label == "Credit") Text(value, color = Color.White.copy(alpha = 0.6f), fontSize = (11 * k).sp, fontWeight = FontWeight.Medium, style = shade)

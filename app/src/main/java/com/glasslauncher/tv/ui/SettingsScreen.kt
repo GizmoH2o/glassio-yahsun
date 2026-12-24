@@ -562,14 +562,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         if (on && wifi.code(ctx) == null) toast(ctx, "Now set its name and password below")
                     }))
                 if (st.widgetWifi) {
-                    add(Act("  · Network name", "Exactly as phones show it", wifiName.ifBlank { "Not set" }) {
+                    add(Act("  · Network name", "The guest Wi-Fi's name, exactly as phones show it", wifiName.ifBlank { "Not set" }) {
                         dialog = TextEntry("Network name", wifiName, "Your Wi-Fi's name (capitals matter)") { wifi.setName(ctx, it.trim()); tvRev.intValue++ }
                     })
-                    add(Toggle("  · No password", "An open network", { tvRev.intValue; wifi.open(ctx) }, { wifi.setOpen(ctx, it); tvRev.intValue++ }))
-                    if (!wifi.open(ctx)) add(Act("  · Password", "", if (wifi.hasPassword(ctx)) "Saved" else "Not set", ok = if (wifi.hasPassword(ctx)) true else null) {
+                    add(Toggle("  · No password", "The guest Wi-Fi is an open network", { tvRev.intValue; wifi.open(ctx) }, { wifi.setOpen(ctx, it); tvRev.intValue++ }))
+                    if (!wifi.open(ctx)) add(Act("  · Password", "The guest Wi-Fi's", if (wifi.hasPassword(ctx)) "Saved" else "Not set", ok = if (wifi.hasPassword(ctx)) true else null) {
                         dialog = TextEntry("Wi-Fi password", "", "The guest network's password (empty: remove it)", secret = true) { wifi.setPassword(ctx, it); tvRev.intValue++ }
                     })
-                    wifi.code(ctx)?.let { code -> add(Act("  · Show the code", "", "") { dialog = WifiCodeDialog(wifiName, code) }) }
+                    wifi.code(ctx)?.let { code -> add(Act("  · Show the code", "The guest Wi-Fi's, large", "") { dialog = WifiCodeDialog(wifiName, code) }) }
                 }
                 add(Act("Calendars", if (st.calLinks.isEmpty()) "iCal links, like Google Calendar's secret address" else "${st.calLinks.size} linked: the next 3 events show",
                     if (st.calLinks.isEmpty()) "Add" else "Add or remove") {

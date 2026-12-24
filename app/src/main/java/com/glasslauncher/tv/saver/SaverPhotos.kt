@@ -35,7 +35,9 @@ import com.glasslauncher.tv.ui.CustomBackground
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -49,9 +51,14 @@ internal object SaverPhotoSource {
         val mine = if (source == "mine") CustomBackground.files(app, false).map { SaverPhoto("file://" + it.absolutePath) } else emptyList()
         return when {
             mine.isNotEmpty() -> mine
-            source == "art" -> paintings((0..800 step 200).mapNotNull { skip -> runCatching { app.http.json(ART + skip, 7L * 24 * 3600_000L) }.onFailure { Glog.w("Paintings", it) }.getOrNull() })
-            else -> bing(MARKETS.flatMap { m -> listOf(0, 7).mapNotNull { idx -> runCatching { app.http.json("$BING&idx=$idx&mkt=$m", 6 * 3600_000L) }.getOrNull() } })
+            source == "art" -> paintings(together((0..800 step 200).map { ART + it }) { app.http.json(it, 7L * 24 * 3600_000L) })
+            else -> bing(together(MARKETS.flatMap { m -> listOf(0, 7).map { "$BING&idx=$it&mkt=$m" } }) { app.http.json(it, 6 * 3600_000L) })
         }
+    }
+
+    /** The answers of [links], asked at the same time (the first photo waits for all of them), in their order. */
+    private fun together(links: List<String>, read: (String) -> JSONObject): List<JSONObject> = runBlocking(Dispatchers.IO) {
+        links.map { async { runCatching { read(it) }.onFailure { e -> Glog.w("Photo screensaver: a list", e) }.getOrNull() } }.awaitAll().filterNotNull()
     }
 
     private const val BING = "https://www.bing.com/HPImageArchive.aspx?format=js&n=8"

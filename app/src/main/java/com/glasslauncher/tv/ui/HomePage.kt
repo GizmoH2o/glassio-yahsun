@@ -270,6 +270,7 @@ internal fun HomePage(
         }
     }
     // Prayer times for the weather's city, worked out here (again each day, and when the city is found).
+    val weatherFound by app.weather.found.collectAsState()
     val prayers = remember(settings.widgetPrayer, settings.prayerMethod, settings.prayerHanafi, weatherNow, app.weather.coords, widgetNow.atZone(java.time.ZoneId.systemDefault()).toLocalDate(), kids) {
         val at = app.weather.coords
         if (!settings.widgetPrayer || kids || at == null || settings.weatherCity.isBlank()) null else runCatching {
@@ -848,7 +849,7 @@ internal fun HomePage(
                         when {
                             k == "today" -> TodayWidget(todayCounts, w?.temp(settings.weatherF).orEmpty(), s, mod) { onToday() }
                             k == "weather" && w != null -> WeatherWidget(w.city, w.temp(settings.weatherF), weatherDays, settings.weatherF, s, mod) { app.weather.reload() }
-                            k == "prayer" && prayers != null -> PrayerWidget(app.weather.found.value.substringBefore(",").ifBlank { settings.weatherCity }, prayers.first, prayers.second,
+                            k == "prayer" && prayers != null -> PrayerWidget(weatherFound.substringBefore(",").ifBlank { settings.weatherCity }, prayers.first, prayers.second,
                                 widgetNow, settings.clock24h, s, mod, onClick = {}, onHold = {
                                     onDialog(MenuDialog(Lang.tr("Prayer times"), listOf("Remove from Home" to { settings.widgetPrayer = false })))
                                 })

@@ -73,6 +73,14 @@ class AccountsSyncTest {
     }
 
     /** The weather is asked again soon after a failure, and never more often than it was once it answers. */
+    @Test fun weatherCityWithItsCountry() {
+        org.junit.Assert.assertEquals(listOf("Montego Bay", "Jamaica"), Weather.townAndPlace("Montego Bay. Jamaica"))
+        org.junit.Assert.assertEquals(listOf("Paris", "Texas", "US"), Weather.townAndPlace("Paris, Texas, US"))
+        org.junit.Assert.assertEquals(listOf("St. Louis"), Weather.townAndPlace("St. Louis"))
+        val a = org.json.JSONArray("""[{"name":"Paris","country":"France","country_code":"FR"},{"name":"Paris","country":"United States","country_code":"US","admin1":"Texas"}]""")
+        org.junit.Assert.assertEquals("Texas", Weather.inPlace(a, listOf("texas", "US"))!!.getString("admin1"))
+        org.junit.Assert.assertNull(Weather.inPlace(a, listOf("Jamaica")))
+    }
     @Test fun weatherRetries() {
         assertEquals(15 * 60_000L, Weather.retryMs(0)); assertEquals(15_000L, Weather.retryMs(1)); assertEquals(30_000L, Weather.retryMs(2))
         assertEquals(15 * 60_000L, Weather.retryMs(7)); assertEquals(15 * 60_000L, Weather.retryMs(500))
