@@ -438,9 +438,16 @@ internal object LiveTheme {
         return ((tile shr 16) and 255) * 3 + ((tile shr 8) and 255) * 6 + (tile and 255) > 1700
     }
 
-    /** A channel's logo on the focus gets a dark plate: on a light one, and on a red one (many logos are red). */
+    /** A channel's logo on the focus gets a dark plate: on a light one, and on a strong colour (a logo has its own). */
     @JvmStatic
-    fun plateOnFocus(): Boolean = lightFocus() || redFocus()
+    fun plateOnFocus(): Boolean = lightFocus() || strong(tile)
+
+    /** Red, green, blue…, rather than a grey or a tint. Pure. */
+    @JvmStatic
+    fun strong(c: Int): Boolean {
+        val r = (c shr 16) and 255; val g = (c shr 8) and 255; val b = c and 255
+        return maxOf(r, g, b) - minOf(r, g, b) > 80
+    }
 
     /** Whether the focus color picked applies (the focus is Glassio's; the others bring their own). */
     @JvmStatic
@@ -888,8 +895,8 @@ internal object LiveTheme {
 
     private fun styleWords(i: Int): String {
         return when (i) {
-            CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos, botões com nome no player.",
-                "Follows Glassio's theme (glass, black or light): a white selection, round corners, named buttons in the player.")
+            CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos" + (if (appleGlass()) "." else ", botões com nome no player."),
+                "Follows Glassio's theme (glass, black or light): a white selection, round corners" + (if (appleGlass()) "." else ", named buttons in the player."))
             APPLE -> Ui.tr("Vidro claro sobre azul profundo, foco branco, cantos bem redondos; a barra num cartão de vidro.",
                 "Clear glass over deep blue, a white focus, very round corners; the info bar on a floating glass card.")
             YOUTUBE -> Ui.tr("Quase preto, foco branco, detalhes vermelhos, letras Roboto.",

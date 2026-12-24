@@ -101,4 +101,9 @@ class LiveThemeLookTest {
             assertEquals(LiveTheme.BAR_SIDE, LiveTheme.infoBar())
         } finally { LiveTheme.test(-1); LiveTheme.motionApple = motion; LiveTheme.pageApple = page }
     }
+
+    @org.junit.Test fun aLogoGetsAPlateOnAStrongColour() {
+        for (c in listOf(0xFFE50914, 0xFF1CE783, 0xFF14C6B0, 0xFF0A2BEF)) org.junit.Assert.assertTrue(LiveTheme.strong(c.toInt()))
+        for (c in listOf(0xFFFFFFFF, 0xFF1C1C1F, 0xFF3A4055)) org.junit.Assert.assertFalse(LiveTheme.strong(c.toInt()))
+    }
 }

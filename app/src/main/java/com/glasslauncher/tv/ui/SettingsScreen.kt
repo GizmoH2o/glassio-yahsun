@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -566,10 +568,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         dialog = TextEntry("Network name", wifiName, "Your Wi-Fi's name (capitals matter)") { wifi.setName(ctx, it.trim()); tvRev.intValue++ }
                     })
                     add(Toggle("  · No password", "The guest Wi-Fi is an open network", { tvRev.intValue; wifi.open(ctx) }, { wifi.setOpen(ctx, it); tvRev.intValue++ }))
-                    if (!wifi.open(ctx)) add(Act("  · Password", "The guest Wi-Fi's", if (wifi.hasPassword(ctx)) "Saved" else "Not set", ok = if (wifi.hasPassword(ctx)) true else null) {
+                    if (!wifi.open(ctx)) add(Act("  · Password", "Your guest Wi-Fi's password, for the code", if (wifi.hasPassword(ctx)) "Saved" else "Not set", ok = if (wifi.hasPassword(ctx)) true else null) {
                         dialog = TextEntry("Wi-Fi password", "", "The guest network's password (empty: remove it)", secret = true) { wifi.setPassword(ctx, it); tvRev.intValue++ }
                     })
-                    wifi.code(ctx)?.let { code -> add(Act("  · Show the code", "The guest Wi-Fi's, large", "") { dialog = WifiCodeDialog(wifiName, code) }) }
+                    wifi.code(ctx)?.let { code -> add(Act("  · Show the code", "Your guest Wi-Fi's QR code", "") { dialog = WifiCodeDialog(wifiName, code) }) }
                 }
                 add(Act("Calendars", if (st.calLinks.isEmpty()) "iCal links, like Google Calendar's secret address" else "${st.calLinks.size} linked: the next 3 events show",
                     if (st.calLinks.isEmpty()) "Add" else "Add or remove") {
@@ -1917,7 +1919,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                                 .focusRequester(catFocus[i])
                                 .then(if (i == initialCat) Modifier.focusRequester(firstCat) else Modifier)
                                 .onFocusChanged { f = it.isFocused; if (it.isFocused) { if (cat != i) query = ""; cat = i } }
-                                .clickable { cat = i }
+                                .clickable { cat = i; runCatching { catFocus[i].requestFocus() } }
                                 .padding(horizontal = (11 * s).dp, vertical = (6.5f * s).dp),
                         )
                     }
@@ -2032,7 +2034,9 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
             }, onFocus = { if (!it) editing = false }, onClick = { editing = !editing }) { f ->
                 Label(row.title, if (editing) "◀ ▶ to change · OK when done" else row.desc, s, Modifier.weight(1f), f)
                 val th = LocalTheme.current
-                if (editing) Text("‹  ${row.value()}  ›", color = th.selInk, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold)
+                // (The two arrows can be clicked with a mouse.)
+                if (editing) for ((mark, by) in listOf("‹  " to -1, row.value() to 0, "  ›" to 1)) Text(mark, color = th.selInk, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold,
+                    modifier = if (by == 0 || !Mouse.here.value) Modifier else Modifier.pointerInput(by) { detectTapGestures { row.step(by) } })
                 else Text(row.value(), color = if (f) th.selInk else Text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
             }
         }

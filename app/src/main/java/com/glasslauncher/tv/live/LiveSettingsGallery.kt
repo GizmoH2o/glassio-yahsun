@@ -141,7 +141,8 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         c.save()
         c.clipRect(box)
         val base = LiveTheme.bg and 0x00FFFFFF
-        val fadeTop = box.bottom - 410 * k
+        val apple = LiveTheme.appleGlass()
+        val fadeTop = box.bottom - (if (apple) 480 else 410) * k
         fill.shader = LinearGradient(0f, fadeTop, 0f, box.bottom, intArrayOf(base, 0xE6000000.toInt() or base, 0xFA000000.toInt() or base),
             floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
         fill.color = 0xFF000000.toInt()
@@ -150,6 +151,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         val left = box.left + 40 * k
         val right = box.right - 40 * k
         val plateTop = box.bottom - 310 * k
+        if (apple) { drawApplePlayer(c, left, right, box.right, box.bottom - 370 * k, show, sub); c.restore(); return }
         when (LiveTheme.infoBar()) {
             LiveTheme.BAR_CARD -> {
                 r.set(box.left + 18 * k, plateTop - 22 * k, box.right - 18 * k, box.bottom - 18 * k)
@@ -200,6 +202,67 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
             x = r.right + 10 * k
         }
         c.restore()
+    }
+
+    /** The player with the Apple TV look, the same in every design: round buttons, the line with its knob, the groups and the channels' cards. */
+    private fun drawApplePlayer(c: Canvas, left: Float, right: Float, cut: Float, top: Float, show: String?, sub: String?) {
+        val white = showTitle.color
+        var y = top
+        val live = Ui.tr("AO VIVO", "LIVE")
+        r.set(left, y - 16 * k, left + pill.measureText(live) + 26 * k, y + 16 * k)
+        fill.color = LiveTheme.accent
+        val pr = Math.min(16 * k, LiveTheme.panelRound(16 * k))
+        c.drawRoundRect(r, pr, pr, fill)
+        c.drawText(live, left + 13 * k, y + Ui.halfCap(pill), pill)
+        // The four round buttons, at the right of the show.
+        for (i in 0 until 4) {
+            fill.color = 0x4DFFFFFF
+            c.drawCircle(right - (26 + i * 64) * k, y + 52 * k, 26 * k, fill)
+            fill.color = 0xE6FFFFFF.toInt()
+            c.drawCircle(right - (26 + i * 64) * k, y + 52 * k, 8 * k, fill)
+        }
+        y += 74 * k
+        c.drawText(ellipsize(show, showTitle, right - left - 290 * k), left, y, showTitle)
+        y += 38 * k
+        c.drawText(ellipsize(sub, showSub, right - left - 290 * k), left, y, showSub)
+        y += 34 * k
+        fill.color = 0x40FFFFFF
+        c.drawRoundRect(left, y - 3 * k, right, y + 3 * k, 3 * k, 3 * k, fill)
+        fill.color = 0x99FFFFFF.toInt()
+        val at = left + (right - left) * 0.7f
+        c.drawRoundRect(left, y - 3 * k, at, y + 3 * k, 3 * k, 3 * k, fill)
+        fill.color = white
+        c.drawCircle(at, y, 9 * k, fill)
+        // The groups: the one in use, in the selection's colour.
+        y += 28 * k
+        val gr = LiveTheme.button(40 * k, LiveTheme.panelRound(12 * k))
+        var x = left
+        val groups = arrayOf(Ui.tr("Recentes", "Recent"), Ui.tr("Canais", "Channels"), Ui.tr("Todos", "All"))
+        for (i in groups.indices) {
+            r.set(x, y, x + tab.measureText(groups[i]) + 36 * k, y + 40 * k)
+            fill.color = if (i == 0) LiveTheme.tile else (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
+            c.drawRoundRect(r, gr, gr, fill)
+            tab.color = if (i == 0) LiveTheme.ink else white
+            c.drawText(groups[i], x + 18 * k, r.centerY() + Ui.halfCap(tab), tab)
+            x = r.right + 10 * k
+        }
+        // The channels' cards, the first one selected (bars stand for the text); the row goes on past the edge.
+        y += 56 * k
+        val cr = LiveTheme.cellRound(k)
+        x = left
+        var first = true
+        while (x < cut) {
+            r.set(x, y, x + 214 * k, y + 120 * k)
+            fill.color = if (first) LiveTheme.tile else (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
+            c.drawRoundRect(r, cr, cr, fill)
+            fill.color = ((if (first) LiveTheme.ink else white) and 0x00FFFFFF) or 0xCC000000.toInt()
+            c.drawRoundRect(x + 18 * k, y + 18 * k, x + 74 * k, y + 46 * k, 6 * k, 6 * k, fill)
+            c.drawRoundRect(x + 18 * k, y + 64 * k, x + 160 * k, y + 76 * k, 6 * k, 6 * k, fill)
+            fill.color = (fill.color and 0x00FFFFFF) or 0x66000000
+            c.drawRoundRect(x + 18 * k, y + 90 * k, x + 196 * k, y + 95 * k, 2 * k, 2 * k, fill)
+            first = false
+            x = r.right + 14 * k
+        }
     }
 
     private fun drawColumn(c: Canvas, style: Int, times: Array<String?>) {

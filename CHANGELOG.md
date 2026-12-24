@@ -2,6 +2,33 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 5.1.0 — not released yet
+
+Ideas and fixes from the original Glassio (6.3.1), fitted to this one. Everything new has its own switch in Settings.
+
+**Live TV**
+- **Fixed: another design brought back the old layout.** Every design now keeps the new player, guide, lists and Settings, in its own colours. The previews in Settings › Look show it too.
+- A channel's logo stays readable on a coloured selection.
+
+**New**
+- **Photo screensaver**: your own pictures, Bing's photos of the day, or museum paintings. ◀ ▶ step through them (Settings › Screensaver › Type).
+- **Lyrics** beside Now Playing, in time with the song, and on the screensaver. Off until you turn it on.
+- **Jellyfin**: sign in to your own server for its films and series in Home, Search and Continue Watching.
+- **Prayer times** and **Guest Wi-Fi** (a QR code that puts a guest's phone on your Wi-Fi) as cards under At a glance. Both are off until you turn them on.
+- **Pictures in Home Assistant alerts**, and cameras that move: hold OK on the camera, then use the arrows.
+- **A mouse works**: click, right-click for Back, and the wheel.
+- **Unneeded apps** (Settings › System): turn off the TV's own apps that only send reports, show ads or install others, and turn them back on.
+
+**Your accounts**
+- Fixed: taking a title off your list could wipe its watched record and rating on Simkl.
+- Fixed: syncing could remove titles you hadn't removed, when a list was only half read or was long.
+- Nuvio's Library is changed one title at a time instead of being written over.
+- Trakt signs in at its new address, and long lists are read whole.
+
+**Other fixes**
+- The weather finds a city typed with its country ("Montego Bay, Jamaica") straight away, and tries again soon after a failure.
+- Apple's screensaver videos are found again after Apple renamed the list.
+
 ## 5.0.1 — 2026-12-24
 
 - Fixed: on a title's page (More info) the cast was drawn over Trailers & more when the story was long.
