@@ -655,7 +655,7 @@ button.mk{display:flex;flex-direction:column;align-items:center;gap:8px;backgrou
 <div class="row" id="bgm"></div><p id="bgnow"></p>
 <input type="text" id="bi" placeholder="Picture link: https://.../photo.jpg"><div class="row"><button onclick="bgLink('image','bi')">Use picture link</button><button class="s" onclick="bgSave('bi')">Save to the TV</button></div>
 <input type="text" id="bv" placeholder="Video link: https://.../video.mp4" style="margin-top:12px"><div class="row"><button onclick="bgLink('video','bv')">Use video link</button><button class="s" onclick="bgSave('bv')">Save to the TV</button></div>
-<div class="row" style="margin-top:12px"><input type="file" id="bf" accept="image/*,video/*" style="display:none" onchange="bgUp()"><button onclick="document.getElementById('bf').click()">Upload a picture or video from this phone</button></div>
+<div class="row" style="margin-top:12px"><input type="file" id="bf" multiple accept="image/*,video/*" style="display:none" onchange="bgUp()"><button onclick="document.getElementById('bf').click()">Upload pictures or a video from this phone</button></div>
 <p id="bgp"></p><div id="bgfiles"></div></div>
 <h2>Apps</h2><p>Open one on the TV, move it up or down on Home, or give it an icon: an image link or one from this phone.</p><div id="apps"></div>
 <h2>TMDB token (logos, synopsis, ratings)</h2><p>Paste the <b>API Read Access Token</b> (the long one, starting eyJ...), not the short API Key. themoviedb.org &rarr; Settings &rarr; API.</p><p id="tks"></p><input type="text" id="tk" placeholder="TMDB API Read Access Token"><button onclick="send('/api/tmdb',{token:v('tk')},'tk')">Save token</button>
@@ -706,11 +706,14 @@ function filt(){var q=v('q').toLowerCase();document.querySelectorAll('section').
 function up(pkg,f){say('Uploading…',true);fetch('/api/icon/upload?pkg='+encodeURIComponent(pkg)+'&t='+encodeURIComponent(T),{method:'POST',body:f}).then(function(r){return r.json()}).then(function(r){say(r.ok?r.message:r.error,r.ok);load()}).catch(function(){say('Upload failed',false)})}
 function bgLink(k,i){var u=v(i);if(u)send('/api/bg/link',{kind:k,url:u},i)}
 function bgSave(i){var u=v(i);if(u)send('/api/bg/download',{url:u,use:true},i)}
-function bgUp(){var f=document.getElementById('bf').files[0];if(!f)return;var x=new XMLHttpRequest(),p=document.getElementById('bgp');
-x.open('POST','/api/bg/upload?use=1&name='+encodeURIComponent(f.name)+'&t='+encodeURIComponent(T));
-x.upload.onprogress=function(e){if(e.lengthComputable)p.textContent='Uploading '+Math.round(e.loaded*100/e.total)+'%'};
-x.onload=function(){p.textContent='';try{var r=JSON.parse(x.responseText);say(r.ok?r.message:r.error,r.ok)}catch(e){say('Upload failed',false)}document.getElementById('bf').value='';load()};
-x.onerror=function(){p.textContent='';say('Upload failed',false)};say('Uploading...',true);x.send(f)}
+function bgUp(){var all=[].slice.call(document.getElementById('bf').files),n=all.length,bad=0,last='',p=document.getElementById('bgp');if(!n)return;say('Uploading...',true);
+function end(){p.textContent='';if(n>1)say((n-bad)+' of '+n+' files saved on the TV'+(bad?' · '+last:''),!bad);document.getElementById('bf').value='';load()}
+function one(k){if(k>=n)return end();var f=all[k],x=new XMLHttpRequest();
+x.open('POST','/api/bg/upload?use='+(n>1?0:1)+'&name='+encodeURIComponent(f.name)+'&t='+encodeURIComponent(T));
+x.upload.onprogress=function(e){if(e.lengthComputable)p.textContent='Uploading '+(n>1?(k+1)+' of '+n+' · ':'')+Math.round(e.loaded*100/e.total)+'%'};
+x.onload=function(){try{var r=JSON.parse(x.responseText);if(!r.ok){bad++;last=r.error}if(n==1)say(r.ok?r.message:r.error,r.ok)}catch(e){bad++;last='Upload failed';if(n==1)say(last,false)}one(k+1)};
+x.onerror=function(){bad++;last='Upload failed';if(n==1)say(last,false);one(k+1)};x.send(f)}
+one(0)}
 var BGM=[['carousel','Title backdrops'],['image','My picture'],['video','My video'],['aerial','Screensaver']],poll=0;
 function haYaml(){var b=location.origin+'/api/ha/',q='?t='+encodeURIComponent(T),h='    method: post\n    content_type: "application/json"\n';
 return 'rest_command:\n  glassio_tune:\n    url: "'+b+'tune'+q+'"\n'+h+'    payload: \'{"channel": "{{ channel }}"}\'\n'

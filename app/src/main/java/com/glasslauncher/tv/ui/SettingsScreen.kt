@@ -871,10 +871,20 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Adjust("Type", "What plays when the screensaver starts", {
                     when (st.saverMode) {
                         "aerial" -> "Apple aerial videos"
+                        "photos" -> "Photos"
                         "system" -> "TV screensaver (" + (system.substringBefore('/').substringAfterLast('.').ifBlank { "system" }) + ")"
                         else -> "Posters with logos"
                     }
-                }, { st.saverMode = cycle(listOf("aerial", "slideshow", "system"), st.saverMode, it) }))
+                }, { st.saverMode = cycle(listOf("aerial", "photos", "slideshow", "system"), st.saverMode, it) }))
+                if (st.saverMode == "photos") {
+                    val n = com.glasslauncher.tv.ui.CustomBackground.files(ctx, false).size
+                    add(Adjust("Photos from", if (st.saverPhotoSource != "mine") "Fetched online as they are shown" else if (n == 0) "None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then" else "$n on this TV. Send more with Manage from phone, Background", {
+                        when (st.saverPhotoSource) { "bing" -> "Bing's photos of the day"; "art" -> "Museum paintings"; else -> "Your photos" }
+                    }, { st.saverPhotoSource = cycle(listOf("mine", "bing", "art"), st.saverPhotoSource, it) }))
+                    add(Adjust("Each photo stays", "◀ ▶ on the screensaver step through them", { if (st.saverPhotoSec < 60) "${st.saverPhotoSec} s" else "${st.saverPhotoSec / 60} min" },
+                        { st.saverPhotoSec = cycle(listOf(10, 20, 30, 60, 120, 300), st.saverPhotoSec, it) }))
+                    add(Toggle("Slow zoom", "Each photo grows a little while it shows", { st.saverPhotoZoom }, { st.saverPhotoZoom = it }))
+                }
                 if (st.saverMode == "slideshow") add(Adjust("Poster motion", "How each picture moves", {
                     if (st.saverMotion == "zoom") "Slow zoom" else "Pan, left then right"
                 }, { st.saverMotion = cycle(listOf("pan", "zoom"), st.saverMotion, it) }))
@@ -1349,6 +1359,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     add(Adjust("  · Player buttons", "In the menu's player. White or black turn the other way round when selected", {
                         when (st.musicButtons) { "white" -> "White"; "black" -> "Black"; else -> "With the theme" }
                     }, { st.musicButtons = cycle(listOf("theme", "white", "black"), st.musicButtons, it) }))
+                    add(Toggle("Lyrics", "The song's words beside Now Playing, in time with it. Its name, artist and length are sent to lrclib.net to find them", { st.lyricsOn }, { st.lyricsOn = it }))
+                    if (st.lyricsOn) add(Toggle("  · On the screensaver", "The line being sung, near the bottom", { st.lyricsSaver }, { st.lyricsSaver = it }))
                     add(Note("Island"))
                     add(Toggle("Island on the screensaver", "While music plays, a small island at the top of the screensaver (like the iPhone's). ▲ opens it with its buttons, ▼ closes it", { st.musicIsland }, { st.musicIsland = it }))
                     add(Toggle("Island on the home screen", "While music plays, a small island at the top of the home screen (like the iPhone's)", { st.islandHome }, { st.islandHome = it }))

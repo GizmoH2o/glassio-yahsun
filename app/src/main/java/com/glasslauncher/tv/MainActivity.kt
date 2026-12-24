@@ -378,7 +378,7 @@ class MainActivity : ComponentActivity() {
         if (i?.hasExtra("menu_city") == true) app.settings.menuCity = i.getBooleanExtra("menu_city", true)
         if (i?.hasExtra("focus_color") == true) app.settings.focusColor = i.getBooleanExtra("focus_color", false)
         i?.getStringExtra("ha_webhook")?.let { app.settings.haWebhook = it; app.settings.haOnLaunch = it.startsWith("http") }
-        i?.getStringExtra("saver_mode")?.let { if (it in setOf("aerial", "slideshow", "system")) app.settings.saverMode = it }
+        i?.getStringExtra("saver_mode")?.let { if (it in setOf("aerial", "photos", "slideshow", "system")) app.settings.saverMode = it }
         i?.getStringExtra("slide_anim")?.let { if (it in setOf("fade", "slide", "apple")) app.settings.slideAnim = it }
         i?.getStringExtra("dots_mode")?.let { if (it in setOf("window", "liquid", "progress", "hidden")) app.settings.dotsMode = it }
         i?.getStringExtra("hero_source")?.let { if (it in setOf("all", "recs")) app.settings.heroSource = it }

@@ -166,7 +166,9 @@ object SaverControl {
 internal fun SaverContent(app: GlassApp, forceSlideshow: Boolean = false) {
     val ctx = LocalContext.current
     val st = app.settings
-    val slideshow = forceSlideshow || st.saverMode == "slideshow"
+    val photos = !forceSlideshow && st.saverMode == "photos"
+    val slideshow = forceSlideshow || photos || st.saverMode == "slideshow"
+    var credit by remember { mutableStateOf("") }
     // null while the list loads: black meanwhile (the posters showed a title's logo for a moment).
     val items by produceState<List<Pair<String, String>>?>(if (slideshow) emptyList() else null) {
         if (!slideshow) value = withContext(Dispatchers.IO) { AerialSource.playlistItems(app) }
@@ -179,6 +181,7 @@ internal fun SaverContent(app: GlassApp, forceSlideshow: Boolean = false) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val list = items
         if (list == null) { /* loading: black */ }
+        else if (photos) SaverPhotos(app) { p -> title = p?.place.orEmpty(); credit = p?.credit.orEmpty(); change++ }
         else if (list.isNotEmpty() && !failed) {
             val factory = remember { VideoCache.factory(ctx, st.saverCache, st.saverCacheGb) }
             // A frame of the new video is on screen (the fade back in waits for it).
@@ -352,11 +355,12 @@ internal fun SaverContent(app: GlassApp, forceSlideshow: Boolean = false) {
         } else {
             Slideshow(app, posters = !forceSlideshow)
         }
-        if (list != null) SaverInfo(app, if (slideshow || list.isEmpty() || failed) "" else title, change)
+        if (list != null) SaverInfo(app, if (photos) title else if (slideshow || list.isEmpty() || failed) "" else title, change, credit = if (photos) credit else "")
         LockBadge()
         // A followed team's next match (Live TV's Following), at the bottom right.
         val match = if (st.saverMatch) rememberMatchDay(app) else null
         if (match != null) Box(Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = 40.dp)) { MatchCard(match) }
+        if (!forceSlideshow) com.glasslauncher.tv.ui.SaverLyrics(app)
         // Music playing: the island at the top.
         if (st.musicOn && st.musicIsland) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             // The island's glass shows the video behind it (live copies, as the home screen's glass does over a

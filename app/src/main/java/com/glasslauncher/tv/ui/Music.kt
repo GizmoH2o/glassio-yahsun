@@ -429,6 +429,8 @@ fun NowPlayingScreen(s: Float, onClose: () -> Unit) {
     if (tr == null) { LaunchedEffect(Unit) { onClose() }; return }
     val img = remember(tr.art) { tr.art?.asImageBitmap() }
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as GlassApp
+    val words = songWords(app, tr)
     // The position moves on by itself while it plays.
     val now by androidx.compose.runtime.produceState(tr.positionNow(), tr) { while (true) { value = tr.positionNow(); kotlinx.coroutines.delay(500) } }
     fun time(ms: Long) = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
@@ -437,11 +439,12 @@ fun NowPlayingScreen(s: Float, onClose: () -> Unit) {
             if (img != null) Image(img, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f }, contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.2f), 1f to Color.Black.copy(alpha = 0.75f))))
             Row(Modifier.align(Alignment.Center).padding(horizontal = (60 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size((220 * s).dp).drawBehind { drawCardShadow() }.clip(RoundedCornerShape((14 * s).dp)).background(Color.White.copy(alpha = 0.1f))) {
+                // (With the song's words beside it, the player takes the left two thirds.)
+                Box(Modifier.size(((if (words != null) 170 else 220) * s).dp).drawBehind { drawCardShadow() }.clip(RoundedCornerShape((14 * s).dp)).background(Color.White.copy(alpha = 0.1f))) {
                     if (img != null) Image(img, tr.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
-                Spacer(Modifier.width((40 * s).dp))
-                Column(Modifier.width((380 * s).dp)) {
+                Spacer(Modifier.width(((if (words != null) 28 else 40) * s).dp))
+                Column(Modifier.width(((if (words != null) 290 else 380) * s).dp)) {
                     Text(tr.title, color = Color.White, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height((4 * s).dp))
                     Text(listOf(tr.artist, tr.album).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color.White.copy(alpha = 0.7f),
@@ -463,6 +466,10 @@ fun NowPlayingScreen(s: Float, onClose: () -> Unit) {
                         Spacer(Modifier.width((22 * s).dp))
                         NowButton(s, 46f, Modifier, forward = true) { NowPlaying.next() }
                     }
+                }
+                if (words != null) {
+                    Spacer(Modifier.width((36 * s).dp))
+                    LyricsPane(tr, words, s, Modifier.width((300 * s).dp).height((420 * s).dp))
                 }
             }
         }

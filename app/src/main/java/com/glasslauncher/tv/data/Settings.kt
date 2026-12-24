@@ -208,6 +208,10 @@ class Settings(private val ctx: Context) {
     // ---- Music (Settings → Music)
     /** Music on: Glassio follows what any music app plays (needs its notification listener, switched on over ADB). */
     var musicOn: Boolean get() = b("musicOn", false); set(v) = putB("musicOn", v)
+    /** The song's words beside Now Playing (Lyrics): its name, artist and length are sent to lrclib.net. */
+    var lyricsOn: Boolean get() = b("lyricsOn", false); set(v) = putB("lyricsOn", v)
+    /** The line being sung on the screensaver too. */
+    var lyricsSaver: Boolean get() = b("lyricsSaver", true); set(v) = putB("lyricsSaver", v)
 
     // ---- Hue Sync (Philips Hue lights in the colours of what's on screen)
     var hueOn: Boolean get() = b("hueOn", false); set(v) = putB("hueOn", v)
@@ -758,8 +762,14 @@ class Settings(private val ctx: Context) {
     /** Idle time before the screensaver, in seconds (0 = off). Older versions kept whole minutes in idleMinutes. */
     var idleSeconds: Int get() = if (sp.contains("idleSeconds")) i("idleSeconds", 300) else if (sp.contains("idleMinutes")) i("idleMinutes", 0) * 60 else 300
         set(v) = putI("idleSeconds", v.coerceAtLeast(0))
-    /** aerial (Apple videos) | slideshow (posters with logos) | system (the TV's own screensaver, e.g. Aerial Views) */
+    /** aerial (Apple videos) | photos (SaverPhotos) | slideshow (posters with logos) | system (the TV's own screensaver, e.g. Aerial Views) */
     var saverMode: String get() = s("saverMode", "aerial"); set(v) = putS("saverMode", v)
+    /** The photo screensaver: mine (the backgrounds folder) | bing (photos of the day) | art (public-domain paintings). */
+    var saverPhotoSource: String get() = s("saverPhotoSource", "mine"); set(v) = putS("saverPhotoSource", v)
+    /** How long each photo stays, in seconds. */
+    var saverPhotoSec: Int get() = i("saverPhotoSec", 20); set(v) = putI("saverPhotoSec", v.coerceIn(5, 600))
+    /** Each photo grows slowly while it shows. */
+    var saverPhotoZoom: Boolean get() = b("saverPhotoZoom", true); set(v) = putB("saverPhotoZoom", v)
     /** Posters screensaver motion: pan (each picture drifts left, the next right, as on Prime Video) | zoom (Ken Burns). */
     var saverMotion: String get() = s("saverMotion", "pan"); set(v) = putS("saverMotion", v)
     /** The Posters screensaver: your titles (Continue watching, your library) before the catalogs' trending. */
