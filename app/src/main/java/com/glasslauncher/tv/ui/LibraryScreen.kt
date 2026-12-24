@@ -87,7 +87,8 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     val stremioAll by app.library.stremioList.collectAsState()
     val stremioStatus by app.library.stremioStatus.collectAsState()
     val simklAll by app.library.simklList.collectAsState()
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { app.library.refreshWatchlist(); app.library.refreshNuvio(); app.library.refreshStremio(); app.library.refreshSimkl() } }
+    val jellyfinAll by app.library.jellyfinList.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { app.library.refreshWatchlist(); app.library.refreshNuvio(); app.library.refreshStremio(); app.library.refreshSimkl(); app.library.refreshJellyfin() } }
     // One tab per list in use: what you saved here, the Nuvio account's library, the Stremio account's, the Trakt
     // watchlist. Each shows its whole list.
     val airingNow by app.shelf.airing.collectAsState()
@@ -108,6 +109,9 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
         })
         if (st.librarySimkl && app.cw.simkl.connected) add(LibraryTab("simkl", "Simkl", simklAll, "") { it: HeroItem ->
             val gone = app.library.removeFromSimkl(it); toast(ctx, if (gone) "Removed from Simkl's Plan to watch · ${it.name}" else "Kept on Simkl: removing it would delete your rating · ${it.name}")
+        })
+        if (st.libraryJellyfin && app.cw.jellyfin.connected) add(LibraryTab("jellyfin", "Jellyfin", jellyfinAll, "") { it: HeroItem ->
+            app.library.removeFromJellyfin(it) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Jellyfin favourites · ${it.name}" else "Jellyfin: couldn't remove ${it.name}") }
         })
         // Everything in one list, when there's more than one: a title in two of them shows once.
         if (size > 1) {

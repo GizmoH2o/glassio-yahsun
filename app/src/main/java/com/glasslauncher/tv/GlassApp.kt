@@ -251,7 +251,9 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         catalogs = CatalogRepository(this, settings, http).also { it.start(scope) }
         cw = com.glasslauncher.tv.data.ContinueWatching(this, settings, http, scope).also { it.start() }
         weather = com.glasslauncher.tv.data.Weather(settings, http, scope).also { it.start() }
-        library = com.glasslauncher.tv.data.Library(this, settings, http, cw.trakt, scope, cw.simkl)
+        library = com.glasslauncher.tv.data.Library(this, settings, http, cw.trakt, scope, cw.simkl, cw.jellyfin)
+        catalogs.jellyfin = cw.jellyfin
+        com.glasslauncher.tv.data.NuvioLaunch.cw = cw
         catalogs.account = { library.nuvio.addons() }
         catalogs.stremioAccount = { library.stremio.addons() }
         cw.nuvio = library.nuvio

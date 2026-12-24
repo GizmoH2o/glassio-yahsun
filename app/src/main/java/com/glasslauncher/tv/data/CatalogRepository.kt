@@ -21,6 +21,9 @@ import java.io.File
 import java.net.URLEncoder
 import java.util.Locale
 
+/** The add-on name of a Jellyfin server's libraries among the catalogs (it is no address). */
+const val JELLYFIN = "jellyfin"
+
 data class CatalogRef(val addon: String, val addonName: String, val type: String, val id: String, val name: String) {
     val key: String get() = "$addon|$type|$id"
 }
@@ -95,6 +98,10 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
     val stremioAddons = MutableStateFlow(sp.getStringSet("stremio_addons", emptySet()) ?: emptySet())
     /** Reads the Stremio account's add-ons; set once the Library (which holds the account) exists. */
     @Volatile var stremioAccount: (() -> List<String>?)? = null
+
+    /** A Jellyfin server: each of its film and series libraries is a catalog, newest first. */
+    @Volatile var jellyfin: Jellyfin? = null
+    private fun jellyfinOn() = jellyfin?.takeIf { settings.catalogsJellyfin && it.connected }
 
     /** One add-on, however its link is written: host without case, path without the trailing slash. */
     fun addonKey(u: String): String = normalize(u).let { n ->
@@ -209,10 +216,20 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
                     }
                 }.awaitAll()
             }
+            // (Not answering, it is waited for like an add-on: what is ticked stays ticked.)
+            val jf = jellyfinOn()
+            if (jf != null) runCatching {
+                refs += jf.libraries().map { (id, name, kind) -> CatalogRef(JELLYFIN, "Jellyfin", if (kind == "tvshows") "series" else "movie", id, name) }
+            }.onFailure { Glog.w("Jellyfin: its libraries", it) }
             val all = refs.sortedWith(compareBy({ it.addonName.lowercase() }, { it.name.lowercase() }))
             catalogs.value = all
+            // Signed in to a Jellyfin server for the first time: its libraries join what is ticked already, once.
+            if (jf != null && !jf.seeded && refs.any { it.addon == JELLYFIN }) {
+                if (selectedKeys.value.isNotEmpty()) saveSelected(selectedKeys.value + refs.filter { it.addon == JELLYFIN }.map { it.key })
+                jf.seeded = true
+            }
             val before = selectedKeys.value
-            val choice = CatalogChoice.of(before, all, urls)
+            val choice = CatalogChoice.of(before, all, if (jf != null) urls + JELLYFIN else urls)
             val sel = choice.selected
             if (sel != before) saveSelected(sel)
             val chosen = all.filter { it.key in sel }
@@ -223,7 +240,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
             android.util.Log.i("GlassCatalogs", "refresh: ${urls.size} add-ons, ${answered.size} with catalogs, ${all.size} catalogs; " +
                 "selected ${before.size}, now ${sel.size}, matched ${chosen.size}; selected before, by add-on: " +
                 byAddon.entries.joinToString { (u, k) -> host(u) + " x" + k.size + (if (u in urls) (if (u in answered) " answered" else " no answer") else " not in the list") })
-            if (chosen.isEmpty() && all.isEmpty() && urls.isNotEmpty() && fromSnapshot) {
+            if (chosen.isEmpty() && all.isEmpty() && (urls.isNotEmpty() || jf != null) && fromSnapshot) {
                 // No add-on answered (no connection): last time's titles stay.
                 status.value = "Couldn't reach the add-ons"
                 return@withContext
@@ -238,7 +255,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
                 items.value = emptyList()
                 fromSnapshot = false
                 HeroSnapshot.save(ctx, SNAPSHOT, emptyList())
-                status.value = if (urls.isEmpty()) "No add-ons yet" else "No catalogs selected"
+                status.value = if (urls.isEmpty() && jf == null) "No add-ons yet" else "No catalogs selected"
                 return@withContext
             }
             val per = settings.perCatalog
@@ -288,6 +305,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     private fun fetchCatalog(c: CatalogRef, limit: Int): List<HeroItem> {
+        if (c.addon == JELLYFIN) return jellyfinOn()?.let { jf -> jf.latest(c.id, limit).map { heroOf(jf, it) } }.orEmpty()
         val base = c.addon.removeSuffix("/manifest.json").trimEnd('/')
         val out = mutableListOf<HeroItem>()
         var skip = 0
@@ -445,5 +463,5 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
         "${list.size} add-ons on your Stremio account: $only new" + (if (same > 0) ", $same already here (not added twice)" else "") + ". Pick their catalogs below."
     }
 
-    fun addonName(url: String) = catalogs.value.firstOrNull { it.addon == url }?.addonName ?: (runCatching { java.net.URI(url).host }.getOrNull() ?: url)
+    fun addonName(url: String) = catalogs.value.firstOrNull { it.addon == url }?.addonName ?: (if (url == JELLYFIN) "Jellyfin" else null) ?: (runCatching { java.net.URI(url).host }.getOrNull() ?: url)
 }

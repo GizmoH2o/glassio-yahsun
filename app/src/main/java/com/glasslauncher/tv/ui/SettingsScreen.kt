@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.data.AppEntry
+import com.glasslauncher.tv.data.why
 import com.glasslauncher.tv.data.NuvioLaunch
 import com.glasslauncher.tv.net.Net
 import com.glasslauncher.tv.net.PhoneServer
@@ -220,6 +221,57 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         }
         add(Toggle("Sync My List and Continue Watching", "Keeps them the same on every connected account: Nuvio, Trakt and Simkl (Stremio is read). Removing a title removes it everywhere",
             { st.syncAll }, { on -> st.syncAll = on; if (on) app.sync.runSoon { m -> toast(ctx, m) } }))
+    }
+    // Jellyfin: the server's address, then a code approved in another Jellyfin app, or a user name and password.
+    fun connectJellyfin(quick: Boolean) {
+        val jf = app.cw.jellyfin
+        dialog = TextEntry("Jellyfin server", jf.server, "jellyfin.local:8096") { raw ->
+            if (raw.isBlank()) return@TextEntry
+            scope.launch(Dispatchers.IO) {
+                val base = jf.normalize(raw)
+                jf.check(base).getOrElse { toast(ctx, "Jellyfin: ${it.why}"); return@launch }
+                suspend fun done() {
+                    toast(ctx, "Jellyfin connected")
+                    app.cw.pollNow(); tvRev.intValue++
+                    runCatching { app.library.refreshJellyfin(); app.catalogs.refresh() }.onFailure { com.glasslauncher.tv.data.Glog.w("Jellyfin: first read", it) }
+                }
+                if (quick) {
+                    val (c, secret) = jf.quickStart(base).getOrElse { toast(ctx, "Jellyfin: ${it.why}"); return@launch }
+                    val code = kotlinx.coroutines.flow.MutableStateFlow<String?>(c)
+                    dialog = QrCodeDialog("Connect Jellyfin", "$base/web/#/quickconnect", code,
+                        "Scan, or in a Jellyfin app already signed in open your profile, Quick Connect, and enter the code. This closes by itself.")
+                    val r = jf.quickWait(base, secret) { dialog == null }
+                    code.value = null
+                    r.onSuccess { done() }.onFailure { if (it.message != "Cancelled") toast(ctx, "Jellyfin: ${it.why}") }
+                } else kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    dialog = TextEntry("Jellyfin user name", jf.userName, "User name") { user ->
+                        scope.launch { delay150(); dialog = TextEntry("Jellyfin password", "", "Left empty if it has none", secret = true) { pw ->
+                            scope.launch(Dispatchers.IO) { jf.signIn(base, user, pw).onSuccess { done() }.onFailure { toast(ctx, "Jellyfin: ${it.why}") } }
+                        } }
+                    }
+                }
+            }
+        }
+    }
+    fun jellyfinRows(): List<SRow> = buildList {
+        tvRev.intValue
+        val jf = app.cw.jellyfin
+        if (!jf.connected) {
+            add(Act("Connect Jellyfin", "Your own server's films and series: its address, then a code you approve in another Jellyfin app", "") { connectJellyfin(true) })
+            add(Act("  · With a password instead", "The server's address, your user name and password", "") { connectJellyfin(false) })
+            return@buildList
+        }
+        add(Act("Jellyfin account", "${jf.userName} on ${jf.serverName.ifBlank { jf.server }}" + if (com.glasslauncher.tv.data.Jellyfin.installed(ctx)) "" else ". Install the Jellyfin app to open its titles", "Sign out", ok = true) {
+            dialog = MenuDialog("Sign out of Jellyfin?", listOf("Sign out" to { scope.launch(Dispatchers.IO) {
+                jf.signOut(); app.cw.dropJellyfin(); app.library.refreshJellyfin(); tvRev.intValue++; toast(ctx, "Signed out of Jellyfin")
+                runCatching { app.catalogs.refresh() }
+            }; Unit }, "Cancel" to { }))
+        })
+        add(Toggle("Continue Watching from Jellyfin", "What you are partway through on the server", { st.cwJellyfin }, { st.cwJellyfin = it; if (it) app.cw.pollNow() else scope.launch(Dispatchers.IO) { app.cw.dropJellyfin() } }))
+        add(Toggle("Jellyfin libraries in the catalogs", "Each film and series library, newest first. Choose which in Catalogs", { st.catalogsJellyfin }, { st.catalogsJellyfin = it; scope.launch(Dispatchers.IO) { runCatching { app.catalogs.refresh() } } }))
+        add(Toggle("Jellyfin favourites in My List", "Its own tab", { st.libraryJellyfin }, { st.libraryJellyfin = it; scope.launch(Dispatchers.IO) { app.library.refreshJellyfin() } }))
+        add(Toggle("Jellyfin in Search", "Your server's titles first", { st.searchJellyfin }, { st.searchJellyfin = it }))
+        add(Toggle("Prefer Jellyfin", "Any title your server has opens in the Jellyfin app, wherever you found it", { st.playJellyfin }, { st.playJellyfin = it }))
     }
     // A row that opens another section (things that belong together are reachable from both).
     val catTitles = remember { arrayOf<List<String>>(emptyList()) }
@@ -775,6 +827,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 nuvioAccountRow(),
                 stremioAccountRow(),
                 *simklRows().toTypedArray(),
+                *jellyfinRows().toTypedArray(),
                 Adjust("Open titles in", "Auto uses the first installed: Nuvio Legacy, Nuvio (official), Nuvio Arc, Nuvio Re-Shaped, Stremio", {
                     val n = NuvioLaunch.NAMES[st.nuvioTarget] ?: "Auto"
                     val r = NuvioLaunch.resolve(ctx, st)

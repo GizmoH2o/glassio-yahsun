@@ -32,13 +32,27 @@ object NuvioLaunch {
     )
     val NAMES = mapOf(
         "auto" to "Auto", "legacy" to "Nuvio Legacy", "official" to "Nuvio (official)",
-        "arc" to "Nuvio Arc", "reshaped" to "Nuvio Re-Shaped", "one" to "Nuvio One", "iptv" to "Nuvio+IPTV", "stremio" to "Stremio",
+        "arc" to "Nuvio Arc", "reshaped" to "Nuvio Re-Shaped", "one" to "Nuvio One", "iptv" to "Nuvio+IPTV", "stremio" to "Stremio", JELLYFIN to "Jellyfin",
     )
+
+    /** A Jellyfin server you are signed in to (set by the app): its titles open in the Jellyfin app, by its own ids. */
+    @Volatile var cw: ContinueWatching? = null
+
+    /** What [item] is called on the Jellyfin server, when the Jellyfin app is here to open it; null: not there (or not known yet). */
+    private fun onJellyfin(ctx: Context, item: HeroItem): String? {
+        val c = cw?.takeIf { it.jellyfin.connected && installed(ctx, Jellyfin.PKG) } ?: return null
+        return when {
+            item.id.startsWith("jf:") -> item.id.removePrefix("jf:")
+            item.source == "Jellyfin" && item.progress >= 0f -> c.jellyfinRef(item.key) ?: c.jellyfin.peek(item.id)?.id
+            else -> c.jellyfin.peek(item.id)?.id
+        }
+    }
 
     fun installed(ctx: Context, pkg: String) = runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
     /** A target's package on this TV: for the official app, its GitHub or its Google Play build, whichever is here. */
     fun pkgOf(ctx: Context, target: String): String {
+        if (target == JELLYFIN) return Jellyfin.PKG
         val p = TARGETS.getValue(target)
         return if (p == OFFICIAL_PKG && !installed(ctx, p) && installed(ctx, OFFICIAL_PLAY_PKG)) OFFICIAL_PLAY_PKG else p
     }
@@ -59,6 +73,9 @@ object NuvioLaunch {
      */
     fun resolve(ctx: Context, s: Settings, item: HeroItem): String {
         val nuvios = TARGETS.keys - "stremio"
+        // (A title only a Jellyfin server knows can't open anywhere else.)
+        if (item.id.startsWith("jf:")) return JELLYFIN
+        if ((item.source == "Jellyfin" || s.playJellyfin || TARGETS.keys.none { installed(ctx, pkgOf(ctx, it)) }) && onJellyfin(ctx, item) != null) return JELLYFIN
         return when (item.source) {
             "Stremio" -> "stremio"
             "Nuvio Legacy" -> if (installed(ctx, LEGACY_PKG)) "legacy" else nuvio(ctx, s, nuvios)
@@ -73,7 +90,9 @@ object NuvioLaunch {
     /** The other installed apps [item] can open in (your Nuvio app, Stremio), besides the one OK opens it in. */
     fun others(ctx: Context, s: Settings, item: HeroItem): List<String> {
         val main = resolve(ctx, s, item)
-        return listOf(nuvio(ctx, s), "stremio").filter { it != main && installed(ctx, pkgOf(ctx, it)) }
+        if (item.id.startsWith("jf:")) return emptyList()
+        return listOf(nuvio(ctx, s), "stremio").filter { it != main && installed(ctx, pkgOf(ctx, it)) } +
+            listOf(JELLYFIN).filter { it != main && onJellyfin(ctx, item) != null }
     }
 
     /** "Nuvio", "Nuvio Legacy", "Stremio"…: a target's short name for "Open in …". */
@@ -145,7 +164,8 @@ object NuvioLaunch {
     }
 
     /** Is there an app on this TV that plays titles (a Nuvio app or Stremio)? */
-    fun playable(ctx: Context, s: Settings) = TARGETS.keys.any { installed(ctx, pkgOf(ctx, it)) }
+    fun playable(ctx: Context, s: Settings) = TARGETS.keys.any { installed(ctx, pkgOf(ctx, it)) } ||
+        cw?.jellyfin?.connected == true && installed(ctx, Jellyfin.PKG)
 
     /**
      * An episode. Stremio goes straight to it; Nuvio's links only know a title, so its page opens, and a note says which
@@ -226,7 +246,7 @@ object NuvioLaunch {
     private fun openNow(ctx: Context, s: Settings, http: Http, item: HeroItem, target: String = resolve(ctx, s, item)) {
         val pkg = pkgOf(ctx, target)
         try {
-            ctx.startActivity(intent(ctx, target, item.type, item.id))
+            ctx.startActivity(if (target == JELLYFIN) Jellyfin.intent(onJellyfin(ctx, item) ?: error("not on the server, or no Jellyfin app")) else intent(ctx, target, item.type, item.id))
         } catch (e: Exception) {
             Glog.w("Open ${item.type} ${item.id} in $pkg", e)
             com.glasslauncher.tv.ui.toast(ctx, "${NAMES[target]} is not installed or can't open this title")

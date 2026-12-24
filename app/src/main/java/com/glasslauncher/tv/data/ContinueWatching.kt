@@ -50,6 +50,7 @@ class ContinueWatching(
     @Volatile private var access = sp.getBoolean("access", false)
     val trakt = Trakt(ctx)
     val simkl = Simkl(ctx)
+    val jellyfin = Jellyfin(ctx)
     private val syncedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
     /** Last result per account for Settings ("12 titles", or the error). */
     val status = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -108,6 +109,9 @@ class ContinueWatching(
                 // Simkl (from upstream Glassio): it counts every request against a daily limit, so at most every 10 minutes.
                 if (settings.cwSimkl && settings.continueMode != "off" && simkl.connected && !simkl.limited &&
                     now - (syncedAt["Simkl"] ?: 0L) > maxOf(every(), 600_000L)) { syncedAt["Simkl"] = now; syncSimkl() }
+                // A Jellyfin server, usually in the house: as often as Trakt.
+                if (settings.cwJellyfin && settings.continueMode != "off" && jellyfin.connected &&
+                    now - (syncedAt["Jellyfin"] ?: 0L) > every()) { syncedAt["Jellyfin"] = now; syncJellyfin() }
                 // A new episode of a series you finished comes out with nothing here changing.
                 if (now - builtAt > 6 * 3600_000L) rebuildItems()
                 woke = false
@@ -305,6 +309,21 @@ class ContinueWatching(
         rebuildItems()
     }
 
+    /** What a title in progress is called on the Jellyfin server (the film or the episode), by its key here. */
+    fun jellyfinRef(key: String): String? = refs("Jellyfin").optString(key).ifBlank { null }
+
+    private fun syncJellyfin() {
+        val l = runCatching { jellyfin.continueWatching() }.getOrElse { status.value = status.value + ("Jellyfin" to "Sync failed: ${it.why}"); return }
+        // Only what the server knows by IMDb id: everything here reads a title by it.
+        mirror("Jellyfin", l.filter { it.progress > 0f && it.key.startsWith("tt") }.map { i ->
+            Remote(CwEntry(i.key, i.season, i.episode, (i.progress * 100).toInt(), i.lastPlayed.takeIf { it > 0 } ?: System.currentTimeMillis(), "Jellyfin"), i.id)
+        })
+        runCatching { jellyfin.byImdb() }       // ready for Play and the search
+    }
+
+    /** Signed out of the server, or its switch turned off: its titles leave the row at once. */
+    fun dropJellyfin() { mirror("Jellyfin", emptyList()); status.value = status.value - "Jellyfin" }
+
     private fun syncSimkl() {
         val l = simkl.playback() ?: run { status.value = status.value + ("Simkl" to "Sync failed: ${simkl.lastError}"); return }
         mirror("Simkl", l.map { Remote(CwEntry(it.imdb, it.season, it.episode, it.percent, it.at, "Simkl"), it.id.toString()) })
@@ -447,6 +466,7 @@ class ContinueWatching(
         }
         // Simkl (from upstream Glassio): its paused item goes too.
         if (e?.app == "Simkl") refs("Simkl").optString(key).toLongOrNull()?.let { id -> scope.launch(Dispatchers.IO) { simkl.removePlayback(id) } }
+        if (e?.app == "Jellyfin") jellyfinRef(key)?.let { id -> scope.launch(Dispatchers.IO) { jellyfin.hideFromResume(id) } }
         synchronized(this) {
             if (finished.any { it.key == key }) { finished = UpNext.hide(finished, key.substringAfter(':')); saveFinished(finished) }
         }

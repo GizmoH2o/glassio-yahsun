@@ -691,6 +691,13 @@ class Settings(private val ctx: Context) {
     /** Continue Watching also from the official Nuvio app, through the Nuvio account (when signed in). */
     var cwNuvio: Boolean get() = b("cwNuvio", true); set(v) = putB("cwNuvio", v)
     /** Continue Watching also from Stremio, through the Stremio account (when signed in). */
+    /** A Jellyfin server (Jellyfin): in Continue Watching, its libraries as catalogs, its favourites in My List, in the search. */
+    var cwJellyfin: Boolean get() = b("cwJellyfin", true); set(v) = putB("cwJellyfin", v)
+    var catalogsJellyfin: Boolean get() = b("catalogsJellyfin", true); set(v) = putB("catalogsJellyfin", v)
+    var libraryJellyfin: Boolean get() = b("libraryJellyfin", true); set(v) = putB("libraryJellyfin", v)
+    var searchJellyfin: Boolean get() = b("searchJellyfin", true); set(v) = putB("searchJellyfin", v)
+    /** Any title the server has opens in the Jellyfin app, wherever it was found. */
+    var playJellyfin: Boolean get() = b("playJellyfin", false); set(v) = putB("playJellyfin", v)
     var cwStremio: Boolean get() = b("cwStremio", true); set(v) = putB("cwStremio", v)
     var cwProgress: Boolean get() = b("cwProgress", true); set(v) = putB("cwProgress", v)
     /** The next episode after one you finished joins Continue Watching (like Nuvio's "Next up"). */

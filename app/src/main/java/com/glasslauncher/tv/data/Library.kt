@@ -20,11 +20,14 @@ class Library(
     private val trakt: Trakt,
     private val scope: CoroutineScope,
     private val simkl: Simkl? = null,
+    private val jellyfin: Jellyfin? = null,
 ) {
     private val sp = ctx.getSharedPreferences("glass_library", Context.MODE_PRIVATE)
     val saved = MutableStateFlow(load())
     val watchlist = MutableStateFlow<List<HeroItem>>(emptyList())
     /** Simkl's "Plan to watch". */
+    /** The Jellyfin server's favourites. */
+    val jellyfinList = MutableStateFlow<List<HeroItem>>(emptyList())
     val simklList = MutableStateFlow<List<HeroItem>>(emptyList())
     /** The Nuvio account's Library (shared by Nuvio Legacy, the official app and the forks that sync with it). */
     val nuvio = NuvioAccount(ctx)
@@ -117,10 +120,10 @@ class Library(
         val l = if (now) listOf(item.copy(progress = -1f, sub = "", gallery = emptyList())) + saved.value.filterNot { it.key == item.key }
         else saved.value.filterNot { it.key == item.key }
         saved.value = l; save(l)
-        if ((settings.libraryToNuvio || settings.syncAll) && nuvio.connected && item.id.isNotBlank()) scope.launch(Dispatchers.IO) {
+        if ((settings.libraryToNuvio || settings.syncAll) && nuvio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
             if (nuvio.setSaved(now, listOf(item))) refreshNuvio()
         }
-        if (settings.libraryToStremio && stremio.connected && item.id.isNotBlank()) scope.launch(Dispatchers.IO) {
+        if (settings.libraryToStremio && stremio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
             if (stremio.setSaved(now, item.id, item.type.lowercase(), item.name, item.poster)) refreshStremio()
         }
         if ((settings.libraryToTrakt || settings.syncAll) && trakt.connected && item.id.startsWith("tt")) scope.launch(Dispatchers.IO) {
@@ -200,6 +203,25 @@ class Library(
         val list = sk.planToWatch() ?: return
         simklStays = list.filter { it.stays }.map { it.imdb }.toSet()
         simklList.value = list.take(120).mapNotNull { meta(it.type, it.imdb) }
+    }
+
+    /** Reads the Jellyfin server's favourites (what is shown stays when it doesn't answer). Blocking. */
+    fun refreshJellyfin() {
+        val jf = jellyfin
+        if (!settings.libraryJellyfin || jf?.connected != true) { jellyfinList.value = emptyList(); return }
+        runCatching { jf.favourites().map { heroOf(jf, it) } }.onSuccess { jellyfinList.value = it }.onFailure { Glog.w("Jellyfin: favourites", it) }
+    }
+
+    /** Takes a title out of the server's favourites. */
+    fun removeFromJellyfin(item: HeroItem, done: (Boolean) -> Unit) {
+        val jf = jellyfin ?: return
+        jellyfinList.value = jellyfinList.value.filterNot { it.key == item.key }
+        scope.launch(Dispatchers.IO) {
+            val id = if (item.id.startsWith("jf:")) item.id.removePrefix("jf:") else jf.find(item.id)?.id
+            val ok = id != null && jf.setFavourite(id, false)
+            if (!ok) refreshJellyfin()
+            done(ok)
+        }
     }
 
     /** Reads the Trakt watchlist and turns it into posters (Cinemeta, cached a week). Blocking. */

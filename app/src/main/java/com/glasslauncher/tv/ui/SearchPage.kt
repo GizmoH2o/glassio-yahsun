@@ -48,6 +48,7 @@ import com.glasslauncher.tv.data.NuvioLaunch
 import com.glasslauncher.tv.data.Moods
 import com.glasslauncher.tv.live.LiveHome
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,7 +90,17 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val titlesAll by produceState(emptyList<HeroItem>(), q) {
         if (q.length < 2) { value = emptyList(); searchedFor = q; return@produceState }
         delay(350)      // not at every key
-        value = withContext(Dispatchers.IO) { app.recs.search(likeTarget(q) ?: q) }.take(20)
+        value = withContext(Dispatchers.IO) {
+            val found = async { app.recs.search(likeTarget(q) ?: q) }
+            // Your Jellyfin server's titles first; a server that doesn't answer never holds up the rest.
+            val jf = app.cw.jellyfin
+            // (In a scope of its own: a request can't be cut short, only left behind.)
+            val own = if (!app.settings.searchJellyfin || !jf.connected || likeTarget(q) != null) emptyList() else {
+                val asked = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).async { runCatching { jf.search(q, 10).map { com.glasslauncher.tv.data.heroOf(jf, it) } }.getOrDefault(emptyList()) }
+                kotlinx.coroutines.withTimeoutOrNull(2_500) { asked.await() }.orEmpty()
+            }
+            (own + found.await()).distinctBy { it.key }
+        }.take(20)
         searchedFor = q
     }
     val channelsAll by produceState(emptyList<LiveHome.Airing>(), q) {
