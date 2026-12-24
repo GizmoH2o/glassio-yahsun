@@ -1182,3 +1182,44 @@ Record every episode	Registra ogni episodio
 Recording every episode	Registrazione di ogni episodio
 Repeats	Repliche
 Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Niente nei prossimi 7 giorni. Gli episodi compaiono qui appena sono nella guida.
+Keep the channel playing	Lascia il canale in riproduzione
+Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	Uscendo dalla TV in diretta verso Home o Cerca, il canale continua in una piccola finestra. OK torna a schermo intero, Indietro la chiude
+Presets	Preimpostazioni
+Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Molte impostazioni insieme: Semplice, Cinema, Tifoso o Veloce. Prima vedi cosa cambia e puoi annullare
+Use it	Usa
+Undo the preset	Annulla la preimpostazione
+As it was before	Com'era prima
+Live TV didn't answer. Try again	La TV in diretta non ha risposto. Riprova
+Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Ora non si possono leggere le impostazioni della TV in diretta. Sono anche nella TV in diretta: Menu › Impostazioni.
+Reading Live TV's settings…	Lettura delle impostazioni della TV in diretta…
+Subscription and playlists	Abbonamento e playlist
+Settings over the picture	Impostazioni sopra l'immagine
+The same settings in Live TV, with the channel behind them	Le stesse impostazioni nella TV in diretta, con il canale dietro
+Fewer settings	Meno impostazioni
+Advanced	Avanzate
+The rest of this page's settings	Le altre impostazioni di questa pagina
+Player	Player
+Live TV design	Aspetto della TV in diretta
+Family & account	Famiglia e account
+Simple	Semplice
+Sport fan	Tifoso
+Fast	Veloce
+Trailers don't play by themselves	I trailer non partono da soli
+No suggestions, automatic rows or At a glance	Niente suggerimenti, file automatiche o A colpo d'occhio
+No match ticker, News tab or Sport tab	Niente partite in scorrimento né schede Notizie e Sport
+No titles above your apps	Nessun titolo sopra le app
+Trailers play by themselves, with sound in the open card	I trailer partono da soli, con l'audio nella scheda aperta
+Posters open up as you rest on them	Le locandine si aprono quando ti ci fermi
+The page takes the picture's colour	La pagina prende il colore dell'immagine
+Titles above your apps	Titoli sopra le app
+Sport and Following tabs in the top bar	Schede Sport e Seguiti nella barra in alto
+Matches and scores on Home	Partite e risultati nella Home
+Popular teams and leagues to follow	Squadre e campionati popolari da seguire
+Your next match on the screensaver	La tua prossima partita sul salvaschermo
+Lighter pictures and glass	Immagini e vetro più leggeri
+Posters don't open up	Le locandine non si aprono
+No colour from the picture or titles above your apps	Niente colore dall'immagine né titoli sopra le app
+A calm Home: your lists, what's on and your apps	Una Home tranquilla: le tue liste, cosa c'è ora e le tue app
+Big pictures that move, and trailers	Grandi immagini in movimento e trailer
+Your teams first, everywhere	Le tue squadre prima di tutto, ovunque
+For a slower TV: the smoothest it can be	Per una TV più lenta: il più fluido possibile

@@ -46,6 +46,9 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
     private var aboutShown: String? = null
     private var k = 1f
     private var place = 0
+    /** The designs in the row (the first few and those in use, or every one); while not all, a More designs tile after them. */
+    private var styles = IntArray(0)
+    private var all = false
     private var first = 0
     private var row = TILES
     /** Each design's colors {card, focus, ink}, read as it opens (reading them every frame would switch designs 15 times). */
@@ -73,12 +76,14 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
     }
 
     fun open() {
-        place = max(0, LiveTheme.placeOf(LiveTheme.style()))
-        first = LiveRail.window(place, LiveTheme.STYLES, VISIBLE, max(0, place - VISIBLE / 2))
+        all = false
+        styles = LiveTheme.listed(false, LiveTheme.used())
+        place = max(0, styles.indexOf(LiveTheme.style()))
+        first = LiveRail.window(place, count(), VISIBLE, max(0, place - VISIBLE / 2))
         row = TILES
         for (i in 0 until LiveTheme.STYLES) {
             val one = colors[i]
-            LiveTheme.asStyle(LiveTheme.ordered(i)) {
+            LiveTheme.asStyle(i) {
                 one[0] = (LiveTheme.card and 0x00FFFFFF) or 0xFF000000.toInt()
                 one[1] = LiveTheme.tile
                 one[2] = LiveTheme.ink
@@ -86,17 +91,32 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         }
     }
 
+    private fun count(): Int = styles.size + if (all) 0 else 1
+
+    private fun onMore(): Boolean = place >= styles.size
+
+    /** Every design, the focus on the first that wasn't there. */
+    private fun showAll() {
+        val had = styles
+        all = true
+        styles = LiveTheme.listed(true, had)
+        place = max(0, styles.indexOfFirst { it !in had })
+        first = LiveRail.window(place, count(), VISIBLE, first)
+        LiveSpeech.say(view, LiveTheme.styleName(styles[place]))
+    }
+
     fun key(code: Int) {
         when (code) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (row == TILES) {
-                place = max(0, min(LiveTheme.STYLES - 1, place + if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1))
-                first = LiveRail.window(place, LiveTheme.STYLES, VISIBLE, first)
-                LiveSpeech.say(view, LiveTheme.styleName(LiveTheme.ordered(place)))
+                place = max(0, min(count() - 1, place + if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1))
+                first = LiveRail.window(place, count(), VISIBLE, first)
+                LiveSpeech.say(view, if (onMore()) moreDesigns() else LiveTheme.styleName(styles[place]))
             }
             KeyEvent.KEYCODE_DPAD_UP -> row = moveRow(row, -1)
             KeyEvent.KEYCODE_DPAD_DOWN -> row = moveRow(row, 1)
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                if (row == TILES) host.use(LiveTheme.ordered(place))
+                if (row == TILES && onMore()) showAll()
+                else if (row == TILES) host.use(styles[place])
                 else if (row == TILES - 1) host.moreOptions()
                 else host.timeRow(row)
             }
@@ -108,11 +128,11 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
     /** `box`: the live window; `show`, `sub`: what's playing; `times`: the rows' values. */
     fun draw(c: Canvas, box: RectF, show: String?, sub: String?, times: Array<String?>) {
         c.drawText(Ui.tr("Aparência", "Look"), X * k, 96 * k, title)
-        c.drawText(Ui.tr("OK para usar  ·  Vale para todo o app", "OK uses it  ·  The whole app follows"), R * k, 92 * k, hint)
-        val style = LiveTheme.ordered(place)
+        if (!onMore()) c.drawText(Ui.tr("OK para usar  ·  Vale para todo o app", "OK uses it  ·  The whole app follows"), R * k, 92 * k, hint)
+        val style = if (onMore()) LiveTheme.style() else styles[place]       // on More: the one in use
         LiveTheme.asStyle(style) { drawPreview(c, box, show, sub) }
         drawColumn(c, style, times)
-        val last = min(LiveTheme.STYLES, first + VISIBLE)
+        val last = min(count(), first + VISIBLE)
         for (i in first until last) drawTile(c, i, i - first)
     }
 
@@ -154,7 +174,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         val live = Ui.tr("AO VIVO", "LIVE")
         val pw = pill.measureText(live) + 26 * k
         r.set(left, y - 16 * k, left + pw, y + 16 * k)
-        fill.color = 0xFFD92D20.toInt()
+        fill.color = LiveTheme.accent
         c.drawRoundRect(r, 16 * k, 16 * k, fill)
         c.drawText(live, left + 13 * k, y + Ui.halfCap(pill), pill)
         y += 80 * k
@@ -169,7 +189,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         y += 26 * k
         val tabs = arrayOf(Ui.tr("Info", "Info"), Ui.tr("Canais", "Channels"), Ui.tr("Áudio", "Audio"))
         var x = left
-        val rr = LiveTheme.panelRound(12 * k)
+        val rr = LiveTheme.button(48 * k, LiveTheme.panelRound(12 * k))
         for (i in tabs.indices) {
             val tw = tab.measureText(tabs[i]) + 44 * k
             r.set(x, y, x + tw, y + 48 * k)
@@ -185,8 +205,8 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
     private fun drawColumn(c: Canvas, style: Int, times: Array<String?>) {
         val x = COLUMN_X * k
         val width = (R - COLUMN_X) * k
-        c.drawText(ellipsize(LiveTheme.styleName(style), name, width), x, 170 * k, name)
-        val text = LiveTheme.styleAbout(style)
+        c.drawText(ellipsize(if (onMore()) Ui.tr("Mais designs", "More designs") else LiveTheme.styleName(style), name, width), x, 170 * k, name)
+        val text = if (onMore()) moreDesigns() else LiveTheme.styleAbout(style)
         if (about == null || !text.equals(aboutShown)) {
             aboutShown = text
             about = StaticLayout.Builder.obtain(text, 0, text.length, words, max(1, Math.round(width)))
@@ -220,17 +240,20 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         val left = (X + slot * (TILE_W + TILE_GAP)) * k
         val top = TILE_Y * k
         r.set(left, top, left + TILE_W * k, top + TILE_H * k)
-        val rr = LiveTheme.panelRound(16 * k)
-        fill.color = colors[i][0]
+        val rr = LiveTheme.rowRound(k, 16f)
+        val s = if (i < styles.size) styles[i] else -1
+        fill.color = if (s < 0) 0x14FFFFFF else colors[s][0]
         c.drawRoundRect(r, rr, rr, fill)
         fill.color = 0x14FFFFFF
         c.drawRoundRect(r, rr, rr, fill)
-        val s = LiveTheme.ordered(i)
-        fill.color = colors[i][1]
-        c.drawRoundRect(r.left + 18 * k, r.bottom - 76 * k, r.left + 88 * k, r.bottom - 66 * k, 5 * k, 5 * k, fill)
+        if (s < 0) drawMore(c, RectF(r.left, r.top, r.right, r.bottom - 50 * k))
+        else {
+            fill.color = colors[s][1]
+            c.drawRoundRect(r.left + 18 * k, r.bottom - 76 * k, r.left + 88 * k, r.bottom - 66 * k, 5 * k, 5 * k, fill)
+        }
         label.textSize = 24 * k
         label.color = 0xFFFFFFFF.toInt()
-        c.drawText(ellipsize(LiveTheme.styleName(s), label, r.width() - 36 * k), r.left + 18 * k, r.bottom - 26 * k, label)
+        c.drawText(ellipsize(if (s < 0) Ui.tr("Mais designs", "More designs") else LiveTheme.styleName(s), label, r.width() - 36 * k), r.left + 18 * k, r.bottom - 26 * k, label)
         label.textSize = 27 * k
         if (s == LiveTheme.style()) {
             value.color = 0xFFFFFFFF.toInt()
@@ -265,8 +288,26 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         private const val ROW_H = 68f
         private const val ROW_STEP = 76f
 
+        /** More designs, as a picture: the colors of some of them, in dots. */
+        fun drawMore(c: Canvas, r: RectF) {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            val n = MORE.size
+            val d = min(r.height() * 0.3f, r.width() / (n * 1.5f))
+            for (i in 0 until n) {
+                p.color = MORE[i]
+                c.drawCircle(r.centerX() + (i - (n - 1) / 2f) * d * 1.4f, r.centerY(), d / 2, p)
+            }
+        }
+        private val MORE = intArrayOf(0xFF1E7BF2.toInt(), 0xFFFFC21A.toInt(), 0xFF1CE783.toInt(), 0xFF16C7B0.toInt(), 0xFFE5A00D.toInt())
+
         /** Where the focus goes from row `f` by `dy`. Pure. */
         @JvmStatic
         fun moveRow(f: Int, dy: Int): Int = max(0, min(TILES, f + dy))
     }
 }
+
+/** More designs' line. */
+internal fun moreDesigns(): String = Ui.tr("NOW, Sky, Sling, Hulu, Prime Video, Disney+, Max, Plex, Pluto TV e o seu.", "NOW, Sky, Sling, Hulu, Prime Video, Disney+, Max, Plex, Pluto TV and your own.")
+
+/** More designs' place in a list of designs. */
+internal const val MORE_DESIGNS = -2

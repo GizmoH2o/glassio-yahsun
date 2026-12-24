@@ -16,8 +16,8 @@ import kotlin.math.min
  * only a card that asks first. The design's colors, corners and focus.
  */
 internal class LivePlayerMoments(private val view: LiveView) {
-    private val slide = Spring(0.28f, 0.9f, 0f)
-    private val grow = Spring(0.28f, 0.8f, 1f)
+    private val slide = Spring.enter()
+    private val grow = Spring.select(1f)
     private val r = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lift = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -199,7 +199,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
     /** Asked first, so opening Moments never spoils the match. */
     private fun drawAsk(c: Canvas) {
         r.set(X * k, 870 * k, R * k, 1020 * k)
-        card(c, LiveTheme.panelRound(24 * k))
+        card(c, LiveTheme.rowRound(k, 24f))
         val top = r.top
         val right = r.right
         val mid = r.centerY()

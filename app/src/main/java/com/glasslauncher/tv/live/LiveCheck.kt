@@ -24,6 +24,8 @@ internal class LiveCheck(private val live: Live, private val view: LiveView) {
     private var running = false
     private var wasStopped = false
     private var advice: Advice? = null
+    /** The home's own connection, asked as the check starts (LiveNet; -1: not known yet). */
+    @Volatile private var net = -1
 
     private val tick: Runnable = object : Runnable {
         override fun run() {
@@ -57,7 +59,9 @@ internal class LiveCheck(private val live: Live, private val view: LiveView) {
         lowest = Long.MAX_VALUE
         wasStopped = false
         advice = null
+        net = -1
         running = live.playing() != null
+        if (running) Thread({ net = LiveNet.look(live.applicationContext) }, "whose-fault").start()
         if (running) view.postDelayed(tick, 1000)
     }
 
@@ -85,6 +89,11 @@ internal class LiveCheck(private val live: Live, private val view: LiveView) {
         return if (ch == null) 0 else LiveHealth.recent(live, ch.id, 7 * 24 * 3600_000L)
     }
 
+    fun net(): Int = net
+
+    /** Whose the trouble seems to be (OK, HOME_NOW, HOME_OFTEN, PROVIDER). */
+    fun whose(): Int = whose(net, channelStops(), LiveHealth.homeWeek(live), stopsNow)
+
     fun weekStops(): Int {
         var n = 0
         val week = ArrayList(LiveHealth.week(live))
@@ -109,6 +118,21 @@ internal class LiveCheck(private val live: Live, private val view: LiveView) {
             a.buffer = min(LiveOptions.EXTRA, buffer + 1)
             if (lowestMs < LOW_RESERVE_MS && LiveOptions.HLS != format) a.format = LiveOptions.HLS
             return a
+        }
+
+        const val NOBODY = 0
+        const val HOME_NOW = 1
+        const val HOME_OFTEN = 2
+        const val PROVIDER = 3
+
+        /** Whose the trouble seems to be: the home's connection now, or as often as the channel stopped; else the provider's. Pure. */
+        @JvmStatic
+        fun whose(net: Int, stopsWeek: Int, homeWeek: Int, stopsNow: Int): Int = when {
+            net > LiveNet.FINE -> HOME_NOW
+            stopsWeek == 0 && stopsNow == 0 && homeWeek < 3 -> NOBODY
+            homeWeek >= 3 && homeWeek * 2 >= stopsWeek -> HOME_OFTEN
+            net == LiveNet.FINE && (stopsWeek >= STOPS_A_WEEK || stopsNow > 0) -> PROVIDER
+            else -> NOBODY
         }
 
         /** Whether the check itself saw trouble, not just the week. Pure. */

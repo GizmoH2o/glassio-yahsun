@@ -11,6 +11,11 @@ import java.util.TreeMap
  * For checking looks on the TV from a computer, without touching anyone's settings: a broadcast only adb can send
  * (it needs DUMP, which the shell has and apps don't). What it changes stays in memory and goes when the app does.
  *
+ *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es drop cut            Live TV (open): the stream's connection
+ *                                                                    drops (quiet: stays open, nothing comes); --ei nonet 20: as
+ *                                                                    if the home's internet were gone for 20 seconds; --es drop
+ *                                                                    rec: the recording's; --ez forget_drops true
+ *                                                                    [--el since MS]: their counts start again
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es style sky   Live TV (open) in a style (zero: Glassio's,
  *                                                                    apple, youtube, now, sky, sling, hulu, custom,
  *                                                                    netflix, prime, disney, max, plex, pluto;

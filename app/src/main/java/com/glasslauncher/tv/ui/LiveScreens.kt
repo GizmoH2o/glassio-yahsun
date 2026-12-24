@@ -1442,7 +1442,7 @@ private fun RoundAction(glyph: String, on: Boolean, s: Float, onClick: () -> Uni
 @Composable
 private fun LivePill(s: Float, modifier: Modifier = Modifier) {
     Text("LIVE", color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.8f * s).sp,
-        modifier = modifier.clip(RoundedCornerShape((4 * s).dp)).background(LIVE_RED).padding(horizontal = (6 * s).dp, vertical = (2.5f * s).dp))
+        modifier = modifier.clip(RoundedCornerShape((4 * s).dp)).background(LocalAccent.current).padding(horizontal = (6 * s).dp, vertical = (2.5f * s).dp))
 }
 
 @Composable
@@ -1943,7 +1943,7 @@ private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Fl
                 if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 2)
             }
             if (count.isNotEmpty()) Text(count, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(LIVE_RED).padding(horizontal = (6 * s).dp, vertical = (1.5f * s).dp))
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(LocalAccent.current).padding(horizontal = (6 * s).dp, vertical = (1.5f * s).dp))
         }
     }
 }

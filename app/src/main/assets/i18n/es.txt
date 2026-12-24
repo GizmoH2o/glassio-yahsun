@@ -1182,3 +1182,44 @@ Record every episode	Grabar cada episodio
 Recording every episode	Grabando cada episodio
 Repeats	Repeticiones
 Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Nada en los próximos 7 días. Los episodios aparecen aquí en cuanto están en la guía.
+Keep the channel playing	Mantener el canal en marcha
+Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	Al salir de TV en vivo a Inicio o Buscar, el canal sigue en una ventana pequeña. OK en ella vuelve a pantalla completa, Atrás la cierra
+Presets	Preajustes
+Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Varios ajustes a la vez: Sencillo, Cine, Aficionado al deporte o Rápido. Primero ves qué cambia y puedes deshacerlo
+Use it	Usar
+Undo the preset	Deshacer el preajuste
+As it was before	Como estaba antes
+Live TV didn't answer. Try again	La TV en vivo no respondió. Inténtalo de nuevo
+Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Ahora no se pueden leer los ajustes de la TV en vivo. También están en la TV en vivo: Menú › Ajustes.
+Reading Live TV's settings…	Leyendo los ajustes de la TV en vivo…
+Subscription and playlists	Suscripción y listas
+Settings over the picture	Ajustes sobre la imagen
+The same settings in Live TV, with the channel behind them	Los mismos ajustes en la TV en vivo, con el canal detrás
+Fewer settings	Menos ajustes
+Advanced	Avanzado
+The rest of this page's settings	El resto de los ajustes de esta página
+Player	Reproductor
+Live TV design	Diseño de la TV en vivo
+Family & account	Familia y cuenta
+Simple	Sencillo
+Sport fan	Aficionado al deporte
+Fast	Rápido
+Trailers don't play by themselves	Los tráileres no se reproducen solos
+No suggestions, automatic rows or At a glance	Sin sugerencias, filas automáticas ni De un vistazo
+No match ticker, News tab or Sport tab	Sin cinta de partidos ni pestañas Noticias y Deporte
+No titles above your apps	Sin títulos encima de tus apps
+Trailers play by themselves, with sound in the open card	Los tráileres se reproducen solos, con sonido en la tarjeta abierta
+Posters open up as you rest on them	Los pósteres se abren al detenerte en ellos
+The page takes the picture's colour	La página toma el color de la imagen
+Titles above your apps	Títulos encima de tus apps
+Sport and Following tabs in the top bar	Pestañas Deporte y Siguiendo en la barra superior
+Matches and scores on Home	Partidos y resultados en Inicio
+Popular teams and leagues to follow	Equipos y ligas populares para seguir
+Your next match on the screensaver	Tu próximo partido en el salvapantallas
+Lighter pictures and glass	Imágenes y cristal más ligeros
+Posters don't open up	Los pósteres no se abren
+No colour from the picture or titles above your apps	Sin color de la imagen ni títulos encima de tus apps
+A calm Home: your lists, what's on and your apps	Un Inicio tranquilo: tus listas, lo que hay ahora y tus apps
+Big pictures that move, and trailers	Imágenes grandes en movimiento y tráileres
+Your teams first, everywhere	Tus equipos primero, en todas partes
+For a slower TV: the smoothest it can be	Para una TV más lenta: lo más fluido posible

@@ -76,13 +76,13 @@ fun KickOffCard() {
     val shape = RoundedCornerShape((14 * s).dp)
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = (50 * s).dp, end = (40 * s).dp).width((272 * s).dp)
-                .clip(shape).background(Color(0xF0181820)).border(0.8.dp, Color.White.copy(alpha = 0.22f), shape)
+            Modifier.align(Alignment.TopEnd).padding(top = (50 * s).dp, end = (40 * s).dp).width((300 * s).dp)
+                .clip(shape).background(FLOAT).border(0.8.dp, Color.White.copy(alpha = 0.22f), shape)
                 .padding(horizontal = (12 * s).dp, vertical = (10 * s).dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("LIVE", color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.6f * s).sp,
-                    modifier = Modifier.background(Color(0xFFE5342B), RoundedCornerShape((4 * s).dp)).padding(horizontal = (5 * s).dp, vertical = (1.5f * s).dp))
+                    modifier = Modifier.background(LocalAccent.current, RoundedCornerShape((4 * s).dp)).padding(horizontal = (5 * s).dp, vertical = (1.5f * s).dp))
                 Spacer(Modifier.width((7 * s).dp))
                 Text(m.label.ifBlank { "FOLLOWING" } + "  ·  " + m.tag, color = AppleSecondary, fontSize = (8 * s).sp,
                     fontWeight = FontWeight.SemiBold, letterSpacing = (0.6f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

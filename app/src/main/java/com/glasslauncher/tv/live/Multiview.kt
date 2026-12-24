@@ -114,6 +114,8 @@ internal class Multiview : Activity() {
     private var freshenedAt: Long = 0
 
     override fun onCreate(state: Bundle?) {
+        LiveKeep.blocked = true      // its channels need the account's streams
+        LiveKeep.drop()
         super.onCreate(state)
         LiveTheme.load(this)
         Ui.init(this)
@@ -264,6 +266,7 @@ internal class Multiview : Activity() {
     }
 
     override fun onDestroy() {
+        LiveKeep.blocked = false
         io.shutdownNow()
         try {
             unregisterReceiver(testHook)

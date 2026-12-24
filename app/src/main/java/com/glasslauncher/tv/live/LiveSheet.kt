@@ -215,9 +215,9 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
     private inner class Sheet(c: Context) : View(c) {
         var focus = 0
         var layout: StaticLayout? = null
-        private val appear = Spring(0.38f, 0.9f, 0f)
-        val at = Spring(0.26f, 0.9f, 0f)
-        private val scroll = Spring(0.3f, 1f, 0f)
+        private val appear = Spring.enter()
+        val at = Spring.select()
+        private val scroll = Spring.scroll()
         private val card = RectF()
         private val tile = RectF()
         private val fit = TextPaint()
@@ -304,7 +304,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             }
             val layout = layout
             val iconTiles = withIcons()
-            val tileH = (if (iconTiles) 150 else 104) * k
+            val tileH = (if (iconTiles) 150 else if (LiveTheme.pills()) 80 else 104) * k
             val labelH = if (iconTiles) (if (twoLines()) 86 else 52) * k else 0f
             val textH = (if (title.length > 0) 56 * k else 0f) + (if (layout != null) layout.height + 14 * k else 0f)
             val gapToTiles = if (textH > 0) 30 * k else 0f
@@ -314,7 +314,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             c.save()
             c.translate(0f, (1 - a) * (cardH + 80 * k))
             card.set(SHEET_LEFT * k, top, SHEET_RIGHT * k, bottom)
-            val cr = LiveTheme.panelRound(40 * k)
+            val cr = LiveTheme.sheetRound(k, 40f)
             shadow.color = LiveTheme.sheet()      // the style's card (Glassio's: dark glass)
             c.drawRoundRect(card, cr, cr, shadow)
             if (LiveTheme.sheetRim() != 0) {       // glass: its light edge all round
@@ -360,7 +360,10 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
                     val grow = on * 10 * k
                     tile.set(tx - grow, y - grow, tx + tw + grow, y + tileH + grow)
                     fill.color = if (on > 0.01f) mix(LiveTheme.surface, LiveTheme.tile, on) else LiveTheme.surface
-                    c.drawRoundRect(tile, 26 * k * Math.min(1.3f, LiveTheme.round), 26 * k * Math.min(1.3f, LiveTheme.round), fill)
+                    // Only words: a button, a pill as everywhere in Glassio.
+                    val own = 26 * k * Math.min(1.3f, LiveTheme.round)
+                    val tr = if (iconTiles) own else LiveTheme.button(tile.height(), own)
+                    c.drawRoundRect(tile, tr, tr, fill)
                     val text = labels[i]!!.toString()
                     if (isChecked(i)) {     // the current one: a check at the tile's corner
                         Symbols.draw(context, c, "check", tile.right - 26 * k, tile.top + 26 * k, 20 * k, LiveTheme.onTile(LiveTheme.pg(0xFFF5F5F7.toInt()), on))

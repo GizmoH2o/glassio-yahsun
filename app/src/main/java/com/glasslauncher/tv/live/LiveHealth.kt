@@ -49,6 +49,7 @@ internal object LiveHealth {
     /** `kind` happened on `ch` just now (the file is written in the background). */
     @JvmStatic
     fun note(c: Context, ch: Xtream.Channel?, kind: Int) {
+        if (testing) return
         if (ch == null) return
         val app = c.applicationContext
         val now = System.currentTimeMillis()
@@ -73,6 +74,70 @@ internal object LiveHealth {
             }
         }
         IO.execute { save(app) }
+    }
+
+    /** `ch`'s stream dropped and was joined on again unseen: not a stop, counted on its own. */
+    @JvmStatic
+    fun bridged(c: Context, ch: Xtream.Channel?) {
+        if (ch != null) add(c, BRIDGED)
+    }
+
+    /** The home's own connection was down while a channel played: no channel's fault. */
+    @JvmStatic
+    fun homeDown(c: Context) = add(c, HOME)
+
+    /** How often that was this week. */
+    @JvmStatic
+    fun bridgedWeek(c: Context): Int = count(c, BRIDGED)
+
+    @JvmStatic
+    fun homeWeek(c: Context): Int = count(c, HOME)
+
+    private const val BRIDGED = "bridged"
+    private const val HOME = "home"
+    private const val PER_KIND = 500
+
+    /** TestHook: drops made on purpose from now on (until Live TV goes) aren't counted. */
+    @JvmField @Volatile var testing = false
+
+    /** TestHook: these two counts start again, and what the tests did to the channels' goes (from `since` on). */
+    @JvmStatic
+    fun forgetTests(c: Context, since: Long) {
+        val app = c.applicationContext
+        synchronized(this) {
+            read(app).remove(BRIDGED)
+            read(app).remove(HOME)
+            for (key in read(app).keys()) {
+                val ev = read(app).optJSONObject(key)?.optJSONArray("ev") ?: continue
+                for (i in ev.length() - 1 downTo 0) if ((ev.optJSONArray(i)?.optLong(0) ?: 0) >= since) ev.remove(i)
+            }
+        }
+        IO.execute { save(app) }
+    }
+
+    /** These aren't a channel's (their key isn't a number: week() passes them over). */
+    private fun add(c: Context, key: String) {
+        if (testing) return
+        val app = c.applicationContext
+        synchronized(this) {
+            val o = read(app)
+            try {
+                val e = o.optJSONObject(key) ?: JSONObject().put("ev", JSONArray()).also { o.put(key, it) }
+                val ev = e.getJSONArray("ev")
+                ev.put(JSONArray().put(System.currentTimeMillis()).put(0))
+                while (ev.length() > PER_KIND) ev.remove(0)
+            } catch (ignored: JSONException) {
+            }
+        }
+        IO.execute { save(app) }
+    }
+
+    private fun count(c: Context, key: String): Int {
+        synchronized(this) {
+            val ev = read(c).optJSONObject(key)?.optJSONArray("ev") ?: return 0
+            val from = System.currentTimeMillis() - KEEP
+            return (0 until ev.length()).count { (ev.optJSONArray(it)?.optLong(0) ?: 0) >= from }
+        }
     }
 
     /** How much trouble channel `id` had in the last `ms` (for the info bar). */

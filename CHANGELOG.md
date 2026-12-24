@@ -2,6 +2,49 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 4.0.0 — 2026-12-24
+
+Glassio and Live TV become one: the channel goes on playing as you leave Live TV, one Settings for both, one look, and fewer stops.
+
+**The channel goes on playing**
+- **Leave Live TV for Home or Search and the channel carries on** in a small window, with no reconnecting. OK on it goes back to full screen, ▲▼ changes channel, Back closes it. The sound carries on through the change; the picture takes about a second to appear.
+- It uses the one connection you already had, so it doesn't count as a second stream with your provider, and it closes a few seconds after you go to another app.
+- Needs Rewind any channel on, and the channel at live. Locked channels, Kids and family limits stop as before. With Dolby sound there's a short silence at the change. Settings › Look & motion › Keep the channel playing.
+
+**One Settings**
+- **Live TV's settings are in Glassio's Settings**: Player, Channels, Guide, Live TV design, Alerts, Recordings, and Family & account. The few with lists or a PIN of their own open in Live TV, and Back returns to where you were.
+- **Shorter pages**: the settings most people change come first, the rest are under Advanced. Search finds them all. None was removed, and yours keep their values.
+- **Presets**: Simple, Cinematic, Sport fan and Fast, at the top of Settings › Home. Each says what it changes first, and Undo the preset puts everything back.
+
+**Fewer stops**
+- **Short drops are bridged**: when the stream drops or goes silent, Live TV connects again and carries on where it broke off, usually before the picture stops. Recordings do too. On live channels it needs Rewind any channel. Settings › Player › Advanced › Bridge short drops.
+- **A channel that keeps stopping** waits a little longer, once, instead of stopping again and again. Settings › Player › Advanced › Longer reserve after stops.
+- **When your own internet is down, it says so**, and the channel comes back by itself, without changing source.
+- Avoid sources that keep failing also learns the hours a source is usually bad.
+- The connection check shows the stops avoided this week, and whether the trouble looks like your home's or your provider's.
+
+**One look**
+- Live TV's player, guide and pages share Glassio's colours, panels, buttons and motion, and your accent colour.
+- **The guide sits on the same soft picture as Glassio's pages**, with the Glassio theme design and a glass theme. Settings › Live TV design › Home's picture behind pages.
+- **Fewer designs to look through**: five come first, the others are under More designs. The one you use is always there.
+- Text over a bright picture is easier to read: the picture darkens as much as the text needs.
+
+**Fixes**
+- Live TV could take a channel for frozen just after opening, and reconnect for nothing.
+- "What's on tonight" by voice said there was nothing: it looks in the whole guide now.
+- Add a playlist did nothing when Live TV's settings were opened from Home.
+- The welcome's shortcuts (Restore a backup) opened the wrong Settings page.
+- A new accent colour reaches Live TV while it's open, and the match alert's "Not now" is no longer cut.
+
+## 3.14.1 — 2026-12-24
+
+Fixes for Live TV and Following.
+
+- **Live TV no longer closes by itself** a few seconds after opening, which could happen when your provider's channel list had changed.
+- **A show you follow lists its episodes**, by day: its page was empty. Record every episode records them, and there's no Hide scores for a show. Its alerts stay for live broadcasts only, so a daily show doesn't alert every day.
+- **Glassio comes up when asked for** (Search, a title, the TV's apps list) even when its home screen wasn't running, just after an update for example. Nothing happened before, and the same search asked again didn't open.
+- Following's count on the Sport page ("1 team · 1 league · 1 show") takes a second line instead of being cut.
+
 ## 3.14.0 — 2026-12-19
 
 Following sorted into teams, leagues and shows, popular teams and leagues to follow in one press, and a smoother, easier-to-read Glassio.

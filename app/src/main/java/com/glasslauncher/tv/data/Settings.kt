@@ -14,6 +14,17 @@ val MENU_NAMES = mapOf("library" to "My List", "sliders" to "Glassio settings", 
     "theme" to "Themes", "camera" to "Camera", "saver" to "Screensaver", "background" to "Background", "recents" to "Recent apps", "inputs" to "Inputs", "trailer" to "Trailer")
 
 class Settings(private val ctx: Context) {
+    companion object {
+        /** A stored value with its type, as snapshot() keeps them; null for none, or a kind that isn't kept. */
+        fun typed(v: Any?): org.json.JSONObject? = when (v) {
+            is Boolean -> org.json.JSONObject().put("b", v)
+            is Int -> org.json.JSONObject().put("i", v)
+            is String -> org.json.JSONObject().put("s", v)
+            is Float -> org.json.JSONObject().put("f", v.toDouble())
+            else -> null
+        }
+    }
+
     private val sp = ctx.getSharedPreferences("glass", Context.MODE_PRIVATE)
     private val rev = mutableIntStateOf(0)
 
@@ -25,12 +36,7 @@ class Settings(private val ctx: Context) {
     fun snapshot(keys: Collection<String>): org.json.JSONObject {
         val out = org.json.JSONObject()
         val all = sp.all
-        for (k in keys) when (val v = all[k]) {
-            is Boolean -> out.put(k, org.json.JSONObject().put("b", v))
-            is Int -> out.put(k, org.json.JSONObject().put("i", v))
-            is String -> out.put(k, org.json.JSONObject().put("s", v))
-            else -> {}
-        }
+        for (k in keys) typed(all[k])?.let { out.put(k, it) }
         return out
     }
 
@@ -44,6 +50,7 @@ class Settings(private val ctx: Context) {
                 o.has("b") -> e.putBoolean(k, o.getBoolean("b"))
                 o.has("i") -> e.putInt(k, o.getInt("i"))
                 o.has("s") -> e.putString(k, o.getString("s"))
+                o.has("f") -> e.putFloat(k, o.getDouble("f").toFloat())
                 else -> e.remove(k)
             }
         }
@@ -491,7 +498,7 @@ class Settings(private val ctx: Context) {
     /** Continue Watching keeps only what was watched within this many days (0 = everything). */
     var cwDays: Int get() = i("cwDays", 0); set(v) = putI("cwDays", v)
     /** Home's accent colour (a key of ui.ACCENTS) and the text size of Glassio's screens (a key of ui.TEXT_SIZES). */
-    var accent: String get() = s("accent", "red"); set(v) = putS("accent", v)
+    var accent: String get() = s("accent", "red"); set(v) { putS("accent", v); writeThemeFile() }     // LIVE in Live TV has it too: told as the theme is
     /** The big picture: titles said "Not interested" to (keys), Because-you-watched picks, the season's titles first. */
     var heroHidden: List<String> get() = list("heroHidden"); set(v) = putList("heroHidden", v)
     var heroBecause: Boolean get() = b("heroBecause", true); set(v) = putB("heroBecause", v)
@@ -545,6 +552,10 @@ class Settings(private val ctx: Context) {
     var holdBackHome: Boolean get() = b("holdBackHome", true); set(v) = putB("holdBackHome", v)
     var nowBadge: Boolean get() = b("nowBadge", true); set(v) = putB("nowBadge", v)
     var micSearch: Boolean get() = b("micSearch", true); set(v) = putB("micSearch", v)
+    /** What the preset on changed, to undo it (Presets); "" none. */
+    var presetUndo: String get() = s("presetUndo", ""); set(v) = putS("presetUndo", v)
+    /** Live TV's channel goes on in the small window as you leave for the home screen or Search, on the same stream (LiveKeep). */
+    var keepPlaying: Boolean get() = b("keepPlaying", true); set(v) = putB("keepPlaying", v)
     /** Live TV's Search (its Search key, its menu) opens Glassio's Search on this filter: "live" (Live TV's results) or "all". */
     var liveSearchFrom: String get() = s("liveSearchFrom", "live"); set(v) = putS("liveSearchFrom", v)
     /** OK on someone (a title's cast, Search's People) opens their page; off: their titles in a row under it, as before. */

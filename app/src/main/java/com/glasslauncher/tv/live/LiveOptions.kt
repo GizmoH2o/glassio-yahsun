@@ -133,9 +133,14 @@ internal object LiveOptions {
          * seconds at a time, sometimes late: going on with just one lot, the next late one stops it again.
          */
         @JvmField @Volatile var reserveMs: Long = 0
+        /** The longest it waits for it: longer when it has grown. */
+        @JvmField @Volatile var holdMs: Long = HOLD_MS
         private var readySince: Long = 0
         /** It could go on, and waits for the rest of the reserve. */
         @JvmField @Volatile var holding = false
+
+        /** Not before this moment (uptime): it goes on where the other window's player is then (LiveKeep). */
+        @JvmField @Volatile var holdUntil: Long = 0
 
         /**
          * Live, starting (a channel just tuned): how much to have in hand before the first go (0: as Media3 does). Going
@@ -145,6 +150,10 @@ internal object LiveOptions {
         @JvmField @Volatile var startMs: Long = 0
 
         override fun shouldStartPlayback(p: LoadControl.Parameters): Boolean {
+            if (!p.rebuffering && SystemClock.uptimeMillis() < holdUntil) {
+                holding = true
+                return false
+            }
             val yes = d.shouldStartPlayback(p)
             if (yes && !p.rebuffering && startMs > 0) {
                 val up = SystemClock.uptimeMillis()
@@ -160,7 +169,7 @@ internal object LiveOptions {
             }
             val up = SystemClock.uptimeMillis()
             if (readySince == 0L) readySince = up
-            holding = !goOn(p.bufferedDurationUs / 1000, reserveMs, up - readySince)
+            holding = !goOn(p.bufferedDurationUs / 1000, reserveMs, up - readySince, holdMs)
             if (!holding) readySince = 0
             return !holding
         }
@@ -196,9 +205,19 @@ internal object LiveOptions {
 
             /** Whether to go on with `buffered`, having waited `waited` since it could have. Pure. */
             @JvmStatic
-            fun goOn(buffered: Long, reserve: Long, waited: Long): Boolean {
-                return buffered >= reserve || waited >= HOLD_MS
+            fun goOn(buffered: Long, reserve: Long, waited: Long, hold: Long = HOLD_MS): Boolean {
+                return buffered >= reserve || waited >= hold
             }
+
+            /** The reserve after running out `times` in the last minutes: half as much again each time after the first. Pure. */
+            @JvmStatic
+            fun grown(reserve: Long, times: Int): Long {
+                var r = reserve
+                for (i in 1 until times) r = r * 3 / 2
+                return maxOf(reserve, minOf(r, LONGEST_RESERVE_MS))
+            }
+
+            private const val LONGEST_RESERVE_MS = 24_000L
         }
     }
 
@@ -233,6 +252,18 @@ internal object LiveOptions {
     }
 
     @JvmField val RESERVES = intArrayOf(0, 4, 8, 12)
+
+    /** Whether Live TV's pages stand on the picture behind Glassio's own (LiveTheme.ground). */
+    @JvmStatic
+    fun homeGround(c: Context): Boolean {
+        return sp(c).getBoolean("homeGround", true)
+    }
+
+    /** Whether a channel that keeps running out waits for more in hand each time (Unstuck.grown). */
+    @JvmStatic
+    fun growReserve(c: Context): Boolean {
+        return sp(c).getBoolean("growReserve", true)
+    }
 
     /** Seconds kept in hand on live TV. */
     @JvmStatic
@@ -862,6 +893,12 @@ internal object LiveOptions {
     @JvmStatic
     fun setRecordToDrive(c: Context, on: Boolean) {
         sp(c).edit().putBoolean("recordToDrive", on).commit()     // now: the recorder reads it from another process
+    }
+
+    /** Whether a dropped stream is joined on again where it broke off, before the picture runs out (LiveTimeshift). */
+    @JvmStatic
+    fun bridgeDrops(c: Context): Boolean {
+        return sp(c).getBoolean("bridgeDrops", true)
     }
 
     /** Whether a merged channel passes over a source that kept failing in the last hours. */

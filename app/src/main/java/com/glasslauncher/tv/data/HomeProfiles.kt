@@ -98,6 +98,7 @@ class HomeProfiles(ctx: Context, private val settings: Settings) {
         if (sp.getString("list", null) == null) save(all())
         sp.edit().putString("data:${now.id}", settings.snapshot(KEYS).toString()).putString("current", target.id).commit()
         settings.restore(KEYS, data(target.id))
+        settings.writeThemeFile()      // its accent, for Live TV
         rev.intValue++
     }
 }

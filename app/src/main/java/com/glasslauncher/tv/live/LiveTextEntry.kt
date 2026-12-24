@@ -61,7 +61,7 @@ internal object LiveTextEntry {
         val pad = dp(c, 22f)
         card.setPadding(pad, dp(c, 20f), pad, pad)
         val bg = GradientDrawable()
-        bg.setColor(if (LiveTheme.lightPage()) LiveTheme.sheet() else 0xF0181820.toInt())
+        bg.setColor(LiveTheme.sheet())
         bg.cornerRadius = dp(c, if (LiveTheme.pills()) 26f else 20f).toFloat()
         bg.setStroke(max(1, dp(c, 0.8f)), LiveTheme.pg(0x38FFFFFF))
         card.background = bg

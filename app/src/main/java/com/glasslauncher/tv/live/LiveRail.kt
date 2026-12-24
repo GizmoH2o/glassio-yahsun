@@ -27,7 +27,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
     private var from = 0f
     private var to = 0f
     private var slideAt = 0L
-    private val slide = Spring(0.28f, 0.9f, 0f)
+    private val slide = Spring.select()
     private var k = 1f
     private lateinit var name: Paint
     private lateinit var show: Paint
@@ -210,7 +210,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             c.scale(LiveTheme.LIFT, LiveTheme.LIFT, left + wd / 2, top + ht / 2)
         }
         r.set(left, top, left + wd, top + ht)
-        val rr = LiveTheme.panelRound(20 * k)
+        val rr = LiveTheme.rowRound(k, 20f)
         val ink = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
         if (on && !prime) fill.setShadowLayer(24 * k, 0f, 10 * k, 0x99000000.toInt())
         fill.color = if (on) LiveTheme.tile else (LiveTheme.card and 0x00FFFFFF) or 0xE6000000.toInt()
@@ -263,7 +263,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
     }
 
     private fun onNow(ch: Xtream.Channel, now: Long): Xtream.Program? {
-        val list = view.programsOf(ch)
+        val list = view.guideShows.programsOf(ch)
         if (list != null) for (p in list) if (p.start <= now && p.end > now) return p
         return null
     }
@@ -277,7 +277,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         head = ellipsize(head, chip, 460 * k)
         c.drawText(head, x, base, chip)
         x += chip.measureText(head) + 24 * k
-        val list = view.programsOf(ch)
+        val list = view.guideShows.programsOf(ch)
         var shown = 0
         val room = (1920 - X - 300) * k
         var i = 0

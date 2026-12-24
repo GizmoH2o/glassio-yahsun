@@ -102,8 +102,13 @@ internal class Live : Activity() {
         const val EXTRA_PLAYLIST = "com.glasslauncher.tv.live.extra.PLAYLIST"
         const val EXTRA_RECORDING = "com.glasslauncher.tv.live.extra.RECORDING"
         /** Glassio's Settings › Live TV: its settings (that section; -1 the first screen), Back going back there. */
+        /** What to open, handed over to the one made again (onStart). */
+        private var askedAgain: Intent? = null
         const val EXTRA_SETTINGS = "com.glasslauncher.tv.live.extra.SETTINGS"
+        /** With EXTRA_SETTINGS: straight to that setting (LiveRows). */
+        const val EXTRA_SETTINGS_ROW = "com.glasslauncher.tv.live.extra.SETTINGS_ROW"
         private const val STALLS = 4
+        private const val RAN_OUT_WITHIN_MS = 10 * 60_000L
         private const val STALLS_WITHIN_MS = 2 * 60_000L
         /** How the picture fills the screen: FIT (all of it, bars if need be), ZOOM (the screen, cropped), STRETCH. */
         const val FIT = 0
@@ -233,6 +238,7 @@ internal class Live : Activity() {
         private const val WAIT_MS = 1000L
         /** Live through the TV's buffer: in hand before a tuned channel first plays (LiveOptions.Unstuck.startMs). */
         private const val START_RESERVE_MS = 5_000L
+        private val SOUND = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
         private const val LONG_WAIT_MS = 4000L
 
         private const val MULTIVIEW = 7
@@ -279,6 +285,10 @@ internal class Live : Activity() {
     private var rolling = false
     private var atLive = false
     private var rollingFailed = false
+    /** When the channel playing (ranOutOn) ran out of picture, the last few minutes. */
+    private val ranOut: MutableList<Long> = ArrayList()
+    private var ranOutOn: Int? = null
+    private var soughtAt = 0L
     /** When Rewind any channel's buffer last ran dry at live (uptime ms; 0: not lately). */
     private val rollingStalls: MutableList<Long> = ArrayList()
     /** When the channel playing was asked for (uptime), till its first picture. */
@@ -347,29 +357,51 @@ internal class Live : Activity() {
     private var positionSince: Long = 0
 
     private val listener: Player.Listener = object : Player.Listener {
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) soughtAt = SystemClock.uptimeMillis()
+        }
+
         override fun onPlaybackStateChanged(state: Int) {
             val up = SystemClock.uptimeMillis()
             if (state == Player.STATE_READY) {
                 // It waited this long while playing: as good as a stop.
+                if (wasReady && bufferingSince > 0 && up - bufferingSince in 100 until WAIT_MS && catchup == null && playing != null) {
+                    AppLog.w("live: " + playing!!.name + ": ran out for a moment (" + (up - bufferingSince) + " ms)")
+                }
                 if (wasReady && bufferingSince > 0 && up - bufferingSince >= WAIT_MS && catchup == null && recordingFile == null && !shifted() && playing != null) {
                     AppLog.w("live: " + playing!!.name + ": ran out for " + (up - bufferingSince) + " ms, goes on with " +
                         (if (player == null) 0 else player!!.totalBufferedDuration) + " ms in hand" + (if (rolling) "" else " (direct)"))
-                    health(LiveHealth.WAITED)
+                    if (!outage && !LiveNet.down()) health(LiveHealth.WAITED)
                 }
-                if (wasReady && bufferingSince > 0 && up - bufferingSince >= LONG_WAIT_MS) noteStop()
+                if (wasReady && bufferingSince > 0 && up - bufferingSince >= LONG_WAIT_MS && !outage) noteStop()
+                if (!netWaiting) outage = false
                 if (playing != null && catchup == null && recordingFile == null) playedOn = playing!!.id
             }
             if (state == Player.STATE_READY && loadGuard != null) loadGuard!!.startMs = 0     // started: the reserve's for running out now
             bufferingSince = if (state == Player.STATE_BUFFERING) up else 0
-            if (loadGuard != null) loadGuard!!.reserveMs = if (catchup == null && recordingFile == null && !shifted()) LiveOptions.liveReserve(this@Live) * 1000L else 0
+            val sought = up - soughtAt < 300      // gone to another moment: not run out
+            val dropped = netWaiting || LiveNet.down()      // nor the channel's
+            if (state == Player.STATE_BUFFERING && wasReady && !sought && !dropped && catchup == null && recordingFile == null && !shifted()) {
+                if (ranOutOn != playing?.id) ranOut.clear()
+                ranOutOn = playing?.id
+                ranOut.removeAll { up - it > RAN_OUT_WITHIN_MS }
+                ranOut.add(up)
+            }
+            if (loadGuard != null) {
+                val reserve = if (catchup == null && recordingFile == null && !shifted()) LiveOptions.liveReserve(this@Live) * 1000L else 0
+                // It ran out again and again: a provider that sends late sends late again. One longer wait, not many short
+                // ones (through the TV's buffer: played directly there may be no more to be had).
+                loadGuard!!.reserveMs = if (rolling && !sought && ranOutOn == playing?.id && LiveOptions.growReserve(this@Live)) LiveOptions.Unstuck.grown(reserve, ranOut.size) else reserve
+                loadGuard!!.holdMs = if (loadGuard!!.reserveMs > reserve) loadGuard!!.reserveMs else LiveOptions.Unstuck.HOLD_MS
+            }
             // Rewind any channel on a poor connection: its one long download falls behind (a lossy line slows a single
             // connection more than the player's own). Again and again at live: this channel straight.
-            if (state == Player.STATE_BUFFERING && wasReady && rolling && atLive && shift != null && playing != null) {
+            if (state == Player.STATE_BUFFERING && wasReady && !sought && !dropped && rolling && atLive && shift != null && playing != null) {
                 while (!rollingStalls.isEmpty() && up - rollingStalls[0] > STALLS_WITHIN_MS) rollingStalls.removeAt(0)
                 rollingStalls.add(up)
                 if (rollingStalls.size >= STALLS) {
                     AppLog.w("live: " + playing!!.name + ": the TV's buffer can't keep up, playing it directly")
-                    view.flash(Ui.tr("Conexão lenta: sem voltar neste canal", "Slow connection: rewind off for this channel"))
+                    view.notices.flash(Ui.tr("Conexão lenta: sem voltar neste canal", "Slow connection: rewind off for this channel"))
                     endShift()
                     rollingFailed = true
                     rollingStalls.clear()
@@ -414,10 +446,35 @@ internal class Live : Activity() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && shiftPlaying && shiftStamp < 0) shift?.let { s ->      // for the home screen to go on from exactly here (LiveKeep)
+                val offset = shiftOffset
+                Thread({ s.entryAt(offset)?.let { e -> if (offset == shiftOffset) shiftStamp = e.zero } }, "shift-stamp").start()
+            }
+            if (isPlaying && joining) soundMine(true)      // the home screen's window stops as this takes the sound
             if (catchup != null) view.invalidate()    // the banner's pause mark
         }
 
         override fun onPlayerError(e: PlaybackException) {
+            // The connection broke: the home's own, or the provider's? Asked first, unless it was just now.
+            if (recordingFile == null && playing != null && e.errorCode in 2000..2003 && httpStatus(e) <= 0 && !LiveNet.known()) {
+                val mine = startId
+                val asked = playing
+                val past = catchup
+                Thread({
+                    LiveNet.look(applicationContext)
+                    main.post { if (mine == startId && playing === asked && catchup === past && player != null) failed(e) }
+                }, "whose-fault").start()
+                return
+            }
+            failed(e)
+        }
+
+        private fun failed(e: PlaybackException) {
+            if (recordingFile == null && playing != null && httpStatus(e) <= 0 && LiveNet.down()) {
+                AppLog.w("live: " + playing!!.name + ": the home's own connection is down")
+                waitForNet()
+                return
+            }
             // Never the address: it carries the login. The server's answer, when it turned the stream down.
             val status = httpStatus(e)
             AppLog.w("live: " + e.errorCodeName + (if (status > 0) " (HTTP $status)" else "") + " on " + format +
@@ -438,7 +495,7 @@ internal class Live : Activity() {
                 return
             }
             if (shift != null && playing != null) {     // the paused stream couldn't play: live again
-                view.flash(Ui.tr("Não deu para continuar daí: ao vivo", "Couldn't go on from there: live"))
+                view.notices.flash(Ui.tr("Não deu para continuar daí: ao vivo", "Couldn't go on from there: live"))
                 play(playing!!)
                 return
             }
@@ -509,7 +566,7 @@ internal class Live : Activity() {
                 if (sb.length > 0) sb.append('\n')
                 sb.append(cue.text)
             }
-            view.setSubtitle(sb.toString())
+            view.subtitles.setSubtitle(sb.toString())
         }
     }
 
@@ -552,6 +609,7 @@ internal class Live : Activity() {
     private var madeAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        LiveRowsService.changedAway = false      // made with the settings as they are
         madeAt = SystemClock.uptimeMillis()
         super.onCreate(savedInstanceState)
         Prefs.init(this)      // the language too: it may have changed since this process started
@@ -582,8 +640,8 @@ internal class Live : Activity() {
         LiveTheme.load(this)
         Ui.init(this)
         LiveTheme.applyFonts(this)     // the style's lettering and layout (Live TV's process only)
-        LiveView.compact = LiveOptions.guideCompact(this)
-        LiveView.applyLayout()
+        LiveGuideLayout.compact = LiveOptions.guideCompact(this)
+        LiveGuideLayout.applyLayout()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root = FrameLayout(this)
         root.setBackgroundColor(0xFF000000.toInt())
@@ -594,7 +652,7 @@ internal class Live : Activity() {
         // The whole app's No connection banner, here as a notice (Settings › No connection banner).
         online = { on ->
             val banner = applicationContext.getSharedPreferences("glass", Context.MODE_MULTI_PROCESS).getBoolean("offlineBanner", true)
-            if (banner && ::view.isInitialized) view.flash(if (on) Ui.tr("De volta online", "Back online") else Ui.tr("Sem conexão · o que está salvo continua funcionando", "No connection · What's saved still works"))
+            if (banner && ::view.isInitialized) view.notices.flash(if (on) Ui.tr("De volta online", "Back online") else Ui.tr("Sem conexão · o que está salvo continua funcionando", "No connection · What's saved still works"))
         }
         com.glasslauncher.tv.data.Online.watch(this, online)
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -608,11 +666,21 @@ internal class Live : Activity() {
         TestHook.register(this, testHook)
         // Made again by the system (its process was stopped in standby): what was on last, not what it was first opened for.
         if (savedInstanceState == null) readIntent(intent)
+        else if (askedAgain != null) readIntent(askedAgain)
+        askedAgain = null
         if (Xtream.signedIn(this)) load() else view.showSignIn()
     }
 
     override fun onStart() {
         super.onStart()
+        away = false
+        if (LiveRowsService.changedAway) {      // a setting changed from Glassio's Settings meanwhile: made again with it
+            LiveRowsService.changedAway = false
+            remaking = true
+            askedAgain = justAsked
+            recreate()
+            return
+        }
         handedOff = false
         if (lineup != null && favoritesLeft != -1L && favoritesLeft != Xtream.favoritesStamp(this)) relist()       // chosen on the home screen meanwhile
         favoritesLeft = -1
@@ -643,7 +711,7 @@ internal class Live : Activity() {
         openedAt = SystemClock.uptimeMillis()
         createPlayer()
         if (playing == null) return
-        if (locked(playing!!)) view.askPin({ unlocked = true; resume() }, { view.openGuide() })
+        if (locked(playing!!)) view.askPin({ unlocked = true; resume() }, { view.guidePage.openGuide() })
         else resume()
     }
 
@@ -666,14 +734,14 @@ internal class Live : Activity() {
         override fun onReceive(c: Context, i: Intent) {
             val head = i.getStringExtra(LiveRecordings.EXTRA_HEAD)
             val line = i.getStringExtra(LiveRecordings.EXTRA_LINE)
-            if (head != null && line != null) view.card(head, line)
+            if (head != null && line != null) view.notices.card(head, line)
         }
     }
 
     /** Live scores: the info bar redrawn as they change; a goal, a card (Goal alerts). */
     private val scores: LiveScores.Listener = object : LiveScores.Listener {
         override fun changed() {
-            view.scoresChanged()
+            view.guideShows.scoresChanged()
         }
 
         override fun goal(s: LiveScores.Score, forHome: Boolean) {
@@ -681,7 +749,7 @@ internal class Live : Activity() {
         }
 
         override fun news(s: LiveScores.Score, line: String) {
-            if (!LiveAlerts.watching(applicationContext, s, watchingTitle())) view.flash(line)     // watching it: seen already
+            if (!LiveAlerts.watching(applicationContext, s, watchingTitle())) view.notices.flash(line)     // watching it: seen already
         }
 
         override fun close(s: LiveScores.Score) {
@@ -696,7 +764,7 @@ internal class Live : Activity() {
                 val at = LiveAlerts.channelFor(app, s)
                 view.post {
                     val ch = if (at == null) null else find(at.id)
-                    view.card(head, s.line(), if (ch != null && LiveAlerts.offer(ch.id, if (playing == null) -1 else playing!!.id)) ch else null)
+                    view.notices.card(head, s.line(), if (ch != null && LiveAlerts.offer(ch.id, if (playing == null) -1 else playing!!.id)) ch else null)
                 }
             }
         }
@@ -734,14 +802,52 @@ internal class Live : Activity() {
     /** When the guide last read was fetched; left behind for another app, a new one may have come meanwhile. */
     private var guideSeen: Long = 0
 
+    /** The address of the channel playing when it can go on without this screen (LiveKeep); null: it stops, as always. */
+    private fun keeps(): String? {
+        // Only a setting was opened here, from Glassio's Settings: its channel in a small window would cover them.
+        if (backToSettings) return null
+        val ch = playing ?: return null
+        val src = source ?: return null
+        val guarded = catchup != null || recordingFile != null || locked(ch) || LiveOptions.isLocked(this, ch.category) || lockAge() > 0 ||
+            LiveProfiles.kids(this) || familyApplies() || handedOff
+        val screenOn = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+        val s = shift
+        return if (LiveKeep.keepable(LiveKeep.on(this), screenOn, rolling && s != null && s.started() && s.failure() == null, atLive, guarded, LiveKeep.blocked))
+            Xtream.streamUrl(this, src, "ts") else null
+    }
+
+    /** Whether the home screen's player and this one can both have the channel for a moment (LiveKeep). */
+    private fun overlaps(): Boolean = LiveKeep.overlaps(player?.audioFormat?.sampleMimeType)
+
+    /**
+     * Taking the channel over from the home screen's window: the sound stays its until this one goes (the TV gives it to
+     * one at a time, and asking for it stops the other).
+     */
+    private var joining = false
+
+    private fun soundMine(mine: Boolean) {
+        joining = !mine
+        player?.setAudioAttributes(SOUND, mine)
+    }
+
     override fun onPause() {
         super.onPause()
+        val leaves = keeps()
+        if (leaves != null) {      // the home screen, if that's what comes next, reads it as it shows
+            LiveKeep.lend(shift!!, leaves, shiftAt(), stampNow(), overlaps())
+            val app = applicationContext
+            val ch = playing!!
+            Thread({ LiveKeep.note(app, ch) }, "keep-note").start()
+        }
         main.removeCallbacks(nightTick)
         guideSeen = XmltvStore.updatedAt(this)
     }
 
     override fun onResume() {
         super.onResume()
+        justAsked = null
+        backToSettings = false
+        LiveKeep.unlend()       // only paused (a card over it): the channel never left
         // Back from Settings: its language or Reduce motion may have changed while this stayed open.
         val languageWas = Ui.language
         Prefs.init(this)
@@ -749,7 +855,7 @@ internal class Live : Activity() {
         // A new guide, whoever fetched it: the guide reads it, and the list again with its logos.
         XmltvStore.replaced = Runnable {
             main.post {
-                view.guideReplaced()
+                view.guideShows.guideReplaced()
                 relist()
             }
         }
@@ -782,7 +888,11 @@ internal class Live : Activity() {
         }
     }
 
+    /** Off screen (stopped): a stream opened early that only comes now is closed, not kept. */
+    private var away = false
+
     override fun onStop() {
+        away = true
         startId++      // one waiting to open: not any more
         wantedId++
         favoritesLeft = Xtream.favoritesStamp(this)
@@ -809,6 +919,20 @@ internal class Live : Activity() {
         familyTick()       // the last seconds watched count too
         familyLast = 0
         main.removeCallbacks(streamWatch)
+        val leaves = keeps()
+        if (leaves != null) {      // on to the home screen: the stream stays open, its buffer filling (LiveKeep)
+            LiveKeep.hold(shift!!, leaves, shiftAt(), stampNow(), overlaps())
+            shift = null
+            shiftPlaying = false
+            player?.let {      // heard until the home screen's goes on from there
+                dropEarly()
+                it.removeListener(listener)
+                player = null
+                LiveKeep.trail(it)
+            }
+        } else {
+            LiveKeep.unlend()
+        }
         if (shift != null && playing != null) {      // the pause ends with the screen: live again next time
             endShift()
         }
@@ -818,7 +942,7 @@ internal class Live : Activity() {
         releasePlayer()
         setDisplayMode(0)  // the TV's own refresh rate again
         unlocked = false   // the parental PIN is asked again next time
-        view.cancelSleep()     // the sleep timer is Live TV's: it doesn't follow into other apps
+        view.sleepTimer.cancelSleep()     // the sleep timer is Live TV's: it doesn't follow into other apps
         super.onStop()
     }
 
@@ -863,11 +987,11 @@ internal class Live : Activity() {
                 return
             }
             if (i.hasExtra("flash")) {      // a flash message (its look)
-                view.flash(i.getStringExtra("flash"))
+                view.notices.flash(i.getStringExtra("flash"))
                 return
             }
             if (i.getBooleanExtra("about", false)) {     // the page of what's on (its buttons, More info among them)
-                view.aboutPlaying()
+                view.showMenus.aboutPlaying()
                 return
             }
             if (i.hasExtra("theme_keep")) {      // the design file copied aside (true), or put back from there (false)
@@ -937,7 +1061,7 @@ internal class Live : Activity() {
                 var to: Xtream.Channel? = null
                 val num = i.getIntExtra("goalcard", -1)
                 if (lineup != null) for (ch in lineup!!.all()) if (ch.num == num) to = ch
-                view.card("GOAL!  HAR", "HAR 1–0 NOR  ·  63'", to)
+                view.notices.card("GOAL!  HAR", "HAR 1–0 NOR  ·  63'", to)
                 return
             }
             if (i.hasExtra("alerthome")) {      // a goal alert for a made-up score of home v away (term: the team followed)
@@ -974,7 +1098,7 @@ internal class Live : Activity() {
                 return
             }
             if (i.getBooleanExtra("aboutshow", false)) {      // About the show, as the player's button opens it
-                view.aboutPlaying()
+                view.showMenus.aboutPlaying()
                 return
             }
             if (i.hasExtra("standin")) {      // a plain picture behind everything, for capturing screens
@@ -984,6 +1108,26 @@ internal class Live : Activity() {
             if (i.hasExtra("badsource")) {     // the source playing as if it kept failing (false: all forgotten)
                 if (!i.getBooleanExtra("badsource", false)) LiveReliability.clear(this@Live)
                 else if (source != null) for (n in 0 until 3) LiveReliability.note(this@Live, source!!.id)
+                return
+            }
+            if (i.hasExtra("drop")) {      // the stream: "cut" drops its connection, "quiet" leaves it open with nothing coming
+                if (i.getStringExtra("drop") == "rec") RecordService.testDrop(this@Live)
+                else shift?.testDrop(i.getStringExtra("drop") == "quiet")
+                return
+            }
+            if (i.getStringExtra("delrec") != null) {      // a test's recording, by its title
+                for (r in LiveRecordings.all(this@Live)) if (r.title == i.getStringExtra("delrec") && r.title.endsWith("check")) LiveRecordings.delete(this@Live, r.id)
+                return
+            }
+            if (i.getBooleanExtra("forget_drops", false)) {
+                LiveHealth.forgetTests(this@Live, i.getLongExtra("since", Long.MAX_VALUE))
+                LiveReliability.forget(this@Live, i.getLongExtra("since", Long.MAX_VALUE))
+                return
+            }
+            if (i.hasExtra("nonet")) {      // as if the home's internet were gone, for so many seconds (the stream dropped too)
+                LiveNet.testUntil = SystemClock.uptimeMillis() + i.getIntExtra("nonet", 0) * 1000L
+                shift?.testDrop(false)
+                if (i.getBooleanExtra("count", false)) LiveHealth.testing = false
                 return
             }
             if (i.getBooleanExtra("stops", false)) {     // the log and each channel's stops, to read from the computer (no addresses)
@@ -1036,14 +1180,14 @@ internal class Live : Activity() {
                 return
             }
             if (i.getBooleanExtra("guidesources", false)) {     // Settings › Guide sources
-                view.testGuideSources()
+                view.showMenus.testGuideSources()
                 return
             }
             val find = i.getIntExtra("guidesearch", -1)
             if (find >= 0 && lineup != null) {     // Guide… › Search for channel number `find`
                 for (ch in lineup!!.all()) {
                     if (ch.num != find) continue
-                    view.testGuideSearch(ch)
+                    view.showMenus.testGuideSearch(ch)
                     break
                 }
                 return
@@ -1052,13 +1196,13 @@ internal class Live : Activity() {
             if (pick >= 0 && lineup != null) {      // Guide… for channel number `pick`, as its menu opens it
                 for (ch in lineup!!.all()) {
                     if (ch.num != pick) continue
-                    view.testGuidePick(ch)
+                    view.showMenus.testGuidePick(ch)
                     break
                 }
                 return
             }
             if (i.getBooleanExtra("streaminfo", false)) {     // Stream info, as About's button opens it
-                view.streamInfo()
+                view.showMenus.streamInfo()
                 return
             }
             val remind = i.getIntExtra("remind", -1)
@@ -1109,7 +1253,7 @@ internal class Live : Activity() {
             }
             val said = i.getStringExtra("voice")
             if (said != null) {     // as said into the remote in Live TV: tunes, or "add … to favourites", else a search
-                if (!view.voiceWatch(said)) view.flash("voice: no channel for \"$said\"")
+                if (!view.voiceAsk.voiceWatch(said)) view.notices.flash("voice: no channel for \"$said\"")
                 return
             }
             val s = i.getStringExtra("style") ?: return
@@ -1191,8 +1335,8 @@ internal class Live : Activity() {
             .setLoadControl(loadGuard!!)
             .build()
         player = p
-        p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+        joining = false
+        p.setAudioAttributes(SOUND, true)
         p.setWakeMode(C.WAKE_MODE_NETWORK)
         p.setVideoSurfaceView(surface)
         p.addListener(listener)
@@ -1258,7 +1402,7 @@ internal class Live : Activity() {
     /** `id` in use instead (its channels, favorites, guide). */
     fun switchPlaylist(id: String) {
         if (XmltvStore.running()) {
-            view.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
+            view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
             return
         }
         if (id == LivePlaylists.active(this)) return
@@ -1288,7 +1432,7 @@ internal class Live : Activity() {
             icons.add("schedule")
             acts.add(Runnable {
                 LivePlaylists.setPending(this, id)
-                view.flash(Ui.tr("Muda quando a gravação terminar", "Switches when the recording ends"))
+                view.notices.flash(Ui.tr("Muda quando a gravação terminar", "Switches when the recording ends"))
             })
             labels.add(Ui.tr("Parar e mudar", "Stop it and switch"))
             icons.add("stop")
@@ -1311,13 +1455,13 @@ internal class Live : Activity() {
 
     private fun switchNow(id: String) {
         if (XmltvStore.running()) {
-            view.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
+            view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
             return
         }
         releasePlayer()
         LivePlaylists.switchTo(this, id)
         playlistChanged(true)
-        view.flash(Ui.tr("Usando ", "Using ") + LivePlaylists.nameOf(this, id))
+        view.notices.flash(Ui.tr("Usando ", "Using ") + LivePlaylists.nameOf(this, id))
     }
 
     /** The playlists in a list (hold OK on Home in the menu). */
@@ -1338,7 +1482,7 @@ internal class Live : Activity() {
     /** The sign-in screen for another account (Back there goes back to this one). */
     fun addPlaylist() {
         if (XmltvStore.running()) {
-            view.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
+            view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
             return
         }
         leavePlaylist(null, Runnable {
@@ -1366,7 +1510,7 @@ internal class Live : Activity() {
         loading = false
         loadRun++
         createPlayer()
-        view.guideReplaced()
+        view.guideShows.guideReplaced()
         view.closeMenu()
         if (load && Xtream.signedIn(this)) load() else view.showSignIn()
     }
@@ -1519,7 +1663,7 @@ internal class Live : Activity() {
 
     /** The stream opened early, kept for play() a few seconds; not taken by then (another channel, a PIN asked), closed. */
     private fun keepEarly(sh: LiveTimeshift, url: String, run: Int) {
-        if (run != loadRun || playing != null || isFinishing || isDestroyed) {
+        if (run != loadRun || playing != null || away || isFinishing || isDestroyed) {
             sh.stop()
             return
         }
@@ -1552,7 +1696,7 @@ internal class Live : Activity() {
         src.id = p.getInt("earlyId", -1)
         src.url = p.getString("earlyUrl", "") ?: ""
         src.category = p.getString("earlyCat", null)
-        if (src.id < 0) return
+        if (src.id < 0 || LiveKeep.has()) return      // kept playing: taken on as it is
         earlyAsked = true
         val app = applicationContext
         Thread({
@@ -1587,7 +1731,7 @@ internal class Live : Activity() {
         if (LiveOptions.hideNoGuide(this)) LiveGroups.onlyGuided(l, XmltvStore.guided(this))
         applyLogos(l)
         if (LiveProfiles.kids(this)) l = LiveProfiles.kidsOnly(this, l)     // a Kids profile: the children's channels only
-        l.countries = LiveCountry.categories(l)      // the list's country tags (a fifth of a second on the screen's thread)
+        if (l.countries == null) l.countries = LiveCountry.categories(l)      // the list's country tags (a fifth of a second on the screen's thread)
         return l
     }
 
@@ -1598,7 +1742,7 @@ internal class Live : Activity() {
             io.execute { LiveFollow.sync(app) }
             io.execute {      // the subscription: asked again, and a word when it ends soon (once a day)
                 val a = Xtream.account(app)
-                if (a != null) main.post { view.subscriptionEnding(a) }
+                if (a != null) main.post { view.notices.subscriptionEnding(a) }
             }
         }
         lineup = l
@@ -1656,7 +1800,7 @@ internal class Live : Activity() {
         }
         val start = find(last)
         if (start == null) {
-            view.openGuide()   // first time: pick a channel
+            view.guidePage.openGuide()   // first time: pick a channel
         } else {
             val plain = !askGuide && askDigit < 0 && askSearch == null
             play(start)
@@ -1720,8 +1864,10 @@ internal class Live : Activity() {
             val m = saved.byId[ch.id]
             if (m != null && !m[1].isEmpty()) ch.logo = m[1]
         }
+        // Read here, not on the thread: by then the list may be on screen, which adds its own rows to the categories (Live
+        // TV closed with a ConcurrentModificationException, each time it opened after the provider's list changed).
+        val categoryCountry = l.countries ?: LiveCountry.categories(l).also { l.countries = it }
         Thread({
-            val categoryCountry = LiveCountry.categories(l)
             var complete = fresh
             if (complete) for (ch in before.keys) {
                 val m = saved.byId[ch.id]
@@ -1806,7 +1952,7 @@ internal class Live : Activity() {
             if (l != null) keepPrepared(app, snapshot(l))
             if (l != null) main.post {
                 show(l)
-                view.guideReplaced()       // the shows kept per channel were its old guide's: read again
+                view.guideShows.guideReplaced()       // the shows kept per channel were its old guide's: read again
                 if (guide && !XmltvStore.running()) updateGuide(true)
             }
         }
@@ -1833,20 +1979,21 @@ internal class Live : Activity() {
         }
         if (askGuide) {
             askGuide = false
-            view.openGuide()
+            view.guidePage.openGuide()
         }
         if (askDigit >= 0) {
             view.typeDigit(askDigit)
             askDigit = -1
         }
         if (askSearch != null) {
-            if (!view.voiceCommand(askSearch)) view.searchFor(askSearch)       // "what's on tonight?" from Google's voice
+            if (!view.voiceAsk.voiceCommand(askSearch)) view.searchFor(askSearch)       // "what's on tonight?" from Google's voice
             askSearch = null
         }
         if (askSettings >= -1) {     // Glassio's Settings › Live TV
             val s = askSettings
             askSettings = -2
-            view.openSettingsFromHome(s)
+            view.openSettingsFromHome(s, askSettingsRow)
+            askSettingsRow = -1
         }
         if (askRecording != null) {      // the home screen's Continue Watching: a recording
             val r = LiveRecordings.find(this, askRecording)
@@ -1875,6 +2022,7 @@ internal class Live : Activity() {
         askRecording = if (intent == null) null else intent.getStringExtra(EXTRA_RECORDING)
         askPlaylist = if (intent == null) null else intent.getStringExtra(EXTRA_PLAYLIST)
         askSettings = if (intent == null) -2 else intent.getIntExtra(EXTRA_SETTINGS, -2)
+        askSettingsRow = if (intent == null) -1 else intent.getIntExtra(EXTRA_SETTINGS_ROW, -1)
         if (askResume >= 0) {
             val rp = Xtream.Program()
             resumeProgram = rp
@@ -1889,6 +2037,11 @@ internal class Live : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        justAsked = intent
+        if (remaking) {      // being made again with changed settings: the one made next does what's asked
+            askedAgain = intent
+            return
+        }
         readIntent(intent)
         asked()
     }
@@ -1905,7 +2058,7 @@ internal class Live : Activity() {
         if (familyBlocks(Runnable { play(ch) })) return
         if (waitsForRating(ch)) return
         if (locked(ch) || ratedLocked(onNowOf(ch))) {
-            view.askPin({ unlocked = true; play(ch) }, { if (playing == null) view.openGuide() })
+            view.askPin({ unlocked = true; play(ch) }, { if (playing == null) view.guidePage.openGuide() })
             return
         }
         if (streamsFull(ch, Runnable { play(ch) })) return
@@ -2037,12 +2190,12 @@ internal class Live : Activity() {
         val recs = LiveStreams.recording(this)
         if (!LiveStreams.over(recs.size, 1, max)) return false
         if (how == LiveOptions.LIMIT_TELLS) {
-            view.flash(Ui.tr("Nenhum canal livre: uma gravação pode ser cortada", "No stream to spare: a recording may be cut off"))
+            view.notices.flash(Ui.tr("Nenhum canal livre: uma gravação pode ser cortada", "No stream to spare: a recording may be cut off"))
             return false
         }
         if (ch != null) for (r in recs) {
             if (r.ch!!.id != ch.id || r.fetch) continue
-            view.flash(Ui.tr("Da gravação", "From its recording"))
+            view.notices.flash(Ui.tr("Da gravação", "From its recording"))
             playRecording(r, Math.max(0, System.currentTimeMillis() - r.start - 12_000))
             return true
         }
@@ -2065,17 +2218,17 @@ internal class Live : Activity() {
                     view.openRecordings()
                 } else if (which <= recs.size) {
                     RecordService.stop(this, recs[which - 1].id)
-                    view.flash(Ui.tr("Gravação parada", "Recording stopped"))
+                    view.notices.flash(Ui.tr("Gravação parada", "Recording stopped"))
                     main.postDelayed({
                         streamPass = true
                         go.run()
                         streamPass = false
                     }, streamGapMs)
                 } else if (playing == null) {
-                    view.openGuide()
+                    view.guidePage.openGuide()
                 }
             })
-            .setOnCancelListener(DialogInterface.OnCancelListener { d -> if (playing == null) view.openGuide() })
+            .setOnCancelListener(DialogInterface.OnCancelListener { d -> if (playing == null) view.guidePage.openGuide() })
             .show()
         return true
     }
@@ -2088,7 +2241,7 @@ internal class Live : Activity() {
         val watching = streaming()
         if (how != LiveOptions.LIMIT_ASKS || !LiveStreams.over(recs.size + 1, if (watching) 1 else 0, max)) {
             RecordService.start(this, it)
-            view.flash(if (how == LiveOptions.LIMIT_TELLS && LiveStreams.over(recs.size + 1, if (watching) 1 else 0, max))
+            view.notices.flash(if (how == LiveOptions.LIMIT_TELLS && LiveStreams.over(recs.size + 1, if (watching) 1 else 0, max))
                 Ui.tr("Nenhum canal livre: uma gravação pode ser cortada", "No stream to spare: a recording may be cut off")
             else Ui.tr("Gravando até ", "Recording until ") + Ui.time(it.end))
             return
@@ -2119,7 +2272,7 @@ internal class Live : Activity() {
                 } else if (which - first < recs.size) {
                     RecordService.stop(this, recs[which - first].id)
                     main.postDelayed({ RecordService.start(this, it) }, streamGapMs)
-                    view.flash(Ui.tr("Gravando até ", "Recording until ") + Ui.time(it.end))
+                    view.notices.flash(Ui.tr("Gravando até ", "Recording until ") + Ui.time(it.end))
                 }
             })
             .show()
@@ -2143,7 +2296,7 @@ internal class Live : Activity() {
     private fun recordAndWatch(it: LiveSchedule.Item) {
         letStreamGo()
         val mine = startId
-        view.flash(Ui.tr("Gravando até ", "Recording until ") + Ui.time(it.end))
+        view.notices.flash(Ui.tr("Gravando até ", "Recording until ") + Ui.time(it.end))
         main.postDelayed({
             RecordService.start(this, it)
             watchFrom(LiveRecordings.idOf(it.ch!!.id, it.start), mine, 0)
@@ -2194,7 +2347,7 @@ internal class Live : Activity() {
             if (it == null || !streaming()) return
             val title = if (it.title.isEmpty()) it.ch!!.name else it.title
             if (LiveOptions.streamLimit(c) != LiveOptions.LIMIT_ASKS) {
-                view.flash(Ui.tr("Nenhum canal livre: uma gravação pode ser cortada", "No stream to spare: a recording may be cut off"))
+                view.notices.flash(Ui.tr("Nenhum canal livre: uma gravação pode ser cortada", "No stream to spare: a recording may be cut off"))
                 return
             }
             resultCode = RESULT_FIRST_USER
@@ -2206,7 +2359,7 @@ internal class Live : Activity() {
 
     private fun askForStream(it: LiveSchedule.Item, title: String) {
         val mine = ++wantedId
-        if (!view.full()) view.flash(Ui.tr("Nenhum canal livre  ·  Gravação em ", "No stream to spare  ·  Recording in ") + LiveStreams.LET_GO_MS / 1000 + " s: " + title)
+        if (!view.full()) view.notices.flash(Ui.tr("Nenhum canal livre  ·  Gravação em ", "No stream to spare  ·  Recording in ") + LiveStreams.LET_GO_MS / 1000 + " s: " + title)
         val until = SystemClock.uptimeMillis() + LiveStreams.LET_GO_MS
         val id = LiveRecordings.idOf(it.ch!!.id, it.start)
         val same = playing != null && playing!!.id == it.ch!!.id
@@ -2229,7 +2382,7 @@ internal class Live : Activity() {
                 if (mine != wantedId) return@Runnable
                 wantedId++
                 RecordService.stop(this, id)
-                view.flash(Ui.tr("Gravação pulada", "Recording skipped"))
+                view.notices.flash(Ui.tr("Gravação pulada", "Recording skipped"))
             })
         main.post(object : Runnable {
             override fun run() {
@@ -2271,6 +2424,9 @@ internal class Live : Activity() {
 
     private fun startNow(ch: Xtream.Channel) {
         if (player == null) return
+        if (joining) soundMine(true)
+        loadGuard?.holdUntil = 0
+        stillSince = 0      // counted from here: from the last visit, it was "stuck" as soon as it opened
         channelTracks(ch)
         if (source == null) source = pickSource(false)
         if (source == null) source = ch
@@ -2281,6 +2437,7 @@ internal class Live : Activity() {
             return
         }
         dropEarly()
+        LiveKeep.drop()
         val item = MediaItem.Builder()
             .setUri(Xtream.streamUrl(this, source!!, format))
             .setMimeType(Xtream.mime(this, Xtream.streamUrl(this, source!!, format), format))
@@ -2480,7 +2637,7 @@ internal class Live : Activity() {
         val pl = player ?: return
         pl.trackSelectionParameters = subtitlePrefs(pl.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT), on).build()
-        if (!on) view.setSubtitle("")
+        if (!on) view.subtitles.setSubtitle("")
     }
 
     /** Plays track `index` of trackNames(type); -1 turns the type off (subtitles off). Subtitles: remembered. */
@@ -2493,7 +2650,7 @@ internal class Live : Activity() {
         }
         if (index < 0) {
             pl.trackSelectionParameters = p.setTrackTypeDisabled(type, true).build()
-            view.setSubtitle("")
+            view.subtitles.setSubtitle("")
             return
         }
         var n = 0
@@ -2541,7 +2698,7 @@ internal class Live : Activity() {
             try {
                 url = Xtream.resolve(app, Xtream.streamUrl(app, src!!, format))!!
             } catch (e: IOException) {
-                main.post { view.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
+                main.post { view.notices.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
                 return@execute
             }
             main.post {
@@ -2551,7 +2708,7 @@ internal class Live : Activity() {
                 val players: MutableList<ResolveInfo> = packageManager.queryIntentActivities(intent, 0)
                 players.removeIf { r -> r.activityInfo.packageName == packageName }
                 if (players.isEmpty()) {
-                    view.flash(Ui.tr("Nenhum outro player nesta TV: instale o VLC, por exemplo", "No other player on this TV: install VLC, for one"))
+                    view.notices.flash(Ui.tr("Nenhum outro player nesta TV: instale o VLC, por exemplo", "No other player on this TV: install VLC, for one"))
                     return@post
                 }
                 if (shift != null && playing != null) endShift()
@@ -2598,7 +2755,7 @@ internal class Live : Activity() {
 
     /** The show on now on `ch`, from the guide Live TV has (null while it loads). */
     private fun onNowOf(ch: Xtream.Channel?): Xtream.Program? {
-        val list: List<Xtream.Program>? = if (ch == null) null else view.programsOf(ch)
+        val list: List<Xtream.Program>? = if (ch == null) null else view.guideShows.programsOf(ch)
         val now = System.currentTimeMillis()
         if (list != null) for (p in list) if (p.start <= now && p.end > now) return p
         return null
@@ -2651,7 +2808,7 @@ internal class Live : Activity() {
         }
         ratingGo = go
         main.postDelayed(go, LiveRating.WAIT_MS)
-        view.flash(Ui.tr("Vendo a classificação…", "Checking the rating…"))
+        view.notices.flash(Ui.tr("Vendo a classificação…", "Checking the rating…"))
         return true
     }
 
@@ -2701,14 +2858,14 @@ internal class Live : Activity() {
                 val ch = playing!!
                 askingRating = true
                 if (player != null) player!!.stop()
-                view.flash(Ui.tr("Este programa pede o PIN", "This show needs the PIN"))
+                view.notices.flash(Ui.tr("Este programa pede o PIN", "This show needs the PIN"))
                 view.askPin({
                     askingRating = false
                     unlocked = true
                     play(ch)
                 }, {
                     askingRating = false
-                    view.openGuide()
+                    view.guidePage.openGuide()
                 })
             }
         }
@@ -2761,7 +2918,7 @@ internal class Live : Activity() {
             familyWarned = true
             val mins = Math.max(1, Math.round(left / 60_000.0))
             val bed = LiveFamily.nextStop(this, id, now) == LiveFamily.BEDTIME
-            view.card(mins.toString() + Ui.tr(" min restantes", " min left"),
+            view.notices.card(mins.toString() + Ui.tr(" min restantes", " min left"),
                 if (bed) Ui.tr("Depois é hora de dormir.", "Then it's bedtime.") else Ui.tr("Depois a TV ao vivo para por hoje.", "Then Live TV stops for today."))
         }
         if (left > LiveFamily.WARN_MS) familyWarned = false
@@ -2881,7 +3038,7 @@ internal class Live : Activity() {
         val copy = LiveMerge.copyOf(lineup!!.all(), playing!!, copiesTried, Predicate { locked(it) }) ?: return false
         AppLog.w("live: " + playing!!.name + " didn't play, trying " + copy.name)
         health(LiveHealth.SWITCHED)
-        view.flash(Ui.tr("Este canal falhou: outra cópia", "This channel failed: trying another copy"))
+        view.notices.flash(Ui.tr("Este canal falhou: outra cópia", "This channel failed: trying another copy"))
         copying = true
         play(copy)
         copying = false
@@ -3046,6 +3203,10 @@ internal class Live : Activity() {
                     return
                 }
             } else stillSince = 0
+            // It's been waiting a while: whose fault it is, known by the time something's done about it.
+            if (state == Player.STATE_BUFFERING && bufferingSince > 0 && up - bufferingSince > 2500 && !netWaiting && !LiveNet.known()) {
+                Thread({ LiveNet.look(applicationContext) }, "whose-fault").start()
+            }
             if (state == Player.STATE_BUFFERING && bufferingSince > 0 && !(loadGuard != null && loadGuard!!.holding) &&
                 up - bufferingSince > (if (wasReady) STUCK_MS else STUCK_FIRST_MS)) {
                 recover(Ui.tr("O sinal travou", "The stream froze"))
@@ -3063,9 +3224,53 @@ internal class Live : Activity() {
         }
     }
 
+    private var netWaiting = false
+    /** The wait going on is the home's connection's: not the channel's to answer for. */
+    private var outage = false
+
+    /**
+     * The home's own connection is down: said so, and the channel (or the past show, from where it was) goes on by itself
+     * once it's back. The TV's buffer, when it plays through it, connects again on its own.
+     */
+    private fun waitForNet() {
+        if (netWaiting && player?.playbackState != Player.STATE_BUFFERING && player?.playbackState != Player.STATE_IDLE) return
+        val up = SystemClock.uptimeMillis()
+        bufferingSince = up
+        positionSince = up
+        stillSince = 0
+        view.setBuffering(true)
+        view.setStatus(Ui.tr("Sem internet. O canal volta sozinho.", "No internet. The channel comes back by itself."))
+        if (netWaiting) return
+        netWaiting = true
+        outage = true
+        LiveHealth.homeDown(this)
+        val app = applicationContext
+        val ch = playing
+        val p = catchup
+        Thread({
+            while (!isDestroyed && playing === ch && catchup === p && LiveNet.look(app) != LiveNet.FINE) SystemClock.sleep(1500)
+            main.post {
+                netWaiting = false
+                if (isDestroyed || player == null || playing == null || playing !== ch || catchup !== p) return@post
+                val s = shift
+                AppLog.w("live: " + ch!!.name + ": the home's own connection is back")
+                bufferingSince = SystemClock.uptimeMillis()
+                rollingStalls.clear()
+                ranOut.clear()
+                if (rolling && s != null && s.started() && s.failure() == null && player!!.playbackState != Player.STATE_IDLE) return@post
+                reconnects = 0
+                retry()
+            }
+        }, "net-back").start()
+    }
+
     /** The stream stopped (`why`, for the message): the merged channel's next source, else the same one again. */
     private fun recover(why: String) {
         if (playing == null) return
+        if (recordingFile == null && LiveNet.down()) {      // not the channel's: nothing held against it, no other source tried
+            waitForNet()
+            return
+        }
         noteStop()
         AppLog.w("live: " + playing!!.name + ": " + why + (if (source == null) "" else " on " + LiveMerge.label(source!!)))
         if (source != null && catchup == null) LiveReliability.note(this, source!!.id)
@@ -3082,7 +3287,7 @@ internal class Live : Activity() {
             failed.add(source!!.id)
             val next = light ?: LiveMerge.pick(this, playing!!, catchup != null, failed)
             if (next != null) {
-                view.flash(if (light != null) Ui.tr("Conexão lenta: ", "Slow connection: ") + LiveMerge.label(next)
+                view.notices.flash(if (light != null) Ui.tr("Conexão lenta: ", "Slow connection: ") + LiveMerge.label(next)
                 else why + Ui.tr(": outra fonte", ": another source") + " (" + LiveMerge.label(next) + ")")
                 health(LiveHealth.SWITCHED)
                 chosenSource = -1
@@ -3095,7 +3300,7 @@ internal class Live : Activity() {
             view.setBuffering(false)
             view.setStatus(why + Ui.tr(". OK para tentar de novo.", ". OK to try again."))
         } else {
-            view.flash(why + Ui.tr(": conectando de novo", ": connecting again"))
+            view.notices.flash(why + Ui.tr(": conectando de novo", ": connecting again"))
         }
     }
 
@@ -3137,7 +3342,7 @@ internal class Live : Activity() {
         val ch: Xtream.Channel = found
         io.execute {
             for (tries in 0 until 25) {
-                val list: List<Xtream.Program>? = view.programsOf(ch)
+                val list: List<Xtream.Program>? = view.guideShows.programsOf(ch)
                 if (list != null) for (p in list) if (p.start <= at && p.end > at) {
                     main.post { playCatchup(ch, p, from) }
                     return@execute
@@ -3154,7 +3359,7 @@ internal class Live : Activity() {
         stuckTries = if (LiveCatchup.stuck(at, retriedAt)) stuckTries + 1 else 0
         val to = LiveCatchup.retryFrom(at, stuckTries, length())
         retriedAt = to
-        if (to > at) view.flash(Ui.tr("Parte com problema: pulando", "Damaged part: skipping ahead"))
+        if (to > at) view.notices.flash(Ui.tr("Parte com problema: pulando", "Damaged part: skipping ahead"))
         return to
     }
 
@@ -3178,7 +3383,7 @@ internal class Live : Activity() {
         AppLog.w("live: " + playing!!.name + " stalls on " + LiveMerge.label(source!!) + ", now " + LiveMerge.label(next))
         LiveReliability.note(this, source!!.id)
         health(LiveHealth.SWITCHED)
-        view.flash(Ui.tr("Conexão lenta: ", "Slow connection: ") + LiveMerge.label(next))
+        view.notices.flash(Ui.tr("Conexão lenta: ", "Slow connection: ") + LiveMerge.label(next))
         switchSource(next)
     }
 
@@ -3265,10 +3470,10 @@ internal class Live : Activity() {
             startActivityForResult(i, VOICE)
         } catch (e: ActivityNotFoundException) {
             heard = null
-            view.flash(Ui.tr("A busca por voz não está disponível nesta TV", "Voice search isn't available on this TV"))
+            view.notices.flash(Ui.tr("A busca por voz não está disponível nesta TV", "Voice search isn't available on this TV"))
         } catch (e: SecurityException) {
             heard = null
-            view.flash(Ui.tr("A busca por voz não está disponível nesta TV", "Voice search isn't available on this TV"))
+            view.notices.flash(Ui.tr("A busca por voz não está disponível nesta TV", "Voice search isn't available on this TV"))
         }
     }
 
@@ -3405,7 +3610,13 @@ internal class Live : Activity() {
     }
 
     private var askRecording: String? = null
+    /** What this screen was last opened again for, until it shows (some Android versions say so before onStart, some after). */
+    private var justAsked: Intent? = null
+    private var remaking = false
+    /** Going back to Glassio's Settings, which opened one of these. */
+    @JvmField var backToSettings = false
     private var askSettings = -2
+    private var askSettingsRow = -1
 
     /**
      * Watch on Home: the channel goes on in a small window on Glassio's home screen while you browse. Its address is
@@ -3415,7 +3626,7 @@ internal class Live : Activity() {
     fun watchOnHome() {
         val ch = playing ?: return
         if (catchup != null || recordingFile != null) {
-            view.flash(Ui.tr("Só canais ao vivo", "Live channels only"))
+            view.notices.flash(Ui.tr("Só canais ao vivo", "Live channels only"))
             return
         }
         val src = source ?: ch
@@ -3426,14 +3637,14 @@ internal class Live : Activity() {
             try {
                 url = Xtream.resolve(app, Xtream.streamUrl(app, src, format))!!
             } catch (e: IOException) {
-                main.post { view.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
+                main.post { view.notices.flash(Ui.tr("O portal não deu o endereço do canal", "The portal didn't give the channel's address")) }
                 return@execute
             }
             val mime = Xtream.mime(app, url, format)
             val put = LiveHome.putMini(app, url, mime, ch)
             main.post {
                 if (!put) {
-                    view.flash(Ui.tr("Não deu para abrir no início", "Couldn't open it on Home"))
+                    view.notices.flash(Ui.tr("Não deu para abrir no início", "Couldn't open it on Home"))
                     return@post
                 }
                 if (shift != null) endShift()
@@ -3528,9 +3739,9 @@ internal class Live : Activity() {
                     val how = if (left >= 60) (left / 60).toString() + Ui.tr(" min ", " min ") + left % 60 + " s" else "$left s"
                     if (LiveOptions.adBreaksAuto(this@Live)) {
                         player!!.seekTo(end)
-                        view.flash(Ui.tr("Intervalo pulado", "Ad break skipped"))
+                        view.notices.flash(Ui.tr("Intervalo pulado", "Ad break skipped"))
                     } else {
-                        view.card(Ui.tr("Intervalo comercial", "Ad break"), how, Ui.tr("OK para pular", "OK to skip"), Runnable {
+                        view.notices.card(Ui.tr("Intervalo comercial", "Ad break"), how, Ui.tr("OK para pular", "OK to skip"), Runnable {
                             if (player != null && recordingFile != null) player!!.seekTo(end)
                         })
                     }
@@ -3617,7 +3828,7 @@ internal class Live : Activity() {
             return Following(next.title, Ui.tr("Gravado", "Recorded") + "  ·  " + view.nameWithCountry(ch), Ui.tr("Assistir", "Play now"),
                 Runnable { playRecording(next) })
         }
-        val n = LiveCatchup.after(view.programsOf(ch), p.start, p.end) ?: return null
+        val n = LiveCatchup.after(view.guideShows.programsOf(ch), p.start, p.end) ?: return null
         if (n.start <= now && n.end > now) {        // on now: the channel live
             return Following(n.title, Ui.tr("Agora", "Now") + "  ·  " + view.nameWithCountry(ch), Ui.tr("Assistir ao vivo", "Watch live"),
                 Runnable { backToLive() })
@@ -3731,7 +3942,7 @@ internal class Live : Activity() {
         }
         val f = following()
         if (f == null && recordingFile == null && tries > 0) {
-            val list: List<Xtream.Program>? = view.programsOf(ch)
+            val list: List<Xtream.Program>? = view.guideShows.programsOf(ch)
             if (list == null || list.isEmpty()) {
                 main.postDelayed({ if (playing === ch && catchup === p) upNext(tries - 1) }, 1000)
                 return
@@ -3739,7 +3950,7 @@ internal class Live : Activity() {
         }
         if (f == null) backToLive()
         else if (how == LiveOptions.NEXT_CARD) endWithCard(f)
-        else view.upNext(f.title, f.sub, f.label, f.play, Runnable { backToLive() })
+        else view.notices.upNext(f.title, f.sub, f.label, f.play, Runnable { backToLive() })
     }
 
     /** From a past program back to its channel live. */
@@ -3873,6 +4084,12 @@ internal class Live : Activity() {
         return shiftFrom + Math.max(0, player!!.currentPosition)
     }
 
+    /** The sound's own time (LiveStamp) where the player's 0 is in the buffer; -1: not read. */
+    @Volatile private var shiftStamp = -1L
+    @Volatile private var shiftOffset = 0L
+
+    private fun stampNow(): Long = if (shiftStamp < 0 || !shiftPlaying || player == null) -1 else shiftStamp + Math.max(0, player!!.currentPosition)
+
     /**
      * Rewind any channel (Live TV › Settings): the channel plays through the TV's own buffer from the start, its last
      * 15 minutes kept, so ◀ goes back on any channel. At live it shows as live; behind it, as paused live TV does.
@@ -3884,13 +4101,29 @@ internal class Live : Activity() {
         // account's streams are few).
         val pre = early
         early = null
-        if (pre != null && earlyUrl == Xtream.streamUrl(this, source!!, "ts") && pre.failure() == null) {
+        val kept = LiveKeep.take(Xtream.streamUrl(this, source!!, "ts"))
+        if (kept != null) {
+            AppLog.w("live: " + ch.name + ": goes on with the stream kept playing")
+            pre?.stop()
+            shift = kept.shift
+            if (kept.start > 0) {      // still playing on the home screen: on from there the moment it gets to it
+                loadGuard?.holdUntil = kept.start
+                soundMine(false)
+            }
+        } else if (pre != null && earlyUrl == Xtream.streamUrl(this, source!!, "ts") && pre.failure() == null) {
             AppLog.w("live: " + ch.name + ": its stream was opened early")
             shift = pre
         } else {
             pre?.stop()
             shift = LiveTimeshift(this, source, LiveTimeshift.ROLLING_MS)
         }
+        shift!!.shownAs = ch
+        val mine = shift!!
+        mine.onDrop = Runnable { main.post {
+            if (shift !== mine || player == null) return@post
+            mine.inHand(player!!.totalBufferedDuration)
+            AppLog.w("live: " + ch.name + ": dropped with " + player!!.totalBufferedDuration + " ms in hand")
+        } }
         earlyUrl = null
         // For next time: this stream, opened again as Live TV opens if it's still the channel (earlyFromLast).
         source?.let { s -> prefs().edit().putInt("earlyFor", ch.id).putInt("earlyId", s.id).putString("earlyUrl", s.url)
@@ -3900,8 +4133,10 @@ internal class Live : Activity() {
         view.setStatus("")
         view.tuning()
         // A few seconds in hand before the first go (live, through the TV's buffer): see LiveOptions.Unstuck.startMs.
-        if (loadGuard != null) loadGuard!!.startMs = START_RESERVE_MS
-        playShift(0)       // at the newest as it comes in (the player waits for the first of it)
+        // (Kept playing: there already.)
+        if (loadGuard != null) loadGuard!!.startMs = if (kept == null) START_RESERVE_MS else 0
+        // At the newest as it comes in (the player waits for the first of it); kept playing: a few seconds back, at once.
+        if (kept != null && kept.start > 0) playShift(kept) else playShift(if (kept == null) 0 else kept.time)
         val s = shift
         main.postDelayed({
             if (shift === s && !s!!.started() && playing === ch) {
@@ -3931,24 +4166,49 @@ internal class Live : Activity() {
         val s = shift
         main.postDelayed({
             if (shift === s && !s!!.started()) {
-                view.flash(if (s.failure() != null) s.failure() else Ui.tr("Não deu para pausar este canal", "Couldn't pause this channel"))
+                view.notices.flash(if (s.failure() != null) s.failure() else Ui.tr("Não deu para pausar este canal", "Couldn't pause this channel"))
                 play(playing!!)
             }
         }, 15_000)
     }
 
+    /** Over what's missing from the stream, when it comes to it (LiveTimeshift.holeAt). */
+    private val overHoles: Runnable = object : Runnable {
+        override fun run() {
+            val sh = shift ?: return
+            val pl = player ?: return
+            if (shiftPlaying && pl.playWhenReady && sh.hasHoles()) {
+                val to = sh.holeAt(shiftFrom, shiftAt(), pl.playbackState == Player.STATE_BUFFERING)
+                if (to >= 0) {
+                    AppLog.w("live: " + playing?.name + ": over what's missing")
+                    playShift(to)
+                }
+            }
+            main.postDelayed(this, 250)
+        }
+    }
+
     /** Plays the buffer from moment `time` (the stream's clock; the player waits at the newest for what comes next). */
-    private fun playShift(time: Long) {
+    private fun playShift(time: Long) = playShift(time, null)
+
+    private fun playShift(join: LiveKeep.Join) = playShift(join.time, join)
+
+    /** `join`: taken over from the home screen's window, from the exact moment it says. */
+    private fun playShift(time: Long, join: LiveKeep.Join?) {
         val sh = shift ?: return
         val pl = player ?: return
-        val offset = sh.offsetAt(time)
+        val offset = join?.offset ?: sh.offsetAt(time)
         shiftFrom = sh.timeAt(offset)
         shiftPlaying = true
-        val source = ProgressiveMediaSource.Factory(sh.sources(), extractors!!)
+        shiftStamp = -1
+        shiftOffset = offset
+        main.removeCallbacks(overHoles)
+        main.postDelayed(overHoles, 250)
+        val source = ProgressiveMediaSource.Factory(sh.sources(), if (join == null) extractors!! else LiveMidway(extractors!!))
             .createMediaSource(MediaItem.Builder().setUri("timeshift:$offset").setMimeType(MimeTypes.VIDEO_MP2T).build())
         wasReady = false
         view.setBuffering(true)
-        pl.setMediaSource(source)
+        if (join == null) pl.setMediaSource(source) else pl.setMediaSource(source, join.skip)
         pl.prepare()
         pl.play()
         view.tracksChanged()
@@ -3987,7 +4247,7 @@ internal class Live : Activity() {
                 speedRefused = if (playing == null) -1 else playing!!.id
                 setSpeeding(false)
                 if (LiveOptions.catchUpSpeed(this@Live) == LiveOptions.SPEED_BUTTON) {
-                    view.flash(Ui.tr("O som deste canal não acelera", "This channel's sound can't be sped up"))
+                    view.notices.flash(Ui.tr("O som deste canal não acelera", "This channel's sound can't be sped up"))
                 }
                 return
             }
@@ -4213,10 +4473,10 @@ internal class Live : Activity() {
             ty = by + (bh - vh * s) / 2 - top
         } else if (preview) {
             val k = sw / 1920f
-            val bx = (LiveView.P_X + previewDx) * k
-            val by = LiveView.P_Y * k
-            val bw = LiveView.P_W * k
-            val bh = LiveView.P_H * k
+            val bx = (LiveGuideLayout.P_X + previewDx) * k
+            val by = LiveGuideLayout.P_Y * k
+            val bw = LiveGuideLayout.P_W * k
+            val bh = LiveGuideLayout.P_H * k
             s = Math.min(bw / vw, bh / vh)
             tx = bx + (bw - vw * s) / 2 - left
             ty = by + (bh - vh * s) / 2 - top

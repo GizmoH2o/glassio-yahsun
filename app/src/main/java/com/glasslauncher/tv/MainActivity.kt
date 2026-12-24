@@ -58,9 +58,11 @@ class MainActivity : ComponentActivity() {
                 .putExtra(HomeKeyService.EXTRA_BY_KEY, false)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             if (asked) home.putExtra(AskFor.EXTRA_HANDED, true)
+            // Closed first: with no home screen running (just updated, or stopped), Android gave the launch back to this
+            // copy, on top and closing, and nothing came up.
+            finish()
             if (runCatching { startActivity(home) }.isSuccess) {
                 handedOver = true
-                finish()
                 @Suppress("DEPRECATION") overridePendingTransition(0, 0)
                 return
             }
@@ -206,15 +208,38 @@ class MainActivity : ComponentActivity() {
         openTodayInTheMorning()
         rescueNote()
         // Live TV's "open when the TV starts" (its settings): the first time the home screen shows after a boot.
+        keepPlaying()
         Thread {
             runCatching { com.glasslauncher.tv.live.LiveHome.homeShown(this) }
             runCatching { com.glasslauncher.tv.live.LiveHome.guideLook(this) }
         }.start()
     }
 
+    /** Just come from Live TV with its channel still playing (Settings › Keep the channel playing): on in the small window. */
+    private fun keepPlaying() {
+        com.glasslauncher.tv.ui.MiniLive.resumed()
+        if (!(application as GlassApp).settings.keepPlaying) return
+        Thread({
+            // Live TV writes it as it goes, which may be this very moment.
+            repeat(16) {
+                val m = runCatching { com.glasslauncher.tv.live.LiveKeep.takeNote(this) }.getOrNull()
+                if (m != null) {
+                    // The stream asked for from here: the screen's thread has the home screen to draw just now.
+                    val kept = com.glasslauncher.tv.live.KeptStream(this)
+                    if (runCatching { kept.join() }.isFailure) { kept.release(false); return@Thread }
+                    runOnUiThread { if (resumed) com.glasslauncher.tv.ui.MiniLive.goOn(this, m, kept) else kept.release(false) }
+                    return@Thread
+                }
+                Thread.sleep(30)
+            }
+        }, "keep-playing").start()
+    }
+
     override fun onPause() {
         super.onPause()
+        com.glasslauncher.tv.ui.MiniLive.paused()
         resumed = false
+        (application as GlassApp).settings.let { com.glasslauncher.tv.ui.HomeGround.save(this, com.glasslauncher.tv.ui.themeFor(it.theme, it.dockStyle, it.highContrast)) }
         com.glasslauncher.tv.ui.Notice.front = false
         KeyHub.homeInFront = false
     }
@@ -392,6 +417,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (handedOver) return      // closing: what's asked is the home screen's to take (taken here, it was lost)
         handleExtras(intent)
         // Home pressed while we are already in front: go back to the plain home view. Not when Google TV's launcher was
         // only seen coming up (HomeKeyService's fallback) just after a page was asked for: Glassio starting (after an
@@ -446,7 +472,7 @@ class MainActivity : ComponentActivity() {
         val mini = com.glasslauncher.tv.ui.MiniLive
         if (event.keyCode == KeyEvent.KEYCODE_BACK && mini.now.value != null) {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
-                if (mini.selected.value) mini.close() else mini.selectRequest.intValue++
+                if (mini.selected.value) mini.close(true) else mini.selectRequest.intValue++
             }
             return true
         }

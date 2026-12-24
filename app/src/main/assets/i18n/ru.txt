@@ -1183,3 +1183,44 @@ Record every episode	Записывать каждую серию
 Recording every episode	Запись каждой серии
 Repeats	Повторы
 Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Ничего в ближайшие 7 дней. Серии появятся здесь, как только будут в программе.
+Keep the channel playing	Канал продолжает играть
+Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	При выходе из эфира на главный экран или в поиск канал продолжается в маленьком окне. OK возвращает на весь экран, «Назад» закрывает
+Presets	Наборы настроек
+Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Много настроек сразу: Простой, Кино, Спорт или Быстрый. Сначала видно, что изменится, и всё можно отменить
+Use it	Применить
+Undo the preset	Отменить набор
+As it was before	Всё как раньше
+Live TV didn't answer. Try again	Прямой эфир не ответил. Попробуйте ещё раз
+Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Сейчас не удаётся прочитать настройки прямого эфира. Они есть и в самом эфире: Меню › Настройки.
+Reading Live TV's settings…	Чтение настроек прямого эфира…
+Subscription and playlists	Подписка и плейлисты
+Settings over the picture	Настройки поверх картинки
+The same settings in Live TV, with the channel behind them	Те же настройки в прямом эфире, на фоне канала
+Fewer settings	Меньше настроек
+Advanced	Дополнительно
+The rest of this page's settings	Остальные настройки этой страницы
+Player	Плеер
+Live TV design	Вид прямого эфира
+Family & account	Семья и аккаунт
+Simple	Простой
+Sport fan	Спорт
+Fast	Быстрый
+Trailers don't play by themselves	Трейлеры не включаются сами
+No suggestions, automatic rows or At a glance	Без рекомендаций, автоматических рядов и «Кратко»
+No match ticker, News tab or Sport tab	Без строки матчей и вкладок «Новости» и «Спорт»
+No titles above your apps	Без тайтлов над приложениями
+Trailers play by themselves, with sound in the open card	Трейлеры включаются сами, в открытой карточке со звуком
+Posters open up as you rest on them	Постеры раскрываются, когда вы на них задерживаетесь
+The page takes the picture's colour	Страница берёт цвет картинки
+Titles above your apps	Тайтлы над приложениями
+Sport and Following tabs in the top bar	Вкладки «Спорт» и «Отслеживаемое» в верхней панели
+Matches and scores on Home	Матчи и счёт на главной
+Popular teams and leagues to follow	Популярные команды и лиги для отслеживания
+Your next match on the screensaver	Ваш следующий матч на заставке
+Lighter pictures and glass	Облегчённые картинки и стекло
+Posters don't open up	Постеры не раскрываются
+No colour from the picture or titles above your apps	Без цвета от картинки и тайтлов над приложениями
+A calm Home: your lists, what's on and your apps	Спокойная главная: ваши списки, что в эфире и приложения
+Big pictures that move, and trailers	Большие живые картинки и трейлеры
+Your teams first, everywhere	Ваши команды везде на первом месте
+For a slower TV: the smoothest it can be	Для медленного ТВ: максимально плавно

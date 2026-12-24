@@ -21,7 +21,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
 
     class Later(@JvmField val time: String?, @JvmField val title: String?, @JvmField val press: Runnable?)
 
-    private val slide = Spring(0.28f, 0.9f, 0f)
+    private val slide = Spring.enter()
     private val r = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lift = Paint(Paint.ANTI_ALIAS_FLAG)

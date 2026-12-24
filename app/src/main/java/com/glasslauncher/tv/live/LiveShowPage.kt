@@ -329,8 +329,8 @@ internal class LiveShowPage(
     /** The page, drawn by hand (1920 × 1080 space, k = width / 1920). */
     private inner class Page(c: Context) : View(c) {
         private val fit = TextPaint()
-        private val appear = Spring(0.32f, 0.9f, 0f)
-        private val at = Spring(0.28f, 0.9f, 0f)
+        private val appear = Spring.enter()
+        private val at = Spring.select()
         private val src = Rect()
         private val box = RectF()
         private val tagPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -409,11 +409,11 @@ internal class LiveShowPage(
         private lateinit var g3About: TextPaint
         private var g3AboutLayout: StaticLayout? = null
         private var g3AboutText: String? = null
-        private val g3Buttons = Spring(0.28f, 0.9f, 0f)
-        private val g3Now = Spring(0.28f, 0.9f, 0f)
-        private val g3Air = Spring(0.28f, 0.9f, 0f)
-        private val g3Past = Spring(0.28f, 0.9f, 0f)
-        private val g3Page = Spring(0.28f, 0.9f, 0f)
+        private val g3Buttons = Spring.select()
+        private val g3Now = Spring.select()
+        private val g3Air = Spring.select()
+        private val g3Past = Spring.select()
+        private val g3Page = Spring.select()
         private val g3Clip = Path()
 
         /** The picture's shades, into the page's colour [bg] (the design's, or the picture's tint). */
@@ -435,7 +435,7 @@ internal class LiveShowPage(
 
         private fun g3Paints(w: Float) {
             g3Shades(w, LiveTheme.bg)
-            g3Kicker = Ui.text(Ui.semibold, 18 * k, LiveTheme.accent)
+            g3Kicker = Ui.text(Ui.semibold, 18 * k, LiveTheme.liveText())
             g3Kicker.letterSpacing = 0.08f
             g3Where = Ui.text(Ui.semibold, 20 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
             g3Title = Ui.text(Ui.displaySemibold, 66 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
@@ -505,7 +505,8 @@ internal class LiveShowPage(
             val te = 1 - (1 - g3TintIn) * (1 - g3TintIn)
             val pageBg = if (g3Tint == 0) LiveTheme.bg else blend(LiveTheme.bg, g3Tint, te)
             if (pageBg != g3ShadedFor) g3Shades(w, pageBg)
-            c.drawColor(pageBg)
+            // No picture of its own: Glassio's page ground, as the guide it opens over.
+            if (hero == null) LiveTheme.background(c, width, height, 1f) else c.drawColor(pageBg)
             c.save()
             c.translate(0f, -g3Page.value)      // more rows than fit: the page moves up to the one in focus
             if (hero != null) {
@@ -625,7 +626,8 @@ internal class LiveShowPage(
                 box.set(bx, by, bx + bw, by + bh)
                 fill.shader = null
                 fill.color = if (on) LiveTheme.tile else LiveTheme.pg(0x2EFFFFFF)
-                c.drawRoundRect(box, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                val br = LiveTheme.button(bh, 18 * k * LiveTheme.rounding())
+                c.drawRoundRect(box, br, br, fill)
                 c.drawText(l, bx + 33 * k, by + bh / 2 + Ui.halfCap(g3Button), if (on) g3ButtonOn else g3Button)
                 bx += bw + gap
             }
@@ -785,7 +787,7 @@ internal class LiveShowPage(
             val age = LiveTmdb.age(context, show)
             if (age > 0) px = drawPill(c, "$age+", px, y, LiveTheme.chip()) + 14 * k
             val tag = if (past && show.live) 0 else LiveTags.tag(show, LiveOptions.guideTags(context))
-            if (tag != 0) px = drawPill(c, LiveTags.text(tag)!!, px, y, if (tag == LiveTags.LIVE_TAG) 0xFFE0352B.toInt() else if (tag >= LiveTags.PREMIERE_TAG) 0xFF9A6A00.toInt() else LiveTheme.chip()) + 14 * k
+            if (tag != 0) px = drawPill(c, LiveTags.text(tag)!!, px, y, if (tag == LiveTags.LIVE_TAG) LiveTheme.accent else if (tag >= LiveTags.PREMIERE_TAG) 0xFF9A6A00.toInt() else LiveTheme.chip()) + 14 * k
             val facts = StringBuilder()
             if (tag == LiveTags.REPEAT_TAG && !firstOn.isEmpty()) facts.append(firstOn)
             if (info != null && !info.year.isEmpty()) facts.append(if (facts.length > 0) "  ·  " else "").append(info.year)

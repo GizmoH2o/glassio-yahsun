@@ -131,7 +131,7 @@ internal class LivePinPad private constructor(
     /** The card, drawn by hand (1920 × 1080 space, k = width / 1920). */
     private inner class Pad(c: Context) : View(c) {
         private val r = RectF()
-        private val appear = Spring(0.32f, 0.9f, 0f)
+        private val appear = Spring.enter()
         private var fill: Paint? = null
         private lateinit var ring: Paint
         private lateinit var titleP: Paint

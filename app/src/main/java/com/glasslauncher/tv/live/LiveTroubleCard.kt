@@ -140,7 +140,7 @@ internal class LiveTroubleCard(private val view: LiveView) {
         val x = (1920 * k - wd) / 2
         val y = (1080 - 72) * k - ht
         r.set(x, y, x + wd, y + ht)
-        val rr = LiveTheme.panelRound(24 * k)
+        val rr = LiveTheme.rowRound(k, 24f)
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF5000000.toInt()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)

@@ -244,7 +244,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         val key = Xtream.fold(title)
         if (key.isEmpty()) return null
         var best: Array<Any?>? = null
-        val own = view.programsOf(ch!!)
+        val own = view.guideShows.programsOf(ch!!)
         if (own != null) for (p in own) {
             if (p.start > from && Xtream.fold(p.title) == key && (best == null || p.start < (best[1] as Xtream.Program).start)) best = arrayOf(ch, p)
         }
@@ -306,7 +306,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         icons.add("record")
         acts.add(Runnable {
             LiveSchedule.add(c, LiveView.item(LiveSchedule.RECORD, ch, p))
-            view.flash(Ui.tr("Grava às ", "Records at ") + dayTime(p.start))
+            view.notices.flash(Ui.tr("Grava às ", "Records at ") + dayTime(p.start))
             reload()
         })
     }
@@ -336,7 +336,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                     it.ch = live.channelOf(r.ch!!)
                     if (r.fetch) LiveRecordings.delete(c, r.id)
                     RecordService.fetch(c, it)
-                    view.flash(Ui.tr("Da reprise, assim que houver um canal livre", "From catch-up, as soon as there's a stream"))
+                    view.notices.flash(Ui.tr("Da reprise, assim que houver um canal livre", "From catch-up, as soon as there's a stream"))
                     page.postDelayed({ reload() }, 1200)
                 })
             }
@@ -351,7 +351,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 p.start = r.showStart()
                 p.end = r.showEnd()
                 dismiss()
-                view.playPast(live.channelOf(r.ch!!), p)
+                view.guidePage.playPast(live.channelOf(r.ch!!), p)
             })
         }
         if (!empty(r)) {
@@ -400,7 +400,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         icons.add("close")
         acts.add(Runnable {
             LiveSchedule.cancel(c, it.key())
-            view.flash(Ui.tr("Gravação cancelada", "Recording cancelled"))
+            view.notices.flash(Ui.tr("Gravação cancelada", "Recording cancelled"))
             reload()
         })
         addNext(next, labels, icons, acts)
@@ -427,7 +427,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 .setIcons("close")
                 .setItems(arrayOf(Ui.tr("Cancelar a gravação", "Cancel the recording"))) { _, _ ->
                     LiveSchedule.cancel(c, it.key())
-                    view.flash(Ui.tr("Gravação cancelada", "Recording cancelled"))
+                    view.notices.flash(Ui.tr("Gravação cancelada", "Recording cancelled"))
                     reload()
                 }
                 .show()
@@ -459,7 +459,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                     view.playFromRecordings(r)
                 } else if (on && which == 1) {
                     RecordService.stop(c, r.id)
-                    view.flash(Ui.tr("Gravação parada", "Recording stopped"))
+                    view.notices.flash(Ui.tr("Gravação parada", "Recording stopped"))
                     page.postDelayed({ reload() }, 800)
                 } else {
                     if (on) RecordService.stop(c, r.id)
@@ -468,7 +468,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                         LiveRecordings.delete(app, r.id)
                         page.post { reload() }
                     }, "delete").start()
-                    view.flash(Ui.tr("Gravação apagada", "Recording deleted"))
+                    view.notices.flash(Ui.tr("Gravação apagada", "Recording deleted"))
                 }
             }
             .show()
@@ -482,9 +482,9 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         private val img = RectF()
         private val logo = RectF()
         private val fit = TextPaint()
-        private val appear = Spring(0.32f, 0.9f, 0f)
-        private val rowY = Spring(0.3f, 1f, 0f)
-        private val scroll = arrayOf(Spring(0.3f, 1f, 0f), Spring(0.3f, 1f, 0f), Spring(0.3f, 1f, 0f), Spring(0.3f, 1f, 0f))
+        private val appear = Spring.enter()
+        private val rowY = Spring.scroll()
+        private val scroll = arrayOf(Spring.scroll(), Spring.scroll(), Spring.scroll(), Spring.scroll())
         private val line = Paint(Paint.ANTI_ALIAS_FLAG)
         private var soft = false
         private var stampAt: Long = 0
@@ -673,7 +673,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 }
                 if (whole != null && !whole.gaps.isEmpty() && !recording) drawHoles(c, whole, start, end)
                 if (kind == ATTENTION && whole == null) {
-                    drawPill(c, Ui.tr("CONFLITO", "CLASH"), r.left + 16 * k, r.top + 16 * k, 0xFFD92D20.toInt())
+                    drawPill(c, Ui.tr("CONFLITO", "CLASH"), r.left + 16 * k, r.top + 16 * k, LiveTheme.REC)
                 } else if (kind == ATTENTION && why.isEmpty()) {
                     drawPill(c, if (whole!!.gaps.size == 1) Ui.tr("1 FALHA", "1 GAP") else whole.gaps.size.toString() + Ui.tr(" FALHAS", " GAPS"), r.left + 16 * k, r.top + 16 * k, 0xE6854F0B.toInt())
                 } else if (recording && whole!!.fetch) {
@@ -681,20 +681,20 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                     bar(c, 0f, 1f, 0x66000000)
                     bar(c, 0f, Ui.clamp(whole.got / Math.max(1L, end - start).toFloat()), LiveTheme.pg(0xFFF5F5F7.toInt()))
                 } else if (recording && !whole!!.gaps.isEmpty()) {
-                    drawPill(c, "REC", r.left + 16 * k, r.top + 16 * k, 0xFFFF453A.toInt())
+                    drawPill(c, "REC", r.left + 16 * k, r.top + 16 * k, LiveTheme.REC)
                     drawHoles(c, whole, start, end)
                 } else if (recording) {        // REC, and how far it's got
-                    drawPill(c, "REC", r.left + 16 * k, r.top + 16 * k, 0xFFFF453A.toInt())
+                    drawPill(c, "REC", r.left + 16 * k, r.top + 16 * k, LiveTheme.REC)
                     val f = Ui.clamp((nowMs - start) / Math.max(1L, end - start).toFloat())
                     fill.color = 0x66000000
                     c.drawRect(r.left + 16 * k, r.bottom - 22 * k, r.right - 16 * k, r.bottom - 16 * k, fill)
-                    fill.color = 0xFFFF453A.toInt()
+                    fill.color = LiveTheme.REC
                     c.drawRect(r.left + 16 * k, r.bottom - 22 * k, r.left + 16 * k + (r.width() - 32 * k) * f, r.bottom - 16 * k, fill)
                 } else if (failed) {
                     drawPill(c, if (missed) Ui.tr("PERDIDA", "MISSED") else Ui.tr("INCOMPLETA", "INCOMPLETE"), r.left + 16 * k, r.top + 16 * k,
                         if (missed) 0xCCC0392B.toInt() else 0xCC3A3A3C.toInt())
                 } else if (kind == LATER) {
-                    if (clashing.contains(later[i].key())) drawPill(c, Ui.tr("CONFLITO", "CLASH"), r.left + 16 * k, r.top + 56 * k, 0xFFD92D20.toInt())
+                    if (clashing.contains(later[i].key())) drawPill(c, Ui.tr("CONFLITO", "CLASH"), r.left + 16 * k, r.top + 56 * k, LiveTheme.REC)
                     drawPill(c, if (start - nowMs < 24 * 3600_000L) Ui.time(start) else Ui.tr("MARCADA", "SET"), r.left + 16 * k, r.top + 16 * k, 0xCC3A3A3C.toInt())
                 }
                 val np = if (on) nameOn else name
@@ -718,10 +718,10 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             var from = start
             bar(c, 0f, 1f, 0x66000000)
             for (g in rec.gaps) {
-                if (g[0] > from) bar(c, (from - start) / all, (Math.min(to, g[0]) - start) / all, 0xFFFF453A.toInt())
+                if (g[0] > from) bar(c, (from - start) / all, (Math.min(to, g[0]) - start) / all, LiveTheme.REC)
                 from = Math.max(from, g[1])
             }
-            if (to > from) bar(c, (from - start) / all, (to - start) / all, 0xFFFF453A.toInt())
+            if (to > from) bar(c, (from - start) / all, (to - start) / all, LiveTheme.REC)
         }
 
         private fun drawPill(c: Canvas, text: String, x: Float, y: Float, color: Int) {

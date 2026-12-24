@@ -32,6 +32,45 @@ class LiveThemeLookTest {
         assertEquals(true, LiveTheme.pageAppleOf(null))
     }
 
+    @Test fun `few designs up front, one in use always among them`() {
+        val first = LiveTheme.listed(false, intArrayOf(LiveTheme.CINEMA, -1, -1, -1)).toList()
+        assertEquals(listOf(LiveTheme.CINEMA, LiveTheme.ZERO, LiveTheme.APPLE, LiveTheme.YOUTUBE, LiveTheme.NETFLIX), first)
+        val sky = LiveTheme.listed(false, intArrayOf(LiveTheme.CINEMA, -1, LiveTheme.SKY, LiveTheme.CUSTOM)).toList()
+        assertEquals(true, LiveTheme.SKY in sky && LiveTheme.CUSTOM in sky)
+        assertEquals(first.size + 2, sky.size)
+        assertEquals(LiveTheme.STYLES, LiveTheme.listed(true, intArrayOf()).toSet().size)
+    }
+
+    @Test fun `left and right go round the designs listed`() {
+        val list = LiveTheme.listed(false, intArrayOf())
+        assertEquals(LiveTheme.CINEMA, LiveTheme.step(LiveTheme.NETFLIX, 1, false, list))
+        assertEquals(LiveTheme.NETFLIX, LiveTheme.step(LiveTheme.CINEMA, -1, false, list))
+        assertEquals(-1, LiveTheme.step(LiveTheme.CINEMA, -1, true, list))
+        assertEquals(LiveTheme.CINEMA, LiveTheme.step(-1, 1, true, list))
+        assertEquals(LiveTheme.NETFLIX, LiveTheme.step(-1, -1, true, list))
+    }
+
+    @Test fun `the accent's words read on dark and on light, one that does already stays`() {
+        val dark = 0xFF0B0B0D.toInt()
+        assertEquals(0xFFFFFFFF.toInt(), LiveTheme.readable(0xFFFFFFFF.toInt(), dark))
+        val blue = LiveTheme.readable(0xFF1030A0.toInt(), dark)
+        assertEquals(true, (blue and 255) > 0xA0 && (blue shr 16 and 255) > 0x10)
+        val yellow = LiveTheme.readable(0xFFFFD60A.toInt(), 0xFFF2F2F5.toInt())
+        assertEquals(true, (yellow shr 16 and 255) < 0xFF)
+    }
+
+    @Test fun `a focus like the accent`() {
+        assertEquals(true, LiveTheme.near(0xFFE50914.toInt(), 0xFFE5322D.toInt()))
+        assertEquals(false, LiveTheme.near(0xFFFFFFFF.toInt(), 0xFFE50914.toInt()))
+    }
+
+    @Test fun `the ground's part of the picture fills the screen`() {
+        assertEquals(listOf(0, 0, 960, 540), com.glasslauncher.tv.ui.HomeGround.crop(960, 540).toList())
+        val tall = com.glasslauncher.tv.ui.HomeGround.crop(400, 600)
+        assertEquals(400, tall[2] - tall[0])
+        assertEquals(225, tall[3] - tall[1])
+    }
+
     @Test fun `text on the page reads on each look`() {
         LiveTheme.look = LiveTheme.LOOK_LIGHT
         assertEquals(0xFF111114.toInt(), LiveTheme.fg())

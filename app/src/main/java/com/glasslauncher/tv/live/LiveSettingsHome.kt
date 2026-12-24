@@ -80,7 +80,7 @@ internal class LiveSettingsHome {
 
     /** A card at `box`: the focus' color when `on`, a little bigger; else the design's card and edge. */
     fun card(c: Canvas, box: RectF, on: Boolean, radius: Float) {
-        val rr = LiveTheme.panelRound(radius * k)
+        val rr = LiveTheme.rowRound(k, radius)
         if (on) {
             box.inset(-5 * k, -5 * k)
             fill.color = LiveTheme.tile

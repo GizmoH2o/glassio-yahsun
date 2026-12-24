@@ -43,6 +43,8 @@ internal class LiveChooser private constructor(
     /** A line under each choice saying what it does (null: none). */
     private var details: Array<String?>? = null
     /** The colors: Live TV's style, or the home screen settings' (white glass focus on smoked black). */
+    /** In Live TV's own style: its page ground, not the two colours below. */
+    private var own = true
     private var bgTop = LiveTheme.bgTop
     private var bgBottom = LiveTheme.bg
     private var tile = LiveTheme.tile
@@ -55,6 +57,7 @@ internal class LiveChooser private constructor(
 
     /** The home screen settings' look: smoked black, a white focus with dark text. */
     private fun glass() {
+        own = false
         bgTop = 0xFF1A1E27.toInt()
         bgBottom = 0xFF06070A.toInt()
         tile = 0xFFF5F5F7.toInt()
@@ -110,9 +113,9 @@ internal class LiveChooser private constructor(
 
     /** The page, drawn by hand (1920 × 1080 space, k = width / 1920). */
     private inner class Page(c: Context) : View(c) {
-        private val appear = Spring(0.32f, 0.9f, 0f)
-        private val at = Spring(0.28f, 0.9f, 0f)
-        private val scroll = Spring(0.3f, 1f, 0f)
+        private val appear = Spring.enter()
+        private val at = Spring.select()
+        private val scroll = Spring.scroll()
         private val r = RectF()
         private val clip = Path()
         private val fit = TextPaint()
@@ -192,7 +195,8 @@ internal class LiveChooser private constructor(
                 bgH = height
             }
             bg.alpha = Math.round(255 * a)
-            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bg)
+            if (own && LiveTheme.hasGround()) LiveTheme.background(c, width, height, a)
+            else c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bg)
             c.save()
             c.translate(0f, (1 - a) * 40 * k)
             c.drawText(title!!, x0 * k, 150 * k, heading)

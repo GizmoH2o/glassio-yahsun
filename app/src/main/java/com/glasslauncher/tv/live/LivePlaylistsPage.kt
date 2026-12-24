@@ -88,7 +88,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
         val c = context
         if (at >= list.size) {
             dismiss()
-            view.closeSettings()
+            view.leaveSettings()
             live.addPlaylist()
             return
         }
@@ -110,7 +110,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
             icons.add("play")
             acts.add(Runnable {
                 dismiss()
-                view.closeSettings()
+                view.leaveSettings()
                 live.switchPlaylist(p.id!!)
             })
         }
@@ -136,7 +136,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 .setItems(arrayOf<CharSequence>(Ui.tr("Tirar", "Remove"), Ui.tr("Cancelar", "Cancel")), DialogInterface.OnClickListener { _, w ->
                     if (w != 0) return@OnClickListener
                     LivePlaylists.remove(c, p.id)
-                    view.flash(Ui.tr("Lista tirada", "Playlist removed"))
+                    view.notices.flash(Ui.tr("Lista tirada", "Playlist removed"))
                     reload()
                 }).show()
         })
@@ -201,7 +201,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 c.drawText(cut(if (p.label.isEmpty()) "" else p.host(), sub, w), tx, r.top + 100 * k, sub)
                 val used = p.id.equals(active)
                 val soon = n.daysLeft >= 0 && n.daysLeft <= 14
-                val dot = if (n.daysLeft >= 0 && n.daysLeft <= 3) 0xFFFF453A.toInt() else if (soon) 0xFFFFB340.toInt()
+                val dot = if (n.daysLeft >= 0 && n.daysLeft <= 3) LiveTheme.REC else if (soon) 0xFFFFB340.toInt()
                 else if (used) 0xFF4CD07D.toInt() else 0xFF8E8E93.toInt()
                 fill.color = dot
                 c.drawCircle(tx + 8 * k, r.top + 151 * k, 8 * k, fill)

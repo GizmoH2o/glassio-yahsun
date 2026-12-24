@@ -301,7 +301,7 @@ internal open class ReminderActivity : Activity() {
      * it (logo, number and name, its title there), the focus in Live TV's theme; ↑ ↓ choose, OK watches, Back closes.
      */
     private inner class Panel(c: Context) : View(c), LiveScores.Listener {
-        private val appear = Spring(0.4f, 1f, 0f)
+        private val appear = Spring.enter()
         private val r = RectF()
         private val b = RectF()
         private val fit = TextPaint()
@@ -483,7 +483,7 @@ internal open class ReminderActivity : Activity() {
     /** The card, drawn by hand like the rest of Glassio (1920 × 1080 space, k = width / 1920). */
     private inner class Card(c: Context) : View(c) {
         var focus = 0
-        private val appear = Spring(0.4f, 1f, 0f)
+        private val appear = Spring.enter()
         private val r = RectF()
         private val b = RectF()
         private val show = Xtream.Program()

@@ -52,6 +52,12 @@ if [ "$CERT" != "$RELEASE_CERT" ]; then
   echo "The APK isn't signed with Glassio Yahsun's release key (got ${CERT:-none}): check RELEASE_STORE_FILE in local.properties." >&2
   exit 1
 fi
+# On a real TV (TV=<ip>:5555): its main screens opened, no release when one crashes or doesn't come up.
+if [ -n "${TV:-}" ]; then
+  "$(command -v python3 || command -v python)" tools/smoke.py --tv "$TV" --install app/build/outputs/apk/release/app-release.apk
+else
+  echo "Not checked on a TV: TV=<ip>:5555 tools/release.sh does." >&2
+fi
 mkdir -p releases
 APK="releases/GlassioYahsun-$VERSION.apk"
 cp app/build/outputs/apk/release/app-release.apk "$APK"

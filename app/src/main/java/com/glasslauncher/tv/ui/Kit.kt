@@ -89,7 +89,7 @@ fun Modifier.themeGround(art: ImageBitmap? = null): Modifier = composed {
     if (!t.glass) return@composed background(t.bg)
     val env = LocalGlassEnv.current
     val frosted = t.style == "liquid" || t.style == "clear"
-    val dim = Color.Black.copy(alpha = if (art != null) 0.35f else if (frosted) 0.45f else 0.58f)
+    val least = if (art != null) 0.35f else if (frosted) 0.45f else 0.58f
     drawBehind {
         drawRect(t.bg)
         val pic = art ?: if (frosted) (env.heavy ?: env.bmp) else (env.bmp ?: env.sharp)
@@ -103,9 +103,39 @@ fun Modifier.themeGround(art: ImageBitmap? = null): Modifier = composed {
                 dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
             )
-            drawRect(dim)
+            drawRect(Color.Black, alpha = GroundDim.of(pic, least))
         }
     }
+}
+
+/**
+ * How dark a page's picture is made: always a little, and a bright one as much as its text needs. One amount for every
+ * picture left the grey lines unreadable over a pale sky.
+ */
+internal object GroundDim {
+    /** The brightest the ground may be (of 255) for the theme's grey text to read on it (4.5 to 1). */
+    private const val CEILING = 66f
+    private val known = java.util.WeakHashMap<ImageBitmap, Int>()
+
+    /** The black to lay over a picture whose bright parts are [bright] (0 to 255), [least] at least. Pure. */
+    fun over(bright: Int, least: Float): Float = maxOf(least, if (bright <= 0) 0f else 1f - CEILING / bright).coerceIn(0f, 1f)
+
+    /** How bright a picture's bright parts are: the level nine tenths of it are under. [pixels] are ARGB. Pure. */
+    fun bright(pixels: IntArray): Int {
+        if (pixels.isEmpty()) return 0
+        val l = IntArray(pixels.size) { val p = pixels[it]; (((p shr 16) and 0xFF) * 54 + ((p shr 8) and 0xFF) * 183 + (p and 0xFF) * 19) shr 8 }
+        l.sort()
+        return l[(l.size - 1) * 9 / 10]
+    }
+
+    fun of(pic: ImageBitmap, least: Float): Float = over(known.getOrPut(pic) {
+        runCatching {
+            val b = pic.asAndroidBitmap()
+            val soft = if (b.config == android.graphics.Bitmap.Config.HARDWARE) b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else b
+            val small = android.graphics.Bitmap.createScaledBitmap(soft, 32, 18, true)
+            bright(IntArray(32 * 18).also { small.getPixels(it, 0, 32, 0, 0, 32, 18) })
+        }.getOrDefault(0)
+    }, least)
 }
 
 /** A panel (a list, a column, a card of settings): glass in the glass themes, solid in Black and Light. */

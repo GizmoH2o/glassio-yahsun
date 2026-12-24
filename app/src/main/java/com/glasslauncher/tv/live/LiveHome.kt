@@ -1274,6 +1274,10 @@ object LiveHome {
         return HomeApps.liveIntent(c, -1, false).putExtra(Live.EXTRA_SETTINGS, section)
     }
 
+    /** Live TV's settings at one of them (LiveRow.id). */
+    @JvmStatic
+    fun openSetting(c: Context, row: LiveRow): Intent = openSettings(c, row.page).putExtra(Live.EXTRA_SETTINGS_ROW, row.id)
+
     @JvmStatic
     fun openRecording(c: Context, id: String?): Intent {
         return HomeApps.liveIntent(c, -1, false).putExtra(Live.EXTRA_RECORDING, id)
@@ -1316,6 +1320,8 @@ object LiveHome {
         @JvmField var name = ""
         @JvmField var logo = ""
         @JvmField var channel = 0
+        /** Live TV's own stream, still open (LiveKeep): played from its buffer, with no address of its own. */
+        @JvmField var kept = false
     }
 
     private const val MINI_FILE = "mini_live.json"

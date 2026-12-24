@@ -40,5 +40,14 @@ internal class Spring(private val response: Float, private val damping: Float, i
     companion object {
         /** Settings › Look & motion › Reduce motion: everything arrives at once. */
         @JvmField @Volatile var still: Boolean = false
+
+        /** What's selected, gliding to the next: Glassio's own (ui/Design's liftOf, a spring of 0.8 and 700). */
+        fun select(initial: Float = 0f): Spring = Spring(0.24f, 0.8f, initial)
+
+        /** A list or a row going along under it. */
+        fun scroll(initial: Float = 0f): Spring = Spring(0.3f, 1f, initial)
+
+        /** A page, a panel or a card coming in. */
+        fun enter(initial: Float = 0f): Spring = Spring(0.32f, 1f, initial)
     }
 }

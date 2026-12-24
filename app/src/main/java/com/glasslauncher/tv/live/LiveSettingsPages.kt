@@ -125,14 +125,21 @@ internal class LiveSettingsPages(
             arrayOf(Ui.tr("Velocidade do canal", "Stream speed"), if (check.mbps() > 0) String.format(Locale.ROOT, "%.1f Mbps", check.mbps()) else "—"),
             arrayOf(Ui.tr("Menor reserva", "Lowest reserve"), String.format(Locale.ROOT, "%.1f s", check.lowest() / 1000f)),
             arrayOf(Ui.tr("Paradas agora", "Stops during the check"), check.stopsNow().toString()),
-            arrayOf(Ui.tr("Paradas nesta semana", "Stops this week"), check.channelStops().toString() + Ui.tr(" aqui", " here") + "  ·  " + check.weekStops() + Ui.tr(" em todos os canais", " on all channels")))
+            arrayOf(Ui.tr("Paradas nesta semana", "Stops this week"), check.channelStops().toString() + Ui.tr(" aqui", " here") + "  ·  " + check.weekStops() + Ui.tr(" em todos os canais", " on all channels")),
+            arrayOf(Ui.tr("Paradas evitadas nesta semana", "Stops avoided this week"), LiveHealth.bridgedWeek(live).toString()),
+            arrayOf(Ui.tr("Sua internet", "Your internet"), when (check.net()) {
+                LiveNet.FINE -> Ui.tr("Respondendo", "Answering")
+                LiveNet.INTERNET -> Ui.tr("Sem internet", "No internet")
+                LiveNet.NETWORK -> Ui.tr("Sem rede", "No network")
+                else -> "—"
+            } + (LiveHealth.homeWeek(live).let { if (it > 0) "  ·  " + it + (if (it == 1) Ui.tr(" queda na semana", " drop this week") else Ui.tr(" quedas na semana", " drops this week")) else "" })))
         var y = 236f
         for (row in rows) {
-            r.set(96 * k, y * k, 1020 * k, (y + 118) * k)
+            r.set(96 * k, y * k, 1020 * k, (y + 112) * k)
             cards.card(c, r, false, 18f)
             c.drawText(row[0], r.left + 30 * k, r.centerY() + Ui.halfCap(label), label)
             c.drawText(row[1], r.right - 30 * k, r.centerY() + Ui.halfCap(value), value)
-            y += 136
+            y += 130
         }
         if (a == null) return
         r.set(1060 * k, 236 * k, 1824 * k, 1000 * k)
@@ -143,14 +150,21 @@ internal class LiveSettingsPages(
         label.color = if (a.good) LiveSettingsHome.GOOD else LiveSettingsHome.WARN
         c.drawText(head, x, r.top + 66 * k, label)
         label.color = LiveTheme.pg(0xFFFFFFFF.toInt())
-        val text = if (a.good) Ui.tr("O sinal ficou estável. Nada a mudar.", "The stream stayed steady. There's nothing to change.")
+        val advised = if (a.good) Ui.tr("O sinal ficou estável. Nada a mudar.", "The stream stayed steady. There's nothing to change.")
             else if (LiveCheck.troubleNow(check.stopsNow(), check.lowest()))
                 Ui.tr("O canal parou ou ficou com pouca reserva. Mais buffer ajuda, com uma espera um pouco maior ao trocar de canal.",
                     "The stream stopped or ran low on reserve. More buffer helps, with a slightly longer wait when you change channel.")
             else Ui.tr("O canal foi bem agora, mas parou muitas vezes nesta semana. Mais buffer ajuda, com uma espera um pouco maior ao trocar de canal.",
                 "This channel played smoothly just now, but it has stopped often this week. More buffer helps, with a slightly longer wait when you change channel.")
+        val whose = when (check.whose()) {
+            LiveCheck.HOME_NOW -> Ui.tr("Sua internet não está respondendo: veja o roteador. Não é o provedor.", "Your internet isn't answering: check the router. It's not your provider.") + " "
+            LiveCheck.HOME_OFTEN -> Ui.tr("Sua internet caiu várias vezes nesta semana: isso é da casa, não do provedor.", "Your internet dropped several times this week: that's at home, not your provider.") + " "
+            LiveCheck.PROVIDER -> Ui.tr("Sua internet está respondendo: as paradas parecem ser do provedor.", "Your internet is answering: the stops look like your provider's.") + " "
+            else -> ""
+        }
+        val text = whose + advised
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, words, Math.max(1, Math.round(width)))
-            .setLineSpacing(0f, 1.15f).setMaxLines(5).setEllipsize(TextUtils.TruncateAt.END).build()
+            .setLineSpacing(0f, 1.15f).setMaxLines(8).setEllipsize(TextUtils.TruncateAt.END).build()
         c.save()
         c.translate(x, r.top + 96 * k)
         layout.draw(c)
@@ -307,7 +321,7 @@ internal class LiveSettingsPages(
 
     private fun press() {
         if (focus == UPDATE) {
-            if (!LiveOptions.fullGuide(live)) view.flash(Ui.tr("Primeiro ligue o guia completo.", "Turn on the full guide first."))
+            if (!LiveOptions.fullGuide(live)) view.notices.flash(Ui.tr("Primeiro ligue o guia completo.", "Turn on the full guide first."))
             else if (!XmltvStore.running()) live.updateGuide(true)
         } else if (focus == OFFSET) {
             shift.by(1)

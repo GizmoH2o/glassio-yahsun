@@ -71,6 +71,7 @@ import com.glasslauncher.tv.saver.ScreensaverActivity
 import com.glasslauncher.tv.data.Backup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.roundToInt
 
 private sealed interface SRow
@@ -79,6 +80,9 @@ private class Adjust(val title: String, val desc: String, val value: () -> Strin
 /** [ok]: true shows the value in green with a check mark (set and working), false in red. */
 private class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, val onClick: () -> Unit) : SRow
 private class Note(val text: String) : SRow
+/** A heading over the rows after it. */
+private class Head(val text: String) : SRow
+private fun nameOf(r: SRow): String? = when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; is AppItem -> r.entry.label; is Note, is Head -> null }
 
 /** Settings shown on two pages (Performance, and Home or Clock & glass): one row, so both read and act the same. */
 private fun transitionRow(st: com.glasslauncher.tv.data.Settings) = Adjust("Slide transition", "Fade between the big picture's titles (lower = faster)",
@@ -296,7 +300,18 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             )
         },
         Category("Home") {
+            val preset = Presets.on(st)
             listOf(
+                Act("Presets", "Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it", preset) {
+                    dialog = MenuDialog("Presets", Presets.ALL.map { p -> p.name to {
+                        scope.launch {
+                            kotlinx.coroutines.delay(80)
+                            dialog = MenuDialog(p.name, listOf("Use it" to { Presets.use(st, p); toast(ctx, Lang.tr(p.name) + " ✓") }, "Cancel" to { }),
+                                sub = p.changes.joinToString("\n") { Lang.tr(it) })
+                        }
+                        Unit
+                    } } + (if (preset.isEmpty()) emptyList() else listOf("Undo the preset" to { Presets.undo(st); toast(ctx, "As it was before") })))
+                },
                 Adjust("Accent colour", "LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV page", {
                     (ACCENTS.firstOrNull { it.first == st.accent } ?: ACCENTS[0]).second.first
                 }, { st.accent = cycle(ACCENTS.map { it.first }, st.accent, it) }),
@@ -1553,8 +1568,69 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         Category("About", Kind.About),
     )
     fun page(title: String) = pages.first { it.title == title }
+    // Live TV's settings, among Glassio's: its own rows, read and changed in its process (LiveRowsService).
+    fun openLive(section: Int) {
+        try { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSettings(ctx, section)) }
+        catch (_: Exception) { toast(ctx, "Live TV isn't set up yet") }
+    }
+    val liveLink = remember { com.glasslauncher.tv.live.LiveRowsLink(ctx) }
+    // The channel's small window, when there's one, stays off the values at the top.
+    DisposableEffect(Unit) { MiniLive.low.value = true; onDispose { liveLink.close(); MiniLive.low.value = false } }
+    var live by remember { mutableStateOf<List<com.glasslauncher.tv.live.LiveRow>?>(null) }
+    var liveFailed by remember { mutableStateOf(false) }
+    // One change at a time, in the order they were made.
+    val liveTurn = remember { kotlinx.coroutines.sync.Mutex() }
+    LaunchedEffect(Unit) {
+        val got = kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock { liveLink.list() } }
+        if (got != null) live = got else liveFailed = true
+    }
+    // Back from one opened in Live TV: read again.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && live != null) scope.launch {
+                kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock { liveLink.list() } }?.let { live = it }
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    fun liveStep(r: com.glasslauncher.tv.live.LiveRow, dir: Int) {
+        scope.launch {
+            val got = kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock { liveLink.step(r.id, dir) } }
+            if (got != null) live = got else toast(ctx, "Live TV didn't answer. Try again")
+            if (liveLink.said.isNotEmpty()) { toast(ctx, liveLink.said); liveLink.said = "" }
+        }
+    }
+    fun liveRow(r: com.glasslauncher.tv.live.LiveRow): SRow {
+        fun now() = live?.firstOrNull { it.id == r.id } ?: r
+        return when (r.kind) {
+            com.glasslauncher.tv.live.LiveRowsService.HEAD -> Head(r.name)
+            com.glasslauncher.tv.live.LiveRowsService.SWITCH -> Toggle(r.name, r.help, { now().on }, { liveStep(r, 1) })
+            com.glasslauncher.tv.live.LiveRowsService.CHOICE -> Adjust(r.name, r.help, { now().value }, { liveStep(r, it) })
+            else -> Act(r.name, r.help, r.value) { runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSetting(ctx, r)) } }
+        }
+    }
+    fun liveRows(page: Int): List<SRow> = live?.filter { it.page == page }?.map(::liveRow)
+        ?: listOf(Note(if (liveFailed) "Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings." else "Reading Live TV's settings…"))
+    /** In the search's results, where Glassio and Live TV both have a Text size or a High contrast ([others]): which one it is. */
+    fun asLiveTv(r: SRow, others: Set<String>): SRow {
+        val n = nameOf(r) ?: return r
+        if (n !in others) return r
+        val name = "$n  ·  Live TV"
+        return when (r) { is Toggle -> Toggle(name, r.desc, r.get, r.set); is Adjust -> Adjust(name, r.desc, r.value, r.step); is Act -> Act(name, r.desc, r.value, onClick = r.onClick); else -> r }
+    }
+    /** What's under Advanced on a page: Live TV says which of its rows come first (and any that were changed). */
+    fun twoLists(c: Category, rows: List<SRow>): Pair<List<SRow>, List<SRow>> {
+        val at = SettingsPages.LIVE.indexOf(c.title)
+        if (at < 0) return SettingsPages.split(c.title, rows, ::nameOf) { it is Act && it.ok == false }
+        val mine = live?.filter { it.page == at } ?: return rows to emptyList()
+        val (first, rest) = mine.filter { it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD }.partition { it.main }
+        if (rest.size < 4) return rows to emptyList()
+        return first.map(::liveRow) to mine.filter { it.kind == com.glasslauncher.tv.live.LiveRowsService.HEAD || !it.main }.map(::liveRow)
+    }
     // The pages as shown: what belongs together, once each.
-    val categories = listOf(
+    val categories = (listOf(
         page("Home"),
         Category("Look & motion") {
             buildList {
@@ -1609,6 +1685,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.searchKeys == "row") "One row" else "Grid" },
                     { st.searchKeys = cycle(listOf("grid", "row"), st.searchKeys, it) }))
                 add(Toggle("Browse by genre", "A row of genres in Search, each opening its own page of popular films and series and yours", { st.searchGenres }, { st.searchGenres = it }))
+                add(Toggle("Keep the channel playing", "Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it", { st.keepPlaying }, { st.keepPlaying = it }))
                 add(Adjust("Search from Live TV", "Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV",
                     { if (st.liveSearchFrom == "all") "Everything" else "Live TV" },
                     { st.liveSearchFrom = cycle(listOf("live", "all"), st.liveSearchFrom, it) }))
@@ -1654,24 +1731,13 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
             }
         },
-        // Live TV's own settings, by section: each opens them there, and Back comes back here.
-        Category("Live TV") {
-            fun open(section: Int) {
-                try { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSettings(ctx, section)) }
-                catch (_: Exception) { toast(ctx, "Live TV isn't set up yet") }
-            }
+    ) + SettingsPages.LIVE.mapIndexed { i, name -> Category(name) { liveRows(i) } } + listOf(
+        Category(SettingsPages.LIVE_REST) {
             listOf(
-                Note("Live TV's own settings. Each opens in Live TV, and Back brings you back here."),
-                Act("Watching", "The stream, sound and subtitles, and how Live TV starts", onClick = { open(0) }),
-                Act("Channels", "Their order, numbers, logos and badges", onClick = { open(1) }),
-                Act("Guide", "How far it goes, catch-up, and its sources", onClick = { open(2) }),
-                Act("Look", "Live TV's design, morning and night looks, text size", onClick = { open(3) }),
-                Act("Alerts", "Reminders, followed shows and teams, match alerts", onClick = { open(4) }),
-                Act("Recordings", "Before and after, where they go, recorded shows", onClick = { open(5) }),
-                Act("Family", "PIN, locked channels, ages, profiles, time limits", onClick = { open(6) }),
-                Act("Remote", "What the remote's coloured and extra buttons do", onClick = { open(7) }),
-                Act("Account", "Your subscription, playlists, backups, signing out", onClick = { open(8) }),
-                Act("All of Live TV's settings", "", onClick = { open(-1) }),
+                Act("Family", "PIN, locked channels, ages, profiles, time limits", onClick = { openLive(6) }),
+                Act("Subscription and playlists", "Your subscription, playlists, backups, signing out", onClick = { openLive(8) }),
+                Act("Remote", "What the remote's coloured and extra buttons do", onClick = { openLive(7) }),
+                Act("Settings over the picture", "The same settings in Live TV, with the channel behind them", onClick = { openLive(-1) }),
             )
         },
         Category("Accounts & Home Assistant") {
@@ -1686,7 +1752,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         page("Hue lights"),
         page("Remote mapping"),
         page("About"),
-    )
+    )).sortedBy { SettingsPages.at(it.title) }
     catTitles[0] = categories.map { it.title }
     // Search: what you typed (Settings' first row); the rows of every page that match, while there's something typed.
     var query by remember { mutableStateOf(SettingsAsk.take()) }
@@ -1755,13 +1821,15 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Column(Modifier.fillMaxSize().paneEnter(if (query.isNotBlank()) -1 else shownCat)) {
                     Text(if (query.isNotBlank()) "Results for “$query”" else c.title, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (2 * s).dp, top = (4 * s).dp, bottom = (10 * s).dp))
                     if (query.isNotBlank()) {
-                        val found = categories.filter { it.kind == Kind.Rows }.flatMap { it.rows() }.filter { r ->
+                        val (ofLive, others) = categories.filter { it.kind == Kind.Rows }.map { it to it.rows() }.partition { (p, _) -> p.title in SettingsPages.LIVE }
+                        val names = others.flatMap { it.second }.mapNotNull(::nameOf).flatMap { listOf(it, Lang.tr(it)) }.toSet()
+                        val found = (others.flatMap { it.second } + ofLive.flatMap { it.second }.map { asLiveTv(it, names) }).filter { r ->
                             val text = when (r) {
                                 is Toggle -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
                                 is Adjust -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
                                 is Act -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
                                 is AppItem -> r.entry.label
-                                is Note -> ""
+                                is Note, is Head -> ""
                             }
                             text.contains(query, ignoreCase = true)
                         }.distinctBy { r -> when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; else -> r.hashCode().toString() } }
@@ -1772,8 +1840,15 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     } else if (c.kind == Kind.Phone) PhonePane(app, s)
                     else if (c.kind == Kind.About) AboutPane(app, s, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } })
                     else {
-                        val rows = c.rows()
-                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
+                        val all = c.rows()
+                        val (first, rest) = twoLists(c, all)
+                        var advanced by remember(c.title) { mutableStateOf(SettingsAsk.advanced == c.title) }
+                        val rows = if (rest.isEmpty()) all else first + Act(if (advanced) "Fewer settings" else "Advanced",
+                            if (advanced) "" else "The rest of this page's settings", if (advanced) "" else "${rest.count { nameOf(it) != null }}  ›") {
+                                advanced = !advanced; SettingsAsk.advanced = if (advanced) c.title else "" } + (if (advanced) rest else emptyList())
+                        // Each page from its top, not where the last one was scrolled to.
+                        val at = remember(c.title) { androidx.compose.foundation.lazy.LazyListState() }
+                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = at, verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
                             items(rows.size) { i -> RowView(rows[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) }
                         } }
                     }
@@ -1786,7 +1861,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { phoneDialog = false }) {
             Box(
                 Modifier.width((520 * s).dp).height((380 * s).dp).clip(RoundedCornerShape((18 * s).dp))
-                    .background(if (th.glass) Color(0xF0181820) else th.surface).padding((18 * s).dp)
+                    .background(th.sheet).padding((18 * s).dp)
                     .focusable(),
             ) { PhonePane(app, s) }
         }
@@ -1813,6 +1888,8 @@ private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.cor
 @Composable
 private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Unit) {
     when (row) {
+        is Head -> Text(row.text.uppercase(), color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
+            modifier = Modifier.padding(start = (13 * s).dp, top = (10 * s).dp, bottom = (3 * s).dp))
         is Note -> Text(row.text, color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(horizontal = (8 * s).dp, vertical = (6 * s).dp))
         is Toggle -> Frame(s, onClick = { row.set(!row.get()) }) { f ->
             Label(row.title, row.desc, s, Modifier.weight(1f), f)
@@ -1894,7 +1971,9 @@ private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation
             ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
             Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 // Two lines at the size small text is drawn at (legibleSp): at 52 the second was cut off.
-                modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp, end = (13 * s).dp, top = (8 * s).dp, bottom = (16 * s).dp))
+                modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp,
+                    end = ((if (MiniLive.now.value != null) 190 else 13) * s).dp,      // clear of the small picture in the corner
+                    top = (8 * s).dp, bottom = (16 * s).dp))
         }
     }
 }
@@ -1903,6 +1982,7 @@ private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation
 internal fun settingsGroup(title: String): String? = when (title) {
     "Home" -> "Home & look"
     "Catalogs" -> "Watching"
+    "Player" -> "Live TV"
     "Accounts & Home Assistant" -> "Accounts & this TV"
     "Cameras" -> "Extras"
     else -> null
@@ -2052,5 +2132,7 @@ object SettingsAsk {
     @Volatile var query = ""
     /** The category Settings was last on: opened without one asked for, it opens there. */
     @Volatile var lastCat = 0
+    /** The page whose Advanced rows were open, kept while one of them opens in Live TV. */
+    @Volatile var advanced = ""
     fun take(): String = query.also { query = "" }
 }

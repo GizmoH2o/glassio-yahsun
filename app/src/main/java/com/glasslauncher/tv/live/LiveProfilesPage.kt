@@ -108,7 +108,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
         val go = Runnable {
             dismiss()
             live.switchProfile(to.id)
-            view.flash(Ui.tr("Assistindo como ", "Watching as ") + to.name)
+            view.notices.flash(Ui.tr("Assistindo como ", "Watching as ") + to.name)
         }
         if (now.kids && LiveOptions.hasPin(c)) view.askPin(go, null)       // Kids can't leave on its own
         else go.run()
@@ -137,7 +137,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                 focus = profiles.size
                 // A Kids profile is only shut with a PIN: set one now when there's none.
                 if (kids && !LiveOptions.hasPin(c)) {
-                    view.askNewPin { view.flash(Ui.tr("PIN pronto: sair do perfil infantil pede ele", "PIN set: leaving the Kids profile asks for it")) }
+                    view.askNewPin { view.notices.flash(Ui.tr("PIN pronto: sair do perfil infantil pede ele", "PIN set: leaving the Kids profile asks for it")) }
                 }
             }
             reload()
@@ -160,7 +160,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                     askName(p, p.kids)
                 } else {
                     LiveProfiles.remove(c, p.id!!)
-                    view.flash(Ui.tr("Perfil removido", "Profile removed"))
+                    view.notices.flash(Ui.tr("Perfil removido", "Profile removed"))
                     reload()
                 }
             })
@@ -172,8 +172,8 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
     /** The page, drawn by hand (1920 × 1080 space, k = width / 1920). */
     private inner class Page(c: Context) : View(c) {
         private val fit = TextPaint()
-        private val appear = Spring(0.32f, 0.9f, 0f)
-        private val at = Spring(0.28f, 0.9f, 0f)
+        private val appear = Spring.enter()
+        private val at = Spring.select()
         private var fill: Paint? = null
         private lateinit var ring: Paint
         private lateinit var titleP: Paint

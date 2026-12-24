@@ -10,10 +10,10 @@ class ShortSettingsTest {
     private val all = intArrayOf(1, 2, 3, 4, 5)
 
     @Test fun shortListThenChangedThenMore() {
-        assertEquals(listOf(3, 1, 250), LiveSettings.shortRows(all, intArrayOf(3, 1), emptySet()).toList())
-        assertEquals(listOf(3, 1, 5, 250), LiveSettings.shortRows(all, intArrayOf(3, 1), setOf(5)).toList())
-        assertEquals(listOf(2, 4, 5), LiveSettings.moreRows(all, intArrayOf(3, 1)).toList())     // the changed one there too
-        assertEquals(listOf(1, 2, 3, 4, 5), LiveSettings.shortRows(all, all, emptySet()).toList())
+        assertEquals(listOf(3, 1, 250), LiveRows.shortRows(all, intArrayOf(3, 1), emptySet()).toList())
+        assertEquals(listOf(3, 1, 5, 250), LiveRows.shortRows(all, intArrayOf(3, 1), setOf(5)).toList())
+        assertEquals(listOf(2, 4, 5), LiveRows.moreRows(all, intArrayOf(3, 1)).toList())     // the changed one there too
+        assertEquals(listOf(1, 2, 3, 4, 5), LiveRows.shortRows(all, all, emptySet()).toList())
     }
 
     @Test fun zappingDoesntCount() {

@@ -41,6 +41,30 @@ internal object LiveTheme {
     const val LIFT = 1.06f
     /** Glassio's accent, the profile's own colour: LIVE and what's on now (read as Live TV opens). */
     @JvmField @Volatile var accent = 0xFFE50914.toInt()
+    /** A recording: red whatever the accent (Glassio's Sport and Live TV pages have the same). */
+    const val REC = 0xFFE5322D.toInt()
+
+    /** The accent for words on the page: lighter (darker on the light look) where it couldn't be read as it is. */
+    @JvmStatic
+    fun liveText(): Int = readable(accent, bg)
+
+    /** `c`, moved towards white or black until it reads on `ground` (4.5 to 1). Pure. */
+    @JvmStatic
+    fun readable(c: Int, ground: Int): Int {
+        val to = if (luminance(ground) < 0.4f) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        for (i in 0..10) {
+            val m = mix(c, to, i / 10f)
+            val a = luminance(m)
+            val b = luminance(ground)
+            if ((Math.max(a, b) + 0.05f) / (Math.min(a, b) + 0.05f) >= 4.5f) return m
+        }
+        return to
+    }
+
+    private fun luminance(c: Int): Float {
+        fun part(v: Int): Double { val x = v / 255.0; return if (x <= 0.03928) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4) }
+        return (0.2126 * part((c shr 16) and 255) + 0.7152 * part((c shr 8) and 255) + 0.0722 * part(c and 255)).toFloat()
+    }
 
     /**
      * Glassio's theme, which the Glassio theme design (CINEMA) follows: the main app writes it to a small file
@@ -196,26 +220,27 @@ internal object LiveTheme {
     /** The styles in the order the lists show them: Custom last. */
     private val ORDER = intArrayOf(CINEMA, ZERO, APPLE, YOUTUBE, NOW, SKY, SLING, HULU, NETFLIX, PRIME, DISNEY, MAX, PLEX, PLUTO, CUSTOM)
 
-    /** The style at place `i` of the lists. */
-    @JvmStatic
-    fun ordered(i: Int): Int {
-        return ORDER[Math.max(0, Math.min(ORDER.size - 1, i))]
-    }
+    /** The designs shown first; the others under More designs. */
+    private val FRONT = intArrayOf(CINEMA, ZERO, APPLE, YOUTUBE, NETFLIX)
 
-    /** Where style `s` sits in the lists (-1: none, for "the same"). */
+    /** The designs a list shows, in the lists' order: the first few and those in use (`used`), or every one. Pure. */
     @JvmStatic
-    fun placeOf(s: Int): Int {
-        for (i in ORDER.indices) if (ORDER[i] == s) return i
-        return -1
-    }
+    fun listed(all: Boolean, used: IntArray): IntArray = ORDER.filter { all || it in FRONT || it in used }.toIntArray()
 
-    /** The style before (-1) or after (1) `s` in the lists, round; with `orNone`, "the same" (-1) comes before the first. */
+    /** The designs set, for any time of the day. */
     @JvmStatic
-    fun step(s: Int, dir: Int, orNone: Boolean): Int {
-        val n = ORDER.size + (if (orNone) 1 else 0)
-        val at = placeOf(s) + (if (orNone) 1 else 0)
+    fun used(): IntArray = intArrayOf(style, night, morning, late)
+
+    /**
+     * The style before (-1) or after (1) `s` among those listed, round; with `orNone`, "the same" (-1) comes before the
+     * first. Pure.
+     */
+    @JvmStatic
+    fun step(s: Int, dir: Int, orNone: Boolean, list: IntArray): Int {
+        val n = list.size + (if (orNone) 1 else 0)
+        val at = list.indexOf(s) + (if (orNone) 1 else 0)
         val next = ((at + dir) % n + n) % n - (if (orNone) 1 else 0)
-        return if (next < 0) -1 else ORDER[next]
+        return if (next < 0) -1 else list[next]
     }
 
     /**
@@ -326,13 +351,17 @@ internal object LiveTheme {
         return mix(ink, tile, 0.28f) or 0xFF000000.toInt()
     }
 
-    /** The focus is red itself: what's red on it (LIVE, a recording's dot) takes the focus's text color. */
+    /** The focus is much like the accent: what's in the accent on it (LIVE, a dot) takes the focus's text color. */
     @JvmStatic
     fun redFocus(): Boolean {
-        val r = (tile shr 16) and 255
-        val g = (tile shr 8) and 255
-        val b = tile and 255
-        return r > 170 && g < 90 && b < 90
+        return near(tile, accent)
+    }
+
+    /** Two colors too alike for one to show on the other. Pure. */
+    @JvmStatic
+    fun near(a: Int, b: Int): Boolean {
+        return Math.abs(((a shr 16) and 255) - ((b shr 16) and 255)) + Math.abs(((a shr 8) and 255) - ((b shr 8) and 255)) +
+            Math.abs((a and 255) - (b and 255)) < 150
     }
 
     /** The design whose info bar shows now. */
@@ -437,7 +466,8 @@ internal object LiveTheme {
     fun sheet(): Int {
         if (highContrast) return panel
         if (lightPage()) return 0xF8FFFFFF.toInt()
-        return if (glassio()) 0xF0181820.toInt() else panel
+        if (glassio()) return if (look == LOOK_BLACK) 0xFF1C1C1F.toInt() else 0xF5232327.toInt()      // Glassio's own dialogs' (ui/Theme's sheet)
+        return panel
     }
 
     /** That card's light edge (0: none): Glassio's a little brighter than a tile's, as its dialogs have. */
@@ -469,6 +499,14 @@ internal object LiveTheme {
     fun panelRound(r: Float): Float {
         return r * Math.max(0.5f, Math.min(1.2f, round))
     }
+
+    /** Glassio's own corners (ui/Design's R_SHEET and R_ROW, in 1920×1080), else the design's: a panel or a sheet. */
+    @JvmStatic
+    fun sheetRound(k: Float, own: Float): Float = if (pills()) 40 * k else panelRound(own * k)
+
+    /** A row or a card on one. */
+    @JvmStatic
+    fun rowRound(k: Float, own: Float): Float = if (pills()) 24 * k else panelRound(own * k)
 
     @JvmStatic
     fun style(): Int {
@@ -637,13 +675,13 @@ internal object LiveTheme {
     fun asStyle(s: Int, draw: Runnable) {
         preview = s
         use(current)
-        LiveView.applyLayout()
+        LiveGuideLayout.applyLayout()
         try {
             draw.run()
         } finally {
             preview = -1
             use(current)
-            LiveView.applyLayout()
+            LiveGuideLayout.applyLayout()
         }
     }
 
@@ -654,14 +692,14 @@ internal object LiveTheme {
         custom[p] = source(d)
         preview = CUSTOM
         use(current)
-        LiveView.applyLayout()
+        LiveGuideLayout.applyLayout()
         try {
             draw.run()
         } finally {
             custom[p] = was
             preview = -1
             use(current)
-            LiveView.applyLayout()
+            LiveGuideLayout.applyLayout()
         }
     }
 
@@ -928,6 +966,13 @@ internal object LiveTheme {
     /** The page's background, at `alpha` (pages fading in). */
     @JvmStatic
     fun background(c: Canvas, w: Int, h: Int, alpha: Float) {
+        val pic = ground()
+        if (pic != null) {
+            groundPaint.alpha = Math.round(255 * Math.max(0f, Math.min(1f, alpha)))
+            groundBox.set(0f, 0f, w.toFloat(), h.toFloat())
+            c.drawBitmap(pic, null, groundBox, groundPaint)
+            return
+        }
         if (bgTop == bg) {
             c.drawColor(Ui.alpha(bg, alpha))
             return
@@ -941,6 +986,38 @@ internal object LiveTheme {
         }
         bgPaint!!.alpha = Math.round(255 * Math.max(0f, Math.min(1f, alpha)))
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint!!)
+    }
+
+    /** Settings › Home's picture behind pages (read as the theme is). */
+    @JvmField var groundOn = true
+    private var groundFile: File? = null
+    private var groundPic: android.graphics.Bitmap? = null
+    private var groundAt = 0L
+    private var groundLooked = -10_000L
+    private val groundPaint: Paint by lazy { Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
+    private val groundBox: RectF by lazy { RectF() }
+
+    /** Whether the pages stand on Home's picture: the Glassio theme design in a glass theme. */
+    @JvmStatic
+    fun hasGround(): Boolean = ground() != null
+
+    /**
+     * The picture behind Glassio's pages, as the home screen left it (ui/HomeGround): the same one behind these. The home
+     * screen writes it as it's left, a moment after Live TV opens: looked at again now and then.
+     */
+    private fun ground(): android.graphics.Bitmap? {
+        if (!groundOn || look != LOOK_GLASS || highContrast || part(COLORS) != CINEMA) return null
+        val f = groundFile ?: return null
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - groundLooked > 2000) {
+            groundLooked = now
+            val at = f.lastModified()
+            if (at != groundAt) {
+                groundAt = at
+                groundPic = if (at == 0L) null else android.graphics.BitmapFactory.decodeFile(f.path)
+            }
+        }
+        return groundPic
     }
 
     private var bgPaint: Paint? = null
@@ -1054,6 +1131,8 @@ internal object LiveTheme {
         highContrast = LiveOptions.highContrast(c)
         Ui.textScale = LiveOptions.textScale(c)
         LiveBadge.inLook = LiveOptions.badgesInLook(c)
+        groundOn = LiveOptions.homeGround(c)
+        groundFile = File(c.applicationContext.filesDir, com.glasslauncher.tv.ui.HomeGround.FILE)
         accent = com.glasslauncher.tv.ui.accentArgb(c.applicationContext
             .getSharedPreferences("glass", Context.MODE_MULTI_PROCESS).getString("accent", "red"))
         use(i)

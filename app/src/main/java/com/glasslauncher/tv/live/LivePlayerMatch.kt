@@ -13,7 +13,7 @@ import android.view.KeyEvent
  * would spoil the match it asks first, showing no score. The design's colors, corners and focus.
  */
 internal class LivePlayerMatch(private val view: LiveView) {
-    private val slide = Spring(0.28f, 0.9f, 0f)
+    private val slide = Spring.enter()
     private val r = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fit = TextPaint()
@@ -161,7 +161,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         c.save()
         c.translate(0f, (1 - a) * (1 - a) * 60 * k)
         r.set(X * k, TOP * k, R * k, BOTTOM * k)
-        val round = LiveTheme.panelRound(28 * k)
+        val round = LiveTheme.sheetRound(k, 28f)
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF2000000.toInt()
         c.drawRoundRect(r, round, round, fill)
         LiveTheme.rim(c, r, round, 1.5f * k)

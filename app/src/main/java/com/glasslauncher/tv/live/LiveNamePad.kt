@@ -134,7 +134,7 @@ internal class LiveNamePad private constructor(c: Context, private val title: St
         private val r = RectF()
         private val path = Path()
         private val fit = TextPaint()
-        private val appear = Spring(0.32f, 0.9f, 0f)
+        private val appear = Spring.enter()
         private var fill: Paint? = null
         private lateinit var stroke: Paint
         private lateinit var titleP: Paint

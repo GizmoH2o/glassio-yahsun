@@ -245,6 +245,10 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Records a live TV programme the person scheduled"/>
         </service>
+        <!-- Live TV's channel going on in the home screen's small window, from the one stream (LiveKeep). -->
+        <!-- Live TV's settings, listed and changed in Glassio's own. -->
+        <service android:name=".live.LiveRowsService" android:exported="false" android:process=":live"/>
+        <service android:name=".live.LiveKeepService" android:exported="false" android:process=":live"/>
         <service android:name=".data.BackupJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- The full guide kept fresh with Live TV closed; in its process: it holds the guide's settings. -->
         <service

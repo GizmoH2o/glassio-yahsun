@@ -196,8 +196,8 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
     private inner class Page(c: Context) : View(c) {
         private val r = RectF()
         private val fit = TextPaint()
-        private val appear = Spring(0.34f, 0.92f, 0f)
-        private val plate = Spring(0.26f, 0.85f, 0f)
+        private val appear = Spring.enter()
+        private val plate = Spring.select()
         private var fill: Paint? = null
         private lateinit var small: Paint
         private lateinit var title: Paint
@@ -257,12 +257,12 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             val right = left + PAGE_W * k
             r.set(left, PAGE_M * k, right, (1080 - PAGE_M) * k)
             fill.color = LiveTheme.sheet()
-            c.drawRoundRect(r, 40 * k * LiveTheme.round, 40 * k * LiveTheme.round, fill)
+            c.drawRoundRect(r, LiveTheme.sheetRound(k, 40f), LiveTheme.sheetRound(k, 40f), fill)
             if (LiveTheme.sheetRim() != 0) {
                 fill.style = Paint.Style.STROKE
                 fill.strokeWidth = 1.5f * k
                 fill.color = LiveTheme.sheetRim()
-                c.drawRoundRect(r, 40 * k * LiveTheme.round, 40 * k * LiveTheme.round, fill)
+                c.drawRoundRect(r, LiveTheme.sheetRound(k, 40f), LiveTheme.sheetRound(k, 40f), fill)
                 fill.style = Paint.Style.FILL
             }
             val x = left + PAGE_PAD * k

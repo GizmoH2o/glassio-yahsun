@@ -1182,3 +1182,44 @@ Record every episode	Enregistrer chaque épisode
 Recording every episode	Chaque épisode enregistré
 Repeats	Rediffusions
 Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	Rien dans les 7 prochains jours. Les épisodes s'affichent ici dès qu'ils sont dans le guide.
+Keep the channel playing	Laisser la chaîne en lecture
+Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	En quittant le direct pour l'accueil ou la recherche, la chaîne continue dans une petite fenêtre. OK dessus revient en plein écran, Retour la ferme
+Presets	Préréglages
+Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Plusieurs réglages à la fois : Simple, Cinéma, Fan de sport ou Rapide. Vous voyez d'abord ce qui change et pouvez annuler
+Use it	Utiliser
+Undo the preset	Annuler le préréglage
+As it was before	Comme avant
+Live TV didn't answer. Try again	La TV en direct n'a pas répondu. Réessayez
+Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Les réglages de la TV en direct sont illisibles pour l'instant. Ils sont aussi dans la TV en direct : Menu › Réglages.
+Reading Live TV's settings…	Lecture des réglages de la TV en direct…
+Subscription and playlists	Abonnement et listes
+Settings over the picture	Réglages par-dessus l'image
+The same settings in Live TV, with the channel behind them	Les mêmes réglages dans la TV en direct, avec la chaîne derrière
+Fewer settings	Moins de réglages
+Advanced	Avancé
+The rest of this page's settings	Les autres réglages de cette page
+Player	Lecteur
+Live TV design	Style de la TV en direct
+Family & account	Famille et compte
+Simple	Simple
+Sport fan	Fan de sport
+Fast	Rapide
+Trailers don't play by themselves	Les bandes-annonces ne se lancent pas seules
+No suggestions, automatic rows or At a glance	Pas de suggestions, de rangées automatiques ni En un coup d'œil
+No match ticker, News tab or Sport tab	Pas de bandeau des matchs ni d'onglets Actualités et Sport
+No titles above your apps	Pas de titres au-dessus de vos applis
+Trailers play by themselves, with sound in the open card	Les bandes-annonces se lancent seules, avec le son dans la carte ouverte
+Posters open up as you rest on them	Les affiches s'ouvrent quand vous vous y arrêtez
+The page takes the picture's colour	La page prend la couleur de l'image
+Titles above your apps	Des titres au-dessus de vos applis
+Sport and Following tabs in the top bar	Onglets Sport et Suivis dans la barre du haut
+Matches and scores on Home	Matchs et scores sur l'accueil
+Popular teams and leagues to follow	Équipes et ligues populaires à suivre
+Your next match on the screensaver	Votre prochain match sur l'écran de veille
+Lighter pictures and glass	Images et verre allégés
+Posters don't open up	Les affiches ne s'ouvrent pas
+No colour from the picture or titles above your apps	Pas de couleur tirée de l'image ni de titres au-dessus de vos applis
+A calm Home: your lists, what's on and your apps	Un accueil calme : vos listes, ce qui passe et vos applis
+Big pictures that move, and trailers	De grandes images animées et des bandes-annonces
+Your teams first, everywhere	Vos équipes d'abord, partout
+For a slower TV: the smoothest it can be	Pour une TV plus lente : le plus fluide possible

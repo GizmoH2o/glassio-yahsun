@@ -126,7 +126,7 @@ internal class LiveNextCard(private val view: LiveView) {
         val x = (1920 - EDGE - W) * k
         val y = (if (high) 72f else 1080 - 72 - H) * k
         val pad = 30 * k
-        val rr = LiveTheme.panelRound(24 * k)
+        val rr = LiveTheme.rowRound(k, 24f)
         r.set(x, y, x + W * k, y + H * k)
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF5000000.toInt()
         c.drawRoundRect(r, rr, rr, fill)

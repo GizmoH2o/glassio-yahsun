@@ -81,6 +81,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     }
     // Left for another page (a tab, Home): Back from Search goes Home next time, not to Live TV.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SearchFilter.backTo.value = "" } }
+    // A channel still playing in the small window: out of the results' way.
+    androidx.compose.runtime.DisposableEffect(Unit) { MiniLive.low.value = true; onDispose { MiniLive.low.value = false } }
     val q = query.value
     // What the titles' search last finished for: until it has, "Searching…", not "Nothing found".
     var searchedFor by remember { mutableStateOf("") }

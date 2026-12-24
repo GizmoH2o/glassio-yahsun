@@ -107,3 +107,6 @@ fun homeTheme(): GlassioTheme {
     val t = LocalTheme.current
     return if (t.light) themeFor("amoled", "amoled", LocalHighContrast.current) else t
 }
+
+/** A card floating over whatever is on (the small picture, a match starting): the glass look's sheet, solid, white text on it in every look. */
+val FLOAT = Color(0xFF232327)

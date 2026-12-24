@@ -70,8 +70,8 @@ internal class LivePlayerPanel(private val view: LiveView) {
         }
     }
 
-    private val slide = Spring(0.28f, 0.9f, 0f)
-    private val scroll = Spring(0.24f, 0.95f, 0f)
+    private val slide = Spring.enter()
+    private val scroll = Spring.scroll()
     private val box = RectF()
     private val row = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -272,7 +272,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         val a = Ui.clamp(slide.value)
         val x = w - (EDGE + W) * k + (1 - a) * 90 * k
         box.set(x, EDGE * k, x + W * k, h - EDGE * k)
-        val rr = LiveTheme.panelRound(32 * k)
+        val rr = LiveTheme.sheetRound(k, 32f)
         fill.color = LiveTheme.sheet()
         fill.setShadowLayer(40 * k, 0f, 16 * k, 0x8C000000.toInt())
         c.drawRoundRect(box, rr, rr, fill)
@@ -334,7 +334,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
 
     private fun drawRow(c: Canvas, one: Row, on: Boolean, left: Float, right: Float, top: Float) {
         row.set(left, top, right, top + ROW * k)
-        val round = LiveTheme.panelRound(14 * k)
+        val round = LiveTheme.rowRound(k, 14f)
         // The Apple TV look: the row selected lifts (a little bigger, its shadow under it, a lighter plate), no ring.
         val lift = on && LiveTheme.apple()
         if (lift) {
@@ -376,7 +376,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         line.color = TEXT
         var x = right - (sizes.size * CHIP_W + (sizes.size - 1) * CHIP_GAP) * k
         c.drawText(ellipsize(one.text, line, x - left - 12 * k), left, mid + Ui.halfCap(line), line)
-        val round = LiveTheme.panelRound(12 * k)
+        val round = LiveTheme.button(CHIP_H * k, LiveTheme.panelRound(12 * k))
         for (i in sizes.indices) {
             val chosen = i == one.size
             row.set(x, mid - CHIP_H / 2 * k, x + CHIP_W * k, mid + CHIP_H / 2 * k)
@@ -413,7 +413,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         private const val CHIP_H = 56f
         private const val CHIP_GAP = 8f
         private const val TEXT = 0xFFF5F5F7.toInt()
-        private const val ON = 0xFF1B7F3B.toInt()
+        private const val ON = 0xFF34C759.toInt()
         private const val OFF = 0xFF4A4A50.toInt()
 
         /** The size a press of ◀ ▶ lands on. Pure. */

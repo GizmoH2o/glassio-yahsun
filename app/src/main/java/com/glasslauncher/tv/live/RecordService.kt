@@ -177,6 +177,9 @@ internal class RecordService : Service() {
                     LiveRecordings.update(this, r)
                 }
             }
+        } else if (TEST_DROP == action) {
+            val open = testConn
+            Thread({ open?.disconnect() }, "test-drop").start()
         } else if (START == action) {
             try {
                 val it = LiveSchedule.Item.of(JSONObject(intent.getStringExtra(EXTRA_ITEM)!!))
@@ -191,6 +194,9 @@ internal class RecordService : Service() {
         finishIfIdle()
         return START_STICKY
     }
+
+    /** TestHook: the connection of the recording going on. */
+    @Volatile private var testConn: HttpURLConnection? = null
 
     private fun record(it: LiveSchedule.Item, asks: Boolean) {
         val id = LiveRecordings.idOf(it.ch!!.id, it.start)
@@ -462,6 +468,7 @@ internal class RecordService : Service() {
         var source: Xtream.Channel? = r.ch
         var others: MutableList<Xtream.Channel>? = null
         var moves = 0
+        val stitch = if (LiveOptions.bridgeDrops(this)) LiveStitch().apply { this.until = Long.MAX_VALUE } else null      // a dropped stream goes on where it broke off
         val tried: MutableSet<Int> = HashSet()        // sources left since one last came in well
         var judgeFrom = 0L
         // Its own one when that's been failing (or another is what it came from): the best of the channel's versions.
@@ -482,6 +489,7 @@ internal class RecordService : Service() {
                     try {
                         val src = source
                         conn = open(Xtream.`as`(LivePlaylists.loginOf(this, r.playlist), Xtream.Ask { Xtream.resolve(this, Xtream.streamUrl(this, src!!, "ts"))!! }), 20_000)
+                        testConn = conn
                         val code = conn.responseCode
                         if (code != 200) throw IOException("HTTP $code")
                         conn.inputStream.use { input ->
@@ -489,11 +497,16 @@ internal class RecordService : Service() {
                                 val n = input.read(buffer)
                                 if (n <= 0) break
                                 try {
-                                    out.write(buffer, 0, n)
+                                    if (stitch == null) {
+                                        out.write(buffer, 0, n)
+                                        r.size += n
+                                    } else if (stitch.feed(buffer, n, SystemClock.uptimeMillis()) { b, off, len ->
+                                            out.write(b, off, len)
+                                            r.size += len
+                                        }) AppLog.w("live: recording joined on " + LiveStitch.name(stitch.how) + ", " + stitch.skipped / 1000 + " KB passed over")
                                 } catch (e: IOException) {
                                     throw Unwritable(e)
                                 }
-                                r.size += n
                                 got += n
                                 clock.feed(buffer, 0, n)
                                 val how = trickle.add(SystemClock.uptimeMillis(), clock.ms(), n)
@@ -538,6 +551,7 @@ internal class RecordService : Service() {
                     } catch (e: IOException) {
                         tries = if (got > 0 && SystemClock.uptimeMillis() - began > 30_000) 1 else tries + 1
                         AppLog.w("live: recording interrupted (" + e.message + "), again")
+                        stitch?.dropped()
                         // A merged channel's other versions, when this one doesn't open (or keeps dropping).
                         if (slow || tries >= (if (r.size == 0L) 2 else 4)) {
                             if (others == null) others = versions(r)
@@ -555,7 +569,8 @@ internal class RecordService : Service() {
                         }
                         lastSaved = SystemClock.uptimeMillis()
                         try {
-                            Thread.sleep(Math.min(20_000L, 3000L * tries))
+                            // One that held: again at once, so there's nothing missing.
+                            Thread.sleep(if (stitch != null && tries == 1 && got > 0 && !slow) 200L else Math.min(20_000L, 3000L * tries))
                         } catch (stop: InterruptedException) {       // Stop recording: at once
                             Thread.currentThread().interrupt()
                         }
@@ -698,6 +713,14 @@ internal class RecordService : Service() {
 
     companion object {
         private const val START = "com.glasslauncher.tv.live.action.RECORD"
+        private const val TEST_DROP = "com.glasslauncher.tv.live.action.TEST_DROP"
+
+        /** TestHook: the recording's connection drops. */
+        @JvmStatic
+        fun testDrop(c: Context) {
+            c.startService(Intent(c, RecordService::class.java).setAction(TEST_DROP))
+        }
+
         private const val STOP = "com.glasslauncher.tv.live.action.STOP_RECORDING"
         private const val EXTRA_ITEM = "com.glasslauncher.tv.live.extra.RECORD_ITEM"
         private const val EXTRA_ID = "com.glasslauncher.tv.live.extra.RECORD_ID"

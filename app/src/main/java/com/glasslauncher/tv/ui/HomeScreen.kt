@@ -145,14 +145,14 @@ val DebugHide = androidx.compose.runtime.mutableIntStateOf(0)
 
 const val DOCK_COLUMNS = 6
 /** Index of the "Manage from phone" category in the settings list. */
-const val PHONE_CATEGORY = 7
+val PHONE_CATEGORY = SettingsPages.at(SettingsPages.PHONE)
 /** Index of the "Catalogs" category in the settings list. */
-const val CATALOGS_CATEGORY = 3
+val CATALOGS_CATEGORY = SettingsPages.at(SettingsPages.CATALOGS)
 /** Index of "Nuvio, Stremio & Home Assistant" and of "System" (backup, Home button, TV access) in the settings list. */
 private val darkLogos = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
-const val NUVIO_CATEGORY = 5
-const val SYSTEM_CATEGORY = 8
+val NUVIO_CATEGORY = SettingsPages.at(SettingsPages.ACCOUNTS)
+val SYSTEM_CATEGORY = SettingsPages.at(SettingsPages.SYSTEM)
 /** Pseudo package used by move mode for the Apps folder tile. */
 private const val FOLDER = FOLDER_KEY
 
@@ -302,6 +302,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         if (trailer == null) trailerShown.snapTo(0f) else trailerShown.animateTo(if (trailerPlaying) 1f else 0f, tween(700))
     }
     var settingsCat by remember { mutableIntStateOf(0) }
+    var settingsTurn by remember { mutableIntStateOf(0) }
     /** A title's page: the titles gone through (More like this adds to it; Back goes back), and the page it was opened from. */
     val titleStack = remember { androidx.compose.runtime.mutableStateListOf<com.glasslauncher.tv.data.HeroItem>() }
     var titleFrom by remember { mutableStateOf(Screen.Home) }
@@ -633,7 +634,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             c == 102 -> { menuOpen = false; onScreen(Screen.LiveTv); app.requestSettings.intValue = -1 }
             c == 103 -> { menuOpen = false; onScreen(Screen.Following); app.requestSettings.intValue = -1 }
             c == 104 -> { menuOpen = false; onScreen(Screen.Today); app.requestSettings.intValue = -1 }
-            c >= 0 -> { settingsCat = c; onScreen(Screen.Settings); app.requestSettings.intValue = -1 }
+            c >= 0 -> { settingsCat = c; settingsTurn++; onScreen(Screen.Settings); app.requestSettings.intValue = -1 }
         }
     }
     // The menu opened: Live TV's and Following's pages read ahead, so either opens at once.
@@ -718,6 +719,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     sharpIsPage = pageSharp != null, slide = slideDirS.intValue)
             }
         }
+        HomeGround.pics = pics      // for Live TV's pages
         val env = GlassEnv(pics, rootW, rootH, settings.glassTint, settings.refraction, 1f, still, mix.asState(), still,
             slideKind = SLIDE_PUSH, pageNoSideShade = false, blur = still)
         val radius = settings.cornerRadius
@@ -912,7 +914,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             )
             }
             PageLayer(if (screen == Screen.Settings) Screen.Settings else null, motionOff) {
-                SettingsScreen(app, if (settingsCat == 0) SettingsAsk.lastCat else settingsCat) { settingsCat = 0; onScreen(Screen.Home) }
+                // Asked for while it's open: made again on that page.
+                key(settingsTurn) { SettingsScreen(app, if (settingsCat == 0) SettingsAsk.lastCat else settingsCat) { settingsCat = 0; onScreen(Screen.Home) } }
             }
             PageLayer(if (screen == Screen.Today || screen == Screen.Title && titleFrom == Screen.Today) Screen.Today else null, motionOff) {
                 Box(Modifier.fillMaxSize().focusProperties { canFocus = screen != Screen.Title }) {

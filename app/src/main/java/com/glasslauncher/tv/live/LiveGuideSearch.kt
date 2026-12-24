@@ -306,9 +306,9 @@ internal class LiveGuideSearch(
     private inner class Page(c: Context) : View(c) {
         private val r = RectF()
         private val fit = TextPaint()
-        private val appear = Spring(0.32f, 0.9f, 0f)
-        val list = Spring(0.3f, 1f, 0f)
-        private val plate = Spring(0.28f, 0.85f, 0f)
+        private val appear = Spring.enter()
+        val list = Spring.scroll()
+        private val plate = Spring.select()
         private var fill: Paint? = null
         private lateinit var stroke: Paint
         private lateinit var headP: Paint

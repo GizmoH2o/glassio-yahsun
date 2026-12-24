@@ -206,7 +206,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
     private inner class Page(c: Context) : View(c) {
         private val r = RectF()
         private val fit = TextPaint()
-        private val scroll = Spring(0.3f, 1f, 0f)
+        private val scroll = Spring.scroll()
         private var fill: Paint? = null
         private lateinit var title: Paint
         private lateinit var meta: Paint

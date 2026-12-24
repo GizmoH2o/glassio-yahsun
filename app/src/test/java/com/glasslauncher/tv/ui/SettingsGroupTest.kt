@@ -14,6 +14,6 @@ class SettingsGroupTest {
     }
 
     @Test fun `pages inside a group have none`() {
-        for (t in listOf("Look & motion", "Live TV", "System", "Music", "About")) assertNull(t, settingsGroup(t))
+        for (t in listOf("Look & motion", "Channels", "System", "Music", "About")) assertNull(t, settingsGroup(t))
     }
 }

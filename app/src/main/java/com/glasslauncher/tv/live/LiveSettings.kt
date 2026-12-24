@@ -36,7 +36,49 @@ import java.util.function.Consumer
  * signing out. Each list has one white focus gliding between rows (the text under it turns dark), on springs.
  * Measurements in a 1920×1080 space (k = width / 1920).
  */
-internal class LiveSettings(private val view: LiveView, private val live: Live) {
+internal class LiveSettings(private val view: LiveView, private val live: Live) : LiveRows() {
+    override val on = object : On {
+        override val context: Context get() = view.context
+        override fun favorites(): List<Xtream.Channel> = this@LiveSettings.favorites()
+        override fun providerCategories(): List<Xtream.Category> = view.providerCategories()
+        override fun flash(text: String?) = view.notices.flash(text)
+        override fun invalidate() = view.invalidate()
+        override fun postDelayed(r: Runnable, ms: Long) { view.postDelayed(r, ms) }
+        override fun restyle() = view.restyle()
+        override fun themeChanged() = view.themeChanged()
+        override fun guideReplaced() = view.guideShows.guideReplaced()
+        override fun historyChanged() = view.historyChanged()
+        override fun sortChanged() = view.sortChanged()
+        override fun captionsChanged() = view.subtitles.captionsChanged()
+        override fun askNewPin(done: Runnable) = view.askNewPin(done)
+        override fun askPin(ok: Runnable, cancel: Runnable?) = view.askPin(ok, cancel)
+        override fun isUnlocked(): Boolean = live.isUnlocked()
+        override fun unlock() = live.unlock()
+        override fun playbackChanged() = live.playbackChanged()
+        override fun relist() = live.relist()
+        override fun logoSourceChanged() = live.logoSourceChanged()
+        override fun updateGuide(now: Boolean) = live.updateGuide(now)
+        override fun recreate() = live.recreate()
+        override fun clearAudioLanguage() = live.clearAudioLanguage()
+        override fun setSubtitlesOn(on: Boolean) = live.setSubtitlesOn(on)
+    }
+
+    /** ◀ ▶ (or OK) on the row in focus. */
+    private fun cycle(dir: Int) = change(id(), dir)
+
+    private fun steps(): Boolean = changes(id())
+
+    override fun shortChanged() = showRow(SHORT_ROW)
+
+    /** Straight to setting `id` (Glassio's Settings: one that opens something). */
+    fun openRow(id: Int) {
+        direct = true
+        showRow(id)
+        // Lists and pickers open at once; what acts (clear, reset, sign out…) waits for its own OK.
+        if (id == CHECK_ROW || id == GUIDE_PAGE_ROW || id == STYLE_ROW || id == HIDDEN_ROW || id == ORDER_ROW || id == PLAYER_BUTTONS_ROW ||
+            id == GUIDE_SOURCE_ROW || id == MORNING_ROW || id == NIGHT_ROW || id == LATE_ROW || id == MY_DESIGNS_ROW) activate()
+    }
+
     companion object {
         // MAIN: the sections; ROWS: a section's settings; KEYS: the remote's buttons; the rest, lists a setting opens.
         private const val MAIN = 0
@@ -55,568 +97,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         private const val BUTTONS = 14
         // The first list: playback, the lists' order, the guide, opening by itself (all of these step with ← → and OK),
         // then the lists that open (hidden, favorites), the PIN, signing out.
-        private const val FORMAT_ROW = 0
-        private const val BUFFER_ROW = 1
-        private const val FRAME_RATE_ROW = 2
-        private const val PASSTHROUGH_ROW = 3
-        private const val TUNNELING_ROW = 4
-        private const val MERGE_ROW = 5
-        private const val CHANNEL_SORT_ROW = 6
-        private const val CATEGORY_SORT_ROW = 7
-        private const val GUIDE_HOURS_ROW = 8
-        private const val PAST_DAYS_ROW = 9
-        private const val GUIDE_START_ROW = 10
-        private const val FULL_GUIDE_ROW = 11
-        private const val DAYS_AHEAD_ROW = 12
-        private const val GUIDE_SOURCE_ROW = 13
-        private const val GUIDE_NOW_ROW = 14
-        private const val BOOT_ROW = 15
-        private const val WAKE_ROW = 16
-        private const val PREVIEW_ROW = 17
-        private const val SCHEDULE_ROW = 18
-        private const val SEPARATE_ROW = 19
-        private const val HIDDEN_ROW = 20
-        private const val ORDER_ROW = 21
-        private const val PIN_ROW = 22
-        private const val LOCKED_ROW = 23
-        private const val SIGN_OUT_ROW = 24
-        private const val REMIND_LEAD_ROW = 25
-        private const val REMIND_AUTO_ROW = 26
-        private const val SERIES_ROW = 27
-        private const val THEME_ROW = 28
-        private const val HISTORY_ROW = 29
-        private const val CLEAR_HISTORY_ROW = 30
-        private const val EXPORT_ROW = 31
-        private const val IMPORT_ROW = 32
-        private const val PLAYLISTS_ROW = 33
-        private const val ADD_PLAYLIST_ROW = 34
-        private const val OPACITY_ROW = 35
-        private const val CC_ON_ROW = 36
-        private const val CC_SIZE_ROW = 37
-        private const val CC_STYLE_ROW = 38
-        private const val CC_COLOR_ROW = 39
-        private const val AUDIO_LANG_ROW = 40
-        private const val HOME_ROW = 41
-        private const val PROFILES_ROW = 42
-        private const val ASK_PROFILE_ROW = 43
-        private const val FOLLOW_ROW = 44
-        private const val AGE_ROW = 45
-        private const val SUBSCRIPTION_ROW = 46
-        private const val HEALTH_ROW = 47
-        private const val STYLE_ROW = 48
-        private const val NIGHT_ROW = 49
-        private const val CUSTOM_BG_ROW = 50
-        private const val CUSTOM_ROUND_ROW = 51
-        private const val CUSTOM_LAYOUT_ROW = 52
-        private const val MORNING_ROW = 53
-        private const val LATE_ROW = 54
-        private const val CODE_ROW = 55
-        private const val RESET_ROW = 56
-        private const val MATCH_ROW = 57
-        private const val MATCH_STYLE_ROW = 58
-        private const val REMIND_WATCHING_ROW = 59
-        private const val GUIDE_SHIFT_ROW = 60
-        private const val GUIDE_SIZE_ROW = 61
-        private const val SCORES_ROW = 62
-        private const val GOALS_ROW = 63
-        private const val RECORD_LIST_ROW = 64
-        private const val RECORDINGS_ROW = 65
-        private const val SERIES_RECORD_ROW = 66
-        private const val RECORD_EARLY_ROW = 67
-        private const val RECORD_LATE_ROW = 68
-        private const val COUNTRY_ROW = 69
-        private const val VOICE_ROW = 70
-        private const val GUIDE_ALIGN_ROW = 71
-        private const val PLAYER_LOGO_ROW = 72
-        private const val LOGO_SOURCE_ROW = 73
-        private const val CUSTOM_FOCUS_ROW = 74
-        private const val CUSTOM_INFO_ROW = 75
-        private const val CUSTOM_FONT_ROW = 76
-        private const val REWIND_ANY_ROW = 77
-        private const val KEEP_DAYS_ROW = 79
-        private const val KEEP_SHOW_ROW = 80
-        private const val HIDE_NO_GUIDE_ROW = 81
-        private const val LOCK_ADULT_ROW = 82
-        private const val MATCH_NEWS_ROW = 83
-        private const val RED_CARD_ROW = 84
-        private const val CHANNEL_MARK_ROW = 85
-        private const val SPOILER_GUARD_ROW = 86
-        private const val UP_NEXT_ROW = 87
-        private const val CHECK_ROW = 88
-        private const val GUIDE_PAGE_ROW = 89
-        private const val KEEP_PAST_ROW = 190
-        private const val CATCHUP_TABLE_ROW = 191
-        private const val MATCH_NAMES_ROW = 192
-        private const val HD_TWINS_ROW = 193
-        private const val AVOID_BAD_ROW = 194
-        private const val CLASHES_ROW = 195
-        private const val RECORD_DRIVE_ROW = 196
-        private const val SMART_ROW = 197
-        private const val SMART_FOLLOW_ROW = 198
-        private const val SMART_NEW_ROW = 199
-        private const val SMART_ADD_ROW = 200
-        private const val MATCH_CENTRE_ROW = 201
-        private const val CLOSE_GAMES_ROW = 202
-        private const val ALERTS_HOME_ROW = 203
-        private const val ALERTS_QUIET_ROW = 204
-        private const val MULTI_CHIP_ROW = 205
-        private const val PREVIEW_CHANNEL_ROW = 206
-        private const val BREAKS_ROW = 207
-        private const val BREAKS_AUTO_ROW = 208
-        private const val KIDS_LIMIT_ROW = 209
-        private const val KIDS_BEDTIME_ROW = 210
-        private const val KIDS_AGE_ROW = 211
-        private const val VOICE_COMMANDS_ROW = 212
-        private const val UNRATED_ROW = 213
-        private const val TEXT_SCALE_ROW = 214
-        private const val HIGH_CONTRAST_ROW = 215
-        private const val SAVE_DESIGN_ROW = 216
-        private const val MY_DESIGNS_ROW = 217
-        private const val COMMUNITY_ROW = 218
-        private const val COMMUNITY_ON_ROW = 219
-        private const val RES_BADGE_ROW = 220
-        private const val STREAM_BADGES_ROW = 221
-        private const val HAND_GUIDES_ROW = 222
-        private const val GUIDE_SEARCH_ROW = 223
-        private const val GUIDE_PANEL_ROW = 224
-        private const val MOMENTS_TIMING_ROW = 225
-        private const val CATCHUP_BAR_ROW = 226
-        private const val CATCHUP_NEXT_ROW = 227
-        private const val RECORD_OFF_ROW = 228
-        private const val LIMIT_ROW = 229
-        private const val GUIDE_FOCUS_ROW = 230
-        private const val GUIDE_LOGOS_ROW = 231
-        private const val GUIDE_GREY_ROW = 232
-        private const val GUIDE_STATUS_ROW = 233
-        private const val ATTENTION_ROW = 234
-        private const val MISSED_ROW = 235
-        private const val MULTI_OK_ROW = 236
-        private const val MULTI_FREEZE_ROW = 237
-        private const val SHORT_ROW = 238
-        private const val SUGGEST_ROW = 239
-        // Rows that open some of the others (short settings).
-        private const val G_CAPTIONS = 240
-        private const val G_MULTI = 241
-        private const val G_CATCHUP = 242
-        private const val G_OPEN = 243
-        private const val G_LOOK = 244
-        private const val G_PAST = 245
-        private const val G_SMART = 246
-        private const val G_TIMES = 247
-        private const val G_SCORES = 248
-        private const val MORE_ROW = 250
-        private const val SNOOZE_ROW = 251
-        private const val BEST_ROW = 252
-        private const val WARN_ROW = 253
-        private const val TELL_ROW = 254
-        private const val TAGS_ROW = 255
-        private const val REPEATS_ROW = 256
-        private const val CORRECT_ROW = 257
-        private const val FIRSTS_ROW = 258
-        private const val HIDE_ALL_ROW = 259
-        private const val PLAYER_BUTTONS_ROW = 260
-        private const val OK_OPENS_ROW = 261
-        private const val STREAM_LINE_ROW = 262
-        private const val TROUBLE_ROW = 263
-        private const val PLAYER_STAYS_ROW = 264
-        private const val SPEED_ROW = 266
-        private const val REWIND_INTO_ROW = 265
-        private const val SMALL_PIC_ROW = 268
-        private const val TUNE_CARD_ROW = 269
-        private const val PAST_BUTTONS_ROW = 270
-        private const val RESERVE_ROW = 271
-        private const val TITLE_ROW = 272
-        private const val BADGE_LOOK_ROW = 273
-        private const val G_PLAYER = 249
-        private const val HEAD_STREAM = 90
-        private const val HEAD_SOUND = 91
-        private const val HEAD_START = 92
-        private const val HEAD_PARENTAL = 93
-        private const val HEAD_PROFILES = 94
-        private const val MAIN_ROWS = 94
-        // The sections in a column at the left (each with its symbol); the page at the right: on the first list, the
-        // focused section's details and its settings, in a section its rows (the launcher settings' layout).
-        private const val X = 440f
-        private const val R = 1180f
-        private const val TOP = 170f
-        private const val ROW_H = 66f
-        private const val STEP = 74f
-        /** The live window and the words under it, at the right of a section. */
-        private const val WIN_X = 1224f
-        private const val WIN_Y = 56f
-        private const val WIN_W = 600f
-        private const val WIN_H = 338f
-        private const val RAIL_X = 96f
-        private const val RAIL_R = 396f
-        private const val RAIL_TOP = 170f
-        private const val RAIL_H = 58f
-        private const val RAIL_STEP = 66f
-        private const val DESIGN_SECTION = 3
-        private const val REMINDERS_SECTION = 4
-        private const val RECORDINGS_SECTION = 5
-        private const val PARENTAL_SECTION = 6
-        private const val INK = 0xFF1C1C1E.toInt()
-        private const val WHITE = 0xFFF5F5F7.toInt()
-        private val FORMATS = arrayOf(LiveOptions.AUTO, LiveOptions.TS, LiveOptions.HLS)
-        /** Each section's settings (the remote's buttons have their own list). */
-        private const val KEYS_SECTION = 7
-        /** Design without Custom's own rows (the design isn't Custom). */
-        private val THEME_PLAIN = intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, THEME_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW,
-            COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW,
-            TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, SHORT_ROW, RESET_ROW)
-
-        /** A section's rows (Custom's parts only while Custom is the design). */
-        /** An M3U or MAG playlist in use: no subscription to show (set as the settings open). */
-        private var noSubscription = false
-        private var withoutSubscription: IntArray? = null
-
-        private fun rowsOf(s: Int): IntArray {
-            val rows = SECTION_ROWS[s]
-            if (noSubscription && rows.size > 0 && rows[0] == SUBSCRIPTION_ROW) {
-                if (withoutSubscription == null) withoutSubscription = Arrays.copyOfRange(rows, 1, rows.size)
-                return withoutSubscription!!
-            }
-            if (LiveTheme.style() == LiveTheme.CUSTOM) return rows
-            for (id in rows) if (id == CUSTOM_BG_ROW) return THEME_PLAIN
-            return rows
-        }
-
-        /** Whether the focus color picked shows: the design's focus is Glassio's (Glassio, or Custom with Glassio's focus). */
-        private fun ownColor(): Boolean {
-            return LiveTheme.style() == LiveTheme.ZERO || LiveTheme.style() == LiveTheme.CUSTOM && LiveTheme.customPart(LiveTheme.FOCUS) == LiveTheme.ZERO
-        }
-
-        /** The part of Custom row `id` picks (LiveTheme.COLORS…), -1: not one of them. */
-        private fun partOf(id: Int): Int {
-            return when (id) {
-                CUSTOM_BG_ROW -> LiveTheme.COLORS
-                CUSTOM_FOCUS_ROW -> LiveTheme.FOCUS
-                CUSTOM_ROUND_ROW -> LiveTheme.CORNERS
-                CUSTOM_LAYOUT_ROW -> LiveTheme.GUIDE
-                CUSTOM_INFO_ROW -> LiveTheme.INFO
-                CUSTOM_FONT_ROW -> LiveTheme.LETTERS
-                else -> -1
-            }
-        }
-
-        private val SECTION_ROWS: Array<IntArray> = arrayOf(
-            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, REWIND_ANY_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
-                HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
-                HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
-            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
-                RESET_ROW),
-            intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
-                PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
-            intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
-                CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, SHORT_ROW, RESET_ROW),
-            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, MATCH_STYLE_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW,
-                RESET_ROW),
-            intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
-            intArrayOf(HEAD_PARENTAL, PIN_ROW, LOCKED_ROW, LOCK_ADULT_ROW, AGE_ROW, UNRATED_ROW, HEAD_PROFILES, PROFILES_ROW, ASK_PROFILE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, RESET_ROW),
-            intArrayOf(),
-            intArrayOf(SUBSCRIPTION_ROW, EXPORT_ROW, IMPORT_ROW, PLAYLISTS_ROW, ADD_PLAYLIST_ROW, WARN_ROW, TELL_ROW, SIGN_OUT_ROW))
-
-        // MARK: - Short settings: what's changed most, the rest behind More settings
-
-        /** Each section's short list (groups among them); null: all its rows, as they are. */
-        private val SHORT: Array<IntArray?> = arrayOf(
-            intArrayOf(CHECK_ROW, REWIND_ANY_ROW, BUFFER_ROW, RESERVE_ROW, AUDIO_LANG_ROW, G_PLAYER, G_CAPTIONS, G_CATCHUP, G_MULTI, G_OPEN),
-            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CHANNEL_MARK_ROW, COUNTRY_ROW, RES_BADGE_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW),
-            intArrayOf(GUIDE_PAGE_ROW, G_LOOK, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_NOW_ROW, G_PAST, PREVIEW_CHANNEL_ROW, G_SMART),
-            intArrayOf(STYLE_ROW, G_TIMES, THEME_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, SHORT_ROW),
-            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SCHEDULE_ROW, FOLLOW_ROW, MATCH_ROW, G_SCORES, ALERTS_HOME_ROW, SERIES_ROW),
-            intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_LIST_ROW, RECORDINGS_ROW, LIMIT_ROW, RECORD_OFF_ROW, MISSED_ROW, KEEP_DAYS_ROW),
-            null, null, null)
-
-        private fun members(group: Int): IntArray? {
-            return when (group) {
-                G_CAPTIONS -> intArrayOf(CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW)
-                G_MULTI -> intArrayOf(MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW)
-                G_PLAYER -> intArrayOf(PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW)
-                G_CATCHUP -> intArrayOf(CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW)
-                G_OPEN -> intArrayOf(BOOT_ROW, WAKE_ROW)
-                G_LOOK -> intArrayOf(GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW)
-                G_PAST -> intArrayOf(PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW)
-                G_SMART -> intArrayOf(SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW)
-                G_TIMES -> intArrayOf(MORNING_ROW, NIGHT_ROW, LATE_ROW)
-                G_SCORES -> intArrayOf(SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW)
-                else -> null
-            }
-        }
-
-        private fun group(id: Int): Boolean {
-            return id >= G_CAPTIONS && id <= MORE_ROW
-        }
-
-        private fun `in`(a: IntArray, id: Int): Boolean {
-            for (x in a) if (x == id) return true
-            return false
-        }
-
-        /** The rows a section shows: its short list, then what's been changed, then More settings. Pure. */
-        @JvmStatic
-        fun shortRows(all: IntArray, first: IntArray, changed: Set<Int>): IntArray {
-            val o: MutableList<Int> = ArrayList()
-            for (id in first) if (group(id) || `in`(all, id)) o.add(id)
-            var more = false
-            for (id in all) {
-                if (head(id) || o.contains(id) || inGroups(first, id)) continue
-                if (changed.contains(id)) o.add(id)
-                else if (id != RESET_ROW) more = true
-            }
-            if (more) o.add(MORE_ROW)
-            else if (`in`(all, RESET_ROW)) o.add(RESET_ROW)
-            return ints(o)
-        }
-
-        /** More settings: every row not in the short list itself or one of its groups (what's changed too). Pure. */
-        @JvmStatic
-        fun moreRows(all: IntArray, first: IntArray): IntArray {
-            val o: MutableList<Int> = ArrayList()
-            for (id in all) if (!head(id) && !`in`(first, id) && !inGroups(first, id)) o.add(id)
-            return ints(o)
-        }
-
-        private fun inGroups(first: IntArray, id: Int): Boolean {
-            for (g in first) {
-                val m = members(g)
-                if (m != null && `in`(m, id)) return true
-            }
-            return false
-        }
-
-        private fun ints(l: List<Int>): IntArray {
-            val a = IntArray(l.size)
-            for (i in a.indices) a[i] = l[i]
-            return a
-        }
-
-        /** Settings with a first value to compare (not lists, pages, nor the design's, which are kept elsewhere). */
-        private fun option(id: Int): Boolean {
-            return when (id) {
-                STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, THEME_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, OPACITY_ROW,
-                MY_DESIGNS_ROW, COMMUNITY_ROW, CODE_ROW, SAVE_DESIGN_ROW, CHECK_ROW, HEALTH_ROW, SEPARATE_ROW,
-                HIDDEN_ROW, ORDER_ROW, CLEAR_HISTORY_ROW, GUIDE_PAGE_ROW, GUIDE_SOURCE_ROW, GUIDE_NOW_ROW, HAND_GUIDES_ROW,
-                SMART_ADD_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW,
-                CC_ON_ROW, RECORD_DRIVE_ROW, RESET_ROW, SUBSCRIPTION_ROW, EXPORT_ROW, IMPORT_ROW, PLAYLISTS_ROW,
-                ADD_PLAYLIST_ROW, SIGN_OUT_ROW, PROFILES_ROW, PIN_ROW, LOCKED_ROW -> false
-                else -> partOf(id) < 0
-            }
-        }
-
-        private fun head(id: Int): Boolean {
-            return id >= HEAD_STREAM && id <= HEAD_PROFILES
-        }
-
-        /** What's set for later: the recordings, or everything else (reminders and their switches). */
-        private fun scheduled(c: Context, recordings: Boolean): MutableList<LiveSchedule.Item> {
-            val out: MutableList<LiveSchedule.Item> = ArrayList()
-            for (it in LiveSchedule.all(c)) if ((it.kind!! == LiveSchedule.RECORD) == recordings) out.add(it)
-            return out
-        }
-
-        /** The series rules: the recording ones, or the reminder ones. */
-        private fun series(c: Context, recordings: Boolean): MutableList<LiveSeries.Rule> {
-            val out: MutableList<LiveSeries.Rule> = ArrayList()
-            for (r in LiveSeries.all(c)) if ((r.kind!! == LiveSchedule.RECORD) == recordings) out.add(r)
-            return out
-        }
-
-        private fun sectionName(s: Int): String {
-            return when (s) {
-                0 -> Ui.tr("Assistindo", "Watching")
-                1 -> Ui.tr("Canais", "Channels")
-                2 -> Ui.tr("Guia", "Guide")
-                DESIGN_SECTION -> Ui.tr("Aparência", "Look")
-                REMINDERS_SECTION -> Ui.tr("Alertas", "Alerts")
-                RECORDINGS_SECTION -> Ui.tr("Gravações", "Recordings")
-                PARENTAL_SECTION -> Ui.tr("Família", "Family")
-                KEYS_SECTION -> Ui.tr("Controle remoto", "Remote")
-                else -> Ui.tr("Conta", "Account")
-            }
-        }
-
-        /** Design `d`'s lettering in `r`: a big "Aa" and a line of a guide, on the background in use. */
-        private fun drawLettering(c: Context, cv: Canvas, r: RectF, d: Int, p: Paint) {
-            p.shader = null
-            p.color = LiveTheme.bg
-            cv.drawRect(r, p)
-            val family = LiveTheme.family(d)
-            p.color = LiveTheme.pg(0xFFF5F5F7.toInt())
-            p.typeface = Ui.sample(c, family, 600 + LiveTheme.bolder(d))
-            p.textSize = r.height() * 0.34f
-            cv.drawText("Aa", r.left + r.width() * 0.08f, r.top + r.height() * 0.5f, p)
-            p.color = LiveTheme.pg(0xB3FFFFFF.toInt())
-            p.typeface = Ui.sample(c, family, 400 + LiveTheme.bolder(d))
-            p.textSize = r.height() * 0.13f
-            cv.drawText(Ui.time(System.currentTimeMillis()) + "  " + Ui.tr("Notícias", "News"), r.left + r.width() * 0.08f,
-                r.top + r.height() * 0.78f, p)
-            p.typeface = null
-        }
-
-        private fun tagsName(which: Int): String {
-            return if (which == 0) Ui.tr("Todas", "All") else if (which == 1) Ui.tr("Só ao vivo e novo", "Live and new only") else Ui.tr("Desligado", "Off")
-        }
-
-        private fun snoozeName(minutes: Int): String {
-            return if (minutes == 0) Ui.tr("Desligado", "Off") else "$minutes min"
-        }
-
-        private fun missedName(how: Int): String {
-            return if (how == LiveOptions.MISSED_FETCHES) Ui.tr("Da reprise, sozinho", "Get from catch-up") else if (how == LiveOptions.MISSED_OFF) Ui.tr("Desligado", "Off") else Ui.tr("Perguntar", "Ask")
-        }
-
-        private fun limitName(how: Int): String {
-            return if (how == LiveOptions.LIMIT_TELLS) Ui.tr("Avisar", "Tell me") else if (how == LiveOptions.LIMIT_OFF) Ui.tr("Desligado", "Off") else Ui.tr("Perguntar", "Ask")
-        }
-
-        private fun recordOffName(how: Int): String {
-            return if (how == LiveOptions.OFF_BLACK) Ui.tr("Tela preta", "Black screen") else if (how == LiveOptions.OFF_TURNS_OFF) Ui.tr("Desligar", "Turn off") else Ui.tr("Perguntar", "Ask")
-        }
-
-        private fun catchupNextName(how: Int): String {
-            return if (how == LiveOptions.NEXT_PANEL) Ui.tr("Painel grande", "Full panel") else if (how == LiveOptions.NEXT_OFF) Ui.tr("Desligado", "Off")
-            else Ui.tr("Aviso no canto", "Corner card")
-        }
-
-        /** Glassio's switch: its purple when on, faint when off, the white knob at the side it's set to. */
-        private fun switchOn(): Int { return 0xFF34C759.toInt() }
-
-        private fun grow(rect: RectF) {
-            val dx = rect.width() * 0.0175f / 2
-            val dy = rect.height() * 0.035f / 2
-            rect.inset(-dx, -dy)
-        }
-
-        private fun visibleRows(): Int {
-            return ((1040 - TOP) / STEP).toInt()
-        }
-
-        /** A caption setting's choice `i`, in words. */
-        private fun ccName(id: Int, i: Int): String {
-            if (id == CC_SIZE_ROW) return if (i == 0) Ui.tr("Pequeno", "Small") else if (i == 1) Ui.tr("Médio", "Medium") else if (i == 2) Ui.tr("Grande", "Large")
-            else Ui.tr("Muito grande", "Extra large")
-            if (id == CC_COLOR_ROW) return if (i == 0) Ui.tr("Branco", "White") else if (i == 1) Ui.tr("Amarelo", "Yellow") else Ui.tr("Ciano", "Cyan")
-            return if (i == LiveOptions.CC_BAND) Ui.tr("Faixa escura", "Dark band") else if (i == LiveOptions.CC_BOX) Ui.tr("Caixa preta", "Black box")
-            else Ui.tr("Contorno", "Outline")
-        }
-
-        /** What each choice of a words setting does (null when the names say it all). */
-        private fun details(id: Int): Array<String?>? {
-            return when (id) {
-                FORMAT_ROW -> arrayOf(Ui.tr("O que o seu provedor prefere", "What your provider prefers"),
-                    Ui.tr("Estável, funciona com quase todos", "Steady, works with most providers"),
-                    Ui.tr("Ajusta-se à internet; alguns canais demoram mais", "Adapts to your internet; some channels start slower"))
-                BUFFER_ROW -> arrayOf(Ui.tr("Começa mais rápido", "Starts fastest"),
-                    Ui.tr("Mais estável numa internet lenta", "Steadier on slow internet"),
-                    Ui.tr("O mais estável; alguns segundos a mais para começar", "Steadiest; a few seconds slower to start"))
-                CHANNEL_SORT_ROW -> arrayOf(Ui.tr("Como o provedor lista", "As your provider lists them"),
-                    "1, 2, 3…", Ui.tr("De A a Z", "A to Z"))
-                CATEGORY_SORT_ROW -> arrayOf(Ui.tr("Como o provedor lista", "As your provider lists them"), Ui.tr("De A a Z; o mesmo nome, pelo país", "A to Z; the same name by country"))
-                REMIND_AUTO_ROW -> arrayOf(Ui.tr("Um aviso pergunta antes de mudar de canal", "A card asks before changing channel"),
-                    Ui.tr("Muda de canal sozinho quando começa", "Changes channel by itself when it starts"))
-                MATCH_ROW -> arrayOf(Ui.tr("Um lembrete quando o jogo passa ao vivo", "A reminder when the game is on live"),
-                    Ui.tr("Também nas reprises e destaques", "For replays and highlights too"))
-                GUIDE_FOCUS_ROW -> arrayOf(Ui.tr("Mais claro, com um contorno", "Lighter, with an outline"), Ui.tr("A ficha inteira na cor do tema", "The whole tile in the theme's color"))
-                GUIDE_LOGOS_ROW -> arrayOf(Ui.tr("O nome ao lado, em duas linhas", "The name beside it, on two lines"), Ui.tr("O nome numa linha", "The name on one line"))
-                GUIDE_SIZE_ROW -> arrayOf(Ui.tr("Linhas maiores, fáceis de ler de longe", "Bigger rows, easy to read from afar"),
-                    Ui.tr("Linhas menores: mais canais na tela", "Smaller rows: more channels on screen"))
-                GUIDE_ALIGN_ROW -> arrayOf(Ui.tr("Logos e nomes alinhados à esquerda da coluna", "Logos and names lined up at the column's left"),
-                    Ui.tr("Logos e nomes no meio da coluna", "Logos and names in the middle of the column"))
-                PLAYER_LOGO_ROW -> arrayOf(Ui.tr("Sempre no mesmo lugar, centrado", "Always in the same place, centered"),
-                    Ui.tr("Centrado no título e na sinopse ao lado", "Centered on the title and synopsis beside it"))
-                CATCHUP_BAR_ROW -> arrayOf(Ui.tr("O tempo visto e o que falta, Começar do início e Próximo programa", "Time gone and left, Start over and Next show"),
-                    Ui.tr("Os botões de pular e as horas, como antes", "The skip buttons and clock times, as before"))
-                MULTI_OK_ROW -> arrayOf(Ui.tr("Voltar fecha a Multivisão", "Back closes Multiview"), Ui.tr("Voltar abre em tela cheia", "Back opens it full screen"))
-                MISSED_ROW -> arrayOf(Ui.tr("Oferece na página Gravações", "Offers it on the Recordings page"),
-                    Ui.tr("Grava da reprise quando há um canal livre", "Records it from catch-up when there's a stream"),
-                    Ui.tr("Não oferece", "Doesn't offer it"))
-                LIMIT_ROW -> arrayOf(Ui.tr("Pergunta o que fazer", "Asks what gives way"),
-                    Ui.tr("Um aviso curto, e segue", "A short notice, then it goes ahead"),
-                    Ui.tr("Segue sem avisar", "Goes ahead without a word"))
-                RECORD_OFF_ROW -> arrayOf(Ui.tr("A TV volta a ligar e pergunta; em 8 segundos, tela preta", "The TV comes back on and asks; black after 8 seconds"),
-                    Ui.tr("Preta na hora; a TV desliga quando a gravação termina", "Black at once; the TV turns off when the recording ends"),
-                    Ui.tr("A gravação pode parar", "The recording may stop"))
-                CATCHUP_NEXT_ROW -> arrayOf(Ui.tr("Nos últimos 10 segundos, sem cobrir a imagem", "In the last 10 seconds, without covering the picture"),
-                    Ui.tr("No fim, na parte de baixo da tela", "At the end, across the bottom of the screen"),
-                    Ui.tr("No fim, o canal ao vivo", "At the end, the channel live"))
-                LOGO_SOURCE_ROW -> arrayOf(Ui.tr("Os logos que o seu provedor manda", "The logos your provider sends"),
-                    Ui.tr("Os do guia completo (XMLTV), quando ligado", "The full guide's (XMLTV), when it's on"),
-                    Ui.tr("iptv-org: nítidos, pelo nome e país do canal; baixa uns 14 MB por semana",
-                        "iptv-org: sharp, found by the channel's name and country; fetches about 14 MB a week"))
-                MATCH_STYLE_ROW -> arrayOf(Ui.tr("Um painel com cada canal que mostra o jogo agora, para escolher",
-                    "A panel with each channel showing the match now, to pick one"),
-                    Ui.tr("Um aviso com o canal do jogo, como os lembretes", "A card with the match's channel, as reminders are"))
-                HOME_ROW -> arrayOf(Ui.tr("Abre no que você assistia por último", "Opens on what you watched last"),
-                    Ui.tr("Abre na página Início da TV ao vivo", "Opens on Live TV's Home page"))
-                else -> null
-            }
-        }
-
-        /** A number setting's value `v` in words, as its row shows it. */
-        private fun numberName(id: Int, v: Int): String {
-            when (id) {
-                GUIDE_HOURS_ROW -> return "$v h"
-                PAST_DAYS_ROW -> return if (v == 0) Ui.tr("Nenhum", "None") else v.toString() + " " + (if (v == 1) Ui.tr("dia", "day") else Ui.tr("dias", "days"))
-                DAYS_AHEAD_ROW -> return v.toString() + " " + (if (v == 1) Ui.tr("dia", "day") else Ui.tr("dias", "days"))
-                GUIDE_SHIFT_ROW -> return LiveOptions.shiftName(v)
-                REMIND_LEAD_ROW -> return if (v == 0) Ui.tr("Na hora", "As it starts") else "$v min"
-                RECORD_EARLY_ROW -> return if (v == 0) Ui.tr("Na hora", "On time") else v.toString() + Ui.tr(" min antes", " min early")
-                RECORD_LATE_ROW -> return if (v == 0) Ui.tr("Até o fim", "Until the end") else v.toString() + Ui.tr(" min depois", " min after")
-                KEEP_DAYS_ROW -> return if (v == 0) Ui.tr("Desligado", "Off") else v.toString() + " " + Ui.tr("dias", "days")
-                KEEP_SHOW_ROW -> return if (v == 0) Ui.tr("Todas", "All") else v.toString()
-                OPACITY_ROW -> return if (v >= 100) Ui.tr("Sólido", "Solid") else "$v%"
-                TEXT_SCALE_ROW -> return if (v <= 0) Ui.tr("Como no Glassio", "Like Glassio") else if (v >= 130) Ui.tr("Maior", "Larger") else if (v >= 115) Ui.tr("Grande", "Large") else Ui.tr("Normal", "Normal")
-                AGE_ROW -> return if (v <= 0) Ui.tr("Desligado", "Off") else "$v+"
-                KIDS_LIMIT_ROW -> {
-                    if (v <= 0) return Ui.tr("Sem limite", "No limit")
-                    return if (v < 60) "$v min" else if (v % 60 == 0) (v / 60).toString() + " h" else (v / 60).toString() + " h " + v % 60 + " min"
-                }
-                KIDS_BEDTIME_ROW -> {
-                    if (v <= 0) return Ui.tr("Desligado", "Off")
-                    val at = Calendar.getInstance()
-                    at.set(Calendar.HOUR_OF_DAY, v)
-                    at.set(Calendar.MINUTE, 0)
-                    return Ui.time(at.timeInMillis)
-                }
-                KIDS_AGE_ROW -> return if (v <= 0) Ui.tr("Como o perfil principal", "As the main lock") else "$v+"
-                else -> return v.toString()
-            }
-        }
-
-        /** Reset this section: asked first, then its settings as they first were. */
-        /**
-         * A new guide offset: the channels' saved guides (moved by the old one) are dropped and fetched again, and the
-         * guide redrawn. Reminders and recordings already set keep their times.
-         */
-        /** Compact or comfortable rows: the layout again, at once. */
-        private fun channelMarkName(mark: Int): String {
-            return if (mark == LiveOptions.MARK_NUMBER) Ui.tr("Número", "Number")
-            else if (mark == LiveOptions.MARK_BOTH) Ui.tr("Logo e número", "Logo and number") else Ui.tr("Logo", "Logo")
-        }
-
-        private fun logoSourceName(source: Int): String {
-            return when (source) {
-                LiveOptions.LOGOS_GUIDE -> Ui.tr("Guia (EPG)", "TV guide (EPG)")
-                LiveOptions.LOGOS_PUBLIC -> Ui.tr("Base pública", "Public database")
-                else -> Ui.tr("Provedor", "Provider")
-            }
-        }
-
-        private fun onOff(on: Boolean): String {
-            return if (on) Ui.tr("Ligado", "On") else Ui.tr("Desligado", "Off")
-        }
-
-        /** The row's value: what's on ("Provider + 2 links"). */
-        private fun guideSourcesValue(c: Context): String {
-            val provider = LiveGuideSources.provider(c)
-            var on = 0
-            for (l in LiveGuideSources.links(c)) if (l.on) on++
-            val links = if (on == 0) "" else on.toString() + " " + (if (on == 1) Ui.tr("link", "link") else Ui.tr("links", "links"))
-            if (provider && on > 0) return Ui.tr("Provedor", "Provider") + " + " + links
-            if (provider) return Ui.tr("Provedor", "Provider")
-            return if (on > 0) links else Ui.tr("Nenhuma", "None")
-        }
     }
     /** The group open in the section (its rows), MORE_ROW, or 0: the section's own list. */
     private var group = 0
@@ -639,56 +119,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return shownRows!!
     }
 
-    /** The settings not as they first are. */
-    private val changed: MutableSet<Int> = HashSet()
-    private var firstValues: SparseArray<String>? = null
-    /** Reading the first values: this in place of the app's own (nothing saved in it). */
-    private var fresh: Context? = null
 
-    private fun changed(): MutableSet<Int> {
-        if (firstValues == null) {
-            firstValues = SparseArray()
-            fresh = Fresh(view.context)
-            try {
-                for (rows in SECTION_ROWS) for (id in rows) {
-                    if (head(id) || !option(id)) continue
-                    try {
-                        firstValues!!.put(id, computeRowValue(id))
-                    } catch (ignored: RuntimeException) {
-                    }
-                }
-            } finally {
-                fresh = null
-            }
-        }
-        changed.clear()
-        val fv = firstValues!!
-        for (i in 0 until fv.size()) {
-            val id = fv.keyAt(i)
-            try {
-                if (!fv.valueAt(i).equals(computeRowValue(id))) changed.add(id)
-            } catch (ignored: RuntimeException) {
-            }
-        }
-        return changed
-    }
 
-    /** The app as on its first day: its settings' files and flags empty. */
-    private class Fresh(c: Context) : ContextWrapper(c.applicationContext) {
-        override fun getApplicationContext(): Context {
-            return this
-        }
-
-        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
-            return super.getSharedPreferences(if (name.startsWith("live-")) "first-day" else name, mode)
-        }
-
-        override fun getFilesDir(): File {
-            val dir = File(cacheDir, "first-day")
-            dir.mkdirs()
-            return dir
-        }
-    }
 
     /** Changed, or a group with something changed in it. */
     private fun dotted(id: Int): Boolean {
@@ -697,32 +129,9 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return false
     }
 
-    private fun groupLabel(id: Int): String {
-        return when (id) {
-            G_CAPTIONS -> Ui.tr("Legendas", "Captions")
-            G_MULTI -> Ui.tr("Multivisão", "Multiview")
-            G_PLAYER -> Ui.tr("Player", "Player")
-            G_CATCHUP -> Ui.tr("Reprises", "Catch-up")
-            G_OPEN -> Ui.tr("Abrir a TV ao vivo sozinha", "Open Live TV by itself")
-            G_LOOK -> Ui.tr("Aparência do guia", "Guide look")
-            G_PAST -> Ui.tr("Programas passados", "Past shows")
-            G_SMART -> Ui.tr("Canais inteligentes", "Smart channels")
-            G_TIMES -> Ui.tr("Design por hora do dia", "Design by time of day")
-            G_SCORES -> Ui.tr("Placar e jogos", "Scores and matches")
-            else -> Ui.tr("Mais ajustes", "More settings")
-        }
-    }
 
-    /** What's in a group, for the panel beside it. */
-    private fun groupNames(id: Int): String {
-        val rows = if (id == MORE_ROW) moreRows(rowsOf(section), SHORT[section]!!) else members(id)!!
-        val s = StringBuilder()
-        for (r in rows) if (r != RESET_ROW) s.append(if (s.length > 0) ", " else "").append(rowLabel(r))
-        return s.toString() + "."
-    }
 
     /** The section open (ROWS). */
-    private var section = 0
 
     private var screen = MAIN
     private var focus = 0
@@ -763,8 +172,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private var galleryFromRows = false
     /** In the favorites' order: the focused one is picked up (↑ ↓ move it). */
     private var carrying = false
-    private val row = Spring(0.22f, 0.86f, 0f)
-    private val scroll = Spring(0.3f, 1f, 0f)
+    private val row = Spring.select()
+    private val scroll = Spring.scroll()
 
     private var k = 0f
     private var styleHint: TextPaint? = null
@@ -792,8 +201,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     }
 
     private lateinit var detailText: TextPaint
-    /** The background's opacity in percent (Settings background), read when the settings open. */
-    private var opacity = 50
     private val fit = TextPaint()
     private val r = RectF()
     private val focusRect = RectF()
@@ -890,9 +297,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return row.step(dt) or scroll.step(dt)
     }
 
-    private fun context(): Context {
-        return fresh ?: view.context
-    }
 
     // MARK: - The lists
 
@@ -962,173 +366,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return rowLabel(shown()[i])
     }
 
-    /** The setting row `i` (a section's ROWS id). */
-    private fun rowLabel(i: Int): String {
-        if (group(i)) return groupLabel(i)
-        return when (i) {
-            PLAYER_BUTTONS_ROW -> Ui.tr("Botões do player", "Player buttons")
-            OK_OPENS_ROW -> Ui.tr("OK abre em", "OK opens on")
-            STREAM_LINE_ROW -> Ui.tr("Detalhes do sinal na barra", "Stream details on the bar")
-            TROUBLE_ROW -> Ui.tr("Ajuda quando um canal fica parando", "Help when a channel keeps stopping")
-            REWIND_INTO_ROW -> Ui.tr("Voltar até a reprise", "Rewind into catch-up")
-            SMALL_PIC_ROW -> Ui.tr("Imagem menor ao lado dos cartões", "Smaller picture beside cards")
-            TUNE_CARD_ROW -> Ui.tr("Cartão do canal ao sintonizar", "Channel card after tuning")
-            PAST_BUTTONS_ROW -> Ui.tr("Os mesmos botões nas reprises", "Same buttons on past shows")
-            SPEED_ROW -> Ui.tr("Alcançar o ao vivo mais rápido", "Catch up faster")
-            RESERVE_ROW -> Ui.tr("Reserva ao vivo", "Live reserve")
-            TITLE_ROW -> Ui.tr("Títulos longos", "Long titles")
-            PLAYER_STAYS_ROW -> Ui.tr("O player fica na tela", "Player stays up")
-            HIDE_ALL_ROW -> Ui.tr("Ocultar em todo lugar", "Hide everywhere")
-            TAGS_ROW -> Ui.tr("Etiquetas do guia", "Guide tags")
-            REPEATS_ROW -> Ui.tr("Descobrir as reprises", "Work out repeats")
-            CORRECT_ROW -> Ui.tr("Corrigir etiquetas erradas", "Correct wrong tags")
-            FIRSTS_ROW -> Ui.tr("Estreias e finais", "Premieres and finales")
-            SNOOZE_ROW -> Ui.tr("Adiar um lembrete", "Reminder snooze")
-            BEST_ROW -> Ui.tr("O melhor canal para os jogos", "Best channel for matches")
-            WARN_ROW -> Ui.tr("Avisar antes de mudar de lista", "Warn before switching")
-            TELL_ROW -> Ui.tr("Avisar das outras listas", "Tell me about other playlists")
-            SHORT_ROW -> Ui.tr("Ajustes curtos", "Short settings")
-            SUGGEST_ROW -> Ui.tr("Sugerir favoritos", "Suggest favorites")
-            FORMAT_ROW -> Ui.tr("Formato do vídeo", "Stream format")
-            BUFFER_ROW -> Ui.tr("Buffer", "Buffer")
-            FRAME_RATE_ROW -> Ui.tr("Taxa de quadros automática", "Auto frame rate")
-            REWIND_ANY_ROW -> Ui.tr("Voltar em qualquer canal", "Rewind any channel")
-            PASSTHROUGH_ROW -> Ui.tr("Áudio direto (passthrough)", "Audio passthrough")
-            AUDIO_LANG_ROW -> Ui.tr("Idioma do áudio", "Audio language")
-            TUNNELING_ROW -> Ui.tr("Reprodução em túnel", "Tunneled playback")
-            MERGE_ROW -> Ui.tr("Juntar canais parecidos", "Merge similar channels")
-            GUIDE_HOURS_ROW -> Ui.tr("Atualizar o guia a cada", "Update the guide every")
-            PAST_DAYS_ROW -> Ui.tr("Dias passados no guia", "Past days to keep in the guide")
-            GUIDE_START_ROW -> Ui.tr("Atualizar o guia ao abrir", "Update the guide on start")
-            FULL_GUIDE_ROW -> Ui.tr("Guia completo (XMLTV)", "Full guide (XMLTV)")
-            MATCH_CENTRE_ROW -> Ui.tr("Central da partida", "Match Centre")
-            SMART_ROW -> Ui.tr("Canais inteligentes", "Smart channels")
-            SMART_FOLLOW_ROW -> Ui.tr("Ao vivo dos times que você segue", "Live from teams you follow")
-            SMART_NEW_ROW -> Ui.tr("Episódios novos hoje", "New episodes tonight")
-            SMART_ADD_ROW -> Ui.tr("Adicionar um canal inteligente", "Add a Smart channel")
-            KEEP_PAST_ROW -> Ui.tr("Guardar programas passados", "Keep past shows through updates")
-            CATCHUP_TABLE_ROW -> Ui.tr("Mais passado nos canais com reprise", "Older shows on catch-up channels")
-            MATCH_NAMES_ROW -> Ui.tr("Achar o guia pelo nome", "Find guides by channel name")
-            HD_TWINS_ROW -> Ui.tr("Versão HD dos canais SD", "HD versions of SD channels")
-            AVOID_BAD_ROW -> Ui.tr("Evitar fontes com problemas", "Avoid sources that keep failing")
-            CLASHES_ROW -> Ui.tr("Avisar sobre conflitos de gravação", "Warn about recording clashes")
-            RECORD_DRIVE_ROW -> Ui.tr("Gravar no drive USB", "Record to a USB drive")
-            DAYS_AHEAD_ROW -> Ui.tr("Dias à frente no guia", "Days ahead in the guide")
-            GUIDE_SHIFT_ROW -> Ui.tr("Ajustar o horário do guia", "Guide time offset")
-            GUIDE_FOCUS_ROW -> Ui.tr("Foco do guia", "Guide focus")
-            GUIDE_LOGOS_ROW -> Ui.tr("Logos do guia", "Guide logos")
-            GUIDE_GREY_ROW -> Ui.tr("Espaços cinza no guia", "Grey placeholders")
-            GUIDE_STATUS_ROW -> Ui.tr("Linha de estado do guia", "Guide status line")
-            GUIDE_SIZE_ROW -> Ui.tr("Tamanho do guia", "Guide size")
-            GUIDE_ALIGN_ROW -> Ui.tr("Logos e nomes no guia", "Logos and names in the guide")
-            PLAYER_LOGO_ROW -> Ui.tr("Logo no player", "Logo in the player")
-            CATCHUP_BAR_ROW -> Ui.tr("Barra do player nas reprises", "Catch-up player bar")
-            CATCHUP_NEXT_ROW -> Ui.tr("A seguir nas reprises", "Up next on catch-up")
-            ATTENTION_ROW -> Ui.tr("Fileira Precisam de atenção", "Needs attention row")
-            MISSED_ROW -> Ui.tr("Gravações perdidas", "Missed recordings")
-            LIMIT_ROW -> Ui.tr("Sem canal livre na conta", "When there's no stream to spare")
-            RECORD_OFF_ROW -> Ui.tr("TV desligada durante uma gravação", "TV turned off while recording")
-            LOGO_SOURCE_ROW -> Ui.tr("Logos dos canais", "Channel logos")
-            CHANNEL_MARK_ROW -> Ui.tr("Ao lado do nome do canal", "Beside the channel's name")
-            GUIDE_SOURCE_ROW -> Ui.tr("Fontes do guia", "Guide sources")
-            GUIDE_NOW_ROW -> Ui.tr("Atualizar o guia completo agora", "Update the full guide now")
-            BOOT_ROW -> Ui.tr("Abrir quando a TV liga", "Open when the TV starts")
-            WAKE_ROW -> Ui.tr("Abrir quando a TV acorda", "Open when the TV wakes up")
-            HOME_ROW -> Ui.tr("Abrir em", "Open on")
-            PREVIEW_ROW -> Ui.tr("Prévias no Início", "Previews on the home screen")
-            CHANNEL_SORT_ROW -> Ui.tr("Ordenar canais", "Sort channels")
-            CATEGORY_SORT_ROW -> Ui.tr("Ordenar categorias", "Sort categories")
-            COUNTRY_ROW -> Ui.tr("Etiquetas de país", "Country tags")
-            VOICE_ROW -> Ui.tr("Canais por voz e na busca da TV", "Channels by voice and TV search")
-            VOICE_COMMANDS_ROW -> Ui.tr("Comandos de voz", "Voice commands")
-            RES_BADGE_ROW -> Ui.tr("Selos de resolução", "Resolution badges")
-            STREAM_BADGES_ROW -> Ui.tr("Selos do sinal em figuras", "Stream badges as pictures")
-            BADGE_LOOK_ROW -> Ui.tr("Selos na cor da aparência", "Badges in the look's colour")
-            HAND_GUIDES_ROW -> Ui.tr("Guias escolhidos à mão", "Guides chosen by hand")
-            GUIDE_SEARCH_ROW -> Ui.tr("Busca do guia", "Guide search")
-            GUIDE_PANEL_ROW -> Ui.tr("Painel do guia", "Guide panel")
-            SCHEDULE_ROW -> Ui.tr("Lembretes marcados", "Reminders set")
-            RECORD_LIST_ROW -> Ui.tr("Gravações marcadas", "Scheduled recordings")
-            RECORDINGS_ROW -> Ui.tr("Programas gravados", "Recorded shows")
-            REMIND_LEAD_ROW -> Ui.tr("Lembrar antes", "Remind me before")
-            RECORD_EARLY_ROW -> Ui.tr("Começar a gravar", "Start recordings")
-            RECORD_LATE_ROW -> Ui.tr("Continuar gravando", "Keep recording")
-            KEEP_DAYS_ROW -> Ui.tr("Apagar gravações antigas", "Delete old recordings")
-            KEEP_SHOW_ROW -> Ui.tr("Guardar por programa", "Keep per show")
-            HIDE_NO_GUIDE_ROW -> Ui.tr("Ocultar canais sem guia", "Hide channels with no guide")
-            LOCK_ADULT_ROW -> Ui.tr("Bloquear categorias adultas", "Lock adult categories")
-            SERIES_ROW -> Ui.tr("Lembretes de séries", "Series reminders")
-            SERIES_RECORD_ROW -> Ui.tr("Gravações de séries", "Series recordings")
-            FOLLOW_ROW -> Ui.tr("Seguindo", "Following")
-            MATCH_ROW -> Ui.tr("Alertas de jogos", "Match alerts")
-            MATCH_STYLE_ROW -> Ui.tr("Alerta de jogo mostra", "A match alert shows")
-            REMIND_WATCHING_ROW -> Ui.tr("Lembrar no canal que estou vendo", "Remind me on the channel I'm watching")
-            SCORES_ROW -> Ui.tr("Placar ao vivo", "Live scores")
-            SPOILER_GUARD_ROW -> Ui.tr("Esconder placar nas reprises", "Hide scores on catch-up")
-            MOMENTS_TIMING_ROW -> Ui.tr("Momentos: quando", "Moments timing")
-            UP_NEXT_ROW -> Ui.tr("Cartão A seguir", "Up next card")
-            BREAKS_ROW -> Ui.tr("Achar os intervalos comerciais", "Find ad breaks")
-            BREAKS_AUTO_ROW -> Ui.tr("Pular os intervalos sozinho", "Skip ad breaks by themselves")
-            PREVIEW_CHANNEL_ROW -> Ui.tr("Prévia do canal no guia", "Channel preview in the guide")
-            MULTI_OK_ROW -> Ui.tr("OK na Multivisão", "OK in Multiview")
-            MULTI_FREEZE_ROW -> Ui.tr("Reconectar imagens paradas", "Reconnect frozen pictures")
-            MULTI_CHIP_ROW -> Ui.tr("Multivisão no chip de vídeo", "Multiview on the video chip")
-            CLOSE_GAMES_ROW -> Ui.tr("Jogos apertados", "Close games")
-            ALERTS_HOME_ROW -> Ui.tr("Avisos na tela inicial", "Alerts on the home screen")
-            ALERTS_QUIET_ROW -> Ui.tr("Silêncio em jogos gravando", "Quiet for matches being recorded")
-            GOALS_ROW -> Ui.tr("Avisos de gol", "Goal alerts")
-            MATCH_NEWS_ROW -> Ui.tr("Intervalo e fim de jogo", "Half-time and full-time")
-            RED_CARD_ROW -> Ui.tr("Cartões vermelhos", "Red cards")
-            THEME_ROW -> Ui.tr("Cor do foco", "Focus color")
-            STYLE_ROW -> Ui.tr("Design", "Design")
-            NIGHT_ROW -> Ui.tr("Design à noite", "Design at night")
-            MORNING_ROW -> Ui.tr("Design de manhã", "Design in the morning")
-            LATE_ROW -> Ui.tr("Design de madrugada", "Design late at night")
-            CODE_ROW -> Ui.tr("Código do design", "Design code")
-            SAVE_DESIGN_ROW -> Ui.tr("Guardar este design", "Save this design")
-            MY_DESIGNS_ROW -> Ui.tr("Meus designs", "My designs")
-            COMMUNITY_ROW -> Ui.tr("Designs da comunidade", "Community designs")
-            COMMUNITY_ON_ROW -> Ui.tr("Mostrar os designs da comunidade", "Show community designs")
-            RESET_ROW -> Ui.tr("Voltar ao padrão desta seção", "Reset this section")
-            CHECK_ROW -> Ui.tr("Verificar a conexão", "Connection check")
-            GUIDE_PAGE_ROW -> Ui.tr("Saúde do guia", "Guide health")
-            HEAD_STREAM -> Ui.tr("Sinal", "Stream")
-            HEAD_SOUND -> Ui.tr("Som e legendas", "Sound and subtitles")
-            HEAD_START -> Ui.tr("Abertura", "Start-up")
-            HEAD_PARENTAL -> Ui.tr("Controle dos pais", "Parental controls")
-            HEAD_PROFILES -> Ui.tr("Perfis", "Profiles")
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> LiveTheme.partName(partOf(i))
-            OPACITY_ROW -> Ui.tr("Fundo dos ajustes", "Settings background")
-            TEXT_SCALE_ROW -> Ui.tr("Tamanho do texto", "Text size")
-            HIGH_CONTRAST_ROW -> Ui.tr("Alto contraste", "High contrast")
-            CC_ON_ROW -> Ui.tr("Legendas", "Captions")
-            CC_SIZE_ROW -> Ui.tr("Tamanho", "Size")
-            CC_STYLE_ROW -> Ui.tr("Fundo", "Background")
-            CC_COLOR_ROW -> Ui.tr("Cor do texto", "Text color")
-            PLAYLISTS_ROW -> Ui.tr("Listas", "Playlists")
-            PROFILES_ROW -> Ui.tr("Perfis", "Profiles")
-            SUBSCRIPTION_ROW -> Ui.tr("Assinatura", "Subscription")
-            HEALTH_ROW -> Ui.tr("Saúde dos canais", "Stream health")
-            ASK_PROFILE_ROW -> Ui.tr("Perguntar quem está assistindo", "Ask who's watching")
-            ADD_PLAYLIST_ROW -> Ui.tr("Adicionar uma lista", "Add a playlist")
-            HISTORY_ROW -> Ui.tr("Canais no Histórico", "Channels in History")
-            CLEAR_HISTORY_ROW -> Ui.tr("Limpar o Histórico", "Clear History")
-            EXPORT_ROW -> Ui.tr("Fazer backup de tudo", "Back up everything")
-            IMPORT_ROW -> Ui.tr("Restaurar o backup", "Restore the backup")
-            REMIND_AUTO_ROW -> Ui.tr("Quando o programa começa", "When the show starts")
-            SEPARATE_ROW -> Ui.tr("Mantidos separados", "Kept separate")
-            HIDDEN_ROW -> Ui.tr("Categorias ocultas", "Hidden categories")
-            ORDER_ROW -> Ui.tr("Ordem dos favoritos", "Favorites order")
-            PIN_ROW -> Ui.tr("PIN dos pais", "Parental PIN")
-            LOCKED_ROW -> Ui.tr("Categorias bloqueadas", "Locked categories")
-            AGE_ROW -> Ui.tr("Bloquear programas para maiores de", "Lock shows rated")
-            UNRATED_ROW -> Ui.tr("Programas sem classificação pedem o PIN", "Shows with no rating need the PIN")
-            KIDS_LIMIT_ROW -> Ui.tr("Tempo por dia nos perfis Kids", "Kids profiles' time a day")
-            KIDS_BEDTIME_ROW -> Ui.tr("Hora de dormir nos perfis Kids", "Kids profiles' bedtime")
-            KIDS_AGE_ROW -> Ui.tr("Classificação nos perfis Kids", "Kids profiles' age rating")
-            else -> Ui.tr("Sair da conta", "Sign out")
-        }
-    }
 
     private fun value(i: Int): String {
         val c = context()
@@ -1178,492 +415,9 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return v
     }
 
-    private fun computeRowValue(i: Int): String {
-        val c = context()
-        if (group(i)) {
-            var n = if (i == MORE_ROW) 0 else members(i)!!.size
-            if (i == MORE_ROW) for (id in moreRows(rowsOf(section), SHORT[section]!!)) if (id != RESET_ROW) n++
-            return if (i == G_CAPTIONS) rowValue(CC_ON_ROW) + "  ›" else "$n  ›"
-        }
-        when (i) {
-            PLAYER_BUTTONS_ROW -> return Integer.bitCount(LiveOptions.playerButtons(c)).toString() + Ui.tr(" escolhidos", " chosen") + "  ›"
-            OK_OPENS_ROW -> return if (LiveOptions.okOnBar(c)) Ui.tr("Barra", "Bar") else Ui.tr("Botões", "Buttons")
-            STREAM_LINE_ROW -> {
-                val how = LiveOptions.streamDetails(c)
-                return if (how == LiveOptions.DETAILS_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.DETAILS_WORDS) Ui.tr("Sob o título", "Under the title") else Ui.tr("Selos na linha", "Badges on the line")
-            }
-            TITLE_ROW -> return if (LiveOptions.titleLines(c)) Ui.tr("Duas linhas", "Two lines") else Ui.tr("Rolando", "Scroll")
-            TROUBLE_ROW -> return onOff(LiveOptions.troubleHelp(c))
-            REWIND_INTO_ROW -> return onOff(LiveOptions.rewindInto(c))
-            SMALL_PIC_ROW -> return onOff(LiveOptions.smallPicture(c))
-            TUNE_CARD_ROW -> return onOff(LiveOptions.tuneCard(c))
-            PAST_BUTTONS_ROW -> return onOff(LiveOptions.pastButtons(c))
-            SPEED_ROW -> {
-                val how = LiveOptions.catchUpSpeed(c)
-                return if (how == LiveOptions.SPEED_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.SPEED_ALWAYS) Ui.tr("Sempre", "Always") else Ui.tr("Só o botão", "Button only")
-            }
-            RESERVE_ROW -> return if (LiveOptions.liveReserve(c) == 0) Ui.tr("Desligada", "Off") else LiveOptions.liveReserve(c).toString() + " s"
-            PLAYER_STAYS_ROW -> return LiveOptions.playerStays(c).toString() + " s"
-            HIDE_ALL_ROW -> return onOff(LiveOptions.hideEverywhere(c))
-            TAGS_ROW -> return tagsName(LiveOptions.guideTags(c))
-            REPEATS_ROW -> return onOff(LiveOptions.workOutRepeats(c))
-            CORRECT_ROW -> return onOff(LiveOptions.correctTags(c))
-            FIRSTS_ROW -> return onOff(LiveOptions.premieres(c))
-            SNOOZE_ROW -> return snoozeName(LiveOptions.snooze(c))
-            BEST_ROW -> return onOff(LiveOptions.bestChannel(c))
-            WARN_ROW -> return onOff(LiveOptions.warnSwitch(c))
-            TELL_ROW -> return onOff(LiveOptions.tellOthers(c))
-            SHORT_ROW -> return onOff(LiveOptions.shortSettings(c))
-            SUGGEST_ROW -> return onOff(LiveOptions.suggestFavorites(c))
-            FORMAT_ROW -> {
-                val f = LiveOptions.format(c)
-                return if (f == LiveOptions.TS) "MPEG-TS" else if (f == LiveOptions.HLS) "HLS" else Ui.tr("Automático", "Automatic")
-            }
-            BUFFER_ROW -> {
-                val b = LiveOptions.buffer(c)
-                return if (b == LiveOptions.LARGE) Ui.tr("Grande", "Large") else if (b == LiveOptions.EXTRA) Ui.tr("Extra grande", "Extra large")
-                else Ui.tr("Normal", "Normal")
-            }
-            FRAME_RATE_ROW -> return onOff(LiveOptions.frameRate(c))
-            REWIND_ANY_ROW -> return onOff(LiveOptions.rewindAny(c))
-            PASSTHROUGH_ROW -> return onOff(LiveOptions.passthrough(c))
-            AUDIO_LANG_ROW -> {
-                val l = LiveOptions.audioLanguage(c)
-                if (l.isEmpty()) return Ui.tr("Automático", "Automatic")
-                val name = Locale(l).getDisplayLanguage(Ui.locale())
-                return if (name.isEmpty()) l else Character.toUpperCase(name[0]).toString() + name.substring(1)
-            }
-            TUNNELING_ROW -> return onOff(LiveOptions.tunneling(c))
-            MERGE_ROW -> return onOff(LiveOptions.merge(c))
-            COUNTRY_ROW -> return onOff(LiveOptions.countryTags(c))
-            VOICE_ROW -> return onOff(LiveOptions.voiceChannels(c))
-            VOICE_COMMANDS_ROW -> return onOff(LiveOptions.voiceCommands(c))
-            RES_BADGE_ROW -> return onOff(LiveOptions.resolutionBadges(c))
-            STREAM_BADGES_ROW -> return onOff(LiveOptions.streamBadgePictures(c))
-            BADGE_LOOK_ROW -> return onOff(LiveOptions.badgesInLook(c))
-            GUIDE_PANEL_ROW -> return if (LiveOptions.guidePanel(c)) Ui.tr("Painel", "Panel") else Ui.tr("Lista", "List")
-            GUIDE_SEARCH_ROW -> return if (LiveOptions.guideSearchFull(c)) Ui.tr("Tela cheia", "Full screen") else Ui.tr("Caixa simples", "Simple box")
-            UNRATED_ROW -> return onOff(LiveOptions.unratedNeedsPin(c))
-            REMIND_LEAD_ROW -> {
-                val m = LiveOptions.remindLead(c)
-                return if (m == 0) Ui.tr("Na hora", "As it starts") else "$m min"
-            }
-            RECORD_EARLY_ROW -> return numberName(RECORD_EARLY_ROW, LiveOptions.recordEarly(c))
-            RECORD_LATE_ROW -> return numberName(RECORD_LATE_ROW, LiveOptions.recordLate(c))
-            KEEP_DAYS_ROW -> return numberName(KEEP_DAYS_ROW, LiveOptions.keepDays(c))
-            KEEP_SHOW_ROW -> return numberName(KEEP_SHOW_ROW, LiveOptions.keepPerShow(c))
-            HIDE_NO_GUIDE_ROW -> return onOff(LiveOptions.hideNoGuide(c))
-            LOCK_ADULT_ROW -> return adultCategories().size.toString()
-            REMIND_AUTO_ROW ->
-                return if (LiveOptions.remindAuto(c)) Ui.tr("Mudar de canal sozinho", "Switch automatically") else Ui.tr("Perguntar", "Ask")
-            GUIDE_HOURS_ROW -> return LiveOptions.guideHours(c).toString() + " h"
-            PAST_DAYS_ROW -> {
-                val d = LiveOptions.pastDays(c)
-                return if (d == 0) Ui.tr("Nenhum", "None") else d.toString() + " " + (if (d == 1) Ui.tr("dia", "day") else Ui.tr("dias", "days"))
-            }
-            GUIDE_START_ROW -> return onOff(LiveOptions.guideOnStart(c))
-            FULL_GUIDE_ROW -> return onOff(LiveOptions.fullGuide(c))
-            MATCH_CENTRE_ROW -> return onOff(LiveOptions.matchCentre(c))
-            SMART_ROW -> return onOff(LiveOptions.smartChannels(c))
-            SMART_FOLLOW_ROW -> return onOff(LiveOptions.smartFollowing(c))
-            SMART_NEW_ROW -> return onOff(LiveOptions.smartNew(c))
-            SMART_ADD_ROW -> return ""
-            KEEP_PAST_ROW -> return onOff(LiveOptions.keepPast(c))
-            CATCHUP_TABLE_ROW -> return onOff(LiveOptions.catchupTable(c))
-            MATCH_NAMES_ROW -> return onOff(LiveOptions.matchNames(c))
-            HD_TWINS_ROW -> return onOff(LiveOptions.hdTwins(c))
-            AVOID_BAD_ROW -> return onOff(LiveOptions.avoidBadSources(c))
-            CLASHES_ROW -> return onOff(LiveOptions.recordClashes(c))
-            RECORD_DRIVE_ROW -> return if (!LiveRecordings.hasDrive(c)) Ui.tr("Nenhum drive", "No drive") else onOff(LiveOptions.recordToDrive(c))
-            DAYS_AHEAD_ROW -> {
-                val d = LiveOptions.daysAhead(c)
-                return d.toString() + " " + (if (d == 1) Ui.tr("dia", "day") else Ui.tr("dias", "days"))
-            }
-            GUIDE_SHIFT_ROW -> return LiveOptions.shiftName(LiveOptions.guideShiftMinutes(c))
-            GUIDE_FOCUS_ROW -> return if (LiveOptions.guideSoft(c)) Ui.tr("Suave", "Soft") else Ui.tr("Cheio", "Filled")
-            GUIDE_LOGOS_ROW -> return if (LiveOptions.guideBigLogos(c)) Ui.tr("Grandes", "Large") else Ui.tr("Pequenos", "Small")
-            GUIDE_GREY_ROW -> return onOff(LiveOptions.guideGrey(c))
-            GUIDE_STATUS_ROW -> return onOff(LiveOptions.guideStatus(c))
-            GUIDE_SIZE_ROW -> return if (LiveOptions.guideCompact(c)) Ui.tr("Compacto", "Compact") else Ui.tr("Confortável", "Comfortable")
-            GUIDE_ALIGN_ROW -> return if (LiveOptions.guideLogosLeft(c)) Ui.tr("À esquerda", "Left") else Ui.tr("No centro", "Centered")
-            PLAYER_LOGO_ROW -> return if (LiveOptions.playerLogoSteady(c)) Ui.tr("No centro, fixo", "Centered, steady")
-            else Ui.tr("Junto ao texto", "With the text")
-            CATCHUP_BAR_ROW -> return if (LiveOptions.catchupBar(c)) Ui.tr("Nova", "New") else Ui.tr("Clássica", "Classic")
-            CATCHUP_NEXT_ROW -> return catchupNextName(LiveOptions.catchupNext(c))
-            ATTENTION_ROW -> return onOff(LiveOptions.attention(c))
-            MISSED_ROW -> return missedName(LiveOptions.missedShows(c))
-            LIMIT_ROW -> return limitName(LiveOptions.streamLimit(c))
-            RECORD_OFF_ROW -> return recordOffName(LiveOptions.recordOff(c))
-            LOGO_SOURCE_ROW -> return logoSourceName(LiveOptions.logoSource(c))
-            CHANNEL_MARK_ROW -> return channelMarkName(LiveOptions.channelMark(c))
-            GUIDE_SOURCE_ROW ->
-                return guideSourcesValue(c)
-            GUIDE_NOW_ROW -> {
-                if (!LiveOptions.fullGuide(c)) return "—"
-                if (XmltvStore.running()) {
-                    val p = XmltvStore.progress()
-                    return Ui.tr("Atualizando…", "Updating…") + (if (p.isEmpty()) "" else " $p")
-                }
-                val p = XmltvStore.progress()
-                if (!p.isEmpty()) return p      // the last try failed: why
-                val at = XmltvStore.updatedAt(c)
-                return if (at == 0L) Ui.tr("Ainda não", "Not yet") else Ui.tr("Atualizado ", "Updated ") + Ui.time(at)
-            }
-            BOOT_ROW -> return onOff(LiveOptions.startOnBoot(c))
-            WAKE_ROW -> return onOff(LiveOptions.startOnWake(c))
-            HOME_ROW -> return if (LiveOptions.homeOnStart(c)) Ui.tr("Início", "Home") else Ui.tr("Último canal", "Last channel")
-            MATCH_ROW -> return if (LiveOptions.followAll(c)) Ui.tr("Todas as exibições", "All airings") else Ui.tr("Só ao vivo", "Live events only")
-            MATCH_STYLE_ROW -> return if (LiveOptions.matchCard(c)) Ui.tr("Um aviso", "A card") else Ui.tr("Todos os canais", "Every channel")
-            REMIND_WATCHING_ROW -> return onOff(LiveOptions.remindWatching(c))
-            SCORES_ROW -> return onOff(LiveOptions.scores(c))
-            SPOILER_GUARD_ROW -> return onOff(LiveOptions.spoilerGuard(c))
-            MOMENTS_TIMING_ROW -> {
-                val sec = LiveOptions.momentsShift(c)
-                return if (sec == 0) Ui.tr("Exato", "Exact") else if (sec < 60) "+$sec s" else "+" + sec / 60 + " min"
-            }
-            UP_NEXT_ROW -> return onOff(LiveOptions.upNextCard(c))
-            BREAKS_ROW -> return onOff(LiveOptions.adBreaks(c))
-            BREAKS_AUTO_ROW -> return if (LiveOptions.adBreaks(c)) onOff(LiveOptions.adBreaksAuto(c)) else "—"
-            PREVIEW_CHANNEL_ROW -> return onOff(LiveOptions.channelPreview(c))
-            MULTI_OK_ROW -> return if (LiveOptions.multiOkFull(c)) Ui.tr("Tela cheia", "Full screen") else Ui.tr("Escolher o canal", "Pick a channel")
-            MULTI_FREEZE_ROW -> return onOff(LiveOptions.multiFreeze(c))
-            MULTI_CHIP_ROW -> return onOff(LiveOptions.multiviewHardware(c))
-            CLOSE_GAMES_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.closeGames(c)) else "—"
-            ALERTS_HOME_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.alertsOnHome(c)) else "—"
-            ALERTS_QUIET_ROW -> return onOff(LiveOptions.alertsQuietRecording(c))
-            GOALS_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.goalAlerts(c)) else "—"
-            MATCH_NEWS_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.matchNews(c)) else "—"
-            RED_CARD_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.redCardAlerts(c)) else "—"
-            PREVIEW_ROW -> return onOff(LiveOptions.homePreviews(c))
-            CHANNEL_SORT_ROW -> {
-                val s = LiveOptions.channelSort(c)
-                return if (s == LiveOptions.BY_NUMBER) Ui.tr("Por número", "By number") else if (s == LiveOptions.BY_NAME)
-                    Ui.tr("Por nome (A–Z)", "By name (A–Z)") else Ui.tr("Ordem do provedor", "Provider's order")
-            }
-            CATEGORY_SORT_ROW ->
-                return if (LiveOptions.categorySort(c) == LiveOptions.BY_NAME) Ui.tr("Por nome (A–Z)", "By name (A–Z)")
-                else Ui.tr("Ordem do provedor", "Provider's order")
-            SCHEDULE_ROW, RECORD_LIST_ROW -> {
-                val n = scheduled(c, i == RECORD_LIST_ROW).size
-                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
-            }
-            RECORDINGS_ROW -> {
-                val n = LiveRecordings.all(c).size
-                if (n == 0) return Ui.tr("Nenhum", "None")
-                val bytes = LiveRecordings.bytes(c)
-                return n.toString() + "  ·  " + (if (bytes >= (1L shl 30)) String.format(Ui.locale(), "%.1f GB", bytes / (1L shl 30).toDouble())
-                else (bytes shr 20).toString() + " MB")
-            }
-            THEME_ROW -> return if (ownColor()) LiveTheme.name(LiveTheme.current()) else Ui.tr("Do design", "From the design")
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> return LiveTheme.styleName(LiveTheme.customPart(partOf(i)))
-            STYLE_ROW -> return LiveTheme.styleName(LiveTheme.style())
-            NIGHT_ROW -> return if (LiveTheme.nightStyle() < 0) Ui.tr("O mesmo", "The same") else LiveTheme.styleName(LiveTheme.nightStyle())
-            MORNING_ROW -> return if (LiveTheme.morningStyle() < 0) Ui.tr("O mesmo", "The same") else LiveTheme.styleName(LiveTheme.morningStyle())
-            LATE_ROW -> return if (LiveTheme.lateStyle() < 0) Ui.tr("Como à noite", "Like the night") else LiveTheme.styleName(LiveTheme.lateStyle())
-            CODE_ROW -> return if (LiveTheme.style() == LiveTheme.CUSTOM) LiveTheme.code() else Ui.tr("Digitar um", "Type one in")
-            SAVE_DESIGN_ROW -> return ""
-            MY_DESIGNS_ROW -> {
-                val n = LiveDesigns.mine(c).size
-                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
-            }
-            COMMUNITY_ROW -> return if (LiveOptions.communityDesigns(c)) "›" else "—"
-            COMMUNITY_ON_ROW -> return onOff(LiveOptions.communityDesigns(c))
-            RESET_ROW, HEAD_STREAM, HEAD_SOUND, HEAD_START, HEAD_PARENTAL, HEAD_PROFILES -> return ""
-            CHECK_ROW, GUIDE_PAGE_ROW -> return "›"
-            CC_ON_ROW -> return onOff(LiveOptions.subtitles(c))
-            CC_SIZE_ROW -> {
-                val s = LiveOptions.ccSize(c)
-                return if (s == 0) Ui.tr("Pequeno", "Small") else if (s == 1) Ui.tr("Médio", "Medium") else if (s == 2) Ui.tr("Grande", "Large")
-                else Ui.tr("Muito grande", "Extra large")
-            }
-            CC_STYLE_ROW -> {
-                val s = LiveOptions.ccStyle(c)
-                return if (s == LiveOptions.CC_BAND) Ui.tr("Faixa escura", "Dark band") else if (s == LiveOptions.CC_BOX) Ui.tr("Caixa preta", "Black box")
-                else Ui.tr("Contorno", "Outline")
-            }
-            CC_COLOR_ROW -> {
-                val s = LiveOptions.ccColor(c)
-                return if (s == 0) Ui.tr("Branco", "White") else if (s == 1) Ui.tr("Amarelo", "Yellow") else Ui.tr("Ciano", "Cyan")
-            }
-            OPACITY_ROW -> {
-                val pct = LiveOptions.panelOpacity(c)
-                return if (pct >= 100) Ui.tr("Sólido", "Solid") else "$pct%"
-            }
-            TEXT_SCALE_ROW -> return numberName(TEXT_SCALE_ROW, LiveOptions.textChoice(c))
-            HIGH_CONTRAST_ROW -> return onOff(LiveOptions.highContrast(c))
-            HEALTH_ROW -> {
-                val n = LiveHealth.week(c).size
-                return if (n == 0) Ui.tr("Tudo bem esta semana", "All good this week")
-                else n.toString() + (if (n == 1) Ui.tr(" canal com problemas", " channel with trouble") else Ui.tr(" canais com problemas", " channels with trouble"))
-            }
-            SUBSCRIPTION_ROW -> {
-                val a = Xtream.savedAccount(c) ?: return "—"
-                if (a.expires <= 0) return Ui.tr("Sem data de fim", "No end date")
-                val `when` = SimpleDateFormat("d MMM yyyy", Ui.locale()).format(Date(a.expires))
-                return (if (a.expires < System.currentTimeMillis()) Ui.tr("Acabou em ", "Ended ") else Ui.tr("Acaba em ", "Ends ")) + `when`
-            }
-            PROFILES_ROW -> {
-                val n = LiveProfiles.all(c).size
-                return LiveProfiles.active(c).name + (if (n > 1) "  ·  $n" else "")
-            }
-            ASK_PROFILE_ROW -> return onOff(LiveOptions.askProfile(c))
-            PLAYLISTS_ROW -> {
-                val n = LivePlaylists.all(c).size
-                return if (n <= 1) Xtream.user(c) else n.toString() + Ui.tr(" listas", " playlists")
-            }
-            ADD_PLAYLIST_ROW -> return ""
-            HISTORY_ROW -> return LiveOptions.historyMax(c).toString()
-            HAND_GUIDES_ROW -> {
-                val n = LiveChannelEdits.guided(c).size
-                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString() + Ui.tr(" canais", " channels")
-            }
-            CLEAR_HISTORY_ROW -> {
-                val n = Xtream.recent(c).size
-                return if (n == 0) Ui.tr("Vazio", "Empty") else n.toString() + Ui.tr(" canais", " channels")
-            }
-            EXPORT_ROW, IMPORT_ROW -> return if (LiveBackup.available()) Ui.tr("Downloads", "Downloads") else "—"
-            SERIES_ROW, SERIES_RECORD_ROW -> {
-                val n = series(c, i == SERIES_RECORD_ROW).size
-                return if (n == 0) Ui.tr("Nenhuma", "None") else n.toString()
-            }
-            AGE_ROW -> {
-                val age = LiveOptions.ageLock(c)
-                return if (age <= 0) Ui.tr("Desligado", "Off") else "$age+"
-            }
-            KIDS_LIMIT_ROW -> return numberName(KIDS_LIMIT_ROW, LiveFamily.limit(c))
-            KIDS_BEDTIME_ROW -> return numberName(KIDS_BEDTIME_ROW, LiveFamily.bedtime(c))
-            KIDS_AGE_ROW -> return numberName(KIDS_AGE_ROW, LiveFamily.kidsAge(c))
-            FOLLOW_ROW -> {
-                val f = LiveFollow.all(c)
-                return if (f.isEmpty()) Ui.tr("Nada", "Nothing") else if (f.size == 1) f[0] else f[0] + " +" + (f.size - 1)
-            }
-            SEPARATE_ROW -> {
-                if (!LiveOptions.merge(c)) return "—"
-                val n = LiveOptions.separate(c).size
-                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
-            }
-            HIDDEN_ROW -> return countOf(LiveOptions.hidden(c))
-            ORDER_ROW -> return favorites().size.toString() + Ui.tr(" canais", " channels")
-            PIN_ROW -> return if (LiveOptions.hasPin(c)) Ui.tr("Ligado", "On") else Ui.tr("Desligado", "Off")
-            LOCKED_ROW -> return if (LiveOptions.hasPin(c)) countOf(LiveOptions.locked(c)) else "—"
-            else -> return ""
-        }
-    }
 
-    /** How many of the provider's categories are in `ids` (a category it dropped no longer counts). */
-    private fun countOf(ids: Set<String>): String {
-        var n = 0
-        for (cat in view.providerCategories()) if (ids.contains(cat.id)) n++
-        return if (n == 0) Ui.tr("Nenhuma", "None") else n.toString()
-    }
-
-    /** What the focused row does, under the list. */
-    private fun hint(): String {
-        var t = hintRaw()
-        if (screen != ROWS || !pickable(id())) return t
-        t = t.replace(Regex("\\s*\\([^)]*←[^)]*\\)"), "").replace(Regex("^←[^;.]*[;.]\\s*"), "").jtrim()
-        if (!t.isEmpty() && !t.endsWith(".")) t += "."
-        // What's left of "← → to change it; the sample…" starts mid-sentence: a capital, as a sentence of its own.
-        if (!t.isEmpty()) t = t.substring(0, 1).uppercase(Ui.locale()) + t.substring(1)
-        return (if (t.isEmpty()) "" else "$t ") + Ui.tr("OK mostra as opções.", "OK shows the choices.")
-    }
-
-    /** Whether OK on row `id` opens a picker (choose / words). */
-    /** The categories whose name says they're for adults. */
-    private fun adultCategories(): MutableList<Xtream.Category> {
-        val out: MutableList<Xtream.Category> = ArrayList()
-        for (cg in view.providerCategories()) if (LiveOptions.looksAdult(cg.name)) out.add(cg)
-        return out
-    }
-
-    private fun lockAdult() {
-        val c = context()
-        val lock = Runnable {
-            val found = adultCategories()
-            for (cg in found) LiveOptions.setLocked(c, cg.id, true)
-            view.flash(found.size.toString() + Ui.tr(" categorias bloqueadas", " categories locked"))
-            announce()
-        }
-        if (LiveOptions.hasPin(c)) lock.run()
-        else view.askNewPin(lock)
-    }
-
-    // MARK: - Designs to keep and share (LiveDesigns)
-
-    private fun myDesigns() {
-        val c = context()
-        val list = LiveDesigns.mine(c)
-        if (list.isEmpty()) {
-            view.flash(Ui.tr("Nenhum ainda: guarde um com Guardar este design", "None yet: keep one with Save this design"))
-            return
-        }
-        val names = arrayOfNulls<String>(list.size)
-        for (i in names.indices) names[i] = list[i].name + "  ·  " + list[i].code
-        LiveSheet.menu(c).setTitle(Ui.tr("Meus designs", "My designs")).setItems(names, DialogInterface.OnClickListener { d, i -> designMenu(i, list[i]) }).asList().show()
-    }
-
-    private fun designMenu(i: Int, d: LiveDesigns.Design) {
-        val c = context()
-        LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Compartilhar", "Share"), Ui.tr("Renomear", "Rename"),
-            Ui.tr("Apagar", "Delete")), DialogInterface.OnClickListener { dlg, which ->
-            if (which == 0) useDesign(d.code, d.name)
-            else if (which == 1) shareDesign(d.name, d.code)
-            else if (which == 2) LiveNamePad.ask(c, Ui.tr("Renomear", "Rename"), d.name, LiveNamePad.Done { name ->
-                LiveDesigns.rename(c, i, name)
-                view.invalidate()
-            })
-            else {
-                LiveDesigns.remove(c, i)
-                view.flash(Ui.tr("Apagado: ", "Deleted: ") + d.name)
-                view.invalidate()
-            }
-        }).show()
-    }
-
-    private fun useDesign(code: String, name: String) {
-        val c = context()
-        if (!LiveTheme.useCode(c, code)) return
-        LiveTheme.applyFonts(c)
-        view.restyle()
-        view.flash(name + Ui.tr(" está aplicado", " is on"))
-        view.invalidate()
-    }
-
-    /** A design's QR code: its page on this TV's phone page when Phone remote is on, else its name and code as text. */
-    private fun shareDesign(name: String, code: String) {
-        val c = context()
-        val glass = c.applicationContext.getSharedPreferences("glass", Context.MODE_PRIVATE)
-        val ip = if (glass.getBoolean("phoneRemote", false)) com.glasslauncher.tv.net.Net.localIp() else null
-        var text: String
-        try {
-            text = if (ip != null) "http://" + ip + ":9090/design?d=" + code + "&n=" + URLEncoder.encode(name, "UTF-8")
-            else "Glassio Yahsun design \"" + name + "\": " + code
-        } catch (e: UnsupportedEncodingException) {
-            text = code
-        }
-        val qr = ImageView(c)
-        qr.setImageBitmap(com.glasslauncher.tv.net.Net.qr(text, 480))
-        val pad = Math.round(24 * c.resources.displayMetrics.density)
-        qr.setPadding(pad, pad, pad, pad)
-        LiveTheme.dialog(c).setTitle(name + "  ·  " + code.substring(0, 4) + " " + code.substring(4))
-            .setMessage(if (ip != null) Ui.tr("Leia com o celular: abre a página do design.", "Scan it with your phone: it opens the design's page.")
-            else Ui.tr("Leia com o celular, ou digite o código na outra TV.", "Scan it with your phone, or type the code on the other TV."))
-            .setView(qr).setPositiveButton("OK", null).show()
-    }
-
-    private fun communityDesigns() {
-        val c = context()
-        if (!LiveOptions.communityDesigns(c)) {
-            view.flash(Ui.tr("Ligue Mostrar os designs da comunidade primeiro", "Turn on Show community designs first"))
-            return
-        }
-        view.flash(Ui.tr("Lendo os designs da comunidade…", "Reading the community designs…"))
-        Thread({
-            val list = LiveDesigns.community(c)
-            view.post {
-                if (list.isEmpty()) {
-                    view.flash(Ui.tr("Não deu para ler os designs da comunidade agora", "Couldn't read the community designs just now"))
-                    return@post
-                }
-                val names = arrayOfNulls<String>(list.size)
-                for (i in names.indices) {
-                    val d = list[i]
-                    names[i] = d.name + (if (d.author.isEmpty()) "" else "  ·  " + d.author)
-                }
-                LiveSheet.menu(c).setTitle(Ui.tr("Designs da comunidade", "Community designs")).setItems(names, DialogInterface.OnClickListener { dlg, i ->
-                    val d = list[i]
-                    LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Guardar em Meus designs", "Keep in My designs"),
-                        Ui.tr("Compartilhar", "Share")), DialogInterface.OnClickListener { dlg2, which ->
-                        if (which == 0) useDesign(d.code, d.name)
-                        else if (which == 1) view.flash(if (LiveDesigns.keep(c, d.name, d.code)) Ui.tr("Guardado em Meus designs", "Kept in My designs")
-                        else Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
-                        else shareDesign(d.name, d.code)
-                    }).show()
-                }).asList().show()
-            }
-        }, "community-designs").start()
-    }
-
-    /** Live TV's text at `pct` percent: Live TV opens again, every paint made at the new size. */
-    private fun textScale(pct: Int) {
-        val c = context()
-        if (pct == LiveOptions.textChoice(c)) return
-        val was = LiveOptions.textScale(c)
-        LiveOptions.setTextScale(c, pct)
-        Ui.textScale = LiveOptions.textScale(c)
-        if (Ui.textScale == was) { view.invalidate(); return }     // the same size (Like Glassio, already at it)
-        view.flash(Ui.tr("A TV ao vivo abre de novo com o novo tamanho", "Live TV opens again at the new size"))
-        view.postDelayed({ live.recreate() }, 900)
-    }
-
-    /**
-     * A Family Mode setting changes only with the parents' PIN, so a Kids profile can't change its own (one set first
-     * when there's none).
-     */
-    private fun family(change: Runnable) {
-        val done = Runnable {
-            change.run()
-            announce()
-            view.invalidate()
-        }
-        val c = context()
-        if (!LiveOptions.hasPin(c)) view.askNewPin(done)
-        else if (!live.isUnlocked()) view.askPin({ live.unlock(); done.run() }, null)
-        else done.run()
-    }
-
-    private fun pickable(id: Int): Boolean {
-        return when (id) {
-            STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_BG_ROW,
-            CUSTOM_ROUND_ROW, CUSTOM_FOCUS_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW, FORMAT_ROW, BUFFER_ROW,
-            CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, REMIND_AUTO_ROW, HOME_ROW, MATCH_ROW, MATCH_STYLE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_HOURS_ROW,
-            GUIDE_ALIGN_ROW, PLAYER_LOGO_ROW, LOGO_SOURCE_ROW, CHANNEL_MARK_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, RECORD_OFF_ROW, LIMIT_ROW, MISSED_ROW, MULTI_OK_ROW,
-            PAST_DAYS_ROW, DAYS_AHEAD_ROW, REMIND_LEAD_ROW, HISTORY_ROW, OPACITY_ROW, AGE_ROW, TEXT_SCALE_ROW,
-            KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW,
-            RECORD_EARLY_ROW, RECORD_LATE_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW,
-            GUIDE_SHIFT_ROW -> true
-            THEME_ROW -> ownColor()
-            else -> false
-        }
-    }
 
     private fun hintRaw(): String {
-        if (screen == ROWS && group(id())) return groupNames(id())
-        if (screen == ROWS && id() == PLAYER_BUTTONS_ROW) return Ui.tr("Os botões sob a barra ao vivo. Os outros ficam em Mais.", "The buttons under the live bar. The others are under More.")
-        if (screen == ROWS && id() == OK_OPENS_ROW) return Ui.tr("Na barra, um segundo OK pausa. Nos botões, ▲ vai para a barra.", "On the bar, a second OK pauses. On the buttons, ▲ goes to the bar.")
-        if (screen == ROWS && id() == STREAM_LINE_ROW) return Ui.tr("A resolução, os quadros e o som: em palavras sob o título, ou como selos ao lado do canal. Desligado: só em Info.",
-            "The resolution, frame rate and sound: in words under the title, or as badges beside the channel. Off: in Info only.")
-        if (screen == ROWS && id() == BADGE_LOOK_ROW) return Ui.tr("Os selos do sinal e o FHD e 4K na cor de destaque da aparência (o vermelho da Netflix), senão nas cores do conjunto.",
-            "The stream badges, and FHD and 4K, in the look's focus colour (Netflix's red), else in the badge set's own colours.")
-        if (screen == ROWS && id() == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
-            "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
-        if (screen == ROWS && id() == TROUBLE_ROW) return Ui.tr("Na terceira parada em 5 minutos: outra fonte, qualidade menor ou o mesmo jogo noutro canal, o que houver. Nada muda sozinho.",
-            "On the third stop in 5 minutes: another source, lower quality or the same match elsewhere, whichever there is. Nothing changes by itself.")
-        if (screen == ROWS && id() == REWIND_INTO_ROW) return Ui.tr("No começo do que a TV guardou, ◀ de novo continua na reprise do provedor, nos canais que a têm.", "At the start of what the TV kept, ◀ again goes on into the provider's catch-up, on channels that have it.")
-        if (screen == ROWS && id() == SMALL_PIC_ROW) return Ui.tr("Com Mais ou Áudio e legendas abertos, a imagem inteira ao lado.", "With More or Audio & Subtitles open, the whole picture beside it.")
-        if (screen == ROWS && id() == TUNE_CARD_ROW) return Ui.tr("No canto, por um instante, quando a imagem chega.", "In the corner, for a moment, once the picture comes.")
-        if (screen == ROWS && id() == PAST_BUTTONS_ROW) return Ui.tr("Canais e Mais também numa reprise, numa gravação e atrás do ao vivo.", "Channels and More on a past show, a recording and behind live too.")
-        if (screen == ROWS && id() == SPEED_ROW) return Ui.tr("Atrás do ao vivo, 1,25× até alcançá-lo. Não funciona com a reprodução em túnel nem com Dolby enviado direto.", "Behind live, 1.25× until you're live. Not with Tunneled playback, nor with Dolby sent straight out.")
-        if (screen == ROWS && id() == RESERVE_ROW) return Ui.tr("Se o canal ficar sem imagem, espera juntar isto antes de continuar; Ir ao vivo também deixa isto de folga. Mais: menos paradas, um pouco mais atrás do ao vivo.",
-            "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind live.")
-        if (screen == ROWS && id() == PLAYER_STAYS_ROW) return Ui.tr("Quanto tempo a barra fica depois da última tecla.", "How long the bar stays after the last key.")
-        if (screen == ROWS && id() == HIDE_ALL_ROW) return Ui.tr("Os canais das categorias ocultas saem também da busca, de Todos os canais, do Histórico e do Início. O número do canal ainda o abre.",
-            "The hidden categories' channels are out of search, All channels, History and the home screen too. A channel's number still opens it.")
-        if (screen == ROWS && id() == TAGS_ROW) return Ui.tr("As etiquetas nos programas do guia.", "The tags on the guide's shows.")
-        if (screen == ROWS && id() == REPEATS_ROW) return Ui.tr("Um episódio que já passou há mais de 12 horas, pelo número da temporada e do episódio (lembrados por 60 dias). Canais 24 h ficam de fora.",
-            "An episode on more than 12 hours before, by its season and episode numbers (remembered for 60 days). Looping channels are left out.")
-        if (screen == ROWS && id() == CORRECT_ROW) return Ui.tr("NOVO num episódio que já passou e AO VIVO em melhores momentos ou num jogo repetido saem; os lembretes e as gravações seguem.",
-            "NEW on an episode already shown, and LIVE on highlights or a match shown again, come off; reminders and recordings follow.")
-        if (screen == ROWS && id() == FIRSTS_ROW) return Ui.tr("O primeiro episódio novo de uma temporada, e o último quando o guia diz.", "A season's first new episode, and its last when the guide says so.")
-        if (screen == ROWS && id() == SNOOZE_ROW) return Ui.tr("O aviso de um lembrete volta depois desse tempo.", "A reminder's card comes again after this long.")
-        if (screen == ROWS && id() == BEST_ROW) return Ui.tr("Um jogo em vários canais: lembrado no seu favorito, senão no que você mais assiste, e não num que anda falhando.",
-            "A match on several channels: reminded of on your favorite, else the one you watch most, and not one that's been failing.")
-        if (screen == ROWS && id() == WARN_ROW) return Ui.tr("Ao mudar de lista, o que está gravando ou vai gravar na próxima hora.", "As you switch playlists, what's recording or about to within the hour.")
-        if (screen == ROWS && id() == TELL_ROW) return Ui.tr("Uma hora antes do que está marcado numa lista guardada, com Mudar agora.", "An hour before what's set on a playlist put aside, with Switch now.")
-        if (screen == ROWS && id() == SHORT_ROW) return Ui.tr("O que mais se muda primeiro, o resto em Mais ajustes. O que você mudou fica na lista, com um ponto azul.",
-            "What's changed most first, the rest in More settings. What you've changed stays in the list, with a blue dot.")
-        if (screen == ROWS && id() == SUGGEST_ROW) return Ui.tr("Ao escolher favoritos, os canais que você mais assiste e os que mostram seus times. O tempo assistido é contado e fica só nesta TV.",
-            "As you choose favorites, the channels you watch most and those that show your teams. Watch time is counted and stays on this TV.")
         when (screen) {
             SCHEDULE -> return Ui.tr("OK cancela o que está em foco. Segure OK num programa do guia para marcar.",
                 "OK cancels the one in focus. Hold OK on a show in the guide to set one.")
@@ -1697,273 +451,133 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             }
             KEYS -> return Ui.tr("← → trocam o que o botão faz enquanto você assiste. Segurar é outro botão.",
                 "← → change what the button does while you watch. Holding it is its own button.")
-            else -> when (id()) {
-                FORMAT_ROW -> return Ui.tr("Automático usa o que o provedor prefere. Se canais não abrem, tente o outro.",
-                    "Automatic uses what your provider prefers. If channels don't start, try the other one.")
-                BUFFER_ROW -> return Ui.tr("Maior: mais estável numa conexão lenta, demora um pouco mais para começar.",
-                    "Larger: steadier on a slow connection, a little slower to start.")
-                REWIND_ANY_ROW -> return Ui.tr("Os últimos 15 minutos do canal ficam na TV: ◀ volta em qualquer canal, mesmo sem reprise. Começa um instante depois.",
-                    "The channel's last 15 minutes are kept on the TV: ◀ goes back on any channel, even without catch-up. Starts a moment later.")
-                FRAME_RATE_ROW -> return Ui.tr("A tela muda para a taxa do vídeo (50 Hz, 24 Hz…), a do canal, ou a contada enquanto toca.",
-                    "The screen switches to the video's rate (50 Hz, 24 Hz…): the channel's own, or counted as it plays.")
-                AUDIO_LANG_ROW -> return if (LiveOptions.audioLanguage(context()).isEmpty())
-                    Ui.tr("Escolha um idioma no botão Áudio do player e todo canal começa nele.",
-                        "Pick a language with the player's Audio button and every channel starts in it.")
-                else Ui.tr("Todo canal que tem este idioma começa nele. OK volta para automático.",
-                    "Every channel that has this language starts in it. OK goes back to automatic.")
-                PASSTHROUGH_ROW -> return Ui.tr("Dolby e DTS vão direto para a soundbar. Sem som? Desligue.",
-                    "Dolby and DTS go straight to your soundbar. No sound? Turn it off.")
-                TUNNELING_ROW -> return Ui.tr("Vídeo e som mais sincronizados em algumas TVs. Se o vídeo travar, desligue.",
-                    "Smoother picture and sound in step on some TVs. If video stutters, turn it off.")
-                MERGE_ROW -> return Ui.tr("HD, FHD, 4K e HEVC do mesmo nome num canal só, no melhor que a sua internet aguenta.",
-                    "HD, FHD, 4K and HEVC of one name as one channel, playing the best your internet carries.")
-                COUNTRY_ROW -> return Ui.tr("O país do canal (US, UK, CA…) numa etiqueta ao lado do nome, lido do nome ou da categoria.",
-                    "The channel's country (US, UK, CA…) on a tag beside its name, read from its name or its category.")
-                VOICE_ROW -> return Ui.tr("\"Play TLC USA on Glassio Yahsun\" abre o canal. Os canais também podem aparecer na busca da TV.",
-                    "\"Play TLC USA on Glassio Yahsun\" opens the channel. Channels can also show in the TV's search.")
-                RES_BADGE_ROW -> return Ui.tr("4K, 2K, FHD, HD ou SD junto a cada canal: como o canal tocou, senão pelo nome. Um canal juntado mostra a melhor das suas fontes.",
-                    "4K, 2K, FHD, HD or SD beside each channel: as the channel played, else as its name says. A merged channel shows its best source.")
-                STREAM_BADGES_ROW -> return Ui.tr("No player: a resolução, o codec, o HDR e o som como figuras do conjunto de selos, senão em palavras.",
-                    "In the player: the resolution, codec, HDR and sound as pictures from the badge set, else in words.")
-                VOICE_COMMANDS_ROW -> return Ui.tr("\"Coloca o jogo do Arsenal\", \"O que passa hoje à noite?\", \"Gravar esta série\".",
-                    "\"Put the Arsenal game on\", \"What's on tonight?\", \"Record this series\".")
-                GUIDE_HOURS_ROW -> return Ui.tr("Quanto tempo o guia salvo de um canal vale antes de buscar de novo.",
-                    "How long a channel's saved guide lasts before it's fetched again.")
-                PAST_DAYS_ROW -> return Ui.tr("Programas que já passaram ficam no guia (canais com reprise: pelo menos a reprise).",
-                    "Shows that are over stay in the guide (catch-up channels: at least their catch-up; channels without it: up to a day).")
-                MATCH_CENTRE_ROW -> return Ui.tr("Uma aba no player com linha do tempo, estatísticas, escalações e tabela dos jogos de futebol.",
-                    "A player tab with the timeline, stats, lineups and table of football matches.")
-                BREAKS_ROW -> return Ui.tr("Ouve as gravações para achar os intervalos; ao chegar num, OK pula. Pode errar alguns segundos.",
-                    "Listens to recordings for their ad breaks; reaching one, OK skips it. It can be a few seconds out.")
-                BREAKS_AUTO_ROW -> return Ui.tr("Sem perguntar. Se ele errar, uma parte do programa pode ser pulada.",
-                    "Without asking. If it's wrong, part of the show could be skipped.")
-                PREVIEW_CHANNEL_ROW -> return Ui.tr("Pare num canal do guia e ele aparece na janela, sem som. Usa uma conexão a mais do provedor.",
-                    "Rest on a channel in the guide and it plays in the window, silently. It uses one more of your provider's streams.")
-                SMART_ROW -> return Ui.tr("Um grupo no guia com canais feitos por regras. OK vai ao canal que está passando o programa.",
-                    "A guide group of channels made from rules. OK goes to the channel showing it.")
-                SMART_FOLLOW_ROW -> return Ui.tr("Jogos dos times e programas que você segue, de todos os canais.",
-                    "Matches of the teams and shows you follow, from every channel.")
-                SMART_NEW_ROW -> return Ui.tr("Episódios novos nos seus favoritos e canais recentes.",
-                    "New episodes on your favorites and recent channels.")
-                SMART_ADD_ROW -> return Ui.tr("Digite palavras, como Premier League. Segure OK no canal para removê-lo.",
-                    "Type words, like Premier League. Hold OK on the channel to remove it.")
-                KEEP_PAST_ROW -> return Ui.tr("Cada atualização mantém o que já passou, até os dias acima. O guia ocupa mais espaço.",
-                    "Each update keeps what's over, up to the days above. The guide takes more room.")
-                CATCHUP_TABLE_ROW -> return Ui.tr("Canais com reprise buscam programas mais antigos no provedor.",
-                    "Catch-up channels ask your provider for older shows.")
-                MATCH_NAMES_ROW -> return Ui.tr("Um canal sem guia usa o de nome igual, se só um tiver esse nome.",
-                    "A channel with no guide takes the one with its exact name, when only one has it.")
-                CLASHES_ROW -> return Ui.tr("Marca as gravações que passam do número de telas da sua conta.",
-                    "Marks recordings that go past the screens your account allows.")
-                RECORD_DRIVE_ROW -> return Ui.tr("Novas gravações vão para o drive USB. Sem o drive, ficam na TV.",
-                    "New recordings go to a USB drive. With no drive plugged in, they stay on the TV.")
-                AVOID_BAD_ROW -> return Ui.tr("Se uma fonte falhar várias vezes em poucas horas, o canal começa por outra. A fonte que você escolher não muda.",
-                    "A source that fails a few times in a few hours is skipped when another is there. One you picked yourself stays.")
-                HD_TWINS_ROW -> return Ui.tr("Um canal SD toca a cópia HD de outra categoria quando o guia confirma que é o mesmo.",
-                    "An SD channel plays the HD copy from another category when the guide shows it's the same channel.")
-                FULL_GUIDE_ROW -> return Ui.tr("O guia inteiro do provedor de uma vez: o guia abre na hora e a busca acha programas.",
-                    "Your provider's whole guide at once: the guide fills instantly and search finds shows.")
-                DAYS_AHEAD_ROW -> return Ui.tr("Quantos dias à frente o guia completo guarda.", "How many days ahead the full guide keeps.")
-                GUIDE_FOCUS_ROW -> return Ui.tr("O programa em foco com um contorno, ou a ficha inteira na cor do tema. No Glassio 3.",
-                    "The show in focus with an outline, or its whole tile in the theme's color. In Glassio 3.")
-                GUIDE_LOGOS_ROW -> return Ui.tr("Os logos dos canais grandes sobre um fundo, ou pequenos. No Glassio 3, com o guia confortável.",
-                    "The channels' logos large on a plate, or small. In Glassio 3, with the comfortable guide.")
-                GUIDE_GREY_ROW -> return Ui.tr("Barras cinza enquanto o guia de um canal carrega, e um aviso tracejado quando não há.",
-                    "Grey bars while a channel's guide loads, and a dashed note where there's none.")
-                GUIDE_STATUS_ROW -> return Ui.tr("O que está gravando, os canais em uso e quando o guia foi atualizado, sob os detalhes do programa.",
-                    "What's recording, the streams in use and when the guide was updated, under the show's details.")
-                GUIDE_SIZE_ROW -> return Ui.tr("Linhas maiores e fáceis de ler, ou menores e mais canais na tela.",
-                    "Bigger rows, easy to read from the couch, or smaller ones with more channels on screen.")
-                GUIDE_ALIGN_ROW -> return Ui.tr("O logo e o nome de cada canal na coluna do guia: à esquerda, alinhados, ou no centro.",
-                    "Each channel's logo and name in the guide's column: at the left, lined up, or in the middle.")
-                CATCHUP_BAR_ROW -> return Ui.tr("Ao ver uma reprise ou gravação: o tempo visto e o que falta numa linha só, ou os botões de pular de antes.",
-                    "Watching catch-up or a recording: the time gone and left on one line, or the skip buttons as before.")
-                ATTENTION_ROW -> return Ui.tr("Na página Gravações, o que deu errado primeiro, com o que fazer.",
-                    "On the Recordings page, what went wrong first, with what to do about it.")
-                MISSED_ROW -> return Ui.tr("Um programa perdido que a reprise do canal ainda tem: oferecido, ou gravado de lá sozinho quando há um canal livre.",
-                    "A missed show the channel's catch-up still has: offered, or recorded from there by itself when there's a stream.")
-                LIMIT_ROW -> return Ui.tr("Quando gravar ou assistir passaria dos canais que a sua conta toca ao mesmo tempo, e o provedor cortaria um.",
-                    "When recording or watching would go past the streams your account plays at once, and the provider would cut one off.")
-                RECORD_OFF_ROW -> return Ui.tr("Algumas TVs param de gravar minutos depois de desligadas: a tela preta deixa a gravação terminar.",
-                    "Some TVs stop recording minutes after they turn off: a black screen lets the recording finish.")
-                CATCHUP_NEXT_ROW -> return Ui.tr("No fim de uma reprise ou gravação: o próximo programa, num aviso no canto ou no painel grande.",
-                    "At the end of catch-up or a recording: the next show, in a corner card or the full panel.")
-                PLAYER_LOGO_ROW -> return Ui.tr("Fixo no centro do seu espaço, ou centrado no texto ao lado (mexe quando há pouco texto).",
-                    "Steady in the middle of its space, or centered on the text beside it (it moves when there's little text).")
-                CHANNEL_MARK_ROW -> return Ui.tr("No guia e na lista de canais. Digitar um número no controle continua funcionando.",
-                    "In the guide and channel list. Typing a number on the remote still works.")
-                LOGO_SOURCE_ROW -> return Ui.tr("De onde vêm os logos; os outros completam os que faltam. Base pública: iptv-org, logos nítidos de mais de 30 mil canais.",
-                    "Where logos come from; the others fill in the missing ones. Public database: iptv-org, sharp logos for over 30,000 channels.")
-                GUIDE_SHIFT_ROW -> return Ui.tr("Os programas começam antes ou depois do que o guia diz? Move o guia todo (só desta lista).",
-                    "Shows start earlier or later than the guide says? Moves the whole guide (this playlist only).")
-                GUIDE_SOURCE_ROW -> return Ui.tr("O guia do seu provedor e links XMLTV seus, juntos num guia. Um canal em mais de um usa o primeiro.",
-                    "Your provider's guide and XMLTV links of your own, together in one guide. A channel in more than one uses the first.")
-                GUIDE_NOW_ROW -> {
-                    val n = XmltvStore.count(context())
-                    return if (n > 0) String.format(Locale.ROOT, "%,d", n) + Ui.tr(" programas no guia.", " programs in the guide.")
-                    else Ui.tr("Busca o guia completo agora.", "Fetches the full guide now.")
-                }
-                GUIDE_START_ROW -> return Ui.tr("Busca o guia de novo cada vez que a TV ao vivo abre.",
-                    "Fetches the guide again each time Live TV opens.")
-                BOOT_ROW -> return Ui.tr("A TV ao vivo abre sozinha quando a TV liga (com o Glassio como Início).",
-                    "Live TV opens by itself when the TV starts (with Glassio as the home screen).")
-                PREVIEW_ROW -> return Ui.tr("No Início, o canal em foco na fileira Passando agora toca, sem som.",
-                    "On the home screen, the channel in focus on the On now row plays, muted.")
-                HOME_ROW -> return Ui.tr("A TV ao vivo abre no Início (o que passa nos seus canais) ou direto no último canal.",
-                    "Live TV opens on Home (what's on your channels) or straight on the last channel.")
-                WAKE_ROW -> return Ui.tr("A TV ao vivo abre sozinha quando a TV sai do modo de espera.",
-                    "Live TV opens by itself when the TV wakes up from standby.")
-                CHANNEL_SORT_ROW -> return Ui.tr("Em cada categoria e no guia. Os favoritos ficam na ordem que você escolheu.",
-                    "In every category and the guide. Favorites keep the order you chose.")
-                CATEGORY_SORT_ROW -> return Ui.tr("Favoritos, Todos os canais e Buscar continuam primeiro.",
-                    "Favorites, All channels and Search stay first.")
-                SCHEDULE_ROW -> return Ui.tr("Os lembretes marcados para depois. OK mostra e cancela.", "The reminders set for later. OK shows them, to cancel one.")
-                RECORD_LIST_ROW -> return Ui.tr("As gravações marcadas para depois. OK mostra e cancela.", "The recordings set for later. OK shows them, to cancel one.")
-                RECORDINGS_ROW -> return Ui.tr("O que já foi gravado e o espaço que ocupa. OK abre.", "What's been recorded and the room it takes. OK opens them.")
-                SERIES_RECORD_ROW -> return Ui.tr("Programas gravados sempre que passam (OK num programa futuro no guia → Todos os episódios…).",
-                    "Shows recorded every time they air (OK on a later show in the guide → Every episode…).")
-                GUIDE_PANEL_ROW -> return Ui.tr("Guia… num canal: um painel à direita, com o guia em uso, o que passa agora e as sugestões, ou uma lista simples.",
-                    "Guide… on a channel: a panel at the right with the guide in use, what's on now and the suggestions, or a plain list.")
-                GUIDE_SEARCH_ROW -> return Ui.tr("Guia… › Buscar: em tela cheia, com o teclado e os canais do guia filtrados a cada letra, ou numa caixa simples.",
-                    "Guide… › Search: full screen, with the keyboard and the guide's channels narrowed with every letter, or in a simple box.")
-                HAND_GUIDES_ROW -> return Ui.tr("Canais cujo guia você escolheu (segure OK num canal › Guia…). OK os deixa todos automáticos de novo.",
-                    "Channels whose guide you chose (hold OK on a channel › Guide…). OK makes them all automatic again.")
-                CLEAR_HISTORY_ROW -> return Ui.tr("Tira todos os canais do Histórico (um só: segure OK nele no Histórico).",
-                    "Takes every channel out of History (just one: hold OK on it in History).")
-                EXPORT_ROW -> return Ui.tr("Favoritos, perfis, lembretes, séries e ajustes num arquivo em Downloads (sem o login nem o PIN).",
-                    "Favorites, profiles, reminders, series and settings in a file in Downloads (not your login or PIN).")
-                IMPORT_ROW -> return Ui.tr("Tudo do backup volta, no lugar do que está agora; os favoritos achados pelo nome.",
-                    "Everything in the backup comes back, in place of what's here now; favorites found by name.")
-                HISTORY_ROW -> return Ui.tr("Quantos canais assistidos por último o Histórico guarda (os mais antigos saem).",
-                    "How many of the channels you watched last History keeps (the oldest go).")
-                HEALTH_ROW -> return Ui.tr("Canais que travaram ou reconectaram nos últimos 7 dias. OK para a lista.",
-                    "Channels that froze or reconnected in the last 7 days. OK for the list.")
-                SUBSCRIPTION_ROW -> {
-                    val a = Xtream.savedAccount(context()) ?: return Ui.tr("OK pergunta ao provedor.", "OK asks your provider.")
-                    val s = (if (a.status.isEmpty()) "" else a.status + (if (a.trial) Ui.tr(" (teste)", " (trial)") else "") + "  ·  ") +
-                        (if (a.max > 0) a.active.toString() + Ui.tr(" de ", " of ") + a.max + Ui.tr(" conexões em uso", " connections in use") + "  ·  " else "") +
-                        Ui.tr("visto às ", "checked at ") + Ui.time(a.at)
-                    return s + Ui.tr("  ·  OK para ver de novo", "  ·  OK to check again")
-                }
-                PROFILES_ROW -> return Ui.tr("Cada pessoa com seus favoritos, Histórico e Continue assistindo; o infantil só com canais infantis.",
-                    "Each person with their own favorites, History and Continue watching; a Kids one with children's channels only.")
-                ASK_PROFILE_ROW -> return Ui.tr("Ao abrir, a TV ao vivo pergunta quem está assistindo (com mais de um perfil).",
-                    "On opening, Live TV asks who's watching (with more than one profile).")
-                PLAYLISTS_ROW -> return Ui.tr("Suas listas (Xtream, M3U ou MAG): cada uma com seus canais, favoritos, Histórico e guia.",
-                    "Your playlists (Xtream, M3U or MAG): each with its own channels, favorites, History and guide.")
-                ADD_PLAYLIST_ROW -> return Ui.tr("Outra lista: Xtream, M3U ou MAG (Voltar na tela de entrada volta para esta).",
-                    "Another playlist: Xtream, M3U or MAG (Back on the sign-in screen returns to this one).")
-                CC_ON_ROW -> return Ui.tr("Legendas em todo canal que tem (o botão CC do controle também troca).",
-                    "Captions on every channel that has them (the remote's CC button switches them too).")
-                CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW -> return Ui.tr("← → para trocar; o exemplo acima mostra como ficam.",
-                    "← → to change it; the sample above shows how they look.")
-                TEXT_SCALE_ROW -> return Ui.tr("O texto de toda a TV ao vivo: como o Tamanho do texto do Glassio, ou o seu próprio. A TV ao vivo abre de novo com ele.",
-                    "All of Live TV's text: like Glassio's Text size, or its own. Live TV opens again with it.")
-                HIGH_CONTRAST_ROW -> return Ui.tr("Sobre qualquer design: preto e sólido, bordas brancas, foco amarelo. Como o do Início, até ser escolhido aqui.",
-                    "Over any design: black and solid, white edges, a yellow focus. As Home's until it's chosen here.")
-                OPACITY_ROW -> return Ui.tr("Quanto o canal aparece atrás: menos é mais transparente (← → para trocar).",
-                    "How much the channel shows through: lower is clearer (← → to change it).")
-                CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> return LiveTheme.partAbout(partOf(id()))
-                THEME_ROW -> return if (ownColor())
-                    Ui.tr("A cor do foco e dos destaques na TV ao vivo (← → para trocar).",
-                        "The color of the focus and the highlights in Live TV (← → to change it).")
-                else Ui.tr("Os outros designs têm o foco deles; o do Glassio (ou o Personalizado com o foco do Glassio) tem a cor que você escolhe.",
-                    "The other designs bring their own focus; Glassio's (or Custom with Glassio's focus) takes the color you pick.")
-                STYLE_ROW -> return LiveTheme.styleAbout(LiveTheme.style())
-                NIGHT_ROW -> return Ui.tr("Do pôr do sol ao nascer do sol, outro design (← → para trocar).",
-                    "From sunset to sunrise, another design (← → to change it).")
-                MORNING_ROW -> return Ui.tr("Do nascer do sol ao meio-dia, outro design (← → para trocar).",
-                    "From sunrise to noon, another design (← → to change it).")
-                LATE_ROW -> return Ui.tr("Da meia-noite ao nascer do sol, outro design (← → para trocar).",
-                    "From midnight to sunrise, another design (← → to change it).")
-                RESET_ROW -> return Ui.tr("Os ajustes desta seção como eram no começo (o PIN, as contas e as listas ficam).",
-                    "This section's settings as they first were (your PIN, accounts and lists stay).")
-                SAVE_DESIGN_ROW -> return Ui.tr("Guarda o Personalizado com um nome, para voltar a ele ou compartilhar.",
-                    "Keeps your Custom design under a name, to go back to it or share it.")
-                MY_DESIGNS_ROW -> return Ui.tr("Seus designs guardados: usar, compartilhar com um QR code, renomear ou apagar.",
-                    "Your kept designs: use one, share it with a QR code, rename or delete it.")
-                COMMUNITY_ROW -> return Ui.tr("Designs escolhidos pelo Glassio Yahsun no GitHub: experimente ou guarde.",
-                    "Designs picked by Glassio Yahsun on GitHub: try one or keep it.")
-                COMMUNITY_ON_ROW -> return Ui.tr("Desligado, a lista não aparece e nada é buscado.", "Off, the list isn't shown and nothing is fetched.")
-                CODE_ROW -> return if (LiveTheme.style() == LiveTheme.CUSTOM)
-                    Ui.tr("O código do seu Personalizado: digite-o em outra TV para ter o mesmo. OK para digitar um.",
-                        "Your Custom design's code: type it on another TV to get the same. OK to type one in.")
-                else Ui.tr("OK para digitar o código de design de outra TV.", "OK to type a design code from another TV.")
-                MATCH_ROW -> return Ui.tr("Quando o que você segue tem lembrete: só quando passa ao vivo, ou também nas reprises.",
-                    "When what you follow gets a reminder: only when it's on live, or for replays too.")
-                MATCH_STYLE_ROW -> return Ui.tr("Quando um time seguido começa: um painel com todos os canais que mostram o jogo, ou um aviso só.",
-                    "When a team you follow comes on: a panel with every channel showing the match, or one card.")
-                CHECK_ROW -> return Ui.tr("Vinte segundos olhando o canal que está passando, e o que mudar se ele estiver parando.", "Twenty seconds watching what's playing, and what to change if it keeps stopping.")
-                GUIDE_PAGE_ROW -> return Ui.tr("Quantos canais têm guia, se ele está na hora certa e o que está faltando.", "How many channels have a guide, whether it's on time, and what's missing.")
-                MOMENTS_TIMING_ROW -> return Ui.tr("Os gols e cartões na barra ficam onde aconteceram. Se o seu sinal chega atrasado e eles aparecem antes do lance, mova-os para depois.",
-                    "Goals and cards on the bar sit where they really happened. If your stream runs behind and they come before the action, move them later.")
-                SPOILER_GUARD_ROW -> return Ui.tr("Em um programa passado, o placar e os momentos do jogo ficam escondidos até você pedir.", "On a past show, the match's score and moments stay hidden until you ask.")
-                UP_NEXT_ROW -> return Ui.tr("Nos dois últimos minutos de um programa, mostra o que vem a seguir e o que mais começa nos seus favoritos.", "In a show's last two minutes, shows what's next and what else starts on your favorites.")
-                SCORES_ROW -> return Ui.tr("O placar e o tempo de jogo dos times que você segue, na barra do canal e no painel do jogo. Para esconder o placar de um time, segure OK nele em Seguindo.",
-                    "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following.")
-                MATCH_NEWS_ROW -> return Ui.tr("Uma linha no intervalo e no fim do jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A line at half-time and full-time of a team you follow, while Live TV is on.")
-                RED_CARD_ROW -> return Ui.tr("Uma linha quando há um cartão vermelho no jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A line when there's a red card in a match of a team you follow, while Live TV is on.")
-                MULTI_OK_ROW -> return Ui.tr("OK num quadro abre o canal em tela cheia e Voltar fecha; ou OK escolhe o canal e Voltar abre em tela cheia.",
-                    "OK on a box opens it full screen and Back closes; or OK picks its channel and Back opens it full screen.")
-                MULTI_FREEZE_ROW -> return Ui.tr("Um quadro da Multivisão com a imagem parada por 12 segundos abre de novo sozinho.",
-                    "A Multiview box whose picture stands still for 12 seconds opens again by itself.")
-                MULTI_CHIP_ROW -> return Ui.tr("Todos os quadros usam o chip de vídeo, em movimento fluido. Desligue se a Multivisão travar.",
-                    "Every box uses the video chip, for smooth motion. Turn it off if Multiview stutters.")
-                CLOSE_GAMES_ROW -> return Ui.tr("Um aviso a partir dos 80 minutos, com no máximo um gol de diferença. OK vai ao jogo.",
-                    "A card from the 80th minute with one goal in it at most. OK goes to the match.")
-                ALERTS_HOME_ROW -> return Ui.tr("Gols e jogos apertados também aparecem na tela inicial do Glassio.",
-                    "Goals and close games show on Glassio's home screen too.")
-                ALERTS_QUIET_ROW -> return Ui.tr("Sem avisos de um jogo que está sendo gravado, para não estragar.",
-                    "No alerts for a match being recorded, so they don't spoil it.")
-                GOALS_ROW -> return Ui.tr("Um aviso quando sai um gol num jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A card when there's a goal in a followed team's match, while Live TV is open.")
-                REMIND_WATCHING_ROW -> return Ui.tr("Um lembrete do canal que já está passando na TV ao vivo: aparece mesmo assim, ou não.",
-                    "A reminder for the channel already on in Live TV: shows anyway, or not at all.")
-                FOLLOW_ROW -> return Ui.tr("Times e programas seguidos: um lembrete a cada vez que passam, em qualquer canal (Buscar → Seguir).",
-                    "Teams and shows you follow: a reminder each time they're on, on any channel (Search → Follow).")
-                SERIES_ROW -> return Ui.tr("Programas lembrados sempre que passam (OK num programa futuro no guia → Todos os episódios…).",
-                    "Shows you're reminded of every time they air (OK on a later show in the guide → Every episode…).")
-                RECORD_EARLY_ROW -> return Ui.tr("Quanto antes do programa a gravação começa, para não perder o começo.",
-                    "How long before the show a recording starts, so the beginning isn't missed.")
-                KEEP_DAYS_ROW -> return Ui.tr("Apaga sozinho as gravações mais velhas que isto. Desligado: guarda tudo.",
-                    "Deletes recordings older than this by itself. Off keeps everything.")
-                KEEP_SHOW_ROW -> return Ui.tr("Guarda só as últimas de cada programa e apaga as outras.",
-                    "Keeps only the newest of each show and deletes the rest.")
-                HIDE_NO_GUIDE_ROW -> return Ui.tr("Tira das categorias os canais de que o guia não sabe nada. Os favoritos ficam.",
-                    "Takes channels the guide knows nothing about out of the categories. Favorites stay.")
-                LOCK_ADULT_ROW -> return Ui.tr("Encontra as categorias com nome adulto e as bloqueia com o PIN. OK bloqueia.",
-                    "Finds categories with an adult name and locks them behind the PIN. OK locks them.")
-                RECORD_LATE_ROW -> return Ui.tr("Quanto tempo a gravação continua depois do fim: um jogo com acréscimos ou prorrogação.",
-                    "How long a recording keeps going after the end: for a match's stoppage time or extra time.")
-                REMIND_LEAD_ROW -> return Ui.tr("Quanto antes do programa o aviso aparece (OK num programa futuro no guia marca um).",
-                    "How early before a show its reminder pops up (OK on a later show in the guide sets one).")
-                REMIND_AUTO_ROW -> return Ui.tr("Perguntar: Assistir ou Dispensar. Sozinho: a TV muda para o canal quando começa, a não ser que você dispense.",
-                    "Ask: Watch or Dismiss. Automatically: the TV switches to the channel as it starts, unless you dismiss it.")
-                SEPARATE_ROW -> return Ui.tr("Canais juntados que você mostra separados (segure OK num canal no guia).",
-                    "Merged channels you show separately (hold OK on a channel in the guide).")
-                HIDDEN_ROW -> return Ui.tr("Categorias do provedor que você não usa.", "Your provider's categories you don't use: out of the lists, the alerts and the suggestions. A favorite, or a channel in your own groups, stays.")
-                ORDER_ROW -> return Ui.tr("A ordem dos favoritos, aqui e no Início.", "Your favorites' order, here and on the home screen.")
-                PIN_ROW -> return Ui.tr("Um PIN para as categorias bloqueadas.", "A PIN for the locked categories.")
-                AGE_ROW -> return (Ui.tr("Programas com essa classificação ou mais pedem o PIN: a classificação do guia, senão a do TMDB.",
-                    "Shows rated this age or older ask for the PIN: the guide's rating, else TMDB's.") +
-                    (if (Prefs.tmdbKey(context()).isEmpty()) " " + Ui.tr("Sem um token do TMDB (Ajustes do Início), só o guia.",
-                        "Without a TMDB token (Home's Settings), only the guide's.") else ""))
-                UNRATED_ROW -> return Ui.tr("Os que nem o guia nem o TMDB classificam. Desligado, eles passam.",
-                    "Shows neither the guide nor TMDB rates. Off, they play.")
-                KIDS_LIMIT_ROW -> return Ui.tr("Quanto de TV ao vivo cada perfil Kids assiste por dia. Mais tempo pede o PIN.",
-                    "How much Live TV each Kids profile watches a day. More time needs the PIN.")
-                KIDS_BEDTIME_ROW -> return Ui.tr("A TV ao vivo para nessa hora nos perfis Kids e volta às 7h.",
-                    "Live TV stops at this time on Kids profiles and comes back at 7 am.")
-                KIDS_AGE_ROW -> return Ui.tr("Nos perfis Kids, programas com essa classificação ou mais pedem o PIN.",
-                    "On Kids profiles, shows rated this age or older ask for the PIN.")
-                LOCKED_ROW -> return if (LiveOptions.hasPin(context())) Ui.tr("Categorias que pedem o PIN.", "Categories that ask for the PIN.")
-                else Ui.tr("Primeiro ligue o PIN dos pais.", "Turn on the parental PIN first.")
-                else -> return Ui.tr("Os canais somem até você entrar de novo.", "The channels go away until you sign in again.")
-            }
+            else -> return hintRow(id())
         }
     }
+
+    /** What the focused row does, under the list. */
+    private fun hint(): String {
+        var t = hintRaw()
+        if (screen != ROWS || !pickable(id())) return t
+        t = t.replace(Regex("\\s*\\([^)]*←[^)]*\\)"), "").replace(Regex("^←[^;.]*[;.]\\s*"), "").jtrim()
+        if (!t.isEmpty() && !t.endsWith(".")) t += "."
+        // What's left of "← → to change it; the sample…" starts mid-sentence: a capital, as a sentence of its own.
+        if (!t.isEmpty()) t = t.substring(0, 1).uppercase(Ui.locale()) + t.substring(1)
+        return (if (t.isEmpty()) "" else "$t ") + Ui.tr("OK mostra as opções.", "OK shows the choices.")
+    }
+
+
+    private fun lockAdult() {
+        val c = context()
+        val lock = Runnable {
+            val found = adultCategories()
+            for (cg in found) LiveOptions.setLocked(c, cg.id, true)
+            view.notices.flash(found.size.toString() + Ui.tr(" categorias bloqueadas", " categories locked"))
+            announce()
+        }
+        if (LiveOptions.hasPin(c)) lock.run()
+        else view.askNewPin(lock)
+    }
+
+    // MARK: - Designs to keep and share (LiveDesigns)
+
+    private fun myDesigns() {
+        val c = context()
+        val list = LiveDesigns.mine(c)
+        if (list.isEmpty()) {
+            view.notices.flash(Ui.tr("Nenhum ainda: guarde um com Guardar este design", "None yet: keep one with Save this design"))
+            return
+        }
+        val names = arrayOfNulls<String>(list.size)
+        for (i in names.indices) names[i] = list[i].name + "  ·  " + list[i].code
+        LiveSheet.menu(c).setTitle(Ui.tr("Meus designs", "My designs")).setItems(names, DialogInterface.OnClickListener { d, i -> designMenu(i, list[i]) }).asList().show()
+    }
+
+    private fun designMenu(i: Int, d: LiveDesigns.Design) {
+        val c = context()
+        LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Compartilhar", "Share"), Ui.tr("Renomear", "Rename"),
+            Ui.tr("Apagar", "Delete")), DialogInterface.OnClickListener { dlg, which ->
+            if (which == 0) useDesign(d.code, d.name)
+            else if (which == 1) shareDesign(d.name, d.code)
+            else if (which == 2) LiveNamePad.ask(c, Ui.tr("Renomear", "Rename"), d.name, LiveNamePad.Done { name ->
+                LiveDesigns.rename(c, i, name)
+                view.invalidate()
+            })
+            else {
+                LiveDesigns.remove(c, i)
+                view.notices.flash(Ui.tr("Apagado: ", "Deleted: ") + d.name)
+                view.invalidate()
+            }
+        }).show()
+    }
+
+    private fun useDesign(code: String, name: String) {
+        val c = context()
+        if (!LiveTheme.useCode(c, code)) return
+        LiveTheme.applyFonts(c)
+        view.restyle()
+        view.notices.flash(name + Ui.tr(" está aplicado", " is on"))
+        view.invalidate()
+    }
+
+    /** A design's QR code: its page on this TV's phone page when Phone remote is on, else its name and code as text. */
+    private fun shareDesign(name: String, code: String) {
+        val c = context()
+        val glass = c.applicationContext.getSharedPreferences("glass", Context.MODE_PRIVATE)
+        val ip = if (glass.getBoolean("phoneRemote", false)) com.glasslauncher.tv.net.Net.localIp() else null
+        var text: String
+        try {
+            text = if (ip != null) "http://" + ip + ":9090/design?d=" + code + "&n=" + URLEncoder.encode(name, "UTF-8")
+            else "Glassio Yahsun design \"" + name + "\": " + code
+        } catch (e: UnsupportedEncodingException) {
+            text = code
+        }
+        val qr = ImageView(c)
+        qr.setImageBitmap(com.glasslauncher.tv.net.Net.qr(text, 480))
+        val pad = Math.round(24 * c.resources.displayMetrics.density)
+        qr.setPadding(pad, pad, pad, pad)
+        LiveTheme.dialog(c).setTitle(name + "  ·  " + code.substring(0, 4) + " " + code.substring(4))
+            .setMessage(if (ip != null) Ui.tr("Leia com o celular: abre a página do design.", "Scan it with your phone: it opens the design's page.")
+            else Ui.tr("Leia com o celular, ou digite o código na outra TV.", "Scan it with your phone, or type the code on the other TV."))
+            .setView(qr).setPositiveButton("OK", null).show()
+    }
+
+    private fun communityDesigns() {
+        val c = context()
+        if (!LiveOptions.communityDesigns(c)) {
+            view.notices.flash(Ui.tr("Ligue Mostrar os designs da comunidade primeiro", "Turn on Show community designs first"))
+            return
+        }
+        view.notices.flash(Ui.tr("Lendo os designs da comunidade…", "Reading the community designs…"))
+        Thread({
+            val list = LiveDesigns.community(c)
+            view.post {
+                if (list.isEmpty()) {
+                    view.notices.flash(Ui.tr("Não deu para ler os designs da comunidade agora", "Couldn't read the community designs just now"))
+                    return@post
+                }
+                val names = arrayOfNulls<String>(list.size)
+                for (i in names.indices) {
+                    val d = list[i]
+                    names[i] = d.name + (if (d.author.isEmpty()) "" else "  ·  " + d.author)
+                }
+                LiveSheet.menu(c).setTitle(Ui.tr("Designs da comunidade", "Community designs")).setItems(names, DialogInterface.OnClickListener { dlg, i ->
+                    val d = list[i]
+                    LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Guardar em Meus designs", "Keep in My designs"),
+                        Ui.tr("Compartilhar", "Share")), DialogInterface.OnClickListener { dlg2, which ->
+                        if (which == 0) useDesign(d.code, d.name)
+                        else if (which == 1) view.notices.flash(if (LiveDesigns.keep(c, d.name, d.code)) Ui.tr("Guardado em Meus designs", "Kept in My designs")
+                        else Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
+                        else shareDesign(d.name, d.code)
+                    }).show()
+                }).asList().show()
+            }
+        }, "community-designs").start()
+    }
+
+
+
+
 
     // MARK: - Drawing
 
@@ -1978,7 +592,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         LiveTheme.background(c, Math.round(w + 180 * k), h, opacity / 100f)
         c.restore()
         fill.shader = null
-        fill.color = if (LiveTheme.lightPage()) 0xC7F2F2F5.toInt() else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
+        // (On Home's picture, already dark, only as much as the channel shows through.)
+        fill.color = if (LiveTheme.lightPage()) 0xC7F2F2F5.toInt() else if (LiveTheme.hasGround()) Ui.alpha(0xB3000000.toInt(), 1 - opacity / 100f) else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
         c.drawRect(-90 * k, 0f, w + 90 * k, h.toFloat(), fill)
         c.restore()
         if (screen == GALLERY) {
@@ -2161,7 +776,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         if (id >= CC_ON_ROW && id <= CC_COLOR_ROW) {
             c.save()
             c.clipRect(windowBox)
-            view.drawCaptionSample(c, windowBox.centerX(), windowBox.bottom - 18 * k)
+            view.subtitles.drawCaptionSample(c, windowBox.centerX(), windowBox.bottom - 18 * k)
             c.restore()
         }
         val x = WIN_X * k
@@ -2252,84 +867,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         Thread({ LiveFollow.sync(app) }, "hide-sync").start()
     }
 
-    /** On or off, for a row that's a switch; null for the others (they show their value). */
-    private fun switchState(id: Int): Boolean? {
-        val c = context()
-        return when (id) {
-            FRAME_RATE_ROW -> LiveOptions.frameRate(c)
-            REWIND_ANY_ROW -> LiveOptions.rewindAny(c)
-            PASSTHROUGH_ROW -> LiveOptions.passthrough(c)
-            TUNNELING_ROW -> LiveOptions.tunneling(c)
-            MERGE_ROW -> LiveOptions.merge(c)
-            GUIDE_START_ROW -> LiveOptions.guideOnStart(c)
-            FULL_GUIDE_ROW -> LiveOptions.fullGuide(c)
-            BREAKS_ROW -> LiveOptions.adBreaks(c)
-            BREAKS_AUTO_ROW -> LiveOptions.adBreaksAuto(c)
-            PREVIEW_CHANNEL_ROW -> LiveOptions.channelPreview(c)
-            TROUBLE_ROW -> LiveOptions.troubleHelp(c)
-            REWIND_INTO_ROW -> LiveOptions.rewindInto(c)
-            SMALL_PIC_ROW -> LiveOptions.smallPicture(c)
-            TUNE_CARD_ROW -> LiveOptions.tuneCard(c)
-            PAST_BUTTONS_ROW -> LiveOptions.pastButtons(c)
-            HIDE_ALL_ROW -> LiveOptions.hideEverywhere(c)
-            REPEATS_ROW -> LiveOptions.workOutRepeats(c)
-            CORRECT_ROW -> LiveOptions.correctTags(c)
-            FIRSTS_ROW -> LiveOptions.premieres(c)
-            BEST_ROW -> LiveOptions.bestChannel(c)
-            WARN_ROW -> LiveOptions.warnSwitch(c)
-            TELL_ROW -> LiveOptions.tellOthers(c)
-            SHORT_ROW -> LiveOptions.shortSettings(c)
-            SUGGEST_ROW -> LiveOptions.suggestFavorites(c)
-            MULTI_FREEZE_ROW -> LiveOptions.multiFreeze(c)
-            MULTI_CHIP_ROW -> LiveOptions.multiviewHardware(c)
-            CLOSE_GAMES_ROW -> LiveOptions.closeGames(c)
-            ALERTS_HOME_ROW -> LiveOptions.alertsOnHome(c)
-            ALERTS_QUIET_ROW -> LiveOptions.alertsQuietRecording(c)
-            MATCH_CENTRE_ROW -> LiveOptions.matchCentre(c)
-            SMART_ROW -> LiveOptions.smartChannels(c)
-            SMART_FOLLOW_ROW -> LiveOptions.smartFollowing(c)
-            SMART_NEW_ROW -> LiveOptions.smartNew(c)
-            KEEP_PAST_ROW -> LiveOptions.keepPast(c)
-            CATCHUP_TABLE_ROW -> LiveOptions.catchupTable(c)
-            MATCH_NAMES_ROW -> LiveOptions.matchNames(c)
-            HD_TWINS_ROW -> LiveOptions.hdTwins(c)
-            AVOID_BAD_ROW -> LiveOptions.avoidBadSources(c)
-            ATTENTION_ROW -> LiveOptions.attention(c)
-            GUIDE_GREY_ROW -> LiveOptions.guideGrey(c)
-            GUIDE_STATUS_ROW -> LiveOptions.guideStatus(c)
-            CLASHES_ROW -> LiveOptions.recordClashes(c)
-            RECORD_DRIVE_ROW -> LiveOptions.recordToDrive(c)
-            BOOT_ROW -> LiveOptions.startOnBoot(c)
-            WAKE_ROW -> LiveOptions.startOnWake(c)
-            PREVIEW_ROW -> LiveOptions.homePreviews(c)
-            REMIND_WATCHING_ROW -> LiveOptions.remindWatching(c)
-            SCORES_ROW -> LiveOptions.scores(c)
-            SPOILER_GUARD_ROW -> LiveOptions.spoilerGuard(c)
-            UP_NEXT_ROW -> LiveOptions.upNextCard(c)
-            GOALS_ROW -> LiveOptions.scores(c) && LiveOptions.goalAlerts(c)
-            MATCH_NEWS_ROW -> LiveOptions.scores(c) && LiveOptions.matchNews(c)
-            RED_CARD_ROW -> LiveOptions.scores(c) && LiveOptions.redCardAlerts(c)
-            CC_ON_ROW -> LiveOptions.subtitles(c)
-            ASK_PROFILE_ROW -> LiveOptions.askProfile(c)
-            PIN_ROW -> LiveOptions.hasPin(c)
-            COUNTRY_ROW -> LiveOptions.countryTags(c)
-            HIDE_NO_GUIDE_ROW -> LiveOptions.hideNoGuide(c)
-            VOICE_ROW -> LiveOptions.voiceChannels(c)
-            VOICE_COMMANDS_ROW -> LiveOptions.voiceCommands(c)
-            RES_BADGE_ROW -> LiveOptions.resolutionBadges(c)
-            STREAM_BADGES_ROW -> LiveOptions.streamBadgePictures(c)
-            BADGE_LOOK_ROW -> LiveOptions.badgesInLook(c)
-            HIGH_CONTRAST_ROW -> LiveOptions.highContrast(c)
-            COMMUNITY_ON_ROW -> LiveOptions.communityDesigns(c)
-            UNRATED_ROW -> LiveOptions.unratedNeedsPin(c)
-            else -> null
-        }
-    }
 
-    /** A switch that can't change now (goal alerts without live scores) shows faint. */
-    private fun switchUsable(id: Int): Boolean {
-        return id != GOALS_ROW && id != MATCH_NEWS_ROW && id != RED_CARD_ROW || LiveOptions.scores(context())
-    }
 
     private val switchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val switchRect = RectF()
@@ -2579,17 +1117,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return if (screen == ROWS && focus < shown().size) shown()[focus] else -1
     }
 
-    /** Whether ← → step the focused setting (the rest open something). */
-    private fun steps(): Boolean {
-        val id = id()
-        return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
-            id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SHORT_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
-            id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
-            id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
-            id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == STREAM_BADGES_ROW || id == BADGE_LOOK_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
-    }
 
     /** Setting row `id`, in its section, in focus. */
     private fun showRow(id: Int) {
@@ -2682,6 +1209,41 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
     }
 
+    /** The designs for row `id`, each with its picture: the first few and those in use, More designs last; `all`: every one. */
+    private fun chooseStyle(c: Context, id: Int, all: Boolean) {
+        // The times of day start with "the same" (the style shown before them then).
+        val inherit = if (id == LATE_ROW) (if (LiveTheme.nightStyle() >= 0) LiveTheme.nightStyle() else LiveTheme.style()) else LiveTheme.style()
+        val listed = LiveTheme.listed(all, LiveTheme.used())
+        val styles = (if (id == STYLE_ROW) listOf() else listOf(-1)) + listed.toList() + (if (all) listOf() else listOf(MORE_DESIGNS))
+        val labels = arrayOfNulls<String>(styles.size)
+        val about = arrayOfNulls<String>(styles.size)
+        for (i in styles.indices) {
+            val s = styles[i]
+            labels[i] = if (s == MORE_DESIGNS) Ui.tr("Mais designs", "More designs")
+                else if (s < 0) (if (id == LATE_ROW) Ui.tr("Como à noite", "Like the night") else Ui.tr("O mesmo", "The same")) else LiveTheme.styleName(s)
+            about[i] = if (s == MORE_DESIGNS) moreDesigns() else if (s < 0) "" else LiveTheme.styleAbout(s)
+        }
+        val chosen = if (id == STYLE_ROW) LiveTheme.style() else if (id == MORNING_ROW) LiveTheme.morningStyle()
+            else if (id == NIGHT_ROW) LiveTheme.nightStyle() else LiveTheme.lateStyle()
+        // Three designs a row, big enough to see each one's guide; the rows scroll.
+        LiveChooser.show(c, rowLabel(id), labels, about, Math.max(0, styles.indexOf(chosen)), 3, 16 / 9f, LiveChooser.Picture { cv, r, i ->
+            val s = styles[i]
+            if (s == MORE_DESIGNS) LiveSettingsGallery.drawMore(cv, r)
+            else LiveTheme.asStyle(if (s < 0) inherit else s, Runnable { view.drawStylePreview(cv, r.left, r.top, r.width()) })
+        }, LiveChooser.Picked { i ->
+            val s = styles[i]
+            if (s == MORE_DESIGNS) {
+                view.post { chooseStyle(c, id, true) }
+                return@Picked
+            }
+            if (id == STYLE_ROW) LiveTheme.setStyle(c, s)
+            else if (id == MORNING_ROW) LiveTheme.setMorning(c, s)
+            else if (id == NIGHT_ROW) LiveTheme.setNight(c, s)
+            else LiveTheme.setLate(c, s)
+            restyled(c)
+        })
+    }
+
     /** ← → (and OK) step the row's value: playback ones start the player again with it; sorts re-sort the lists. */
     /**
      * OK on a theme setting: all its choices at once, each with its picture (LiveChooser), instead of stepping through
@@ -2691,38 +1253,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         when (id) {
             STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW -> {
-                // The styles; the times of day start with "the same" (the style shown before them then).
-                val timed = id != STYLE_ROW
-                val inherit = if (id == LATE_ROW) (if (LiveTheme.nightStyle() >= 0) LiveTheme.nightStyle() else LiveTheme.style()) else LiveTheme.style()
-                // In the lists' order (Custom last): place i is LiveTheme.ordered(i), after "the same" for a time of day.
-                val n = LiveTheme.STYLES + (if (timed) 1 else 0)
-                val labels = arrayOfNulls<String>(n)
-                for (i in 0 until n) {
-                    val s = if (timed) (if (i == 0) -1 else LiveTheme.ordered(i - 1)) else LiveTheme.ordered(i)
-                    labels[i] = if (s < 0) (if (id == LATE_ROW) Ui.tr("Como à noite", "Like the night") else Ui.tr("O mesmo", "The same"))
-                    else LiveTheme.styleName(s)
-                }
-                val chosen = if (id == STYLE_ROW) LiveTheme.style() else if (id == MORNING_ROW) LiveTheme.morningStyle()
-                else if (id == NIGHT_ROW) LiveTheme.nightStyle() else LiveTheme.lateStyle()
-                val now = if (timed) (if (chosen < 0) 0 else LiveTheme.placeOf(chosen) + 1) else LiveTheme.placeOf(chosen)
-                val about = arrayOfNulls<String>(n)
-                for (i in 0 until n) {
-                    val s = if (timed) (if (i == 0) -1 else LiveTheme.ordered(i - 1)) else LiveTheme.ordered(i)
-                    about[i] = if (s < 0) "" else LiveTheme.styleAbout(s)
-                }
-                // Three designs a row, big enough to see each one's guide; the rows scroll.
-                LiveChooser.show(c, rowLabel(id), labels, about, now, 3, 16 / 9f, LiveChooser.Picture { cv, r, i ->
-                    val s = if (timed) (if (i == 0) -1 else LiveTheme.ordered(i - 1)) else LiveTheme.ordered(i)
-                    val shown = if (s < 0) inherit else s
-                    LiveTheme.asStyle(shown, Runnable { view.drawStylePreview(cv, r.left, r.top, r.width()) })
-                }, LiveChooser.Picked { i ->
-                    val s = if (timed) (if (i == 0) -1 else LiveTheme.ordered(i - 1)) else LiveTheme.ordered(i)
-                    if (id == STYLE_ROW) LiveTheme.setStyle(c, s)
-                    else if (id == MORNING_ROW) LiveTheme.setMorning(c, s)
-                    else if (id == NIGHT_ROW) LiveTheme.setNight(c, s)
-                    else LiveTheme.setLate(c, s)
-                    restyled(c)
-                })
+                chooseStyle(c, id, false)
                 return true
             }
             CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> {
@@ -2811,7 +1342,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                     var style = LiveOptions.ccStyle(c)
                     if (id == CC_SIZE_ROW) size = i else if (id == CC_COLOR_ROW) color = i else style = i
                     LiveOptions.setCaptions(c, size, color, style)
-                    view.captionsChanged()
+                    view.subtitles.captionsChanged()
                     announce()
                 })
                 return true
@@ -3033,12 +1564,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         return true
     }
 
-    /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
-    private fun restyled(c: Context) {
-        LiveTheme.applyFonts(c)
-        view.restyle()
-        announce()
-    }
 
     /**
      * Search: a few letters, then the settings whose name (or section's) has them; one goes straight there, several
@@ -3063,7 +1588,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 }
             }
             if (ids.isEmpty()) {
-                view.flash(Ui.tr("Nenhum ajuste com esse nome", "No setting by that name"))
+                view.notices.flash(Ui.tr("Nenhum ajuste com esse nome", "No setting by that name"))
                 return@Done
             }
             onSearch = false
@@ -3082,29 +1607,9 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         })
     }
 
-    /** Channel logos from `source` from now on, the list's at once (the public database's a moment later). */
-    private fun setLogoSource(c: Context, source: Int) {
-        LiveOptions.setLogoSource(c, source)
-        live.logoSourceChanged()
-        if (source == LiveOptions.LOGOS_PUBLIC) view.flash(Ui.tr("Buscando os logos da base pública…", "Fetching the public database's logos…"))
-    }
 
-    private fun guideLook(c: Context, which: String, on: Boolean) {
-        LiveOptions.setGuideLook(c, which, on)
-        view.restyle()
-    }
 
-    private fun sizeGuide(c: Context, compact: Boolean) {
-        LiveOptions.setGuideCompact(c, compact)
-        LiveView.compact = compact
-        view.restyle()
-    }
 
-    private fun shiftGuide(c: Context, minutes: Int) {
-        LiveOptions.setGuideShift(c, minutes)
-        Xtream.clearGuides(c)
-        view.guideReplaced()
-    }
 
     private fun askReset(c: Context, s: Int) {
         LiveSheet.menu(c)
@@ -3115,7 +1620,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             .setItems(arrayOf(Ui.tr("Voltar ao padrão", "Reset"), Ui.tr("Cancelar", "Cancel")), DialogInterface.OnClickListener { d, which ->
                 if (which != 0) return@OnClickListener
                 reset(c, s)
-                view.flash(Ui.tr("Seção de volta ao padrão", "Section reset"))
+                view.notices.flash(Ui.tr("Seção de volta ao padrão", "Section reset"))
                 view.invalidate()
             })
             .show()
@@ -3124,7 +1629,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun reset(c: Context, s: Int) {
         when (s) {
             0 -> {     // Playback
-                LiveOptions.forget(c, "format", "buffer", "liveReserve", "rewindAny", "frameRate", "passthrough", "audioLanguage", "tunneling", "merge")
+                LiveOptions.forget(c, "format", "buffer", "liveReserve", "growReserve", "rewindAny", "bridgeDrops", "frameRate", "passthrough", "audioLanguage", "tunneling", "merge")
                 live.playbackChanged()
                 live.relist()
                 LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "tuneCard", "pastButtons")
@@ -3133,7 +1638,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 LiveOptions.setStartOnWake(c, false)
                 LiveOptions.setHomePreviews(c, true)
                 live.setSubtitlesOn(false)
-                view.captionsChanged()
+                view.subtitles.captionsChanged()
             }
             1 -> {     // Channels and categories
                 LiveOptions.forget(c, "channelSort", "categorySort", "suggestFavorites")
@@ -3148,11 +1653,12 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 view.restyle()
                 if (LiveOptions.guideShiftMinutes(c) != 0) shiftGuide(c, 0)
                 if (LiveOptions.guideCompact(c)) sizeGuide(c, false)
-                view.guideReplaced()
+                view.guideShows.guideReplaced()
             }
             DESIGN_SECTION -> {
                 LiveTheme.resetAll(c)
-                LiveOptions.forget(c, "panelOpacity", "playerLogoSteady", "shortSettings")
+                LiveOptions.forget(c, "panelOpacity", "playerLogoSteady", "shortSettings", "homeGround")
+                LiveTheme.groundOn = true
                 opacity = LiveOptions.panelOpacity(c)
                 LiveTheme.applyFonts(c)
                 view.restyle()
@@ -3184,7 +1690,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun healthList(c: Context) {
         val list = LiveHealth.week(c)
         if (list.isEmpty()) {
-            view.flash(Ui.tr("Nenhum canal com problemas nos últimos 7 dias", "No channel had trouble in the last 7 days"))
+            view.notices.flash(Ui.tr("Nenhum canal com problemas nos últimos 7 dias", "No channel had trouble in the last 7 days"))
             return
         }
         val n = Math.min(10, list.size)
@@ -3206,324 +1712,22 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             .setItems(items, DialogInterface.OnClickListener { d, which ->
                 if (which == n) {
                     LiveHealth.clear(c)
-                    view.flash(Ui.tr("Lista limpa", "List cleared"))
+                    view.notices.flash(Ui.tr("Lista limpa", "List cleared"))
                     view.invalidate()
                     return@OnClickListener
                 }
                 val l = view.lineup()
                 val ch = l?.find(list[which].id)
                 if (ch == null) {
-                    view.flash(Ui.tr("Esse canal não está mais na lista", "That channel isn't in the list any more"))
+                    view.notices.flash(Ui.tr("Esse canal não está mais na lista", "That channel isn't in the list any more"))
                     return@OnClickListener
                 }
-                view.closeSettings()
+                view.leaveSettings()
                 live.play(ch)
             })
             .show()
     }
 
-    private fun cycle(dir: Int) {
-        val c = context()
-        val focus = id()
-        when (focus) {
-            FRAME_RATE_ROW -> { LiveOptions.setFrameRate(c, !LiveOptions.frameRate(c)); live.playbackChanged(); announce(); return }
-            REWIND_ANY_ROW -> { LiveOptions.setRewindAny(c, !LiveOptions.rewindAny(c)); live.playbackChanged(); announce(); return }
-            PASSTHROUGH_ROW -> { LiveOptions.setPassthrough(c, !LiveOptions.passthrough(c)); live.playbackChanged(); announce(); return }
-            AUDIO_LANG_ROW -> {
-                if (!LiveOptions.audioLanguage(c).isEmpty()) {
-                    live.clearAudioLanguage()
-                    announce()
-                }
-                return
-            }
-            TUNNELING_ROW -> { LiveOptions.setTunneling(c, !LiveOptions.tunneling(c)); live.playbackChanged(); announce(); return }
-            MERGE_ROW -> { LiveOptions.setMerge(c, !LiveOptions.merge(c)); live.relist(); announce(); return }
-            COUNTRY_ROW -> { LiveOptions.setCountryTags(c, !LiveOptions.countryTags(c)); view.invalidate(); announce(); return }
-            HIDE_NO_GUIDE_ROW -> { LiveOptions.setHideNoGuide(c, !LiveOptions.hideNoGuide(c)); live.relist(); announce(); return }
-            BREAKS_ROW -> { LiveOptions.setAdBreaks(c, !LiveOptions.adBreaks(c)); announce(); return }
-            BREAKS_AUTO_ROW -> { LiveOptions.setAdBreaksAuto(c, !LiveOptions.adBreaksAuto(c)); announce(); return }
-            PREVIEW_CHANNEL_ROW -> { LiveOptions.setChannelPreview(c, !LiveOptions.channelPreview(c)); announce(); return }
-            MULTI_OK_ROW -> { LiveOptions.setMultiOkFull(c, !LiveOptions.multiOkFull(c)); announce(); return }
-            OK_OPENS_ROW -> { LiveOptions.setFlagOption(c, "okOnBar", !LiveOptions.okOnBar(c)); announce(); return }
-            STREAM_LINE_ROW -> { LiveOptions.setStreamDetails(c, (LiveOptions.streamDetails(c) + dir + 3) % 3); announce(); return }
-            TITLE_ROW -> { LiveOptions.setFlagOption(c, "titleScroll", LiveOptions.titleLines(c)); announce(); return }
-            TROUBLE_ROW -> { LiveOptions.setFlagOption(c, "troubleHelp", !LiveOptions.troubleHelp(c)); announce(); return }
-            REWIND_INTO_ROW -> { LiveOptions.setFlagOption(c, "rewindInto", !LiveOptions.rewindInto(c)); announce(); return }
-            SMALL_PIC_ROW -> { LiveOptions.setFlagOption(c, "smallPicture", !LiveOptions.smallPicture(c)); announce(); return }
-            TUNE_CARD_ROW -> { LiveOptions.setFlagOption(c, "tuneCard", !LiveOptions.tuneCard(c)); announce(); return }
-            PAST_BUTTONS_ROW -> { LiveOptions.setFlagOption(c, "pastButtons", !LiveOptions.pastButtons(c)); announce(); return }
-            SPEED_ROW -> { LiveOptions.setCatchUpSpeed(c, (LiveOptions.catchUpSpeed(c) + dir + 3) % 3); announce(); return }
-            RESERVE_ROW -> { LiveOptions.setLiveReserve(c, LiveOptions.step(LiveOptions.RESERVES, LiveOptions.liveReserve(c), dir)); announce(); return }
-            PLAYER_STAYS_ROW -> { LiveOptions.setPlayerStays(c, LiveOptions.step(LiveOptions.STAYS, LiveOptions.playerStays(c), dir)); announce(); return }
-            HIDE_ALL_ROW -> {
-                LiveOptions.setFlagOption(c, "hideEverywhere", !LiveOptions.hideEverywhere(c))
-                live.relist()
-                announce()
-                return
-            }
-            TAGS_ROW -> { LiveOptions.setGuideTags(c, (LiveOptions.guideTags(c) + dir + 3) % 3); view.restyle(); announce(); return }
-            REPEATS_ROW -> { LiveOptions.setFlagOption(c, "workOutRepeats", !LiveOptions.workOutRepeats(c)); view.guideReplaced(); announce(); return }
-            CORRECT_ROW -> { LiveOptions.setFlagOption(c, "correctTags", !LiveOptions.correctTags(c)); view.guideReplaced(); announce(); return }
-            FIRSTS_ROW -> { LiveOptions.setFlagOption(c, "premieres", !LiveOptions.premieres(c)); view.guideReplaced(); announce(); return }
-            SNOOZE_ROW -> { LiveOptions.setSnooze(c, LiveOptions.step(LiveOptions.SNOOZE, LiveOptions.snooze(c), dir)); announce(); return }
-            BEST_ROW -> { LiveOptions.setFlagOption(c, "bestChannel", !LiveOptions.bestChannel(c)); announce(); return }
-            WARN_ROW -> { LiveOptions.setFlagOption(c, "warnSwitch", !LiveOptions.warnSwitch(c)); announce(); return }
-            TELL_ROW -> {
-                LiveOptions.setFlagOption(c, "tellOthers", !LiveOptions.tellOthers(c))
-                LivePlaylists.armOthers(c)
-                announce()
-                return
-            }
-            SHORT_ROW -> {
-                LiveOptions.setShortSettings(c, !LiveOptions.shortSettings(c))
-                showRow(SHORT_ROW)
-                return
-            }
-            SUGGEST_ROW -> { LiveOptions.setSuggestFavorites(c, !LiveOptions.suggestFavorites(c)); announce(); return }
-            MULTI_FREEZE_ROW -> { LiveOptions.setMultiFreeze(c, !LiveOptions.multiFreeze(c)); announce(); return }
-            MULTI_CHIP_ROW -> { LiveOptions.setMultiviewHardware(c, !LiveOptions.multiviewHardware(c)); announce(); return }
-            CLOSE_GAMES_ROW -> { LiveOptions.setCloseGames(c, !LiveOptions.closeGames(c)); announce(); return }
-            ALERTS_HOME_ROW -> { LiveOptions.setAlertsOnHome(c, !LiveOptions.alertsOnHome(c)); announce(); return }
-            ALERTS_QUIET_ROW -> { LiveOptions.setAlertsQuietRecording(c, !LiveOptions.alertsQuietRecording(c)); announce(); return }
-            MATCH_CENTRE_ROW -> { LiveOptions.setMatchCentre(c, !LiveOptions.matchCentre(c)); announce(); return }
-            SMART_ROW -> { LiveOptions.setSmartChannels(c, !LiveOptions.smartChannels(c)); live.relist(); announce(); return }
-            SMART_FOLLOW_ROW -> { LiveOptions.setSmartFollowing(c, !LiveOptions.smartFollowing(c)); live.relist(); announce(); return }
-            SMART_NEW_ROW -> { LiveOptions.setSmartNew(c, !LiveOptions.smartNew(c)); live.relist(); announce(); return }
-            KEEP_PAST_ROW -> { LiveOptions.setKeepPast(c, !LiveOptions.keepPast(c)); announce(); return }
-            CATCHUP_TABLE_ROW -> { LiveOptions.setCatchupTable(c, !LiveOptions.catchupTable(c)); announce(); return }
-            MATCH_NAMES_ROW -> { LiveOptions.setMatchNames(c, !LiveOptions.matchNames(c)); live.relist(); announce(); return }
-            HD_TWINS_ROW -> { LiveOptions.setHdTwins(c, !LiveOptions.hdTwins(c)); live.relist(); announce(); return }
-            AVOID_BAD_ROW -> { LiveOptions.setAvoidBadSources(c, !LiveOptions.avoidBadSources(c)); announce(); return }
-            CLASHES_ROW -> { LiveOptions.setRecordClashes(c, !LiveOptions.recordClashes(c)); announce(); return }
-            RECORD_DRIVE_ROW -> {
-                if (!LiveRecordings.hasDrive(c)) {
-                    view.flash(Ui.tr("Nenhum drive USB conectado", "No USB drive plugged in"))
-                    return
-                }
-                LiveOptions.setRecordToDrive(c, !LiveOptions.recordToDrive(c))
-                announce()
-                return
-            }
-            KEEP_DAYS_ROW -> { LiveOptions.setKeepDays(c, LiveOptions.step(LiveOptions.KEEP_DAYS, LiveOptions.keepDays(c), dir)); announce(); return }
-            KEEP_SHOW_ROW -> { LiveOptions.setKeepPerShow(c, LiveOptions.step(LiveOptions.KEEP_SHOW, LiveOptions.keepPerShow(c), dir)); announce(); return }
-            GUIDE_ALIGN_ROW -> { LiveOptions.setGuideLogosLeft(c, !LiveOptions.guideLogosLeft(c)); view.invalidate(); announce(); return }
-            CATCHUP_BAR_ROW -> { LiveOptions.setCatchupBar(c, !LiveOptions.catchupBar(c)); view.invalidate(); announce(); return }
-            ATTENTION_ROW -> { LiveOptions.setAttention(c, !LiveOptions.attention(c)); announce(); return }
-            MISSED_ROW -> { LiveOptions.setMissedShows(c, Math.floorMod(LiveOptions.missedShows(c) + dir, 3)); announce(); return }
-            LIMIT_ROW -> { LiveOptions.setStreamLimit(c, Math.floorMod(LiveOptions.streamLimit(c) + dir, 3)); announce(); return }
-            RECORD_OFF_ROW -> { LiveOptions.setRecordOff(c, Math.floorMod(LiveOptions.recordOff(c) + dir, 3)); announce(); return }
-            CATCHUP_NEXT_ROW -> { LiveOptions.setCatchupNext(c, Math.floorMod(LiveOptions.catchupNext(c) + dir, 3)); announce(); return }
-            PLAYER_LOGO_ROW -> { LiveOptions.setPlayerLogoSteady(c, !LiveOptions.playerLogoSteady(c)); view.invalidate(); announce(); return }
-            LOGO_SOURCE_ROW -> { setLogoSource(c, (LiveOptions.logoSource(c) + dir + 3) % 3); announce(); return }
-            CHANNEL_MARK_ROW -> { LiveOptions.setChannelMark(c, (LiveOptions.channelMark(c) + dir + 3) % 3); view.invalidate(); announce(); return }
-            VOICE_ROW -> { LiveOptions.setVoiceChannels(c, !LiveOptions.voiceChannels(c)); announce(); return }
-            VOICE_COMMANDS_ROW -> { LiveOptions.setVoiceCommands(c, !LiveOptions.voiceCommands(c)); announce(); return }
-            RES_BADGE_ROW -> { LiveOptions.setResolutionBadges(c, !LiveOptions.resolutionBadges(c)); view.invalidate(); announce(); return }
-            STREAM_BADGES_ROW -> { LiveOptions.setStreamBadgePictures(c, !LiveOptions.streamBadgePictures(c)); view.invalidate(); announce(); return }
-            BADGE_LOOK_ROW -> { LiveOptions.setBadgesInLook(c, !LiveOptions.badgesInLook(c)); view.invalidate(); announce(); return }
-            GUIDE_PANEL_ROW -> { LiveOptions.setGuidePanel(c, !LiveOptions.guidePanel(c)); announce(); return }
-            GUIDE_SEARCH_ROW -> { LiveOptions.setGuideSearchFull(c, !LiveOptions.guideSearchFull(c)); announce(); return }
-            COMMUNITY_ON_ROW -> { LiveOptions.setCommunityDesigns(c, !LiveOptions.communityDesigns(c)); announce(); return }
-            UNRATED_ROW -> {
-                val on = !LiveOptions.unratedNeedsPin(c)
-                family(Runnable { LiveOptions.setUnratedNeedsPin(context(), on) })
-                return
-            }
-            RECORD_EARLY_ROW -> {
-                LiveOptions.setRecordPadding(c, LiveOptions.step(LiveOptions.RECORD_EARLY, LiveOptions.recordEarly(c), dir), LiveOptions.recordLate(c))
-                LiveSchedule.armAll(c)
-                announce()
-                return
-            }
-            RECORD_LATE_ROW -> {
-                LiveOptions.setRecordPadding(c, LiveOptions.recordEarly(c), LiveOptions.step(LiveOptions.RECORD_LATE, LiveOptions.recordLate(c), dir))
-                announce()
-                return
-            }
-            REMIND_LEAD_ROW -> {
-                LiveOptions.setRemind(c, LiveOptions.step(LiveOptions.REMIND_LEAD, LiveOptions.remindLead(c), dir), LiveOptions.remindAuto(c))
-                LiveSchedule.armAll(c)      // the alarms move with it
-                announce()
-                return
-            }
-            REMIND_AUTO_ROW -> { LiveOptions.setRemind(c, LiveOptions.remindLead(c), !LiveOptions.remindAuto(c)); announce(); return }
-            HISTORY_ROW -> {
-                LiveOptions.setHistoryMax(c, LiveOptions.step(LiveOptions.HISTORY_MAX, LiveOptions.historyMax(c), dir))
-                Xtream.trimRecent(c)
-                view.historyChanged()
-                announce()
-                return
-            }
-            CC_ON_ROW -> {
-                live.setSubtitlesOn(!LiveOptions.subtitles(c))
-                announce()
-                return
-            }
-            CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW -> {
-                var size = LiveOptions.ccSize(c)
-                var color = LiveOptions.ccColor(c)
-                var style = LiveOptions.ccStyle(c)
-                if (focus == CC_SIZE_ROW) size = (size + dir + LiveOptions.CC_SIZES.size) % LiveOptions.CC_SIZES.size
-                else if (focus == CC_COLOR_ROW) color = (color + dir + LiveOptions.CC_COLORS.size) % LiveOptions.CC_COLORS.size
-                else style = (style + dir + LiveOptions.CC_STYLES) % LiveOptions.CC_STYLES
-                LiveOptions.setCaptions(c, size, color, style)
-                view.captionsChanged()
-                announce()
-                return
-            }
-            TEXT_SCALE_ROW -> { textScale(LiveOptions.step(LiveOptions.TEXT_SCALES, LiveOptions.textChoice(c), dir)); return }
-            HIGH_CONTRAST_ROW -> {
-                val on = !LiveOptions.highContrast(c)
-                LiveOptions.setHighContrast(c, on)
-                LiveTheme.contrast(on)
-                view.themeChanged()
-                view.restyle()
-                announce()
-                return
-            }
-            OPACITY_ROW -> {
-                LiveOptions.setPanelOpacity(c, LiveOptions.step(LiveOptions.PANEL_OPACITY, LiveOptions.panelOpacity(c), dir))
-                opacity = LiveOptions.panelOpacity(c)
-                announce()
-                return
-            }
-            THEME_ROW -> {
-                if (!ownColor()) {
-                    view.flash(Ui.tr("Escolha o design Glassio, ou o foco do Glassio no Personalizado, para escolher uma cor",
-                        "Pick the Glassio design, or Glassio's focus in Custom, to choose a color"))
-                    return
-                }
-                LiveTheme.set(c, (LiveTheme.current() + dir + LiveTheme.COUNT) % LiveTheme.COUNT)
-                view.restyle()
-                announce()
-                return
-            }
-            STYLE_ROW -> {
-                LiveTheme.setStyle(c, LiveTheme.step(LiveTheme.style(), dir, false))
-                LiveTheme.applyFonts(c)
-                view.restyle()
-                announce()
-                return
-            }
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> {     // the next design for that part, in the lists' order, round
-                val part = partOf(focus)
-                val n = LiveTheme.SOURCES.size
-                LiveTheme.setCustomPart(c, part, LiveTheme.SOURCES[(LiveTheme.sourceIndex(LiveTheme.customPart(part)) + dir + n) % n])
-                restyled(c)
-                return
-            }
-            MORNING_ROW -> {
-                LiveTheme.setMorning(c, LiveTheme.step(LiveTheme.morningStyle(), dir, true))
-                LiveTheme.applyFonts(c)
-                view.restyle()
-                announce()
-                return
-            }
-            LATE_ROW -> {
-                LiveTheme.setLate(c, LiveTheme.step(LiveTheme.lateStyle(), dir, true))
-                LiveTheme.applyFonts(c)
-                view.restyle()
-                announce()
-                return
-            }
-            NIGHT_ROW -> {       // the same, or one of the designs in the lists' order, round
-                LiveTheme.setNight(c, LiveTheme.step(LiveTheme.nightStyle(), dir, true))
-                LiveTheme.applyFonts(c)
-                view.restyle()
-                announce()
-                return
-            }
-            GUIDE_HOURS_ROW -> { LiveOptions.setGuideHours(c, LiveOptions.step(LiveOptions.GUIDE_HOURS, LiveOptions.guideHours(c), dir)); announce(); return }
-            PAST_DAYS_ROW -> { LiveOptions.setPastDays(c, LiveOptions.step(LiveOptions.PAST_DAYS, LiveOptions.pastDays(c), dir)); announce(); return }
-            GUIDE_START_ROW -> { LiveOptions.setGuideOnStart(c, !LiveOptions.guideOnStart(c)); announce(); return }
-            FULL_GUIDE_ROW -> {
-                LiveOptions.setFullGuide(c, !LiveOptions.fullGuide(c))
-                if (LiveOptions.fullGuide(c)) live.updateGuide(false)
-                view.guideReplaced()
-                announce()
-                return
-            }
-            DAYS_AHEAD_ROW -> { LiveOptions.setDaysAhead(c, LiveOptions.step(LiveOptions.DAYS_AHEAD, LiveOptions.daysAhead(c), dir)); announce(); return }
-            GUIDE_SHIFT_ROW -> { shiftGuide(c, LiveOptions.step(LiveOptions.GUIDE_SHIFTS, LiveOptions.guideShiftMinutes(c), dir)); announce(); return }
-            BOOT_ROW -> { LiveOptions.setStartOnBoot(c, !LiveOptions.startOnBoot(c)); announce(); return }
-            WAKE_ROW -> { LiveOptions.setStartOnWake(c, !LiveOptions.startOnWake(c)); announce(); return }
-            HOME_ROW -> { LiveOptions.setHomeOnStart(c, !LiveOptions.homeOnStart(c)); announce(); return }
-            MATCH_ROW -> { setMatchAlerts(c, !LiveOptions.followAll(c)); announce(); return }
-            MATCH_STYLE_ROW -> { LiveOptions.setMatchCard(c, !LiveOptions.matchCard(c)); announce(); return }
-            GUIDE_FOCUS_ROW -> { guideLook(c, "guideSoft", !LiveOptions.guideSoft(c)); announce(); return }
-            GUIDE_LOGOS_ROW -> { guideLook(c, "guideBigLogos", !LiveOptions.guideBigLogos(c)); announce(); return }
-            GUIDE_GREY_ROW -> { guideLook(c, "guideGrey", !LiveOptions.guideGrey(c)); announce(); return }
-            GUIDE_STATUS_ROW -> { guideLook(c, "guideStatus", !LiveOptions.guideStatus(c)); announce(); return }
-            GUIDE_SIZE_ROW -> { sizeGuide(c, !LiveOptions.guideCompact(c)); announce(); return }
-            REMIND_WATCHING_ROW -> { LiveOptions.setRemindWatching(c, !LiveOptions.remindWatching(c)); announce(); return }
-            SCORES_ROW -> { LiveOptions.setScores(c, !LiveOptions.scores(c)); announce(); return }
-            SPOILER_GUARD_ROW -> { LiveOptions.setSpoilerGuard(c, !LiveOptions.spoilerGuard(c)); announce(); return }
-            MOMENTS_TIMING_ROW -> {
-                LiveOptions.setMomentsShift(c, LiveOptions.step(LiveOptions.MOMENTS_SHIFT, LiveOptions.momentsShift(c), dir))
-                announce()
-                return
-            }
-            UP_NEXT_ROW -> { LiveOptions.setUpNextCard(c, !LiveOptions.upNextCard(c)); announce(); return }
-            GOALS_ROW -> {
-                if (LiveOptions.scores(c)) LiveOptions.setGoalAlerts(c, !LiveOptions.goalAlerts(c))
-                announce()
-                return
-            }
-            MATCH_NEWS_ROW -> {
-                if (LiveOptions.scores(c)) LiveOptions.setMatchNews(c, !LiveOptions.matchNews(c))
-                announce()
-                return
-            }
-            RED_CARD_ROW -> {
-                if (LiveOptions.scores(c)) LiveOptions.setRedCardAlerts(c, !LiveOptions.redCardAlerts(c))
-                announce()
-                return
-            }
-            KIDS_LIMIT_ROW -> { val v = LiveOptions.step(LiveFamily.LIMITS, LiveFamily.limit(c), dir); family(Runnable { LiveFamily.setLimit(context(), v) }); return }
-            KIDS_BEDTIME_ROW -> { val v = LiveOptions.step(LiveFamily.BEDTIMES, LiveFamily.bedtime(c), dir); family(Runnable { LiveFamily.setBedtime(context(), v) }); return }
-            KIDS_AGE_ROW -> { val v = LiveOptions.step(LiveFamily.KIDS_AGES, LiveFamily.kidsAge(c), dir); family(Runnable { LiveFamily.setKidsAge(context(), v) }); return }
-            AGE_ROW -> {
-                val age = LiveOptions.step(LiveOptions.AGE_LOCKS, LiveOptions.ageLock(c), dir)
-                if (age > 0 && !LiveOptions.hasPin(c)) {     // the lock needs a PIN: one now
-                    view.askNewPin {
-                        LiveOptions.setAgeLock(context(), age)
-                        announce()
-                        view.invalidate()
-                    }
-                    return
-                }
-                LiveOptions.setAgeLock(c, age)
-                if (age > 0 && !LiveOptions.fullGuide(c)) view.flash(Ui.tr("As classificações vêm do guia completo: ligue-o em Guia.",
-                    "Ratings come from the full guide: turn it on in Guide."))
-                announce()
-                return
-            }
-            PREVIEW_ROW -> { LiveOptions.setHomePreviews(c, !LiveOptions.homePreviews(c)); announce(); return }
-            else -> {
-            }
-        }
-        if (focus == CHANNEL_SORT_ROW) {
-            LiveOptions.setChannelSort(c, (LiveOptions.channelSort(c) + dir + 3) % 3)
-            view.sortChanged()
-            announce()
-            return
-        }
-        if (focus == CATEGORY_SORT_ROW) {
-            val byName = LiveOptions.categorySort(c) == LiveOptions.BY_NAME
-            LiveOptions.setCategorySort(c, if (byName) LiveOptions.PROVIDER else LiveOptions.BY_NAME)
-            view.sortChanged()
-            announce()
-            return
-        }
-        if (focus == FORMAT_ROW) {
-            val at = Arrays.asList(*FORMATS).indexOf(LiveOptions.format(c))
-            LiveOptions.setFormat(c, FORMATS[(Math.max(0, at) + dir + FORMATS.size) % FORMATS.size])
-        } else {
-            LiveOptions.setBuffer(c, (LiveOptions.buffer(c) + dir + 3) % 3)
-        }
-        live.playbackChanged()
-        announce()
-    }
 
     /** Into a group, or More settings. */
     private fun openGroup(id: Int) {
@@ -3545,7 +1749,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         if (screen == FOLLOWING) {      // stop following it
             val term = following[focus]
             LiveFollow.remove(c, term)
-            view.flash(Ui.tr("Deixou de seguir ", "Not following ") + term)
+            view.notices.flash(Ui.tr("Deixou de seguir ", "Not following ") + term)
             following = LiveFollow.all(c)
             if (following.isEmpty()) showRow(FOLLOW_ROW)
             else show(FOLLOWING, Math.min(focus, following.size - 1))
@@ -3553,7 +1757,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
         if (screen == SERIES) {     // stop it
             LiveSeries.remove(c, series[focus])
-            view.flash(Ui.tr("Série parada", "Series stopped"))
+            view.notices.flash(Ui.tr("Série parada", "Series stopped"))
             series = series(c, listRecordings)
             if (series.isEmpty()) showRow(if (listRecordings) SERIES_RECORD_ROW else SERIES_ROW)
             else show(SERIES, Math.min(focus, series.size - 1))
@@ -3562,7 +1766,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         if (screen == SCHEDULE) {       // cancel it
             val it = scheduled[focus]
             LiveSchedule.cancel(c, it.key())
-            view.flash(if (LiveSchedule.reminder(it)) Ui.tr("Lembrete cancelado", "Reminder cancelled")
+            view.notices.flash(if (LiveSchedule.reminder(it)) Ui.tr("Lembrete cancelado", "Reminder cancelled")
             else Ui.tr("Gravação cancelada", "Recording cancelled"))
             scheduled = scheduled(c, listRecordings)
             if (scheduled.isEmpty()) showRow(if (listRecordings) RECORD_LIST_ROW else SCHEDULE_ROW)
@@ -3572,7 +1776,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         if (screen == SEPARATE) {       // merged again
             val e = separate[focus]
             LiveOptions.setSeparate(c, e[0], e[1], false)
-            view.flash(Ui.tr("Juntado de novo", "Merged again") + ": " + e[1])
+            view.notices.flash(Ui.tr("Juntado de novo", "Merged again") + ": " + e[1])
             live.relist()
             separate = LiveOptions.separate(c)
             if (separate.isEmpty()) showRow(SEPARATE_ROW)
@@ -3624,9 +1828,9 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             FORMAT_ROW, BUFFER_ROW, FRAME_RATE_ROW, REWIND_ANY_ROW, PASSTHROUGH_ROW, AUDIO_LANG_ROW, TUNNELING_ROW, MERGE_ROW,
             CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, COUNTRY_ROW, HIDE_NO_GUIDE_ROW, KEEP_PAST_ROW, BREAKS_ROW, BREAKS_AUTO_ROW,
             PREVIEW_CHANNEL_ROW, MULTI_CHIP_ROW, CLOSE_GAMES_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW, MATCH_CENTRE_ROW, SMART_ROW,
-            SMART_FOLLOW_ROW, SMART_NEW_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, CLASHES_ROW,
+            SMART_FOLLOW_ROW, SMART_NEW_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, BRIDGE_ROW, GROW_ROW, CLASHES_ROW,
             RECORD_DRIVE_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, GUIDE_SEARCH_ROW,
-            GUIDE_PANEL_ROW, HIGH_CONTRAST_ROW, UNRATED_ROW, COMMUNITY_ON_ROW, GUIDE_ALIGN_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW,
+            GUIDE_PANEL_ROW, HIGH_CONTRAST_ROW, HOME_GROUND_ROW, UNRATED_ROW, COMMUNITY_ON_ROW, GUIDE_ALIGN_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW,
             RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, SHORT_ROW, SUGGEST_ROW,
             OK_OPENS_ROW, STREAM_LINE_ROW, TROUBLE_ROW, REWIND_INTO_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, SPEED_ROW,
             RESERVE_ROW, TITLE_ROW, PLAYER_STAYS_ROW, HIDE_ALL_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, SNOOZE_ROW,
@@ -3647,19 +1851,19 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 return
             }
             GUIDE_NOW_ROW -> {
-                if (!LiveOptions.fullGuide(c)) view.flash(Ui.tr("Primeiro ligue o guia completo.", "Turn on the full guide first."))
+                if (!LiveOptions.fullGuide(c)) view.notices.flash(Ui.tr("Primeiro ligue o guia completo.", "Turn on the full guide first."))
                 else if (!XmltvStore.running()) live.updateGuide(true)
             }
             FOLLOW_ROW -> {
                 following = LiveFollow.all(c)
-                if (following.isEmpty()) view.flash(Ui.tr("Nada seguido: busque um time ou programa e escolha Seguir.",
+                if (following.isEmpty()) view.notices.flash(Ui.tr("Nada seguido: busque um time ou programa e escolha Seguir.",
                     "Nothing followed yet: search for a team or a show and pick Follow."))
                 else show(FOLLOWING, 0)
             }
             SERIES_ROW, SERIES_RECORD_ROW -> {
                 listRecordings = id() == SERIES_RECORD_ROW
                 series = series(c, listRecordings)
-                if (series.isEmpty()) view.flash(Ui.tr("Nenhuma série: OK num programa futuro no guia → Todos os episódios…",
+                if (series.isEmpty()) view.notices.flash(Ui.tr("Nenhuma série: OK num programa futuro no guia → Todos os episódios…",
                     "No series yet: OK on a later show in the guide → Every episode…"))
                 else show(SERIES, 0)
             }
@@ -3669,15 +1873,15 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                     LiveRemindersPage(c, view).show()
                 } else {
                     scheduled = scheduled(c, listRecordings)
-                    if (scheduled.isEmpty()) view.flash(Ui.tr("Nada marcado: segure OK num programa do guia.", "Nothing set: hold OK on a show in the guide."))
+                    if (scheduled.isEmpty()) view.notices.flash(Ui.tr("Nada marcado: segure OK num programa do guia.", "Nothing set: hold OK on a show in the guide."))
                     else show(SCHEDULE, 0)
                 }
             }
             RECORDINGS_ROW -> view.openRecordings()
             SEPARATE_ROW -> {
                 separate = LiveOptions.separate(c)
-                if (!LiveOptions.merge(c)) view.flash(Ui.tr("Primeiro ligue Juntar canais parecidos.", "Turn on Merge similar channels first."))
-                else if (separate.isEmpty()) view.flash(Ui.tr("Nenhum: segure OK num canal juntado no guia.", "None: hold OK on a merged channel in the guide."))
+                if (!LiveOptions.merge(c)) view.notices.flash(Ui.tr("Primeiro ligue Juntar canais parecidos.", "Turn on Merge similar channels first."))
+                else if (separate.isEmpty()) view.notices.flash(Ui.tr("Nenhum: segure OK num canal juntado no guia.", "None: hold OK on a merged channel in the guide."))
                 else show(SEPARATE, 0)
             }
             LOCK_ADULT_ROW -> lockAdult()
@@ -3685,7 +1889,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             HIDDEN_ROW -> show(HIDDEN, 0)
             HAND_GUIDES_ROW -> {
                 if (LiveChannelEdits.guided(c).isEmpty()) {
-                    view.flash(Ui.tr("Nenhum guia escolhido à mão", "No guides chosen by hand"))
+                    view.notices.flash(Ui.tr("Nenhum guia escolhido à mão", "No guides chosen by hand"))
                 } else {
                     LiveSheet.menu(c)
                         .setTitle(Ui.tr("Todos automáticos de novo?", "All automatic again?"))
@@ -3694,7 +1898,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                             if (which != 0) return@OnClickListener
                             LiveChannelEdits.clearGuides(c)
                             live.relistAndGuide(false)
-                            view.flash(Ui.tr("Guias automáticos de novo", "Guides automatic again"))
+                            view.notices.flash(Ui.tr("Guias automáticos de novo", "Guides automatic again"))
                             view.invalidate()
                         })
                         .show()
@@ -3702,7 +1906,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             }
             CLEAR_HISTORY_ROW -> {
                 if (Xtream.recent(c).isEmpty()) {
-                    view.flash(Ui.tr("O Histórico já está vazio", "History is already empty"))
+                    view.notices.flash(Ui.tr("O Histórico já está vazio", "History is already empty"))
                 } else {
                     LiveSheet.menu(c)
                         .setTitle(Ui.tr("Limpar o Histórico?", "Clear History?"))
@@ -3711,7 +1915,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                             if (which != 0) return@OnClickListener
                             Xtream.clearRecent(c)
                             view.historyChanged()
-                            view.flash(Ui.tr("Histórico limpo", "History cleared"))
+                            view.notices.flash(Ui.tr("Histórico limpo", "History cleared"))
                         })
                         .show()
                 }
@@ -3732,7 +1936,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                             msg = Ui.tr("Não deu para fazer o backup", "Couldn't make the backup")
                         }
                         val m = msg
-                        view.post { view.flash(m) }
+                        view.post { view.notices.flash(m) }
                     }, "backup").start()
                 }
             }
@@ -3761,10 +1965,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                                 val done = ok
                                 view.post {
                                     if (!done) {
-                                        view.flash(Ui.tr("Nenhum backup em Downloads", "No backup in Downloads"))
+                                        view.notices.flash(Ui.tr("Nenhum backup em Downloads", "No backup in Downloads"))
                                         return@post
                                     }
-                                    view.flash(Ui.tr("Backup restaurado", "Backup restored"))
+                                    view.notices.flash(Ui.tr("Backup restaurado", "Backup restored"))
                                     live.restored()
                                 }
                             }, "restore").start()
@@ -3773,7 +1977,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 }
             }
             ORDER_ROW -> {
-                if (favorites().isEmpty()) view.flash(Ui.tr("Nenhum favorito ainda: segure OK num programa do guia.",
+                if (favorites().isEmpty()) view.notices.flash(Ui.tr("Nenhum favorito ainda: segure OK num programa do guia.",
                     "No favorites yet: hold OK on a show in the guide."))
                 else show(ORDER, 0)
             }
@@ -3781,14 +1985,14 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 if (!LiveOptions.hasPin(c)) {
                     view.askNewPin {
                         live.unlock()
-                        view.flash(Ui.tr("PIN ligado", "PIN on"))
+                        view.notices.flash(Ui.tr("PIN ligado", "PIN on"))
                     }
                 } else {
                     view.askPin({ pinChoices() }, null)
                 }
             }
             LOCKED_ROW -> {
-                if (!LiveOptions.hasPin(c)) view.flash(Ui.tr("Primeiro ligue o PIN dos pais.", "Turn on the parental PIN first."))
+                if (!LiveOptions.hasPin(c)) view.notices.flash(Ui.tr("Primeiro ligue o PIN dos pais.", "Turn on the parental PIN first."))
                 else if (live.isUnlocked()) show(LOCKED, 0)
                 else view.askPin({ live.unlock(); show(LOCKED, 0) }, null)
             }
@@ -3796,12 +2000,12 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             RESET_ROW -> askReset(c, section)
             SAVE_DESIGN_ROW -> {
                 if (LiveTheme.style() != LiveTheme.CUSTOM) {
-                    view.flash(Ui.tr("Escolha Personalizado (ou um código de design) primeiro", "Choose Custom (or a design code) first"))
+                    view.notices.flash(Ui.tr("Escolha Personalizado (ou um código de design) primeiro", "Choose Custom (or a design code) first"))
                 } else {
                     val code = LiveTheme.code()
                     LiveNamePad.ask(c, Ui.tr("Nome do design", "Name this design"), "", LiveNamePad.Done { name ->
-                        if (LiveDesigns.keep(c, name, code)) view.flash(Ui.tr("Guardado em Meus designs", "Kept in My designs"))
-                        else view.flash(Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
+                        if (LiveDesigns.keep(c, name, code)) view.notices.flash(Ui.tr("Guardado em Meus designs", "Kept in My designs"))
+                        else view.notices.flash(Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
                         view.invalidate()
                     })
                 }
@@ -3814,22 +2018,22 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                     LiveTheme.applyFonts(c)
                     view.restyle()
                     showRow(CODE_ROW)      // Custom's rows came in above it: the focus stays on it
-                    view.flash(Ui.tr("Design da outra TV aplicado", "The other TV's design is on"))
+                    view.notices.flash(Ui.tr("Design da outra TV aplicado", "The other TV's design is on"))
                     true
                 })
             SUBSCRIPTION_ROW -> {
-                view.flash(Ui.tr("Perguntando ao provedor…", "Asking your provider…"))
+                view.notices.flash(Ui.tr("Perguntando ao provedor…", "Asking your provider…"))
                 val app = c.applicationContext
                 Thread({
                     val a = Xtream.account(app)
                     view.post {
-                        view.flash(if (a == null) Ui.tr("O provedor não respondeu", "Your provider didn't answer") else Ui.tr("Assinatura atualizada", "Subscription checked"))
+                        view.notices.flash(if (a == null) Ui.tr("O provedor não respondeu", "Your provider didn't answer") else Ui.tr("Assinatura atualizada", "Subscription checked"))
                         view.invalidate()
                     }
                 }, "account").start()
             }
             PROFILES_ROW -> {
-                view.closeSettings()
+                view.leaveSettings()
                 view.openProfiles()
             }
             ASK_PROFILE_ROW -> {
@@ -3838,7 +2042,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             }
             PLAYLISTS_ROW -> LivePlaylistsPage(c, view, live).show()
             ADD_PLAYLIST_ROW -> {
-                view.closeSettings()
+                view.leaveSettings()
                 live.addPlaylist()
             }
             else -> {
@@ -3849,13 +2053,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
     }
 
-    /** Match alerts set: the followed reminders made again for it (off the screen's thread). */
-    private fun setMatchAlerts(c: Context, all: Boolean) {
-        if (all == LiveOptions.followAll(c)) return
-        LiveOptions.setFollowAll(c, all)
-        val app = c.applicationContext
-        Thread({ LiveFollow.redo(app) }, "follow-redo").start()
-    }
 
     /** A Smart channel of your own: the words it looks for, which also name it. */
     private fun askSmart() {
@@ -3864,7 +2061,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             if (name.jtrim().isEmpty()) return@Done
             LiveSmart.add(c, name)
             live.relist()
-            view.flash(Ui.tr("Adicionado: ", "Added: ") + name.jtrim())
+            view.notices.flash(Ui.tr("Adicionado: ", "Added: ") + name.jtrim())
         })
     }
 
@@ -3975,14 +2172,14 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                     return@Consumer
                 }
                 if (!LiveGuideSources.valid(url)) {
-                    view.flash(Ui.tr("O link precisa começar com http:// ou https://", "The link needs to start with http:// or https://"))
+                    view.notices.flash(Ui.tr("O link precisa começar com http:// ou https://", "The link needs to start with http:// or https://"))
                     guideSources(changed)
                     return@Consumer
                 }
                 val next: MutableList<LiveGuideSources.Link> = ArrayList(LiveGuideSources.links(c))
                 for (l in next) {
                     if (l.url!! == url) {
-                        view.flash(Ui.tr("Esse link já está na lista", "That link is already in the list"))
+                        view.notices.flash(Ui.tr("Esse link já está na lista", "That link is already in the list"))
                         guideSources(changed)
                         return@Consumer
                     }
@@ -4006,10 +2203,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             .setIcons("person", "close")
             .setItems(arrayOf(Ui.tr("Trocar o PIN", "Change the PIN"), Ui.tr("Desligar o PIN", "Turn the PIN off")), DialogInterface.OnClickListener { d, which ->
                 if (which == 0) {
-                    view.askNewPin { view.flash(Ui.tr("PIN trocado", "PIN changed")) }
+                    view.askNewPin { view.notices.flash(Ui.tr("PIN trocado", "PIN changed")) }
                 } else {
                     LiveOptions.setPin(context(), null)
-                    view.flash(Ui.tr("PIN desligado", "PIN off"))
+                    view.notices.flash(Ui.tr("PIN desligado", "PIN off"))
                 }
                 view.invalidate()
             })
@@ -4024,7 +2221,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     }
 
     /** TalkBack reads the focused row and its value. */
-    private fun announce() {
+    override fun announce() {
         if (screen == ROWS && firstValues != null && count() > 0) {     // its dot, at once
             val first: String? = firstValues!!.get(id())
             if (first != null && first == computeRowValue(id())) changed.remove(id())

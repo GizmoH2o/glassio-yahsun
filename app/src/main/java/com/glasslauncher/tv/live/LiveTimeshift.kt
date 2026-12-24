@@ -45,6 +45,20 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
     private val dir: File
     private val thread: Thread
 
+    // MARK: - Drops that aren't seen (Settings › Bridge short drops)
+    private val bridging = LiveOptions.bridgeDrops(app)
+    private val stitch = LiveStitch()
+    @Volatile private var conn: HttpURLConnection? = null
+    /** When something last came in on this connection (0: nothing yet), and the longest it was quiet in between. */
+    @Volatile private var lastIn = 0L
+    @Volatile private var longestQuiet = 0L
+    /** The channel as it's listed (a merged channel's source is another one), for Stream health. */
+    @JvmField @Volatile var shownAs: Xtream.Channel? = channel
+    /** Told (on this buffer's thread) when the connection drops: whoever plays it says how much there's in hand. */
+    @JvmField @Volatile var onDrop: Runnable? = null
+    /** TestHook: nothing comes in from now on, on this connection. */
+    @Volatile private var hush = false
+
     constructor(c: Context, channel: Xtream.Channel?) : this(c, channel, MAX_MS)
 
     init {
@@ -59,6 +73,38 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         dir.mkdirs()
         thread = Thread({ fill() }, "timeshift")
         thread.start()
+        if (bridging) Thread({ listen() }, "timeshift-listen").apply { isDaemon = true }.start()
+    }
+
+    /**
+     * A connection gone quiet is closed, so it's opened again while there's still some in hand: left to itself it would
+     * wait 20 seconds, long after the picture stopped. Quiet for far longer than this provider ever is between sends.
+     */
+    private fun listen() {
+        while (!done && failure == null) {
+            SystemClock.sleep(500)
+            val at = lastIn
+            if (at == 0L) continue
+            val quiet = SystemClock.uptimeMillis() - at
+            if (quiet < quietLimit(longestQuiet)) continue
+            AppLog.w("live: nothing came in for $quiet ms (at most $longestQuiet before), connecting again")
+            lastIn = 0
+            longestQuiet = quiet      // if that's how it is on this channel, it waits longer next time
+            hush = false
+            LiveNet.look(app)
+            conn?.disconnect()
+        }
+    }
+
+    /** The player has `ms` in hand: the time there is to join on. */
+    fun inHand(ms: Long) {
+        stitch.until = SystemClock.uptimeMillis() + ms - 800
+    }
+
+    /** TestHook: the connection drops, or (`quiet`) stays open and sends nothing more. */
+    fun testDrop(quiet: Boolean) {
+        LiveHealth.testing = true
+        if (quiet) hush = true else Thread({ conn?.disconnect() }, "test-drop").start()
     }
 
     /** How many bytes have come in from the stream so far. */
@@ -73,35 +119,59 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         var lastMark = 0L
         var out: RandomAccessFile? = null
         var outIndex = -1L
+        var droppedAt = 0L
+        // Into the pieces, across a piece's end.
+        val keep = { b: ByteArray, from: Int, len: Int ->
+            var off = from
+            val end = from + len
+            while (off < end) {
+                val index = written / CHUNK
+                val within = written % CHUNK
+                if (index != outIndex) {
+                    out?.close()
+                    out = RandomAccessFile(piece(index), "rw")
+                    outIndex = index
+                }
+                val part = Math.min((end - off).toLong(), CHUNK - within).toInt()
+                out!!.seek(within)
+                out!!.write(b, off, part)
+                pcr.feed(b, off, part, written)
+                off += part
+                written += part
+            }
+        }
         try {
             while (!done && tries < 20) {
-                var conn: HttpURLConnection? = null
+                var began = 0L
                 try {
-                    conn = open(Xtream.resolve(app, Xtream.streamUrl(app, channel!!, "ts")))
+                    if (SystemClock.uptimeMillis() < LiveNet.testUntil) throw IOException("test: no internet")
+                    val conn = open(Xtream.resolve(app, Xtream.streamUrl(app, channel!!, "ts")))
                     val code = conn.responseCode
                     if (code != 200) throw IOException("HTTP $code")
+                    this.conn = conn
+                    began = SystemClock.uptimeMillis()
                     conn.inputStream.use { input ->
                         while (!done) {
                             val n = input.read(buffer)
                             if (n <= 0) break
-                            var off = 0
-                            while (off < n) {       // across a piece's end
-                                val index = written / CHUNK
-                                val within = written % CHUNK
-                                if (index != outIndex) {
-                                    out?.close()
-                                    out = RandomAccessFile(piece(index), "rw")
-                                    outIndex = index
-                                }
-                                val part = Math.min((n - off).toLong(), CHUNK - within).toInt()
-                                out!!.seek(within)
-                                out!!.write(buffer, off, part)
-                                pcr.feed(buffer, off, part, written)
-                                off += part
-                                written += part
+                            while (hush && !done) SystemClock.sleep(50)
+                            val now = SystemClock.uptimeMillis()
+                            if (lastIn > 0) longestQuiet = Math.max(longestQuiet, now - lastIn)
+                            lastIn = now
+                            if (!bridging) keep(buffer, 0, n)
+                            else if (stitch.feed(buffer, n, now) { b, off, len ->
+                                    // What comes next joins on where this stopped; with some of it missing (or twice), a hole.
+                                    if (droppedAt > 0 && stitch.how != LiveStitch.EXACT) {
+                                        pcr.gap(stitch.how == LiveStitch.NONE || stitch.how == LiveStitch.LATE || stitch.missedMs > HOLE_MS)
+                                    }
+                                    droppedAt = 0
+                                    keep(b, off, len)
+                                }) {
+                                AppLog.w("live: joined on " + LiveStitch.name(stitch.how) + ", " + stitch.skipped / 1000 + " KB passed over" +
+                                    (if (stitch.missedMs > 0) ", " + stitch.missedMs + " ms missed" else ""))
+                                if (now < stitch.until) LiveHealth.bridged(app, shownAs)      // before what was in hand ran out
                             }
                             tries = 0
-                            val now = SystemClock.uptimeMillis()
                             if (now - lastMark >= 2000) {
                                 lastMark = now
                                 trim()
@@ -112,11 +182,23 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
                 } catch (e: IOException) {
                     if (done) break
                     tries++
-                    pcr.gap()      // what comes next joins on where this stopped
+                    if (bridging) {
+                        val again = stitch.joining()
+                        stitch.dropped()
+                        if (!stitch.joining()) pcr.gap(true)
+                        droppedAt = SystemClock.uptimeMillis()
+                        if (!again) onDrop?.run()
+                    } else pcr.gap()      // what comes next joins on where this stopped
+                    lastIn = 0
                     AppLog.w("live: pause buffer interrupted (" + e.message + "), again")
-                    SystemClock.sleep(1500)
+                    this.conn?.disconnect()
+                    this.conn = null
+                    // One that held: again at once, there's only so much in hand. One that won't stay open: a moment first.
+                    val held = began > 0 && SystemClock.uptimeMillis() - began > 5000
+                    if (!held && bridging && LiveNet.look(app) != LiveNet.FINE) tries = 1     // the home's own connection: until it's back
+                    SystemClock.sleep(if (held && bridging) 150 else 1500)
                 } finally {
-                    conn?.disconnect()
+                    this.conn?.disconnect()
                 }
             }
             if (!done) failure = Ui.tr("A TV não conseguiu guardar o canal.", "The TV couldn't keep the channel.")
@@ -194,6 +276,21 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         }
     }
 
+    private val holes: MutableList<Long> = ArrayList()
+
+    /**
+     * The hole in the stream the player has come to, playing from `from` and now at `at` (`waiting`: it has run out): where
+     * it goes on after it. The stream's own times jump there, so played through it stands still for as long as what's
+     * missing. -1: none here.
+     */
+    fun holeAt(from: Long, at: Long, waiting: Boolean): Long {
+        synchronized(marks) {
+            return holeAt(holes, from, at, waiting)
+        }
+    }
+
+    fun hasHoles(): Boolean = synchronized(marks) { holes.isNotEmpty() }
+
     /** Where moment `time` is in the pieces (the packet with the clock just before it, never before the oldest kept). */
     fun offsetAt(time: Long): Long {
         var at = first
@@ -218,6 +315,44 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         return time
     }
 
+    /** Where a player opened at `offset` begins (LiveStamp); null: not to be read there (yet, or any more). Reads the disk. */
+    fun entryAt(offset: Long): LiveStamp.Entry? {
+        val b = ByteArray(Math.min(written - offset, ENTRY_BYTES).coerceAtLeast(0).toInt())
+        var have = 0
+        try {
+            while (have < b.size) {
+                val pos = offset + have
+                RandomAccessFile(piece(pos / CHUNK), "r").use { f ->
+                    f.seek(pos % CHUNK)
+                    val n = f.read(b, have, Math.min((b.size - have).toLong(), CHUNK - pos % CHUNK).toInt())
+                    if (n <= 0) return LiveStamp.entry(b, have)
+                    have += n
+                }
+            }
+        } catch (ignored: IOException) {
+        }
+        return LiveStamp.entry(b, have)
+    }
+
+    /**
+     * The last place before moment `time` (about then on the stream's clock; `stamp` exactly, in the sound's own time) a
+     * player can start from with a whole picture: {its offset, what it calls 0 there}. Null: none in the last seconds.
+     */
+    fun entryBefore(time: Long, stamp: Long): LongArray? {
+        var last = -1L
+        var plain: LongArray? = null
+        for (back in 0..ENTRY_BACK) {
+            val offset = offsetAt(time - back * 500L)
+            if (offset == last) continue
+            last = offset
+            val e = entryAt(offset) ?: continue
+            if (e.zero > stamp || stamp - e.zero > 15_000) continue
+            if (e.key in 0..stamp) return longArrayOf(offset, e.zero)
+            if (e.key < 0 && plain == null) plain = longArrayOf(offset, e.zero)      // whole pictures not marked: here, then
+        }
+        return plain
+    }
+
     /**
      * Reads the stream's clock (PCR) out of the MPEG-TS packets as they're written: a mark about twice a second.
      * Jumps (a new connection, the provider's own) are joined on, so the clock only moves ahead.
@@ -232,9 +367,11 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         private var shift = 0L
         private var lastMarkAt = -1000L
         private var gapped = false
+        private var hole = false
 
-        fun gap() {
+        fun gap(hole: Boolean = false) {
             gapped = true
+            this.hole = hole
             have = 0
         }
 
@@ -281,11 +418,17 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
             val ms = v / 90
             if (base < 0) base = ms
             var t = ms - base + shift
+            if (last >= 0 && !gapped && t - last in HOLE_MS..10_000) AppLog.w("live: the provider left out " + (t - last) + " ms")
             if (last >= 0 && (gapped || t < last || t > last + 10_000)) {      // a jump: on from where it was
                 shift += last + 40 - t
                 t = last + 40
             }
+            if (gapped && hole) {
+                lastMarkAt = -1000L      // played from here exactly
+                synchronized(marks) { holes.add(t) }
+            }
             gapped = false
+            hole = false
             last = t
             if (t - lastMarkAt < 500) return
             lastMarkAt = t
@@ -381,6 +524,21 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         /** A piece's size: whole MPEG-TS packets (188 bytes), about 24 MB. */
         const val CHUNK = 188L * 128 * 1024
         const val MAX_MS = 90 * 60_000L
+
+        /** The next of `holes` when it's reached. Pure. */
+        @JvmStatic
+        fun holeAt(holes: List<Long>, from: Long, at: Long, waiting: Boolean): Long =
+            holes.firstOrNull { from < it && at >= it - (if (waiting) 1500 else 250) } ?: -1
+        /** Less than this missing isn't worth opening the player again for. */
+        private const val HOLE_MS = 1500L
+        /** How much is read to find where a player can start, and how many half seconds back it's looked for. */
+        private const val ENTRY_BYTES = 188L * 12_000
+        private const val ENTRY_BACK = 14
+
+        /** How long a connection may be quiet, when it was never quiet longer than `longest` before. Pure. */
+        @JvmStatic
+        fun quietLimit(longest: Long): Long = Math.min(20_000L, Math.max(QUIET_MS, longest * 2))
+        private const val QUIET_MS = 4_000L
         /** Live TV played through the buffer (Rewind any channel): the last quarter hour is kept. */
         const val ROLLING_MS = 15 * 60_000L
         private const val MIN_FREE = 800L * 1024 * 1024
