@@ -115,13 +115,17 @@ internal object LiveTheme {
     @JvmField var motionApple = false
 
     /**
-     * The whole Apple TV look (Motion › Apple TV with the Glassio design): panels of dark see-through glass with a light
-     * edge, Settings as one list, the guide's taller rows.
+     * The whole Apple TV look (Motion › Apple TV, and the Apple TV page look): panels of see-through glass with a light
+     * edge, Settings as one list, the guide's taller rows, the player and the channels on one screen. It is the layout,
+     * so every design has it: the design brings its colors, focus, corners and lettering, never the older screens.
      */
     @JvmStatic
-    fun appleGlass(): Boolean = motionApple && pageApple && ownDesign()
+    fun appleGlass(): Boolean = motionApple && pageApple && cinema()
 
-    /** The Glassio theme design itself. Others (Netflix…) have its guide's layout too, but keep their own sizes and edges. */
+    /** Glassio's own sizes and edges on the page: its design, and every design with the Apple TV look. */
+    private fun ownPage(): Boolean = appleGlass() || ownDesign()
+
+    /** The Glassio theme design itself. Others (Netflix…) keep their own sizes and edges without the Apple TV look. */
     @JvmStatic
     fun ownDesign(): Boolean = part(COLORS) == CINEMA && cinema() && pills()
 
@@ -377,7 +381,7 @@ internal object LiveTheme {
 
     /**
      * The design whose screens show now: Glassio 3's for every design, in the design's colors, focus, corners and
-     * lettering. What keeps a design's own shape is its player and info bar (infoStyle).
+     * lettering. Without the Apple TV look a design also keeps its own player and info bar (infoStyle).
      */
     @JvmStatic
     fun layoutStyle(): Int {
@@ -412,6 +416,7 @@ internal object LiveTheme {
     /** The design whose info bar shows now. */
     @JvmStatic
     fun infoStyle(): Int {
+        if (appleGlass()) return CINEMA      // the player and the channels are one screen: no room for a card or a band
         return part(INFO)
     }
 
@@ -511,6 +516,7 @@ internal object LiveTheme {
     fun sheet(): Int {
         if (highContrast) return panel
         if (lightPage()) return 0xF8FFFFFF.toInt()
+        if (appleGlass() && !glassio()) return (panel and 0x00FFFFFF) or 0xEB000000.toInt()      // the same glass in the design's color
         if (appleGlass() && look != LOOK_BLACK) return 0xE61C1C20.toInt()
         if (glassio()) return if (look == LOOK_BLACK) 0xFF1C1C1F.toInt() else 0xF5232327.toInt()      // Glassio's own dialogs' (ui/Theme's sheet)
         return panel
@@ -562,15 +568,19 @@ internal object LiveTheme {
 
     /** A cell of the guide: rounder with the Apple TV look. */
     @JvmStatic
-    fun cellRound(k: Float): Float = if (appleGlass()) 22 * k else 15 * k * rounding()
+    fun cellRound(k: Float): Float = if (appleGlass()) 22 * k * Math.min(1f, rounding()) else 15 * k * rounding()
 
     /** Where a page ends at the right. */
     @JvmStatic
-    fun right(): Float = if (ownDesign()) 1920f - edge() else 1824f
+    fun right(): Float = if (ownPage()) 1920f - edge() else 1824f
 
-    /** Where a page starts from the sides, in 1920: 80 with Glassio's design, as its own pages (ui/HomePage's EDGE). */
+    /** Where a page starts from the sides, in 1920: 80 with Glassio's design or the Apple TV look, as its own pages (ui/HomePage's EDGE). */
     @JvmStatic
-    fun edge(): Float = if (ownDesign()) EDGE_PX else 96f
+    fun edge(): Float = if (ownPage()) EDGE_PX else 96f
+
+    /** Its text sizes too (Ui.step). */
+    @JvmStatic
+    fun ownSizes(): Boolean = ownPage()
 
     /** A row or a card on one. */
     @JvmStatic
@@ -867,6 +877,12 @@ internal object LiveTheme {
     /** What a design looks like, in a few words (the setting's line). */
     @JvmStatic
     fun styleAbout(i: Int): String {
+        val all = styleWords(i)
+        // With the Apple TV look every design has the same player: what is said of its info bar is left out.
+        return if (appleGlass() && all.contains("; ")) all.substringBefore("; ") + "." else all
+    }
+
+    private fun styleWords(i: Int): String {
         return when (i) {
             CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos, botões com nome no player.",
                 "Follows Glassio's theme (glass, black or light): a white selection, round corners, named buttons in the player.")

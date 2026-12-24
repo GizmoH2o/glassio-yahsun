@@ -44,7 +44,7 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
 
     private fun page(c: Canvas) {
         LiveTheme.background(c, w, h, 1f)
-        val x = (if (LiveTheme.ownDesign()) LiveTheme.edge() else 160f) * k
+        val x = (if (LiveTheme.ownSizes()) LiveTheme.edge() else 160f) * k
         Symbols.draw(context, c, "live_tv", x + 60 * k, 360 * k, 120 * k, Ui.alpha(LiveTheme.text, 0.92f))
         c.drawText(Ui.tr("TV ao vivo", "Live TV"), x, 500 * k, view.bigTitle)
         c.drawText(Ui.tr("Entre com os dados do seu provedor de IPTV:", "Sign in with your IPTV provider's details:"), x, 556 * k, view.small)

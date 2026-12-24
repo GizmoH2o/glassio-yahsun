@@ -174,7 +174,7 @@ internal object Ui {
 
     /** [stepOf] with Glassio's design; Live TV's other designs keep their own sizes. */
     @JvmStatic
-    fun step(size: Float): Float = if (LiveTheme.ownDesign()) stepOf(size, unit) else size
+    fun step(size: Float): Float = if (LiveTheme.ownSizes()) stepOf(size, unit) else size
 
     /** Lettering in a small badge (4K, FHD, REC): its own size, part of the drawing. */
     @JvmStatic

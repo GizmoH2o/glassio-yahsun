@@ -1717,7 +1717,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val joined = joined()
         val cy = y * k
         val rad = (if (joined) ROUND else TAB_H) / 2 * k
-        val rr = LiveTheme.button(2 * rad, LiveTheme.panelRound(14 * k))
+        val rr = if (joined) rad else LiveTheme.button(2 * rad, LiveTheme.panelRound(14 * k))      // round in every design
         val focused = armed && !onBar && !onNext && !(joined && rail.open())
         if (pillText == null) pillText = Ui.text(Ui.semibold, 29f, WHITE)
         val pt = pillText!!

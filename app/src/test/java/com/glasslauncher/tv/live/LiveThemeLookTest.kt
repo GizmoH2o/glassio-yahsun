@@ -79,4 +79,26 @@ class LiveThemeLookTest {
         assertEquals(0xFFF5F5F7.toInt(), LiveTheme.fg())
         assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
     }
+
+    @Test fun `every design has the Apple TV look's layout, in its own colors`() {
+        val motion = LiveTheme.motionApple; val page = LiveTheme.pageApple
+        try {
+            LiveTheme.motionApple = true; LiveTheme.pageApple = true
+            val focus = HashSet<Int>()
+            for (d in 0 until LiveTheme.STYLES) {
+                LiveTheme.test(d)
+                assertEquals("layout of $d", true, LiveTheme.appleGlass())
+                assertEquals("edge of $d", 80f, LiveTheme.edge())
+                assertEquals("player of $d", LiveTheme.BAR_FADE, LiveTheme.infoBar())
+                focus += LiveTheme.tile
+            }
+            assertEquals(true, focus.size > 8)
+            // The classic pages: as they were, each design its own.
+            LiveTheme.pageApple = false
+            LiveTheme.test(LiveTheme.NETFLIX)
+            assertEquals(false, LiveTheme.appleGlass())
+            assertEquals(96f, LiveTheme.edge())
+            assertEquals(LiveTheme.BAR_SIDE, LiveTheme.infoBar())
+        } finally { LiveTheme.test(-1); LiveTheme.motionApple = motion; LiveTheme.pageApple = page }
+    }
 }

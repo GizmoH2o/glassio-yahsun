@@ -1597,7 +1597,7 @@ internal abstract class LiveRows {
         internal const val ROW_H = 66f
         internal const val STEP = 74f
         /** The live window and the words under it, at the right of a section. */
-        internal val WIN_X: Float get() = if (LiveTheme.ownDesign()) 1240f else 1224f
+        internal val WIN_X: Float get() = if (LiveTheme.ownSizes()) 1240f else 1224f
         internal const val WIN_Y = 56f
         internal const val WIN_W = 600f
         internal const val WIN_H = 338f
@@ -1631,7 +1631,10 @@ internal abstract class LiveRows {
                 if (withoutSubscription == null) withoutSubscription = Arrays.copyOfRange(rows, 1, rows.size)
                 return withoutSubscription!!
             }
-            if (LiveTheme.style() == LiveTheme.CUSTOM) return rows
+            if (LiveTheme.style() == LiveTheme.CUSTOM) {
+                // (The Apple TV look has one player for every design: no info bar to pick.)
+                return if (LiveTheme.appleGlass() && rows.contains(CUSTOM_INFO_ROW)) rows.filter { it != CUSTOM_INFO_ROW }.toIntArray() else rows
+            }
             for (id in rows) if (id == CUSTOM_BG_ROW) return THEME_PLAIN
             return rows
         }
