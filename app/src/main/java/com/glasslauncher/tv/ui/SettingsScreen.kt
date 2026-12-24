@@ -2034,9 +2034,9 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
             }, onFocus = { if (!it) editing = false }, onClick = { editing = !editing }) { f ->
                 Label(row.title, if (editing) "◀ ▶ to change · OK when done" else row.desc, s, Modifier.weight(1f), f)
                 val th = LocalTheme.current
-                // (The two arrows can be clicked with a mouse.)
+                // (A mouse clicks the arrows, or the value itself for the next one.)
                 if (editing) for ((mark, by) in listOf("‹  " to -1, row.value() to 0, "  ›" to 1)) Text(mark, color = th.selInk, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold,
-                    modifier = if (by == 0 || !Mouse.here.value) Modifier else Modifier.pointerInput(by) { detectTapGestures { row.step(by) } })
+                    modifier = if (!Mouse.here.value) Modifier else Modifier.pointerInput(by) { detectTapGestures { row.step(if (by < 0) -1 else 1) } })
                 else Text(row.value(), color = if (f) th.selInk else Text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
             }
         }
