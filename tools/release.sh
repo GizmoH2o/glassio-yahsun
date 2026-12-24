@@ -72,6 +72,7 @@ cp "$APK" "$LATEST"
 echo "== $TAG notes =="; cat "$NOTES"; echo "== $APK ($(wc -c < "$APK") bytes) =="
 [ "$DRY" = 1 ] && { echo "Dry run: nothing published."; exit 0; }
 
-git tag -a "$TAG" -m "Glassio Yahsun $VERSION"
-git push origin "$TAG"
+# Named yahsun/v… here, v… on GitHub: the original Glassio's tags, fetched from upstream, have the same version numbers.
+git tag -a "yahsun/$TAG" -m "Glassio Yahsun $VERSION"
+git push origin "refs/tags/yahsun/$TAG:refs/tags/$TAG"
 gh release create "$TAG" "$APK" "$LATEST" --repo "$REPO" --title "Glassio Yahsun $VERSION" --notes-file "$NOTES" --verify-tag "${BETA[@]}"
