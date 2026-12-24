@@ -199,7 +199,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             c3Name = Ui.text(Ui.semibold, 22.5f * k, LiveTheme.pg(WHITE))
             c3Sub = Ui.text(Ui.regular, 18 * k, LiveTheme.pg(0xFFB3B3B8.toInt()))
             c3Num = Ui.numbers(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFB3B3B8.toInt()))
-            c3Pill = Ui.text(Ui.semibold, 16.5f * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
+            c3Pill = Ui.badge(Ui.semibold, 16.5f * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
             c3Playing = Ui.text(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFE8E8EC.toInt()))
             c3Title = Ui.text(Ui.displaySemibold, 45 * k, LiveTheme.pg(WHITE))
             c3Hint = Ui.text(Ui.regular, 21 * k, LiveTheme.pg(0xFFD0D0D4.toInt()))

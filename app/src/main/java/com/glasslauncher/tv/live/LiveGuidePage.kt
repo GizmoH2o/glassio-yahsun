@@ -528,11 +528,36 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         c.save()
         c.clipRect(G_GRID_X * k, 0f, w.toFloat(), h.toFloat())
         var t = from
+        // The Apple TV look: the time now as a red tag among them (the hour it would cover left out).
+        val glass = LiveTheme.appleGlass()
+        val tagText = Ui.time(now)
+        val tagW = if (glass) guideCells.gClock.measureText(tagText) + 28 * k else 0f
+        val lineX = timeX(minutes(now))
+        val tagged = glass && lineX >= G_GRID_X * k && lineX <= G_GRID_R * k
+        val tagX = Math.max(G_GRID_X * k, Math.min(1840 * k - tagW, lineX - tagW / 2))
+        guideCells.nowLine = if (tagged) lineX else -1f
         while (t < to) {
+            val hx = timeX(minutes(t)) + 4 * k
+            if (tagged && hx < tagX + tagW + 10 * k && hx + guideCells.gTimeText.measureText(Ui.time(t)) > tagX - 10 * k) {
+                t += HALF_HOUR
+                continue
+            }
             c.drawText(Ui.time(t), timeX(minutes(t)) + 4 * k, G_TIMES_BASE * k, guideCells.gTimeText)
             t += HALF_HOUR
         }
         c.restore()
+        if (tagged) {
+            fill.shader = null
+            fill.color = LiveTheme.accent
+            val mid = G_TIMES_BASE * k - Ui.halfCap(guideCells.gClock)
+            c.drawRoundRect(tagX, mid - 18 * k, tagX + tagW, mid + 18 * k, 18 * k, 18 * k, fill)
+            val was = guideCells.gClock.color
+            guideCells.gClock.color = WHITE
+            c.drawText(tagText, tagX + 14 * k, G_TIMES_BASE * k, guideCells.gClock)
+            guideCells.gClock.color = was
+            // Its line between the rows; each show draws its own piece, under its name.
+            c.drawRect(lineX - 1.25f * k, mid + 18 * k, lineX + 1.25f * k, h.toFloat(), fill)
+        }
         val c3 = LiveTheme.cinema()
         // The day over the channels (the hour too when it fits), then two buttons: the categories, a time to go to.
         val bcy = (G_TIMES_BASE - 9) * k
@@ -661,10 +686,10 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
                     liftPaint!!.color = 0xFF000000.toInt()
                     liftPaint!!.setShadowLayer(26 * k, 0f, 10 * k, 0xA6000000.toInt())
                 }
-                c.drawRoundRect(view.focusRect, 15 * k * LiveTheme.rounding(), 15 * k * LiveTheme.rounding(), liftPaint!!)
+                c.drawRoundRect(view.focusRect, LiveTheme.cellRound(k), LiveTheme.cellRound(k), liftPaint!!)
                 fill.color = Ui.alpha(if (guideCells.softFocus) SOFT else LiveTheme.tile, col * away)
             }
-            val focusR = if (c3) 15 * k * LiveTheme.rounding() else 10 * k * LiveTheme.round
+            val focusR = if (c3) LiveTheme.cellRound(k) else 10 * k * LiveTheme.round
             c.drawRoundRect(view.focusRect, focusR, focusR, fill)
             if (guideCells.softFocus) guideCells.drawOutline(c, view.focusRect, focusR, col * away)
             if (col > 0.5f && gHead == 0) {    // the titles again over the red (where it covers them)
@@ -679,7 +704,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         c.restore()
         // The "now" line last, in front of the programs and the focus, its dot in the time line.
         val nowX = timeX(minutes(now))
-        if (nowX >= G_GRID_X * k && nowX <= G_GRID_R * k) {
+        if (!glass && nowX >= G_GRID_X * k && nowX <= G_GRID_R * k) {
             fill.shader = null
             fill.color = LiveTheme.accent
             c.drawRect(nowX - 1.25f * k, (G_TIMES_BASE + 17) * k, nowX + 1.25f * k, h.toFloat(), fill)
@@ -941,6 +966,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             aboutTop += gEpisode.textSize * 1.55f
             lines--
         }
+        if (Ui.grown() > 1.05f && lines > 1) lines--      // larger text: clear of the line under it
         if (lines <= 0) about = ""
         if (about != gAboutText || gAbout == null || gAbout!!.width != Math.max(1, Math.round(room)) || gAboutMax != lines) {
             gAboutText = about

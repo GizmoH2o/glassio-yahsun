@@ -58,7 +58,13 @@ object SettingsPages {
 class Preset(val name: String, val about: String, val changes: List<String>, val apply: (Settings) -> Unit)
 
 object Presets {
+    /** The Apple TV look, offered once after the update that brought it. */
+    val APPLE = Preset("Apple TV look", "Home, Live TV and Settings look and move as one",
+        listOf("The selected card lifts and leans, with no outline", "Selected buttons and rows are white", "Live TV's channels are under the player", "Settings in panels, in Live TV too")) { s ->
+        s.motion = "apple"; s.pageLook = "apple"; s.posterTilt = true
+    }
     val ALL = listOf(
+        APPLE,
         Preset("Simple", "A calm Home: your lists, what's on and your apps",
             listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No match ticker, News tab or Sport tab", "No titles above your apps")) { s ->
             s.trailerMode = "off"; s.cardTrailerSec = 0
@@ -94,6 +100,12 @@ object Presets {
         for (k in keys - known) Settings.typed(before[k])?.let { old.put(k, it) }
         s.presetUndo = JSONObject().put("name", p.name).put("was", old).put("keys", org.json.JSONArray((known + keys).toList())).toString()
     }
+
+    /** Live TV (another program) told how things move now: after a preset, and after undoing one. */
+    fun tellLive(c: android.content.Context, s: Settings) = com.glasslauncher.tv.live.LiveHome.setMotion(c, s.primeMotion, s.appleMotion)
+
+    /** Whether to offer the Apple TV look: asked once, and not when it's on already. Pure. */
+    fun offerApple(asked: Boolean, motion: String, pageLook: String): Boolean = !asked && !(motion == "apple" && pageLook != "classic")
 
     /** The preset on, to undo; "" none. */
     fun on(s: Settings): String = runCatching { JSONObject(s.presetUndo).getString("name") }.getOrDefault("")

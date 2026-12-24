@@ -534,7 +534,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         results(Modifier.weight(1f).fillMaxWidth())
     } else     Row(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (6 * s).dp), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
         // No scrolling or focus group on either side (it all fits): those columns take the focus themselves, with nothing to show for it.
-        Column(Modifier.width((206 * s * textGrow()).dp).fillMaxHeight()) {
+        Column(Modifier.width(((if (appleMotion()) 246 else 206) * s * textGrow()).dp).fillMaxHeight()) {
             // The page's name as My List, Sport and News have theirs, what it searches under it.
             Text("Search", color = LocalTheme.current.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
             Text(if (everything) "Search everything" else "Titles, channels and apps", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
@@ -552,9 +552,9 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy((3.5f * s).dp)) {
-                Key("Space", s, lastKey, keyFocus, Modifier.weight(2f)) { if (q.isNotEmpty() && !q.endsWith(" ")) query.value = "$q " }
+                Key("Space", s, lastKey, keyFocus, Modifier.weight(1.5f)) { if (q.isNotEmpty() && !q.endsWith(" ")) query.value = "$q " }
                 Key("Delete", s, lastKey, keyFocus, Modifier.weight(1.4f)) { query.value = q.dropLast(1) }
-                Key("Clear all", s, lastKey, keyFocus, Modifier.weight(1.2f).nav(right = toResults)) { query.value = "" }
+                Key("Clear all", s, lastKey, keyFocus, Modifier.weight(1.6f).nav(right = toResults)) { query.value = "" }
             }
             if (canVoice) {
                 Spacer(Modifier.height((3.5f * s).dp))
@@ -605,14 +605,14 @@ private fun Key(label: String, s: Float, lastKey: MutableState<String>, keyFocus
     var focused by remember { mutableStateOf(false) }
     val th = LocalTheme.current
     Box(
-        modifier.height((26 * s).dp)
+        modifier.height(((if (appleMotion()) 30 else 26) * s).dp)
             .then(if (lastKey.value == label) Modifier.focusRequester(keyFocus) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) lastKey.value = label }
             .tvPress(onClick = onClick)
             .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
             .background(if (focused) th.sel else th.surface),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (focused) th.selInk else th.ink, fontSize = (if (label.length > 1) 8.5f else 11f).times(s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(label, color = if (focused) th.selInk else th.ink, fontSize = (if (label.length > 1) 8.5f else if (appleMotion()) 14.5f else 11f).times(s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 @Composable

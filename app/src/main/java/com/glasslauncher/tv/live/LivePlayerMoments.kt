@@ -213,7 +213,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
             (X + 38) * k, top + 112 * k, say)
         r.set(right - 38 * k - width, mid - 40 * k, right - 38 * k, mid + 40 * k)
         lift.color = LiveTheme.tile
-        val round = LiveTheme.panelRound(16 * k)
+        val round = LiveTheme.button(80 * k, LiveTheme.panelRound(16 * k))
         c.drawRoundRect(r, round, round, lift)
         button.color = LiveTheme.ink
         c.drawText(words, r.left + 32 * k, mid + Ui.halfCap(button), button)
@@ -228,8 +228,8 @@ internal class LivePlayerMoments(private val view: LiveView) {
         /** Tiles on screen; more slide along with the focus. */
         const val TILES = 5
 
-        private const val X = 96f
-        private const val R = 1824f
+        private val X: Float get() = LiveTheme.edge()
+        private val R: Float get() = LiveTheme.right()
         private const val HEAD_Y = 756f
         private const val BAR_Y = 820f
         private const val TOP = 864f

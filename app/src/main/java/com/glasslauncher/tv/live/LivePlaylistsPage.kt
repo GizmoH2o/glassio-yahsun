@@ -234,7 +234,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
 
     companion object {
         private const val COLUMNS = 3
-        private const val PAGE_X = 96f
+        private val PAGE_X: Float get() = LiveTheme.edge()
         private const val TOP = 226f
         private const val W = 560f
         private const val H = 300f

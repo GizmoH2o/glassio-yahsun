@@ -91,7 +91,7 @@ internal fun PrimeRow(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     /** The cards' corner radius, ×scale: the outline goes round it. */
-    radius: Float = 6f,
+    radius: Float = Ds.R_CARD,
     /** Cards that are a round picture with words under it (a cast member): the outline goes round the picture, this
      * wide (×scale), at the top of the card in its middle. 0: round the whole card. */
     round: Float = 0f,

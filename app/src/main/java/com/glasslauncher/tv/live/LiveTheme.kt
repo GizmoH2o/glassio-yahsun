@@ -111,6 +111,20 @@ internal object LiveTheme {
     /** Glassio's Page look is Apple TV's (read with the theme). */
     @JvmField var pageApple = true
 
+    /** Settings › Home › Motion is Apple TV (read with the theme). */
+    @JvmField var motionApple = false
+
+    /**
+     * The whole Apple TV look (Motion › Apple TV with the Glassio design): panels of dark see-through glass with a light
+     * edge, Settings as one list, the guide's taller rows.
+     */
+    @JvmStatic
+    fun appleGlass(): Boolean = motionApple && pageApple && ownDesign()
+
+    /** The Glassio theme design itself. Others (Netflix…) have its guide's layout too, but keep their own sizes and edges. */
+    @JvmStatic
+    fun ownDesign(): Boolean = part(COLORS) == CINEMA && cinema() && pills()
+
     /**
      * The Apple TV look in the Glassio theme design: tiles and panels without their light edge at rest, what's selected
      * lifted with its shadow (never a ring). The other designs keep their own.
@@ -163,6 +177,35 @@ internal object LiveTheme {
         return look == LOOK_LIGHT && part(COLORS) == CINEMA && !highContrast
     }
 
+    /** How many times the look was read: a view made with an older one has its texts' old colours (LiveView.styledWith). */
+    @JvmField @Volatile var loads = 0
+
+    /**
+     * What's over the video is dark in the light look too, as Home's big picture is: white words on a dark fade, white
+     * what's selected. Its colours are put back after [draw]. On the screen's thread, as all drawing.
+     */
+    inline fun overVideo(draw: () -> Unit) {
+        val keep = darkOver()
+        try { draw() } finally { if (keep != null) putBack(keep) }
+    }
+
+    fun darkOver(): IntArray? {
+        if (!lightPage()) return null
+        val keep = intArrayOf(look, bg, bgTop, surface, card, panel, tile, ink, text, rim)
+        look = LOOK_GLASS
+        bg = 0xFF0B0B0D.toInt(); bgTop = bg
+        surface = 0x1FFFFFFF
+        card = 0xFF1C1C1F.toInt(); panel = card
+        tile = 0xFFFFFFFF.toInt(); ink = 0xFF0B0B0D.toInt()
+        text = 0xFFF5F5F7.toInt()
+        rim = 0x1AFFFFFF
+        return keep
+    }
+
+    fun putBack(k: IntArray) {
+        look = k[0]; bg = k[1]; bgTop = k[2]; surface = k[3]; card = k[4]; panel = k[5]; tile = k[6]; ink = k[7]; text = k[8]; rim = k[9]
+    }
+
     private fun themeFile(c: Context): File {
         return File(c.applicationContext.filesDir, "glassio_theme")
     }
@@ -172,6 +215,7 @@ internal object LiveTheme {
     private fun readThemeFile(c: Context) {
         val f = themeFile(c)
         themeLoadedAt = f.lastModified()
+        loads++
         var text: String? = null
         if (f.exists()) {
             try {
@@ -182,6 +226,7 @@ internal object LiveTheme {
         look = lookOf(text)
         glassStyle = styleOf(text)
         pageApple = pageAppleOf(text)
+        motionApple = File(c.applicationContext.filesDir, "ui_apple").exists()
     }
 
     /** Each theme: the tile (dark enough for white text on it) and its text color (on the dark background). */
@@ -466,14 +511,20 @@ internal object LiveTheme {
     fun sheet(): Int {
         if (highContrast) return panel
         if (lightPage()) return 0xF8FFFFFF.toInt()
+        if (appleGlass() && look != LOOK_BLACK) return 0xE61C1C20.toInt()
         if (glassio()) return if (look == LOOK_BLACK) 0xFF1C1C1F.toInt() else 0xF5232327.toInt()      // Glassio's own dialogs' (ui/Theme's sheet)
         return panel
     }
+
+    /** A small card straight over the video: that glass, near solid (moving pictures behind words), else the style's card. */
+    @JvmStatic
+    fun cardOverVideo(): Int = (if (appleGlass()) sheet() else card) and 0x00FFFFFF or 0xF5000000.toInt()
 
     /** That card's light edge (0: none): Glassio's a little brighter than a tile's, as its dialogs have. */
     @JvmStatic
     fun sheetRim(): Int {
         if (highContrast) return rim
+        if (appleGlass()) return 0x33FFFFFF      // (the sheet is dark in the light look too)
         if (apple()) return 0      // the Apple TV look: no light edge, the shadow and the lift say what's what
         if (lightPage()) return 0x14000000
         return if (glassio()) 0x38FFFFFF else rim
@@ -502,11 +553,28 @@ internal object LiveTheme {
 
     /** Glassio's own corners (ui/Design's R_SHEET and R_ROW, in 1920×1080), else the design's: a panel or a sheet. */
     @JvmStatic
-    fun sheetRound(k: Float, own: Float): Float = if (pills()) 40 * k else panelRound(own * k)
+    fun sheetRound(k: Float, own: Float): Float = if (pills()) SHEET_PX * k else panelRound(own * k)
+
+    /** Glassio's own numbers (ui/Design's Ds, HomePage's EDGE) in px of 1920: a test keeps the two the same. */
+    const val SHEET_PX = 28f
+    const val ROW_PX = 26f
+    const val EDGE_PX = 80f
+
+    /** A cell of the guide: rounder with the Apple TV look. */
+    @JvmStatic
+    fun cellRound(k: Float): Float = if (appleGlass()) 22 * k else 15 * k * rounding()
+
+    /** Where a page ends at the right. */
+    @JvmStatic
+    fun right(): Float = if (ownDesign()) 1920f - edge() else 1824f
+
+    /** Where a page starts from the sides, in 1920: 80 with Glassio's design, as its own pages (ui/HomePage's EDGE). */
+    @JvmStatic
+    fun edge(): Float = if (ownDesign()) EDGE_PX else 96f
 
     /** A row or a card on one. */
     @JvmStatic
-    fun rowRound(k: Float, own: Float): Float = if (pills()) 24 * k else panelRound(own * k)
+    fun rowRound(k: Float, own: Float): Float = if (pills()) ROW_PX * k else panelRound(own * k)
 
     @JvmStatic
     fun style(): Int {
@@ -1093,7 +1161,8 @@ internal object LiveTheme {
     /** Whether the design file changed since it was read here. */
     @JvmStatic
     fun changedElsewhere(c: Context): Boolean {
-        return file(c).lastModified() != loadedAt || themeFile(c).lastModified() != themeLoadedAt
+        return file(c).lastModified() != loadedAt || themeFile(c).lastModified() != themeLoadedAt ||
+            motionApple != File(c.applicationContext.filesDir, "ui_apple").exists()
     }
 
     @JvmStatic

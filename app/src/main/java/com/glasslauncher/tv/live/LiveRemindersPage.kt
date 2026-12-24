@@ -318,8 +318,8 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
 
     companion object {
         private const val UNDO_MS = 8_000L
-        private const val PAGE_X = 96f
-        private const val PAGE_R = 1824f
+        private val PAGE_X: Float get() = LiveTheme.edge()
+        private val PAGE_R: Float get() = LiveTheme.right()
         private const val PAGE_TOP = 226f
         private const val ROW = 92f
         private const val STEP = 100f

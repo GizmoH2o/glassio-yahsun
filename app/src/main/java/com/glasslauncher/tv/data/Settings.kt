@@ -590,8 +590,14 @@ class Settings(private val ctx: Context) {
     var heroChange: String get() = s("heroChange", "quick"); set(v) = putS("heroChange", v)
     /** How Home moves: "prime" (Prime Video's motion, measured from recordings on a TV: the selected card stays in its
      *  place at the left and the row slides under it, the page moves row by row, the words and the picture change
-     *  in Prime Video's steps) | "smooth" (Glassio's own: cards lift, the slower title change of [heroChange]). */
+     *  in Prime Video's steps) | "apple" (Apple TV's: [appleMotion]) | "smooth" (Glassio's own: cards lift, the slower title change of [heroChange]). */
     var motion: String get() = s("motion", "prime"); set(v) = putS("motion", v)
+    /** Prime Video's motion chosen (also for a value not known here: it was the only other one for long). */
+    val primeMotion: Boolean get() = motion != "smooth" && motion != "apple"
+    /** Apple TV's: selected cards lift and lean, no outline. Page look › Classic wins over it. */
+    val appleMotion: Boolean get() = motion == "apple" && pageLook != "classic"
+    /** The card after the update that offers the Apple TV look has been answered (a new install has the look already). */
+    var appleAsked: Boolean get() = b("appleAsked", false); set(v) = putB("appleAsked", v)
     /** An open poster card plays its trailer after this many seconds on it; 0: never. */
     var cardTrailerSec: Int get() = i("cardTrailerSec", 3); set(v) = putI("cardTrailerSec", v)
     /** The News page's headlines: bbc | bbc-world | guardian | guardian-us (NewsFeed.SOURCES). */
@@ -918,9 +924,15 @@ class Settings(private val ctx: Context) {
     var lockCode: String get() = s("lockCode", "0000"); set(v) = putS("lockCode", v.filter { it.isDigit() }.take(4).padStart(4, '0'))
 
     /** Existing installs skip the first-run setup (it is for new TVs). */
-    fun firstRun() { if (!sp.contains("setupDone")) putB("setupDone", sp.all.size > 8) }
+    fun firstRun() {
+        if (sp.contains("setupDone")) return
+        val used = sp.all.size > 8
+        putB("setupDone", used)
+        // A new Glassio starts with the Apple TV look; one in use keeps its own until its card is answered.
+        if (!used) { motion = "apple"; appleAsked = true }
+    }
 
-    /** Testing over adb (see DevHooks): key=value — true/false, a number, or text; lists with \n. */
+    /** Testing over adb (MainActivity's set_pref): key=value — true/false, a number, or text; lists with \n. */
     fun debugSet(kv: String) {
         val k = kv.substringBefore('='); val v = kv.substringAfter('=')
         when {

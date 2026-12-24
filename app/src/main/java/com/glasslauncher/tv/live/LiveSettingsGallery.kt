@@ -70,7 +70,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         showTitle = Ui.text(Ui.displaySemibold, 48 * k, 0xFFFFFFFF.toInt())
         showSub = Ui.text(Ui.medium, 23 * k, 0xFFFFFFFF.toInt())
         tab = Ui.text(Ui.semibold, 21 * k, 0xFFFFFFFF.toInt())
-        pill = Ui.text(Ui.semibold, 18 * k, 0xFFFFFFFF.toInt())
+        pill = Ui.badge(Ui.semibold, 18 * k, 0xFFFFFFFF.toInt())
         words = TextPaint(Ui.text(Ui.regular, 26 * k, 0xF2FFFFFF.toInt()))
         about = null
     }
@@ -251,10 +251,10 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
             fill.color = colors[s][1]
             c.drawRoundRect(r.left + 18 * k, r.bottom - 76 * k, r.left + 88 * k, r.bottom - 66 * k, 5 * k, 5 * k, fill)
         }
-        label.textSize = 24 * k
+        label.textSize = Ui.step(24 * k)
         label.color = 0xFFFFFFFF.toInt()
         c.drawText(ellipsize(if (s < 0) Ui.tr("Mais designs", "More designs") else LiveTheme.styleName(s), label, r.width() - 36 * k), r.left + 18 * k, r.bottom - 26 * k, label)
-        label.textSize = 27 * k
+        label.textSize = Ui.step(27 * k)
         if (s == LiveTheme.style()) {
             value.color = 0xFFFFFFFF.toInt()
             c.drawText("✓", r.right - 18 * k, r.top + 40 * k, value)
@@ -277,13 +277,13 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         const val TILES = 4
         @JvmField val BOX = floatArrayOf(96f, 124f, 1160f, 652f)
         private const val VISIBLE = 7
-        private const val X = 96f
-        private const val R = 1824f
+        private val X: Float get() = LiveTheme.edge()
+        private val R: Float get() = LiveTheme.right()
         private const val COLUMN_X = 1288f
         private const val TILE_Y = 806f
         private const val TILE_H = 196f
         private const val TILE_GAP = 16f
-        private const val TILE_W = (R - X - (VISIBLE - 1) * TILE_GAP) / VISIBLE
+        private val TILE_W: Float get() = (R - X - (VISIBLE - 1) * TILE_GAP) / VISIBLE
         private const val ROW_Y = 412f
         private const val ROW_H = 68f
         private const val ROW_STEP = 76f

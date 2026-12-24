@@ -203,7 +203,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
             nameP.textAlign = Paint.Align.CENTER
             nameOn = Ui.text(Ui.semibold, 30 * k, LiveTheme.pg(0xFFF5F5F7.toInt()))
             nameOn.textAlign = Paint.Align.CENTER
-            pill = Ui.text(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
+            pill = Ui.badge(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
             hintP = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0x80FFFFFF.toInt()))
             hintP.textAlign = Paint.Align.CENTER
         }

@@ -181,7 +181,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     Column(Modifier.fillMaxSize()) {
         // The heading and the filters: one and the same for every list, Following too, so moving from one filter to
         // the next never takes the selection off it (two copies of the row lost it for a moment: to Home in the bar).
-        Column(Modifier.padding(start = (64 * s).dp, end = (64 * s).dp, top = (34 * s).dp)) {
+        Column(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (34 * s).dp)) {
             Text("My List", color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold)
             if (!apple || !hasAny && !following) {
                 Spacer(Modifier.height((4 * s).dp))
@@ -222,7 +222,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
         LazyVerticalGrid(
             state = grid,
             columns = GridCells.Fixed(cols),
-            contentPadding = PaddingValues(start = (64 * s).dp, end = (64 * s).dp, top = ((if (apple) 24 else 20) * s).dp, bottom = (40 * s).dp),
+            contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = ((if (apple) 24 else 20) * s).dp, bottom = (40 * s).dp),
             horizontalArrangement = Arrangement.spacedBy(((if (apple) 24 else 22) * s).dp),
             verticalArrangement = Arrangement.spacedBy(((if (apple) 14 else 20) * s).dp),
             modifier = Modifier.fillMaxSize().topFade(grid, s),
@@ -330,7 +330,7 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
     // Prime Video's motion: no grow, the outline round it (or the row's, in a row).
     val prime = LocalPrimeMotion.current
     val k by animateFloatAsState(if (focused && !LocalReduceMotion.current && !prime) (if (apple) 1.1f else 1.07f) else 1f, androidx.compose.animation.core.tween(if (apple) 200 else 160, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "poster")
-    val shape = RoundedCornerShape(((if (apple) Ds.R_ROW else 10f) * s).dp)
+    val shape = RoundedCornerShape((Ds.R_CARD * s).dp)
     val caption by animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.tween(180), label = "caption")
     val th = LocalTheme.current
     val req = remember(item.poster) {
@@ -347,7 +347,7 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
                         dstSize = androidx.compose.ui.unit.IntSize((size.width + 2 * pad).toInt(), (size.height + 2 * pad).toInt()),
                         alpha = if (focused) (if (apple) 0.95f else 0.75f) else (if (apple) 0.35f else 0.45f), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
                 }
-                .then(if (prime && !LocalInPrimeRow.current) Modifier.primeOutline(focused, s, if (apple) Ds.R_ROW else 10f) else Modifier)
+                .then(if (prime && !LocalInPrimeRow.current) Modifier.primeOutline(focused, s, Ds.R_CARD) else Modifier)
                 .clip(shape)
                 .background(th.surfaceHi)
                 .loadingSweep(!loaded)

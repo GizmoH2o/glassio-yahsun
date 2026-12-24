@@ -13,7 +13,7 @@ class LaunchGuardTest {
     }
 
     @Test fun settingsNeedTheCommandLine() {
-        for (k in listOf("theme", "ha_webhook", "sync_pair", "sync_on", "dump_prefs", "reset_icon", "focus_plate", "widgets_reset"))
+        for (k in listOf("theme", "ha_webhook", "sync_pair", "sync_on", "dump_prefs", "reset_icon", "focus_plate", "set_pref", "widgets_reset"))
             assertFalse(k, LaunchGuard.allowed(k, dev = false))
     }
 

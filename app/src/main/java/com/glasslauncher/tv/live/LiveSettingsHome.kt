@@ -30,6 +30,7 @@ internal class LiveSettingsHome {
 
     fun size(scale: Float) {
         k = scale
+        about = null
         title = Ui.text(Ui.displaySemibold, 62 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         big = Ui.text(Ui.semibold, 34 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         name = Ui.text(Ui.semibold, 32 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
@@ -38,7 +39,11 @@ internal class LiveSettingsHome {
     }
 
     /** `status`: {head, big, small} three times; `dots` their colors; `names`, `notes` the sections'. */
-    fun draw(c: Canvas, focus: Int, status: Array<Array<String?>>, dots: IntArray, names: Array<String?>, notes: Array<String?>) {
+    fun draw(c: Canvas, focus: Int, status: Array<Array<String?>>, dots: IntArray, names: Array<String?>, notes: Array<String?>, inside: String) {
+        if (LiveTheme.appleGlass()) {
+            drawList(c, focus, status, dots, names, notes, inside)
+            return
+        }
         c.drawText(Ui.tr("Ajustes", "Settings"), X * k, 112 * k, title)
         r.set((R - 400) * k, 52 * k, R * k, 124 * k)
         card(c, r, focus == SEARCH, 18f)
@@ -78,6 +83,88 @@ internal class LiveSettingsHome {
         }
     }
 
+    /**
+     * The Apple TV look: as Glassio's own Settings: the three status lines in one panel, the sections in another under it,
+     * each with how it's set at its end; beside them what the one in focus has (`inside`).
+     */
+    private fun drawList(c: Canvas, focus: Int, status: Array<Array<String?>>, dots: IntArray, names: Array<String?>, notes: Array<String?>, inside: String) {
+        c.drawText(Ui.tr("Ajustes", "Settings"), X * k, 116 * k, title)
+        val search = Ui.tr("Buscar nos ajustes", "Search settings")
+        val searchW = max(330 * k, note.measureText(search) + 58 * k)      // German's is longer
+        r.set(LIST_R * k - searchW, 66 * k, LIST_R * k, 130 * k)
+        plate(c, r, focus == SEARCH, r.height() / 2)
+        note.color = if (focus == SEARCH) LiveTheme.ink else LiveTheme.pg(0xCCFFFFFF.toInt())
+        c.drawText(search, r.left + 28 * k, r.centerY() + Ui.halfCap(note), note)
+        panel(c, listY(0) - LIST_PAD, listY(2) + LIST_ROW + LIST_PAD)
+        panel(c, listY(FIRST_SECTION) - LIST_PAD, listY(TOTAL - 1) + LIST_ROW + LIST_PAD)
+        for (i in 0 until TOTAL) if (i != focus) listRow(c, i, false, status, dots, names, notes)
+        if (focus >= 0) listRow(c, focus, true, status, dots, names, notes)
+        // Beside: its name, and what's in it.
+        val x = (LIST_R + 48) * k
+        val width = (R_LIST - LIST_R - 48) * k
+        val head = if (focus < 0) "" else if (focus < FIRST_SECTION) status[focus][0] else names[focus - FIRST_SECTION]
+        name.color = LiveTheme.pg(0xFFFFFFFF.toInt())
+        c.drawText(ellipsize(head, name, width), x, (listY(0) + 40) * k, name)
+        val text = if (focus < 0) "" else if (focus < FIRST_SECTION) status[focus][2] ?: "" else inside
+        if (about == null || aboutShown != text) {
+            aboutShown = text
+            note.color = LiveTheme.pg(0xB3FFFFFF.toInt())
+            fit.set(note)
+            about = android.text.StaticLayout.Builder.obtain(text, 0, text.length, TextPaint(fit), max(1, Math.round(width)))
+                .setLineSpacing(0f, 1.25f).setMaxLines(14).setEllipsize(TextUtils.TruncateAt.END).build()
+        }
+        c.save()
+        c.translate(x, (listY(0) + 62) * k)
+        about!!.draw(c)
+        c.restore()
+    }
+
+    private var about: android.text.StaticLayout? = null
+    private var aboutShown: String? = null
+
+    private fun listRow(c: Canvas, i: Int, on: Boolean, status: Array<Array<String?>>, dots: IntArray, names: Array<String?>, notes: Array<String?>) {
+        r.set((X + 10) * k, listY(i) * k, (LIST_R - 10) * k, (listY(i) + LIST_ROW) * k)
+        if (on) plate(c, r, true, 26 * k)
+        val ink = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
+        val label = if (i < FIRST_SECTION) status[i][0] else names[i - FIRST_SECTION]
+        val value = if (i < FIRST_SECTION) status[i][1] else notes[i - FIRST_SECTION]
+        name.color = ink
+        val left = r.left + 26 * k
+        val right = r.right - 26 * k
+        val lw = kotlin.math.min(name.measureText(label ?: ""), r.width() * 0.45f)
+        c.drawText(ellipsize(label, name, lw + 1), left, r.centerY() + Ui.halfCap(name), name)
+        note.color = if (on) onFocus() else LiveTheme.pg(0xB3FFFFFF.toInt())
+        val dot = if (i < FIRST_SECTION && dots[i] != NONE) 34 * k else 0f
+        val v = ellipsize(value, note, right - left - lw - 30 * k - dot)
+        val vx = right - note.measureText(v)
+        c.drawText(v, vx, r.centerY() + Ui.halfCap(note), note)
+        if (dot > 0) {
+            fill.color = dots[i]
+            c.drawCircle(vx - 20 * k, r.centerY(), 9 * k, fill)
+        }
+    }
+
+    /** What's selected: white, a little bigger, its shadow under it; at rest the faint glass of a field. */
+    private fun plate(c: Canvas, box: RectF, on: Boolean, rr: Float) {
+        if (!on) {
+            fill.color = LiveTheme.pg(0x1FFFFFFF)
+            c.drawRoundRect(box, rr, rr, fill)
+            return
+        }
+        val dx = if (Spring.still) 0f else box.width() * 0.01f
+        box.inset(-dx, -dx * 0.3f)
+        fill.color = LiveTheme.tile
+        fill.setShadowLayer(24 * k, 0f, 10 * k, 0x80000000.toInt())
+        c.drawRoundRect(box, rr, rr, fill)
+        fill.clearShadowLayer()
+        box.inset(dx, dx * 0.3f)
+    }
+
+    private fun panel(c: Canvas, top: Float, bottom: Float) {
+        r.set(X * k, top * k, LIST_R * k, bottom * k)
+        glass(c, r, k, fill)
+    }
+
     /** A card at `box`: the focus' color when `on`, a little bigger; else the design's card and edge. */
     fun card(c: Canvas, box: RectF, on: Boolean, radius: Float) {
         val rr = LiveTheme.rowRound(k, radius)
@@ -108,16 +195,40 @@ internal class LiveSettingsHome {
 
     companion object {
         const val SEARCH = -1
+
+        // The Apple TV look's list: its rows from the top (a gap after the three status lines), 1920×1080.
+        private const val LIST_TOP = 168f
+        private const val LIST_ROW = 64f
+        private const val LIST_STEP = 67f
+        private const val LIST_PAD = 9f
+        private const val LIST_R = 1240f
+        private const val R_LIST = 1840f
+
+        /** The top of the list's row `i`. Pure. */
+        @JvmStatic
+        fun listY(i: Int): Float = LIST_TOP + i * LIST_STEP + (if (i >= FIRST_SECTION) 36f else 0f)
+
+        /** Where ▲ ▼ go in the list: search, the status lines, the sections, one after the other. Pure. */
+        @JvmStatic
+        fun moveList(f: Int, dy: Int): Int = (f + dy).coerceIn(SEARCH, TOTAL - 1)
+
+        /** A group's panel behind its rows, as Glassio's Settings have (High contrast: solid). */
+        @JvmStatic
+        fun glass(c: Canvas, box: RectF, k: Float, fill: Paint) {
+            fill.shader = null
+            fill.color = if (LiveTheme.highContrast) LiveTheme.panel else LiveTheme.pg(0x17FFFFFF)
+            c.drawRoundRect(box, 28 * k, 28 * k, fill)
+        }
         const val FIRST_SECTION = 3
         const val TOTAL = 12
         const val GOOD = 0xFF46D369.toInt()
         const val WARN = 0xFFFFB340.toInt()
         const val BAD = 0xFFFF6961.toInt()
         const val NONE = 0
-        private const val X = 96f
-        private const val R = 1824f
+        private val X: Float get() = LiveTheme.edge()
+        private val R: Float get() = LiveTheme.right()
         private const val GAP = 20f
-        private const val COLUMN = (R - X - 2 * GAP) / 3
+        private val COLUMN: Float get() = (R - X - 2 * GAP) / 3
         private const val STATUS_Y = 160f
         private const val STATUS_H = 186f
         private const val GRID_Y = 366f

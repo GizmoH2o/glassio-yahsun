@@ -593,7 +593,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         c.restore()
         fill.shader = null
         // (On Home's picture, already dark, only as much as the channel shows through.)
-        fill.color = if (LiveTheme.lightPage()) 0xC7F2F2F5.toInt() else if (LiveTheme.hasGround()) Ui.alpha(0xB3000000.toInt(), 1 - opacity / 100f) else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
+        fill.color = if (LiveTheme.lightPage()) 0xF5F2F2F5.toInt() else if (LiveTheme.hasGround()) Ui.alpha(0xB3000000.toInt(), 1 - opacity / 100f) else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
         c.drawRect(-90 * k, 0f, w + 90 * k, h.toFloat(), fill)
         c.restore()
         if (screen == GALLERY) {
@@ -615,11 +615,12 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val rows = visibleRows()
         c.save()
         c.clipRect((X - 20) * k, (TOP - 12) * k, (R + 20) * k, (TOP + rows * STEP) * k)
+        if (LiveTheme.appleGlass()) drawPanels(c, n)
         rowRect(row.value, focusRect)
         grow(focusRect)
         glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
         if (onRail) focusRect.setEmpty()   // on the list of sections: no row has it
-        else if (n > 0) c.drawRoundRect(focusRect, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, glow)
+        else if (n > 0) c.drawRoundRect(focusRect, LiveTheme.rowRound(k, 16f), LiveTheme.rowRound(k, 16f), glow)
         labelOn.color = LiveTheme.ink
         valueOn.color = Ui.alpha(LiveTheme.ink, 0.92f)
         c.save()
@@ -684,7 +685,16 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             notes[i] = sectionNote(i)
         }
         @Suppress("UNCHECKED_CAST")
-        home.draw(c, homeFocus, status as Array<Array<String?>>, dots, names, notes)
+        home.draw(c, homeFocus, status as Array<Array<String?>>, dots, names, notes, sectionInside(homeFocus - LiveSettingsHome.FIRST_SECTION))
+    }
+
+    /** What section `s` has, in words: its rows' names (the remote: what it's for). */
+    private fun sectionInside(s: Int): String {
+        if (s < 0 || s >= SECTION_ROWS.size) return ""
+        if (s == KEYS_SECTION) return sectionNote(s)
+        val names = ArrayList<String>()
+        for (id in SHORT[s] ?: rowsOf(s)) if (!head(id)) names.add(rowLabel(id))
+        return names.joinToString("\n")
     }
 
     /** A section's one line on the first screen: how it's set. */
@@ -817,11 +827,27 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             val on = i == marked
             if (on) {
                 fill.color = if (onRail) LiveTheme.tile else LiveTheme.surface or 0x05000000
-                val rr = LiveTheme.panelRound(14 * k)
+                val rr = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
                 c.drawRoundRect(r, rr, rr, fill)
             }
             railLabel.color = if (on) (if (onRail) LiveTheme.ink else LiveTheme.pg(WHITE)) else LiveTheme.pg(0xCCFFFFFF.toInt())
             c.drawText(ellipsize(sectionName(i), railLabel, r.width() - 44 * k), r.left + 22 * k, r.centerY() + Ui.halfCap(railLabel), railLabel)
+        }
+    }
+
+    /** The Apple TV look: each group of rows (from one heading to the next) on its own glass panel, moving with them. */
+    private fun drawPanels(c: Canvas, n: Int) {
+        var from = -1
+        for (i in 0..n) {
+            val gap = i == n || screen == ROWS && head(shown()[i])
+            if (!gap && from < 0) from = i
+            if (!gap || from < 0) continue
+            rowRect(from.toFloat(), r)
+            val top = r.top
+            rowRect((i - 1).toFloat(), r)
+            r.set(r.left - 10 * k, top - 9 * k, r.right + 10 * k, r.bottom + 9 * k)
+            LiveSettingsHome.glass(c, r, k, fill)
+            from = -1
         }
     }
 
@@ -883,7 +909,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val knob = h - 2 * pad
         switchRect.set(right - w, cy - h / 2, right, cy + h / 2)
         val lightPlate = ink && ((LiveTheme.ink ushr 16 and 255) < 128)     // dark text on the focus: a light plate
-        val off = if (lightPlate) 0x33000000 else LiveTheme.pg(0x38FFFFFF)
+        val off = if (lightPlate) 0x33000000 else if (ink) 0x47FFFFFF      // (the light look's dark plate)
+        else LiveTheme.pg(0x38FFFFFF)
         var track = if (on) switchOn() else off
         if (!usable) track = (track and 0x00FFFFFF) or 0x59000000
         switchPaint.style = Paint.Style.FILL
@@ -1019,7 +1046,17 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     /** A key on the first screen. */
     private fun homeKey(code: Int) {
         val was = homeFocus
-        when (code) {
+        // The Apple TV look: one list, ▲ ▼ through it, ▶ into what's in focus.
+        if (LiveTheme.appleGlass()) when (code) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> homeFocus = LiveSettingsHome.moveList(homeFocus, -1)
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> homeFocus = LiveSettingsHome.moveList(homeFocus, 1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> return
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (homeFocus != LiveSettingsHome.SEARCH) homePress()
+                return
+            }
+        }
+        if (homeFocus == was) when (code) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> homeFocus = LiveSettingsHome.move(homeFocus, 0, -1)
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> homeFocus = LiveSettingsHome.move(homeFocus, 0, 1)
             KeyEvent.KEYCODE_DPAD_LEFT -> homeFocus = LiveSettingsHome.move(homeFocus, -1, 0)

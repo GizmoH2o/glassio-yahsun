@@ -324,7 +324,10 @@ class MainActivity : ComponentActivity() {
         }.start()
         if (i?.hasExtra("timing") == true) com.glasslauncher.tv.data.Glog.timing = i.getBooleanExtra("timing", false)
         if (i?.hasExtra("dbg_hide") == true) com.glasslauncher.tv.ui.DebugHide.intValue = i.getIntExtra("dbg_hide", 0)
-        i?.getStringExtra("motion")?.let { if (it == "prime" || it == "smooth") app.settings.motion = it }     // Terminal helper: Settings › Home › Motion
+        i?.getStringExtra("motion")?.let { if (it == "prime" || it == "smooth" || it == "apple") {
+            app.settings.motion = it
+            com.glasslauncher.tv.live.LiveHome.setMotion(this, app.settings.primeMotion, app.settings.appleMotion)
+        } }     // Terminal helper: Settings › Home › Motion
         i?.getStringExtra("dock_style")?.let { app.settings.dockStyle = it }
         i?.getStringExtra("panel_style")?.let { app.settings.panelStyle = it }
         i?.getStringExtra("tile_style")?.let { app.settings.tileStyle = it }
@@ -392,6 +395,7 @@ class MainActivity : ComponentActivity() {
         i?.getStringExtra("continue_mode")?.let { if (it in setOf("row", "off", "first", "mixed")) app.settings.continueMode = it }
         if (i?.getBooleanExtra("start_saver", false) == true)
             startActivity(android.content.Intent(this, com.glasslauncher.tv.saver.ScreensaverActivity::class.java))
+        i?.getStringExtra("set_pref")?.let { app.settings.debugSet(it) }     // Terminal helper (LaunchGuard): any setting, "key=value"
         if (i?.getBooleanExtra("dump_prefs", false) == true) app.settings.dumpAll().toSortedMap().forEach { (k, v) ->
             android.util.Log.i("GlassPrefs", "$k=${v.toString().take(120)}")
         }

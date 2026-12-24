@@ -263,7 +263,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
 
     private fun drawTabs(c: Canvas) {
         var x = X * k
-        val round = LiveTheme.panelRound(14 * k)
+        val round = LiveTheme.button(TAB_H * k, LiveTheme.panelRound(14 * k))
         val top = TAB_TOP - raise()
         for (i in tabs.indices) {
             val s = tabs[i].text
@@ -306,7 +306,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
 
     private fun drawChip(c: Canvas, i: Int) {
         val top = BOTTOM - (lineCount - line[i]) * CHIP_H - (lineCount - line[i] - 1) * CHIP_GAP
-        val round = LiveTheme.panelRound(14 * k)
+        val round = LiveTheme.button(CHIP_H * k, LiveTheme.panelRound(14 * k))
         val on = area == ACTIONS && i == itemFocus
         r.set(lefts[i] * k, top * k, (lefts[i] + widths[i]) * k, (top + CHIP_H) * k)
         val saved = c.save()
@@ -361,8 +361,8 @@ internal class LivePlayerInfo(private val view: LiveView) {
         private const val TABS = 0
         private const val ACTIONS = 1
         private const val LATER = 2
-        private const val X = 96f
-        private const val R = 1824f
+        private val X: Float get() = LiveTheme.edge()
+        private val R: Float get() = LiveTheme.right()
         private const val MID = 1016f
         private const val RIGHT_X = 1088f
         private const val BOTTOM = 1020f

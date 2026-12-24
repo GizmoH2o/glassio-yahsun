@@ -314,7 +314,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     val openTitle: (com.glasslauncher.tv.data.HeroItem) -> Unit = { item ->
         titleOrigin = CardOrigin.fraction()
         // Prime Video's motion: the title's name glides from Home's big picture to its page (no card growing into it).
-        val prime = settings.motion != "smooth" && !settings.reduceMotion
+        val prime = settings.primeMotion && !settings.reduceMotion
         if (prime) { if (screen == Screen.Home && !com.glasslauncher.tv.data.Browse.isPage(item)) TitleFlight.open(item) else TitleFlight.now.value = null }
         else if (!settings.reduceMotion && !com.glasslauncher.tv.data.Browse.isPage(item)) CardFlight.start(item)
         if (screen != Screen.Title) { titleFrom = screen; titleStack.clear() }
@@ -325,7 +325,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         if (titleStack.size > 1) titleStack.removeAt(titleStack.lastIndex)
         else {
             // Prime Video's motion: back to Home, the name glides back to the big picture.
-            if (titleFrom == Screen.Home && settings.motion != "smooth" && !settings.reduceMotion) titleStack.lastOrNull()?.let { TitleFlight.back(it) }
+            if (titleFrom == Screen.Home && settings.primeMotion && !settings.reduceMotion) titleStack.lastOrNull()?.let { TitleFlight.back(it) }
             titleStack.clear()
             if (titleFrom == Screen.Home) restoreFocus++
             onScreen(titleFrom)
@@ -381,14 +381,16 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     // The Inbox's What's new line: the sheet, as after an update.
     LaunchedEffect(Inbox.openWhatsNew.value) {
         if (!Inbox.openWhatsNew.value) return@LaunchedEffect
-        Inbox.openWhatsNew.value = false
         val v = app.updater.current
         val lines = withContext(Dispatchers.IO) { com.glasslauncher.tv.data.Changelog.forVersion(ctx, v) }
         delay(150)
         if (lines.isNotEmpty()) dialog = WhatsNew(v, lines)
+        // Last: this starts the effect again, which stopped it before the sheet was shown.
+        Inbox.openWhatsNew.value = false
     }
     // Settings › System › Show the welcome tour.
     LaunchedEffect(WelcomeAsk.show.value) { if (WelcomeAsk.show.value) { WelcomeAsk.show.value = false; welcomeStep.intValue = 0; onScreen(Screen.Home); welcomeOn = true } }
+    val screenIs by androidx.compose.runtime.rememberUpdatedState(screen)
     LaunchedEffect(Unit) {
         val st = settings
         val current = app.updater.current
@@ -401,6 +403,19 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (lines.isNotEmpty() && st.whatsNewPopup) { delay(2000); if (dialog == null) dialog = WhatsNew(current, lines) }
             if (lines.isNotEmpty()) st.whatsNewAt = System.currentTimeMillis()
             st.seenVersion = current
+        }
+        // The Apple TV look, offered once: nobody's look changes by itself. After anything else that's open.
+        if (Presets.offerApple(st.appleAsked, st.motion, st.pageLook) && !st.kidsMode) {
+            delay(2500)
+            while (dialog != null || screenIs != Screen.Home) delay(1000)
+            st.appleAsked = true
+            dialog = MenuDialog("A new look: Apple TV's", listOf(
+                "Use the Apple TV look" to {
+                    Presets.use(st, Presets.APPLE); Presets.tellLive(ctx, st)
+                    toast(ctx, "The Apple TV look is on. To undo it: Settings › Presets")
+                },
+                "Keep mine" to { },
+            ), sub = "Home, Live TV and Settings look and move as one")
         }
     }
     /** The tab of the page on, and whether a tab is selected (it keeps an auto-hidden top bar showing). */
@@ -726,7 +741,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         val metrics = remember(s, maxWidth, settings.dockScale) { DockMetrics(s, maxWidth.value, settings.dockScale) }
 
         // Prime Video's motion (Settings › Home › Motion) on every page under this.
-        CompositionLocalProvider(LocalGlassEnv provides env, LocalScale provides s, LocalPrimeMotion provides (settings.motion != "smooth" && !LocalReduceMotion.current)) {
+        CompositionLocalProvider(LocalGlassEnv provides env, LocalScale provides s, LocalPrimeMotion provides (settings.primeMotion && !LocalReduceMotion.current)) {
             // The page's picture: the title's backdrop, the side and bottom shades painted in (bakeBackdrop).
             // The big picture's trailer (Settings › Home › Trailers): under the picture, which fades away once it plays.
             // Over: the picture back, then the trailer gone.
@@ -847,7 +862,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         else if (!menuOpen && (pressed || android.os.SystemClock.uptimeMillis() - menuClosedAt > 400)) menuOpen = true
                     }, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
                         onProfile = { openWho() },
-                        onQuick = { dialog = QuickPanelState }, keepShown = tabFocused, onInbox = { inboxOpen = true })
+                        onQuick = { dialog = QuickPanelState },
+                        // Motion › Apple TV: one button for all four, Settings one press down. (Kids mode keeps its own, behind the PIN.)
+                        onMine = if (!appleMotion() || settings.kidsMode) null else ({ dialog = MenuDialog(app.profiles.current().name, buildList {
+                            add("Who's watching" to { openWho() })
+                            add("Settings" to { onScreen(Screen.Settings) })
+                            add("Quick panel" to { dialog = QuickPanelState })
+                            if (settings.menuMode != "off") add("Menu" to { menuOpen = true })
+                        }) }), keepShown = tabFocused, onInbox = { inboxOpen = true })
                     }
                     TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
@@ -1474,7 +1496,7 @@ internal fun EmptyHint(
     val reqs = remember { List(steps.size) { FocusRequester() } }
     // Two columns of three, so the steps stay above Continue Watching's row: ↑ ↓ in a column, ← → across.
     val half = (steps.size + 1) / 2
-    Column(modifier.padding(start = (56 * s).dp, top = (96 * s).dp)) {
+    Column(modifier.padding(start = (EDGE * s).dp, top = (96 * s).dp)) {
         Text("Glassio", color = Color.White, fontSize = (30 * s).sp, fontWeight = FontWeight.Light, letterSpacing = 4.sp)
         Text("YAHSUN", color = Color.White.copy(alpha = 0.8f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (4 * s).sp,
             modifier = Modifier.padding(start = (3 * s).dp, top = (2 * s).dp))
@@ -1628,7 +1650,7 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
 
 @Composable
 private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: FocusRequester, onSettings: () -> Unit, onMenu: (pressed: Boolean) -> Unit, modifier: Modifier,
-                   onProfile: () -> Unit = {}, onQuick: () -> Unit = {}, keepShown: Boolean = false, onInbox: () -> Unit = {}) {
+                   onProfile: () -> Unit = {}, onQuick: () -> Unit = {}, onMine: (() -> Unit)? = null, keepShown: Boolean = false, onInbox: () -> Unit = {}) {
     val settings = app.settings
     // The settings button opens the menu (as soon as it is selected, or with OK), or Settings when the menu is off.
     // A key pressed on it (OK, or Up again when it is already selected) always opens it: that is never by accident.
@@ -1666,7 +1688,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
     var weatherEnd by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     Row(
-        modifier.padding(top = (18 * s).dp, start = (56 * s).dp, end = (34 * s).dp).graphicsLayer { alpha = a }
+        modifier.padding(top = (18 * s).dp, start = (EDGE * s).dp, end = (EDGE * s).dp).graphicsLayer { alpha = a }
             .onGloballyPositioned { if (settings.clockPos == "right") weatherEnd = it.boundsInWindow().right },
         verticalAlignment = Alignment.Top,
     ) {
@@ -1713,9 +1735,12 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
                 BellButton(s, onInbox, bellReq) { barFocused = it }
+                if (onMine != null) ProfileButton(app, s, onMine, gearReq) { barFocused = it }
+                else {
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
                 GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
+                }
             }
             weatherRow()
         } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
@@ -1725,9 +1750,12 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
                 BellButton(s, onInbox, bellReq) { barFocused = it }
+                if (onMine != null) ProfileButton(app, s, onMine, gearReq) { barFocused = it }
+                else {
                 QuickButton(s, onQuick) { barFocused = it }
                 ProfileButton(app, s, onProfile) { barFocused = it }
                 GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
+                }
             }
         }
     }
@@ -1944,7 +1972,8 @@ private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFoc
 
 /** Who's watching: the profile on's first letter. */
 @Composable
-private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, "Who's watching", onClick, onFocus) { focused ->
+private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, req: FocusRequester? = null, onFocus: (Boolean) -> Unit) =
+    TopCircle(s, if (req != null) "Profile" else "Who's watching", onClick, onFocus, req) { _ ->
     val name = app.profiles.current().name
     // On the profile's own colour (its accent), as a streaming app's profile picture.
     Box(Modifier.size((15 * s).dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {
@@ -2024,7 +2053,7 @@ internal fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, fl
         Box(
             Modifier.fillMaxSize()
                 .background(Color(0xFF2A2C33).copy(alpha = if (focused) 0.92f else 0.78f))
-                .border(if (focused) 1.2.dp else 0.6.dp, Color.White.copy(alpha = if (focused) 0.55f else 0.12f), RoundedCornerShape(radius)),
+                .then(if (appleMotion()) Modifier else Modifier.border(if (focused) 1.2.dp else 0.6.dp, Color.White.copy(alpha = if (focused) 0.55f else 0.12f), RoundedCornerShape(radius))),
             contentAlignment = Alignment.Center, content = content,
         )
         return

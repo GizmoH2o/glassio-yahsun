@@ -403,20 +403,28 @@ internal open class ReminderActivity : Activity() {
             hint = Ui.text(Ui.medium, 21 * k, 0x8CFFFFFF.toInt())
         }
 
+        /** Dark in the light look too: its card is, and its words are white. */
+        override fun draw(canvas: Canvas) = LiveTheme.overVideo { super.draw(canvas) }
+
         override fun onDraw(c: Canvas) {
             val now = SystemClock.uptimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (now - last) / 1000f)
             last = now
             val moving = appear.step(dt)
+            small.color = LiveTheme.text
             val a = Ui.clamp(appear.value)
             val right = width - PANEL_MARGIN * k
             val left = right - PANEL_W * k
             val top = PANEL_MARGIN * k
-            val bottom = height - PANEL_MARGIN * k
+            // The Apple TV look: the glass is as tall as its channels need (one channel in a panel the screen's height looked unfinished).
+            val tall = height - PANEL_MARGIN * k
+            val wants = top + (196 + Math.max(1, rows.size) * (PANEL_ROW_H + PANEL_GAP) - PANEL_GAP + 2 + 76) * k
+            val bottom = if (LiveTheme.appleGlass()) Math.min(tall, wants) else tall
             c.translate((1 - a) * 120 * k, 0f)
             r.set(left, top, right, bottom)
             glow.color = Ui.alpha(0xF2161618.toInt(), a)
             c.drawRoundRect(r, 28 * k * LiveTheme.round, 28 * k * LiveTheme.round, glow)
+            glassEdge(c, r, 28 * k * LiveTheme.round, k, a)
             val x = left + 36 * k
             val tw = PANEL_W * k - 72 * k
             c.drawText(Ui.tr("AO VIVO AGORA", "ON NOW"), x, top + 62 * k, small)
@@ -520,12 +528,17 @@ internal open class ReminderActivity : Activity() {
             buttonOn.textAlign = Paint.Align.CENTER
         }
 
+        /** Dark in the light look too: its card is, and its words are white. */
+        override fun draw(canvas: Canvas) = LiveTheme.overVideo { super.draw(canvas) }
+
         override fun onDraw(c: Canvas) {
             val item = item!!
             val now = SystemClock.uptimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (now - last) / 1000f)
             last = now
             val moving = appear.step(dt)
+            small.color = LiveTheme.text        // (drawn dark in the light look: the colors as they are now)
+            buttonOn.color = LiveTheme.ink
             val a = Ui.clamp(appear.value)
             val w = Math.max(760f, 120 + buttonsWidth() / k) * k
             val h = 274 * k
@@ -535,6 +548,7 @@ internal open class ReminderActivity : Activity() {
             r.set(right - w, bottom - h, right, bottom)
             glow.color = Ui.alpha(0xF2161618.toInt(), a)
             c.drawRoundRect(r, 28 * k, 28 * k, glow)
+            glassEdge(c, r, 28 * k, k, a)
             // At the left, the show's picture (its name found on TMDB), else the channel's logo as it is.
             show.title = item.title
             val artUrl = LiveArt.of(context, show, Runnable { postInvalidate() })
@@ -620,6 +634,16 @@ internal open class ReminderActivity : Activity() {
     }
 
     companion object {
+        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        /** The Apple TV look: a card's fine light edge, as every other glass card has. */
+        private fun glassEdge(c: Canvas, r: RectF, round: Float, k: Float, a: Float) {
+            if (!LiveTheme.appleGlass()) return
+            edge.strokeWidth = 1.5f * k
+            edge.color = Ui.alpha(LiveTheme.sheetRim(), a)
+            c.drawRoundRect(r, round, round, edge)
+        }
+
         private const val EXTRA_ITEM = "com.glasslauncher.tv.live.extra.REMINDER"
         private const val STAYS_MS = 30_000L
         private const val PANEL_STAYS_MS = 60_000L

@@ -78,11 +78,10 @@ object Ds {
      * icon round; a row of a list (Settings, a menu, an episode) and a key [R_ROW]; a sheet or a floating panel
      * [R_SHEET]; pictures [R_CARD]. In the screen's scale units.
      */
-    const val R_CARD = 6f
-    const val R_CONTROL = 9f
-    const val R_ROW = 12f
+    const val R_CARD = 11f
+    const val R_ROW = 13f
     const val R_PANEL = 14f
-    const val R_SHEET = 20f
+    const val R_SHEET = 14f
     val Pill = RoundedCornerShape(50)
 }
 

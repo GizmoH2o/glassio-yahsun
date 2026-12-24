@@ -28,6 +28,12 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
     private var to = 0f
     private var slideAt = 0L
     private val slide = Spring.select()
+    /** Apple TV's motion (Settings › Home › Motion): the row glides, the focused card grows as the last one shrinks. */
+    private var apple = false
+    private val along = Spring.scroll()
+    private val grow = Spring.select()
+    private var before = -1
+    private var glass: android.graphics.LinearGradient? = null
     private var k = 1f
     private lateinit var name: Paint
     private lateinit var show: Paint
@@ -45,6 +51,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         note = Ui.text(Ui.medium, 25 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         chip = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        glass = null
     }
 
     fun open(): Boolean {
@@ -58,6 +65,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
 
     fun step(dt: Float): Boolean {
         var moving = slide.step(dt)
+        if (apple) moving = along.step(dt) or grow.step(dt) or moving
         if (prime && pos != to) {
             val t = if (Spring.still) 1f else (SystemClock.uptimeMillis() - slideAt) / PRIME_MS.toFloat()
             pos = if (t >= 1) to else from + (to - from) * primeEase(t)
@@ -78,9 +86,47 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         slideAt = SystemClock.uptimeMillis()
     }
 
+    /**
+     * The Apple TV look: always under the player's progress line, the keys coming to it from there. Its lists for what's
+     * playing, without taking the keys.
+     */
+    fun ready() {
+        if (!opened) fillIn(false)
+    }
+
+    /** The first group: ▲ leaves the row, for the player above it. */
+    fun top(): Boolean = filter == 0
+
+    /** The row under the player, as far along as [a] (0..1); its cards white only while the keys are here. */
+    fun drawUnder(c: Canvas, a: Float) {
+        if (lists.isEmpty()) return
+        c.save()
+        c.translate(0f, (1 - a) * 120 * k)
+        c.save()
+        c.translate(0f, (UNDER_CHIP_Y - CHIP_Y) * k)
+        drawChips(c)
+        c.restore()
+        c.translate(0f, (UNDER_CARD_Y - CARD_Y) * k)
+        val list = lists[filter]
+        val at = along.value
+        val lo = Math.max(0, Math.floor(at.toDouble()).toInt() - 1)
+        val hi = Math.min(list.size, Math.ceil(at.toDouble()).toInt() + VISIBLE + 1)
+        for (i in lo until hi) if (i != focus) glassCard(c, list[i], i - at, if (opened && i == before) 1 - Ui.clamp(grow.value) else 0f, false)
+        if (focus in lo until hi) glassCard(c, list[focus], focus - at, if (opened) grow.value else 0f, opened)
+        c.restore()
+    }
+
     /** Opens on Recent (Favorites when `favorites`, or nothing's recent), the playing channel in focus when it's there. */
     fun show(favorites: Boolean) {
-        val lineup = view.lineup() ?: return
+        if (!fillIn(favorites)) return
+        opened = true
+        slide.snap(0f)
+        slide.target = 1f
+        view.invalidate()
+    }
+
+    private fun fillIn(favorites: Boolean): Boolean {
+        val lineup = view.lineup() ?: return false
         names.clear()
         lists.clear()
         add(Ui.tr("Recentes", "Recent"), view.historyChannels())
@@ -90,14 +136,12 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         val own = group != null && lineup.categories.indexOf(group) > 1
         if (own) add(group!!.name!!, group.channels)
         if (lineup.categories.size > 1) add(Ui.tr("Todos", "All"), lineup.categories[1].channels)
-        if (lists.isEmpty()) return
+        if (lists.isEmpty()) return false
         filter = if (favorites && recent < lists.size) recent else 0
         prime = Prefs.primeMotion()
+        apple = LiveTheme.appleGlass()
         focusPlaying()
-        opened = true
-        slide.snap(0f)
-        slide.target = 1f
-        view.invalidate()
+        return true
     }
 
     private fun add(title: String, list: List<Xtream.Channel>?) {
@@ -117,6 +161,9 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         }
         first = window(focus, list.size, VISIBLE, 0)
         slideTo(true)
+        before = -1
+        along.snap(first.toFloat())
+        grow.snap(1f)
     }
 
     /** ◀ ▶ ▲ ▼ and OK; false for the rest. */
@@ -126,12 +173,14 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 val to = Math.max(0, Math.min(list.size - 1, focus + (if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1)))
                 if (to != focus) {
+                    before = focus
+                    grow.snap(0f)
+                    grow.target = 1f
                     focus = to
                     first = window(focus, list.size, VISIBLE, first)
-                    if (prime) {
-                        slideTo(false)
-                        view.invalidate()
-                    }
+                    along.target = first.toFloat()
+                    if (prime) slideTo(false)
+                    if (prime || apple) view.invalidate()
                     val ch = list[focus]
                     LiveSpeech.say(view, view.spoken(ch))
                 }
@@ -171,6 +220,13 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
                 val alpha = peek(-slot)
                 card(c, list[i], slot, i == focus, alpha)
             }
+        } else if (apple) {
+            // Apple TV's: the cards either side show at the screen's edges; the focused one last, over its neighbours.
+            val at = along.value
+            val lo = Math.max(0, Math.floor(at.toDouble()).toInt() - 1)
+            val hi = Math.min(list.size, Math.ceil(at.toDouble()).toInt() + VISIBLE + 1)
+            for (i in lo until hi) if (i != focus) glassCard(c, list[i], i - at, if (i == before) 1 - Ui.clamp(grow.value) else 0f, false)
+            if (focus in lo until hi) glassCard(c, list[focus], focus - at, grow.value, true)
         } else {
             val last = Math.min(list.size, first + VISIBLE)
             // The focused one last: it's bigger, over its neighbours.
@@ -181,19 +237,77 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         c.restore()
     }
 
+    private fun edge(): Float = if (apple) AX else X
+
     private fun drawChips(c: Canvas) {
-        var x = X * k
+        var x = edge() * k
         for (i in names.indices) {
             val t = ellipsize(names[i], chip, 340 * k)
             val tw = chip.measureText(t)
             r.set(x, (CHIP_Y - 24) * k, x + tw + 44 * k, (CHIP_Y + 24) * k)
-            val on = i == filter
-            fill.color = if (on) LiveTheme.tile else LiveTheme.chip()
+            // Under the player with the keys above: the see-through pill of where you are, not of what's selected.
+            val here = i == filter
+            val on = here && (opened || !LiveTheme.appleGlass())
+            fill.color = if (on) LiveTheme.tile else if (here) 0x52FFFFFF else LiveTheme.chip()
             c.drawRoundRect(r, LiveTheme.button(r.height(), 24 * k * Math.min(1f, LiveTheme.round)), LiveTheme.button(r.height(), 24 * k * Math.min(1f, LiveTheme.round)), fill)
             chip.color = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
             c.drawText(t, x + 22 * k, CHIP_Y * k + Ui.halfCap(chip), chip)
             x = r.right + 12 * k
         }
+    }
+
+    /** The focused card's shadow, blurred once at half size (blurred again for every frame of a move, it cost 1 ms). */
+    private var shadowPic: android.graphics.Bitmap? = null
+    private val soft = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+
+    private fun shadow(): android.graphics.Bitmap = shadowPic ?: run {
+        val pad = SHADOW_PAD / 2
+        val b = android.graphics.Bitmap.createBitmap((A_W / 2 + 2 * pad).toInt(), (CARD_H / 2 + 2 * pad).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+        p.color = 0x80000000.toInt()
+        p.maskFilter = android.graphics.BlurMaskFilter(pad / 2, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        Canvas(b).drawRoundRect(pad, pad, pad + A_W / 2, pad + CARD_H / 2, 13f, 13f, p)
+        b.also { shadowPic = it }
+    }
+
+    /**
+     * A card of Apple TV's motion: see-through dark glass with light on its top edge (drawn, not blurred: no app can
+     * read the video behind); in focus white, grown by [g] (0..1), with a shadow.
+     */
+    private fun glassCard(c: Canvas, ch: Xtream.Channel, slot: Float, g: Float, on: Boolean) {
+        val left = (AX + slot * (A_W + A_GAP)) * k
+        val top = CARD_Y * k
+        val wd = A_W * k
+        val ht = CARD_H * k
+        if (left + wd < 0 || left > 1920 * k) return
+        c.save()
+        val z = if (Spring.still) 1f else 1 + A_GROW * g
+        c.scale(z, z, left + wd / 2, top + ht / 2)
+        r.set(left, top, left + wd, top + ht)
+        val rr = 26 * k
+        val solid = LiveTheme.highContrast
+        if (on) {
+            val pad = SHADOW_PAD * k
+            r.set(left - pad, top - pad + 14 * k, left + wd + pad, top + ht + pad + 14 * k)
+            c.drawBitmap(shadow(), null, r, soft)
+            r.set(left, top, left + wd, top + ht)
+            fill.color = LiveTheme.tile
+            c.drawRoundRect(r, rr, rr, fill)
+        } else {
+            fill.color = if (solid) 0xFF1C1C20.toInt() else 0x9E16161A.toInt()
+            c.drawRoundRect(r, rr, rr, fill)
+            if (glass == null) glass = android.graphics.LinearGradient(0f, top, 0f, top + ht, 0x66FFFFFF, 0x14FFFFFF, android.graphics.Shader.TileMode.CLAMP)
+            fill.shader = glass
+            fill.color = 0xFFFFFFFF.toInt()
+            fill.style = Paint.Style.STROKE
+            fill.strokeWidth = 1.5f * k
+            r.inset(0.75f * k, 0.75f * k)
+            c.drawRoundRect(r, rr, rr, fill)
+            fill.style = Paint.Style.FILL
+            fill.shader = null
+        }
+        words(c, ch, left, top, wd, on)
+        c.restore()
     }
 
     private fun card(c: Canvas, ch: Xtream.Channel, slot: Float, on: Boolean, alpha: Float) {
@@ -211,12 +325,28 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         }
         r.set(left, top, left + wd, top + ht)
         val rr = LiveTheme.rowRound(k, 20f)
-        val ink = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
         if (on && !prime) fill.setShadowLayer(24 * k, 0f, 10 * k, 0x99000000.toInt())
         fill.color = if (on) LiveTheme.tile else (LiveTheme.card and 0x00FFFFFF) or 0xE6000000.toInt()
         c.drawRoundRect(r, rr, rr, fill)
         fill.clearShadowLayer()
         if (!on) LiveTheme.rim(c, r, rr, 1.5f * k)
+        words(c, ch, left, top, wd, on)
+        // Prime Video's outline: white, 3 thick, 2 outside the card.
+        if (on && prime) {
+            fill.style = Paint.Style.STROKE
+            fill.strokeWidth = 3 * k
+            fill.color = 0xFFFFFFFF.toInt()
+            val g = 2 * k + 1.5f * k
+            r.set(left - g, top - g, left + wd + g, top + ht + g)
+            c.drawRoundRect(r, rr + g, rr + g, fill)
+            fill.style = Paint.Style.FILL
+        }
+        c.restore()
+    }
+
+    /** What a card says: its logo, number and badge, what's on, the minutes left and how far it is. */
+    private fun words(c: Canvas, ch: Xtream.Channel, left: Float, top: Float, wd: Float, on: Boolean) {
+        val ink = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
         val pad = 20 * k
         val inner = wd - 2 * pad
         logo.set(left + pad, top + pad, left + pad + 112 * k, top + pad + 56 * k)
@@ -249,17 +379,6 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             fill.color = if (on) LiveTheme.ink else LiveTheme.text
             c.drawRoundRect(left + pad, y, Math.max(left + pad + 6 * k, end), y + 6 * k, 3 * k, 3 * k, fill)
         }
-        // Prime Video's outline: white, 3 thick, 2 outside the card.
-        if (on && prime) {
-            fill.style = Paint.Style.STROKE
-            fill.strokeWidth = 3 * k
-            fill.color = 0xFFFFFFFF.toInt()
-            val g = 2 * k + 1.5f * k
-            r.set(left - g, top - g, left + wd + g, top + ht + g)
-            c.drawRoundRect(r, rr + g, rr + g, fill)
-            fill.style = Paint.Style.FILL
-        }
-        c.restore()
     }
 
     private fun onNow(ch: Xtream.Channel, now: Long): Xtream.Program? {
@@ -270,7 +389,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
 
     private fun later(c: Canvas, ch: Xtream.Channel) {
         val now = System.currentTimeMillis()
-        var x = X * k
+        var x = edge() * k
         val base = LATER_Y * k + Ui.halfCap(chip)
         chip.color = LiveTheme.pg(0xFFFFFFFF.toInt())
         var head = Ui.tr("Depois em ", "Later on ") + view.nameWithCountry(ch)
@@ -298,7 +417,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         }
         note.color = LiveTheme.pg(0xFFFFFFFF.toInt())
         note.textAlign = Paint.Align.RIGHT
-        c.drawText(Ui.tr("OK para assistir  ·  Voltar fecha", "OK tunes  ·  Back closes"), (1920 - X) * k, base, note)
+        c.drawText(Ui.tr("OK para assistir  ·  Voltar fecha", "OK tunes  ·  Back closes"), (1920 - edge()) * k, base, note)
         note.textAlign = Paint.Align.LEFT
     }
 
@@ -309,10 +428,19 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
 
     companion object {
         private const val VISIBLE = 5
-        private const val X = 96f
+        private val X: Float get() = LiveTheme.edge()
         private const val CARD_W = 326f
         private const val CARD_H = 214f
         private const val CARD_GAP = 24f
+        /** Apple TV's: 80 from the edges, five cards 320 wide, 40 apart; the focused one 7% bigger. */
+        private const val AX = 80f
+        private const val A_W = 320f
+        private const val A_GAP = 40f
+        private const val A_GROW = 0.07f
+        private const val SHADOW_PAD = 48f
+        /** Under the player's progress line (the Apple TV look). */
+        private const val UNDER_CHIP_Y = 784f
+        private const val UNDER_CARD_Y = 822f
         private const val CHIP_Y = 640f
         private const val CARD_Y = 686f
         private const val LATER_Y = 966f

@@ -34,10 +34,18 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
     var signKind = Xtream.XTREAM
     val sField = Spring.select()
 
+    /** Dark in the light look too: its words are the player's white ones, and were gone on a white page. */
     fun drawSignIn(c: Canvas) {
+        LiveTheme.overVideo { page(c) }
+        view.labelOn.color = LiveTheme.ink      // (shared with other pages: back to the look's own)
+        view.numberOn.color = Ui.alpha(LiveTheme.ink, 0.8f)
+        view.glow.color = LiveTheme.tile
+    }
+
+    private fun page(c: Canvas) {
         LiveTheme.background(c, w, h, 1f)
-        val x = 160 * k
-        Symbols.draw(context, c, "live_tv", x + 60 * k, 360 * k, 120 * k, 0xEBFFFFFF.toInt())
+        val x = (if (LiveTheme.ownDesign()) LiveTheme.edge() else 160f) * k
+        Symbols.draw(context, c, "live_tv", x + 60 * k, 360 * k, 120 * k, Ui.alpha(LiveTheme.text, 0.92f))
         c.drawText(Ui.tr("TV ao vivo", "Live TV"), x, 500 * k, view.bigTitle)
         c.drawText(Ui.tr("Entre com os dados do seu provedor de IPTV:", "Sign in with your IPTV provider's details:"), x, 556 * k, view.small)
         c.drawText(Ui.tr("Xtream Codes, um link M3U ou um portal MAG.", "Xtream Codes, an M3U link or a MAG portal."), x, 592 * k, view.small)
@@ -56,22 +64,27 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
             values[i + 1] = if (typed[i].isEmpty()) (if (optional(i)) Ui.tr("Opcional", "Optional") else "—") else if (secret) "••••••••" else typed[i]
         }
         val left = 1000 * k
-        val right = 1824 * k
+        val right = LiveTheme.right() * k
         val top = 300 * k
         val step = 82 * k
         val rowH = 72 * k
+        val row = LiveTheme.rowRound(k, 18f)
+        val button = LiveTheme.button(rowH, 18 * k)      // Sign in: a pill, as every button
         // Every row on faint glass (Glassio's rows), the button a little brighter, then the focus gliding over them.
         fill.shader = null
         for (i in 0 until rows) {
             r.set(left, top + i * step, right, top + i * step + rowH)
             fill.color = if (i == rows - 1) 0x24FFFFFF else 0x0FFFFFFF
-            c.drawRoundRect(r, 18 * k, 18 * k, fill)
+            val round = if (i == rows - 1) button else row
+            c.drawRoundRect(r, round, round, fill)
         }
         val fy = top + sField.value * step
         view.focusRect.set(left, fy, right, fy + rowH)
         grow(view.focusRect, GROW / 2)
         view.glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
-        c.drawRoundRect(view.focusRect, 18 * k, 18 * k, view.glow)
+        val near = Ui.clamp(sField.value - (rows - 2))      // on its way to the button, its corners grow to the pill's
+        val round = row + (LiveTheme.button(view.focusRect.height(), 18 * k) - row) * near
+        c.drawRoundRect(view.focusRect, round, round, view.glow)
         view.labelOn.color = LiveTheme.ink
         view.numberOn.color = Ui.alpha(LiveTheme.ink, 0.8f)
         for (pass in 0 until 2) {

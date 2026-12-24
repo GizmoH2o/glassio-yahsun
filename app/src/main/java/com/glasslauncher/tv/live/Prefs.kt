@@ -41,6 +41,13 @@ internal object Prefs {
         return a != null && File(a.filesDir, "ui_prime").exists()
     }
 
+    /** Settings › Home › Motion is Apple TV (with the Glassio design and its Apple TV page look). */
+    @JvmStatic
+    fun appleMotion(): Boolean {
+        val a = app
+        return a != null && LiveTheme.apple() && File(a.filesDir, "ui_apple").exists()
+    }
+
     /** Live TV reads as Glassio does (Settings › Look & motion). "auto": the TV's own language. */
     @JvmStatic
     fun language(): String {

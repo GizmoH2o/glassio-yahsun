@@ -1207,7 +1207,7 @@ internal class Multiview : Activity() {
             meta = Ui.text(Ui.regular, 19.5f * k, 0xFFD0D0D4.toInt())
             big = Ui.text(Ui.medium, 27 * k, 0xCCFFFFFF.toInt())
             hint = Ui.text(Ui.medium, 21 * k, 0xFFD0D0D4.toInt())
-            pill = Ui.text(Ui.semibold, 18 * k, LiveTheme.ink)
+            pill = Ui.badge(Ui.semibold, 18 * k, LiveTheme.ink)
             shade = Paint()
             frame.strokeWidth = 4.5f * k
             relayout()

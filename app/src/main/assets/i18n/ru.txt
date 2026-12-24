@@ -1186,7 +1186,6 @@ Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	
 Keep the channel playing	Канал продолжает играть
 Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	При выходе из эфира на главный экран или в поиск канал продолжается в маленьком окне. OK возвращает на весь экран, «Назад» закрывает
 Presets	Наборы настроек
-Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Много настроек сразу: Простой, Кино, Спорт или Быстрый. Сначала видно, что изменится, и всё можно отменить
 Use it	Применить
 Undo the preset	Отменить набор
 As it was before	Всё как раньше
@@ -1224,3 +1223,18 @@ A calm Home: your lists, what's on and your apps	Спокойная главна
 Big pictures that move, and trailers	Большие живые картинки и трейлеры
 Your teams first, everywhere	Ваши команды везде на первом месте
 For a slower TV: the smoothest it can be	Для медленного ТВ: максимально плавно
+A new look: Apple TV's	Новый вид: как у Apple TV
+Apple TV look	Вид Apple TV
+Home, Live TV and Settings look and move as one	Главная, ТВ и настройки выглядят и двигаются одинаково
+Keep mine	Оставить мой
+Live TV's channels are under the player	Каналы ТВ — под плеером
+Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Много настроек сразу: Вид Apple TV, Простой, Кино, Спортивный болельщик или Быстрый. Сначала видно, что изменится, и всё можно отменить
+Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above	Prime Video: главная двигается как в Prime Video (выбранная карточка остаётся слева с рамкой, ряд скользит под ней, текст и картинка меняются в его темпе). Apple TV: выбранная карточка приподнимается и наклоняется, без рамки. Glassio: карточки приподнимаются, название меняется как указано выше
+Profile	Профиль
+Selected buttons and rows are white	Выбранные кнопки и строки белые
+Settings in panels, in Live TV too	Настройки в панелях, и в ТВ тоже
+The Apple TV look is on. To undo it: Settings › Presets	Вид Apple TV включён. Отменить: Настройки › Наборы настроек
+The selected card lifts and leans, with no outline	Выбранная карточка приподнимается и наклоняется, без рамки
+Use the Apple TV look	Включить вид Apple TV
+Who's watching	Кто смотрит
+Quick panel	Быстрая панель

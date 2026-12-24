@@ -117,10 +117,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /** The page's left edge, as the big picture's text (dp at 960 wide). */
-internal const val EDGE = 48f
+internal const val EDGE = 40f
 private const val ROW_GAP = 14f
 // 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
-internal const val AIRING_W = 136f
+internal const val AIRING_W = 160f
 private const val WATCH_W = 168f
 private const val POSTER_W = 100f
 /** A poster rested on opens up to this much wider (its picture on top, its details under it). */
@@ -432,7 +432,7 @@ internal fun HomePage(
     var selected by remember { mutableStateOf<HeroItem?>(null) }
     // The selected title takes over the picture once you stop on it (not on every step along a row).
     var picked by remember { mutableStateOf<HeroItem?>(null) }
-    val primeMotion = settings.motion != "smooth" && !LocalReduceMotion.current
+    val primeMotion = settings.primeMotion && !LocalReduceMotion.current
     LaunchedEffect(selected?.key) {
         val sel = selected
         if (sel == null) { picked = null; return@LaunchedEffect }
@@ -614,7 +614,7 @@ internal fun HomePage(
             else minOf(bottom - screenPx + margin, top - 70 * s * density).coerceAtLeast(0f)
         // Prime Video's motion: 400 ms on its own curve (measured from recordings); Glassio's: 420 ms, settling slowly.
         if (reduceMotion) offset.snapTo(target)
-        else if (settings.motion != "smooth") atOwnSpeed(settings.homeTvSpeed) { offset.animateTo(target, tween(PRIME_PAGE_MS, easing = PrimePageEasing)) }
+        else if (settings.primeMotion) atOwnSpeed(settings.homeTvSpeed) { offset.animateTo(target, tween(PRIME_PAGE_MS, easing = PrimePageEasing)) }
         else offset.animateTo(target, tween(420, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
     }
     val heroH = screenH * 0.66f
@@ -738,7 +738,8 @@ internal fun HomePage(
                             val own = com.glasslauncher.tv.data.HomeRows.name(settings.homeNames, part.name)
                             if (own.isNotEmpty()) RawText(own, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold)
                             else Text(title, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold)
-                            if (note.isNotBlank()) {
+                            // (Motion › Apple TV: the heading alone, as on Apple TV.)
+                            if (note.isNotBlank() && !appleMotion()) {
                                 Spacer(Modifier.width((8 * s).dp))
                                 Text(note, color = Color.White.copy(alpha = 0.5f), fontSize = (7.5f * s).sp, modifier = Modifier.padding(bottom = (1.5f * s).dp))
                             }
@@ -1030,6 +1031,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     // Prime Video's motion (Settings › Home › Motion): the selected card stays in its place at the left and the row
     // slides under it; the outline is drawn at that place (it never moves); the card that slid out to the left dims.
     val prime = LocalPrimeMotion.current
+    val apple = appleMotion()
     val followTv = (LocalContext.current.applicationContext as GlassApp).settings.homeTvSpeed
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Each card's size (the outline takes the selected one's: a card that never changes size reports it only once).
@@ -1065,16 +1067,22 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
             }
         }
     }
-    CompositionLocalProvider(*(if (prime) arrayOf(LocalBringIntoViewSpec provides NoPageScroll) else emptyArray())) {
+    // Apple TV's: the row moves only when the card selected would leave the screen, and then shows the start of the next.
+    val margin = with(density) { (EDGE * s).dp.toPx() }
+    val appleRowScroll = remember(margin) { AppleRowScroll(margin) }
+    CompositionLocalProvider(*(if (prime) arrayOf(LocalBringIntoViewSpec provides NoPageScroll)
+        else if (apple) arrayOf(LocalBringIntoViewSpec provides appleRowScroll) else emptyArray())) {
     LazyRow(
         state = state,
         modifier = Modifier.fillMaxWidth().onFocusChanged {
             if (inside && !it.hasFocus) leftAt = android.os.SystemClock.uptimeMillis()
             inside = it.hasFocus
         }.focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
+        horizontalArrangement = Arrangement.spacedBy(((if (apple) APPLE_GAP else 9f) * s).dp),
         // Prime Video's: room after the last card, so it too can come to the place at the left.
-        contentPadding = PaddingValues(start = (EDGE * s).dp, end = (if (prime) (960 - EDGE - 110) * s else EDGE * s).dp, top = (6 * s).dp, bottom = (6 * s).dp),
+        contentPadding = PaddingValues(start = (EDGE * s).dp, end = (if (prime) (960 - EDGE - 110) * s else EDGE * s).dp,
+            // (Apple TV's: room for the lift, its shadow.)
+            top = ((if (apple) 12 else 6) * s).dp, bottom = ((if (apple) 12 else 6) * s).dp),
     ) {
         itemsIndexed(keys, key = { _, k -> k }) { i, k ->
             // A card new to the row fades in, one taken out fades away (no sliding: a card opening up wide moves the
@@ -1100,7 +1108,7 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
         val w = with(density) { focusedSize.width.toDp() }; val h = with(density) { focusedSize.height.toDp() }
         Box(Modifier.offset(x = (EDGE * s - gap - stroke).dp, y = (6 * s - gap - stroke).dp)
             .size(w + ((gap + stroke) * 2).dp, h + ((gap + stroke) * 2).dp).zIndex(2f)
-            .border(stroke.dp, Color.White, RoundedCornerShape((6f * s + gap + stroke).dp)))
+            .border(stroke.dp, Color.White, RoundedCornerShape((Ds.R_CARD * s + gap + stroke).dp)))
     }
     }
 }
@@ -1131,7 +1139,7 @@ private fun HeroText(
     val backing = if (LocalHighContrast.current) Modifier.clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(Color.Black.copy(alpha = 0.78f)).padding((8 * s).dp) else Modifier
     // High contrast: the solid backing clips what's in it, so it's as wide as the buttons' row (380 cut the last button,
     // "+ My Lis…"), and wider with a larger text size.
-    Column(modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp).width((if (LocalHighContrast.current) 420 * textGrow() else 330f).let { (it * s).dp }).then(backing)) {
+    Column(modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp).width((if (LocalHighContrast.current) 420 * textGrow() else 410f).let { (it * s).dp }).then(backing)) {
         // In steps or Quick the page fades the words itself: only the current title's are drawn (an AnimatedContent with
         // no transition kept the old ones a frame longer, and a busy start-up left both on screen). All at once: they fade.
         val words: @Composable (HeroItem) -> Unit = { it ->
@@ -1155,7 +1163,7 @@ private fun HeroText(
                         modifier = Modifier.border(0.8.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape((2.5f * s).dp)).padding(horizontal = (4 * s).dp, vertical = (0.5f * s).dp))
                     if (it.genres.isNotEmpty()) {
                         Spacer(Modifier.width((7 * s).dp))
-                        Text(it.genres.joinToString(" · "), color = Color.White.copy(alpha = 0.85f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(it.genres.take(2).joinToString(" · "), color = Color.White.copy(alpha = 0.85f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (it.progress >= 0f && it.sub.isNotBlank()) {
@@ -1292,6 +1300,31 @@ internal fun backKey(): (KeyEvent) -> Boolean {
     }
 }
 
+/** Settings › Home › Motion › Apple TV: a selected picture grows a tenth; the space between cards, ×scale. */
+internal const val APPLE_LIFT = 1.1f
+internal const val APPLE_GAP = 18f
+/** Opened into its wide card it stays lifted, less (it's far wider: a tenth would cover the posters beside it). */
+private const val APPLE_OPEN_LIFT = 1.03f
+
+/** Settings › Home › Motion is Apple TV. */
+@Composable
+internal fun appleMotion(): Boolean =
+    (LocalContext.current.applicationContext as? GlassApp)?.settings?.appleMotion == true
+
+/** Apple TV's way along a row: it moves only as far as shows the whole selected card, [margin] px from the screen's edge. */
+@OptIn(ExperimentalFoundationApi::class)
+internal class AppleRowScroll(private val margin: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = appleRowMove(offset, size, containerSize, margin)
+}
+
+/** How far a row [width] wide moves to show a card at [at], [size] wide, [margin] from either edge (0: it stays). Pure. */
+internal fun appleRowMove(at: Float, size: Float, width: Float, margin: Float): Float = when {
+    // (Wider than fits: its start.)
+    at < margin || size > width - 2 * margin -> at - margin
+    at + size > width - margin -> at + size - (width - margin)
+    else -> 0f
+}
+
 /**
  * A card's selected look: it grows a little and gets a white outline. [apple] (Settings › Page look, Apple TV by
  * default): no outline; it lifts a little higher, with a sheen over it, its corners the rows' (unless [radius] is rounder).
@@ -1300,11 +1333,12 @@ internal fun backKey(): (KeyEvent) -> Boolean {
 internal fun Modifier.cardFocus(s: Float, focused: Boolean, radius: Float = Ds.R_CARD, grow: Float = 1.07f, apple: Boolean = appleLook()): Modifier {
     // Prime Video's motion: the card doesn't grow or lift; in a row the row draws the outline at its place, elsewhere
     // (a grid) the card has it.
+    val lifted = appleMotion() && apple
     if (LocalPrimeMotion.current) return this.markCardOrigin(focused).zIndex(if (focused) 1f else 0f)
-        .then(if (LocalInPrimeRow.current) Modifier else Modifier.primeOutline(focused, s, radius)).clip(RoundedCornerShape((radius * s).dp))
+        .then(if (LocalInPrimeRow.current) Modifier else Modifier.primeOutline(focused, s, maxOf(radius, Ds.R_CARD))).clip(RoundedCornerShape((maxOf(radius, Ds.R_CARD) * s).dp))
     // (An opened wide card, barely lifted, stays so: bigger, it would crowd the posters beside it.)
-    val sc = liftOf(focused, if (apple && grow >= 1.05f) grow + 0.03f else grow)
-    val shape = RoundedCornerShape(((if (apple) maxOf(radius, Ds.R_ROW) else radius) * s).dp)
+    val sc = liftOf(focused, if (lifted && grow >= 1.05f) APPLE_LIFT else if (apple && grow >= 1.05f) grow + 0.03f else grow)
+    val shape = RoundedCornerShape((maxOf(radius, Ds.R_CARD) * s).dp)
     val strong = LocalHighContrast.current
     val ring = LocalTheme.current.ink
     val outline = focused && (!apple || strong)
@@ -1346,7 +1380,8 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
                 Text(airDay(e.released, now), color = Color.White.copy(alpha = 0.75f), fontSize = (6 * s).sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width((3 * s).dp))
-                Text(if (e.released <= now) "Out now" else "in " + airIn(e.released, now), color = if (e.released <= now) GREEN else RED,
+                // Later than a day from now: the day and the time say it.
+                if (e.released - now < 24 * 3600_000L) Text(if (e.released <= now) "Out now" else "in " + airIn(e.released, now), color = if (e.released <= now) GREEN else RED,
                     fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
@@ -1364,7 +1399,8 @@ private fun daysBetween(now: Long, at: Long): Int {
 /** "Today 01:40", "Tomorrow 23:30", "Friday 11:15", "Mon 3 Nov 20:00". */
 private fun airDay(at: Long, now: Long): String {
     // Out already: the day is what tells (Yesterday · Out now); the hour only while it's still to come.
-    val time = if (at <= now) "" else Dates.time(at)
+    // (Nor when it's within a day: "in 20h 46m" beside it says so, and both didn't fit the card.)
+    val time = if (at <= now || at - now < 24 * 3600_000L) "" else Dates.time(at)
     val d = daysBetween(now, at)
     val day = when {
         d == 0 -> "Today"
@@ -1564,8 +1600,10 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     styled: Boolean = false) {
     val ctx = LocalContext.current
     val service = app?.settings?.posterService ?: true
-    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(item, service) else null, item.key, styled, service) {
-        if (styled && app != null && value == null) value = PosterArt.get(app, item, service)
+    val apple = appleMotion()
+    val corner = PosterArt.cornerOf(if (look.wide) POSTER_W * WIDE_POSTER else POSTER_W)
+    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(item, service, corner) else null, item.key, styled, service, corner) {
+        if (styled && app != null && value == null) value = PosterArt.get(app, item, service, corner)
         if (!styled) value = null
     }
     var focused by remember { mutableStateOf(false) }
@@ -1628,10 +1666,10 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen)
             .posterTilt(focused && !open)
-            .cardFocus(s, focused, 5f, if (open) (if (look.wide) 1.0f else 1.03f) else 1.06f)
+            .cardFocus(s, focused, 5f, if (open) (if (look.wide && !apple) 1.0f else APPLE_OPEN_LIFT) else 1.06f)
             .background(cardBg)
-            // Wide and open: a white outline, as on the streaming apps (the trailer plays inside it).
-            .then(if (look.wide && open && focused) Modifier.border((1.8f * s).dp, Color.White, RoundedCornerShape((5 * s).dp)) else Modifier)
+            // Wide and open: a white outline, as on the streaming apps (the trailer plays inside it); Apple TV's motion: none.
+            .then(if (look.wide && open && focused && !apple) Modifier.border((1.8f * s).dp, Color.White, RoundedCornerShape((5 * s).dp)) else Modifier)
             .watchedBar(item.key, s),
     ) {
         // Its wide picture loads (unseen) as soon as it's selected: the poster fades into it once it's there, never into an empty card.
@@ -1874,7 +1912,7 @@ private fun AppTile(
     val back = backKey()
     // The theme's own tile (Settings › Look: Still Glass glass, Frosted frosted, Black AMOLED black…), as the original
     // Glassio's dock draws its icons; the corners as the selection's (cardFocus clips to the same).
-    val radius = (if (appleLook()) maxOf(7f, Ds.R_ROW) else 7f) * s
+    val radius = Ds.R_CARD * s
     // Only while it's on screen: Home is one long page, and every glass tile below the rows redrew its piece of the
     // picture with each frame the page moved (half of Home's frames late on the TV with Still Glass).
     var onScreen by remember { mutableStateOf(false) }
@@ -1888,7 +1926,7 @@ private fun AppTile(
                 // White tiles (Black on white): the selected one gets a dark ring. Lifted a little and a shade greyer, it
                 // was hard to pick out among the others.
                 .then(if (focused && app.settings.tileStyle == "bow") Modifier.border((2.2f * s).dp, Ds.Ink,
-                    RoundedCornerShape(((if (appleLook()) maxOf(7f, Ds.R_ROW) else 7f) * s).dp)) else Modifier),
+                    RoundedCornerShape((Ds.R_CARD * s).dp)) else Modifier),
             contentAlignment = Alignment.Center,
         // Settings › Apps & icons › App tiles: Glass (live, the picture through) or Frosted (the theme's frosted plate,
         // as the Apps folder draws many tiles: lighter for a slow TV).

@@ -1185,7 +1185,6 @@ Nothing in the next 7 days. Episodes show here as soon as they're in the guide.	
 Keep the channel playing	Laisser la chaîne en lecture
 Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	En quittant le direct pour l'accueil ou la recherche, la chaîne continue dans une petite fenêtre. OK dessus revient en plein écran, Retour la ferme
 Presets	Préréglages
-Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Plusieurs réglages à la fois : Simple, Cinéma, Fan de sport ou Rapide. Vous voyez d'abord ce qui change et pouvez annuler
 Use it	Utiliser
 Undo the preset	Annuler le préréglage
 As it was before	Comme avant
@@ -1223,3 +1222,18 @@ A calm Home: your lists, what's on and your apps	Un accueil calme : vos listes, 
 Big pictures that move, and trailers	De grandes images animées et des bandes-annonces
 Your teams first, everywhere	Vos équipes d'abord, partout
 For a slower TV: the smoothest it can be	Pour une TV plus lente : le plus fluide possible
+A new look: Apple TV's	Un nouveau style : celui d'Apple TV
+Apple TV look	Style Apple TV
+Home, Live TV and Settings look and move as one	Accueil, TV en direct et Réglages ont le même style et les mêmes mouvements
+Keep mine	Garder le mien
+Live TV's channels are under the player	Les chaînes de la TV en direct sont sous le lecteur
+Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Plusieurs réglages à la fois : Style Apple TV, Simple, Cinéma, Fan de sport ou Rapide. Vous voyez d'abord ce qui change et pouvez annuler
+Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above	Prime Video : l'accueil bouge comme Prime Video (la carte choisie reste à gauche avec un contour, la rangée glisse dessous, le texte et l'image changent à son rythme). Apple TV : la carte choisie se soulève et s'incline, sans contour. Glassio : les cartes se soulèvent, avec le changement de titre ci-dessus
+Profile	Profil
+Selected buttons and rows are white	Les boutons et lignes choisis sont blancs
+Settings in panels, in Live TV too	Réglages en panneaux, aussi dans la TV en direct
+The Apple TV look is on. To undo it: Settings › Presets	Le style Apple TV est activé. Pour annuler : Réglages › Préréglages
+The selected card lifts and leans, with no outline	La carte choisie se soulève et s'incline, sans contour
+Use the Apple TV look	Utiliser le style Apple TV
+Who's watching	Qui regarde
+Quick panel	Panneau rapide

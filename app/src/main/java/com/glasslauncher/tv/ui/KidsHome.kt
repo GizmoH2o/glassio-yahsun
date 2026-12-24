@@ -186,8 +186,8 @@ private fun KidsPoster(h: HeroItem, s: Float, modifier: Modifier, onClick: () ->
     // The poster style (Settings › Home), with Kids Home's round corners: painted once (PosterArt), the plain poster till then.
     val app = ctx.applicationContext as GlassApp
     val styled = app.settings.posterStyle; val service = app.settings.posterService
-    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(h, service, round = true) else null, h.key, styled, service) {
-        if (styled && value == null) value = PosterArt.get(app, h, service, round = true)
+    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(h, service, corner = PosterArt.KIDS_CORNER) else null, h.key, styled, service) {
+        if (styled && value == null) value = PosterArt.get(app, h, service, corner = PosterArt.KIDS_CORNER)
         if (!styled) value = null
     }
     // 2:3, as posters are (the painted edge runs right round it).

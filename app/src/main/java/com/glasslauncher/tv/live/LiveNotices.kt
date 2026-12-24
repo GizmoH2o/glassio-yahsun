@@ -109,7 +109,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         val a = if (t < NOTICE_IN) easeOut(t / NOTICE_IN.toFloat())
         else if (t < NOTICE_IN + NOTICE_HOLD) 1f else 1f - easeIn((t - NOTICE_IN - NOTICE_HOLD) / NOTICE_OUT.toFloat())
         noticeText.typeface = Ui.medium
-        noticeText.textSize = 26 * k
+        noticeText.textSize = Ui.step(26 * k)
         noticeText.color = 0xFFFFFFFF.toInt()
         val s = view.ellipsize(notice, noticeText, 1200 * k)
         val tw = noticeText.measureText(s)

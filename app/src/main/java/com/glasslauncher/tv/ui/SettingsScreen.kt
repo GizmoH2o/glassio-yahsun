@@ -302,15 +302,15 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         Category("Home") {
             val preset = Presets.on(st)
             listOf(
-                Act("Presets", "Many settings at once: Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it", preset) {
+                Act("Presets", "Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it", preset) {
                     dialog = MenuDialog("Presets", Presets.ALL.map { p -> p.name to {
                         scope.launch {
                             kotlinx.coroutines.delay(80)
-                            dialog = MenuDialog(p.name, listOf("Use it" to { Presets.use(st, p); toast(ctx, Lang.tr(p.name) + " ✓") }, "Cancel" to { }),
+                            dialog = MenuDialog(p.name, listOf("Use it" to { Presets.use(st, p); Presets.tellLive(ctx, st); toast(ctx, Lang.tr(p.name) + " ✓") }, "Cancel" to { }),
                                 sub = p.changes.joinToString("\n") { Lang.tr(it) })
                         }
                         Unit
-                    } } + (if (preset.isEmpty()) emptyList() else listOf("Undo the preset" to { Presets.undo(st); toast(ctx, "As it was before") })))
+                    } } + (if (preset.isEmpty()) emptyList() else listOf("Undo the preset" to { Presets.undo(st); Presets.tellLive(ctx, st); toast(ctx, "As it was before") })))
                 },
                 Adjust("Accent colour", "LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV page", {
                     (ACCENTS.firstOrNull { it.first == st.accent } ?: ACCENTS[0]).second.first
@@ -406,9 +406,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Changing title", "Quick: the words fade out as the picture crossfades, and the new ones fade in as it ends (under a second). In steps: one after the other, slower. All at once: words and picture together",
                     { when (st.heroChange) { "fade" -> "All at once"; "steps" -> "In steps"; else -> "Quick" } },
                     { st.heroChange = cycle(listOf("quick", "steps", "fade"), st.heroChange, it) }),
-                Adjust("Motion", "Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Glassio: cards lift, and the title change above",
-                    { if (st.motion == "smooth") "Glassio" else "Prime Video" },
-                    { st.motion = cycle(listOf("prime", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setPrimeMotion(ctx, st.motion != "smooth") }),
+                Adjust("Motion", "Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above",
+                    { when (st.motion) { "smooth" -> "Glassio"; "apple" -> "Apple TV"; else -> "Prime Video" } },
+                    { st.motion = cycle(listOf("prime", "apple", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }),
                 Adjust("Going down the page", "Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened",
                     { if (st.heroScroll == "stay") "Stays" else "Scrolls away" },
                     { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }),
@@ -662,7 +662,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Save to the Trakt watchlist too", "The + button also adds the title on Trakt", { st.libraryToTrakt }, { st.libraryToTrakt = it }),
                 Adjust("Page look", "Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before",
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
-                    { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it) }),
+                    { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
                 Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it."),
             )
@@ -1765,7 +1765,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     LaunchedEffect(Unit) { delay150(); runCatching { firstCat.requestFocus() } }
 
     val th = LocalTheme.current
-    ThemePage { Box(Modifier.fillMaxSize().padding(start = (34 * s).dp, end = (34 * s).dp, top = (22 * s).dp, bottom = (14 * s).dp)) {
+    ThemePage { Box(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (24 * s).dp, bottom = (14 * s).dp)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
             Box(Modifier.width((200 * s).dp).fillMaxHeight()) {
                 // Scrolls when the list is taller than the screen (the last entry, About, was cut off).
@@ -1834,8 +1834,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             text.contains(query, ignoreCase = true)
                         }.distinctBy { r -> when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; else -> r.hashCode().toString() } }
                         if (found.isEmpty()) Text("No setting matches.", color = Text2, fontSize = (12 * s).sp, modifier = Modifier.padding(start = (2 * s).dp))
-                        else WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth().focusRequester(results).focusGroup(), verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
-                            items(found.size) { i -> RowView(found[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) }
+                        else WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth().focusRequester(results).focusGroup(), verticalArrangement = Arrangement.spacedBy(((if (appleMotion()) 0 else if (appleLook()) 2 else 4) * s).dp)) {
+                            items(found.size) { i -> InPanel(i, found, s) { RowView(found[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) } }
                         } }
                     } else if (c.kind == Kind.Phone) PhonePane(app, s)
                     else if (c.kind == Kind.About) AboutPane(app, s, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } })
@@ -1848,8 +1848,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                                 advanced = !advanced; SettingsAsk.advanced = if (advanced) c.title else "" } + (if (advanced) rest else emptyList())
                         // Each page from its top, not where the last one was scrolled to.
                         val at = remember(c.title) { androidx.compose.foundation.lazy.LazyListState() }
-                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = at, verticalArrangement = Arrangement.spacedBy(((if (appleLook()) 2 else 4) * s).dp)) {
-                            items(rows.size) { i -> RowView(rows[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) }
+                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = at, verticalArrangement = Arrangement.spacedBy(((if (appleMotion()) 0 else if (appleLook()) 2 else 4) * s).dp)) {
+                            items(rows.size) { i -> InPanel(i, rows, s) { RowView(rows[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) } }
                         } }
                     }
                 }
@@ -1957,25 +1957,60 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
 /** The Apple TV look's line under a page of settings: what the selected row does (the rows show their names only). */
 private object HelpLine {
     val text = mutableStateOf("")
+    /** Its name, over the explanation beside the rows (Motion › Apple TV). */
+    val title = mutableStateOf("")
 }
+
+/**
+ * Motion › Apple TV: a group of settings (the rows from one heading to the next) is one panel; each row draws its own
+ * piece of it, round at the group's top and foot.
+ */
+@Composable
+private fun InPanel(i: Int, rows: List<SRow>, s: Float, row: @Composable () -> Unit) {
+    if (rows[i] is Head || rows[i] is Note) { row(); return }
+    // One box for both looks: choosing the motion or a preset here rebuilt every row, and the focus jumped away from
+    // the one being changed.
+    val panel = appleMotion()
+    val (first, last) = panelEnds(rows.map { it is Head || it is Note }, i)
+    val r = (Ds.R_PANEL * s).dp
+    val th = LocalTheme.current
+    Box(if (!panel) Modifier.fillMaxWidth() else Modifier.fillMaxWidth()
+        .background(if (th.glass && !LocalHighContrast.current) th.ink.copy(alpha = 0.08f) else th.surface,
+            RoundedCornerShape(if (first) r else 0.dp, if (first) r else 0.dp, if (last) r else 0.dp, if (last) r else 0.dp))
+        .padding(start = (5 * s).dp, end = (5 * s).dp, top = ((if (first) 5 else 1) * s).dp, bottom = ((if (last) 5 else 1) * s).dp)) { row() }
+}
+
+/** Whether the row at [i] starts and ends its group; [breaks]: which rows are headings (or notes) between groups. Pure. */
+internal fun panelEnds(breaks: List<Boolean>, i: Int): Pair<Boolean, Boolean> =
+    (breaks.getOrNull(i - 1) ?: true) to (breaks.getOrNull(i + 1) ?: true)
 
 /** A page's rows above its help line (Settings › Page look: Apple TV); Classic: the rows alone, each with its description. */
 @Composable
 private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val apple = appleLook()
-    Column(Modifier.fillMaxSize()) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalHelpLine provides apple) { rows() }
-        if (apple) {
-            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HelpLine.text.value = "" } }
-            // Clear of the rows (a fine line over it) and of the screen's edge (TVs crop it a little).
-            ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
-            Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                // Two lines at the size small text is drawn at (legibleSp): at 52 the second was cut off.
-                modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp,
-                    end = ((if (MiniLive.now.value != null) 190 else 13) * s).dp,      // clear of the small picture in the corner
-                    top = (8 * s).dp, bottom = (16 * s).dp))
+    val beside = appleMotion()
+    // One layout for both, so changing the motion here keeps the rows (and the focus) as they are.
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((20 * s).dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalHelpLine provides (beside || apple)) { rows() }
+            if (apple && !beside) {
+                // Clear of the rows (a fine line over it) and of the screen's edge (TVs crop it a little).
+                ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
+                Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    // Two lines at the size small text is drawn at (legibleSp): at 52 the second was cut off.
+                    modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp,
+                        end = ((if (MiniLive.now.value != null) 190 else 13) * s).dp,      // clear of the small picture in the corner
+                        top = (8 * s).dp, bottom = (16 * s).dp))
+            }
+        }
+        // Motion › Apple TV: the explanation beside the rows, level with their top.
+        if (beside) Column(Modifier.width((190 * s * textGrow()).dp).padding(top = (8 * s).dp)) {
+            Text(HelpLine.title.value, color = LocalTheme.current.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height((6 * s).dp))
+            Text(HelpLine.text.value, color = Text2, fontSize = (12.5f * s).sp, lineHeight = (17 * s).sp, maxLines = 14, overflow = TextOverflow.Ellipsis)
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HelpLine.text.value = ""; HelpLine.title.value = "" } }
 }
 
 /** The heading over Settings' list where a group of pages starts (at the page named [title]); null inside a group. Pure. */
@@ -1995,8 +2030,9 @@ private val LocalHelpLine = androidx.compose.runtime.staticCompositionLocalOf { 
 private fun Label(title: String, desc: String, s: Float, modifier: Modifier, focused: Boolean) {
     val th = LocalTheme.current
     val help = LocalHelpLine.current
-    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc) {
-        if (focused) HelpLine.text.value = desc else if (HelpLine.text.value == desc) HelpLine.text.value = ""
+    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc, title) {
+        if (focused) { HelpLine.text.value = desc; HelpLine.title.value = title }
+        else if (HelpLine.text.value == desc && HelpLine.title.value == title) { HelpLine.text.value = ""; HelpLine.title.value = "" }
     }
     Column(modifier) {
         Text(title, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

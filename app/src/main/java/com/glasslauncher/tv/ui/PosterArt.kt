@@ -17,6 +17,8 @@ import coil3.toBitmap
 import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.data.HeroItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -36,33 +38,48 @@ object PosterArt {
     private const val W = 330
     private const val H = 495
     /** Bumped when the look changes: older pictures on disk are then made again. */
-    private const val LOOK = 3
+    private const val LOOK = 4
 
     private val mem = android.util.LruCache<String, ImageBitmap>(36)
     private val gate = Semaphore(2)
     private val failed = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** [round]: Kids Home's rounder corners (its painted edge follows them). */
-    private fun key(item: HeroItem, service: Boolean, round: Boolean = false) = "${item.key}|$service|$LOOK" + if (round) "|round" else ""
+    /** The painted edge's corners, by the poster's width (22 of Home's 250 px): it follows the card's own ([cornerOf]). */
+    const val CORNER = 0.088f
+    const val KIDS_CORNER = 0.154f
+
+    /** The corners of a poster [w] wide (×scale): the pictures' own (Ds.R_CARD). In hundredths, so near widths share one. */
+    fun cornerOf(w: Float): Float = Math.round(Ds.R_CARD / w * 100f) / 100f
+
+    private fun key(item: HeroItem, service: Boolean, corner: Float = CORNER) = "${item.key}|$service|$LOOK" + when (corner) { CORNER -> ""; KIDS_CORNER -> "|round"; else -> "|$corner" }
 
     /** Already made, in memory (no waiting): for a card's first frame. */
-    fun cached(item: HeroItem, service: Boolean, round: Boolean = false): ImageBitmap? = mem.get(key(item, service, round))
+    fun cached(item: HeroItem, service: Boolean, corner: Float = CORNER): ImageBitmap? = mem.get(key(item, service, corner))
 
     /** The poster for [item]: from memory, else from disk, else made now (background). Null if it can't be made. */
-    suspend fun get(app: GlassApp, item: HeroItem, service: Boolean, round: Boolean = false): ImageBitmap? {
-        val k = key(item, service, round)
+    suspend fun get(app: GlassApp, item: HeroItem, service: Boolean, corner: Float = CORNER): ImageBitmap? {
+        val k = key(item, service, corner)
         mem.get(k)?.let { return it }
         // Not made a minute ago (no picture, no connection): not asked again straight away.
-        failed[k]?.let { if (System.currentTimeMillis() - it < 10 * 60_000L) return null }
+        failed[k]?.let { if (System.currentTimeMillis() - it < 60_000L) return null }
         return withContext(Dispatchers.IO) {
             gate.withPermit {
                 mem.get(k)?.let { return@withPermit it }
                 val file = File(File(app.cacheDir, "posters").apply { mkdirs() }, hash(k) + ".webp")
                 val fromDisk = runCatching { android.graphics.BitmapFactory.decodeFile(file.path) }.getOrNull()
-                val made = fromDisk ?: runCatching { make(app, app.shelf.filled(item), service, round) }
+                val made = fromDisk ?: runCatching {
+                    // Interrupted (its card left the page, or the row was made again): neither failed nor kept half made
+                    // (without its name's picture); the card asks again when it's back.
+                    make(app, app.shelf.filled(item), service, corner).also { currentCoroutineContext().ensureActive() }
+                }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
                     .onFailure { com.glasslauncher.tv.data.Glog.w("Poster style: ${item.name}", it) }.getOrNull()
                     ?.also { b -> runCatching { file.outputStream().use { b.compress(webp(), 88, it) } }; if (++written % 40 == 0) prune(file.parentFile) }
-                if (made == null) { failed[k] = System.currentTimeMillis(); return@withPermit null }
+                if (made == null) {
+                    failed[k] = System.currentTimeMillis()
+                    com.glasslauncher.tv.data.Glog.w("Poster style: no picture for ${item.name} ($k)")
+                    return@withPermit null
+                }
                 made.prepareToDraw()
                 made.asImageBitmap().also { mem.put(k, it) }
             }
@@ -96,7 +113,7 @@ object PosterArt {
     }
 
     /** Paints the poster. Background thread. */
-    private suspend fun make(app: GlassApp, item: HeroItem, service: Boolean, round: Boolean = false): Bitmap? {
+    private suspend fun make(app: GlassApp, item: HeroItem, service: Boolean, corner: Float = CORNER): Bitmap? {
         // The picture: without its own lettering when TMDB has one; else the catalog's poster (which has its name on it,
         // so the name isn't painted a second time).
         val (textless, tmdbLogo) = app.recs.posterImages(item)
@@ -177,7 +194,7 @@ object PosterArt {
         val tint = com.glasslauncher.tv.ui.BackdropTint.of(pic)
         val edge = tint?.let { val hsv = FloatArray(3); AColor.colorToHSV(it, hsv); hsv[1] = hsv[1].coerceIn(0.25f, 0.6f); hsv[2] = 0.55f; AColor.HSVToColor(hsv) }
             ?: AColor.argb(90, 255, 255, 255)
-        val sw = w * 0.012f; val rad = w * (if (round) 0.154f else 0.055f)
+        val sw = w * 0.012f; val rad = w * corner
         c.drawRoundRect(RectF(sw / 2f, sw / 2f, w - sw / 2f, h - sw / 2f), rad, rad,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = sw; color = edge })
         return out

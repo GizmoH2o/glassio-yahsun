@@ -689,7 +689,9 @@ internal class Live : Activity() {
             if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
         registerReceiver(recordingProblem, IntentFilter(LiveRecordings.PROBLEM), null, null,
             if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
-        if (LiveTheme.changedElsewhere(this)) {      // a design put on from the phone page while Live TV was away
+        // A design put on from the phone page while Live TV was away; or a look read again by its service meanwhile, the
+        // texts still in the old one's colours (white on the light look's white).
+        if (LiveTheme.changedElsewhere(this) || view.styledWith != 0 && view.styledWith != LiveTheme.loads) {
             LiveTheme.load(this)
             LiveTheme.applyFonts(this)
             view.themeChanged()
@@ -2042,6 +2044,16 @@ internal class Live : Activity() {
             askedAgain = intent
             return
         }
+        // Left with the Home button in a setting opened from Glassio's Settings, and now Live TV itself is asked for: its
+        // channel (it came back on that setting, the channel playing behind it).
+        if (view.settingsFromHome() && intent.getIntExtra(EXTRA_SETTINGS, -2) == -2) {
+            view.leaveSettings()
+            val ch = playing ?: find(prefs().getInt("channel", -1))
+            if (ch != null) {
+                view.toVideo()
+                if (playing == null) play(ch)
+            }
+        }
         readIntent(intent)
         asked()
     }
@@ -3336,7 +3348,7 @@ internal class Live : Activity() {
         var found: Xtream.Channel? = null
         if (lineup != null) for (c in lineup!!.all()) if (c.num == num && c.archive > 0) found = c
         if (found == null) {
-            AppLog.w("live: test: no channel $num with catch-up")
+            AppLog.w("live: test: no channel $num with catch-up; these have it: " + (lineup?.all()?.filter { it.archive > 0 }?.take(8)?.joinToString { it.num.toString() } ?: "-"))
             return
         }
         val ch: Xtream.Channel = found

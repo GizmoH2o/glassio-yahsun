@@ -119,4 +119,17 @@ class LiveSettingsRulesTest {
         assertEquals(100, LiveCheck.percent(2400, 2400))
         assertEquals(0, LiveCheck.percent(0, 0))
     }
+
+    // The Apple TV look: one list.
+    @Test fun `the list goes one by one from search to the last section`() {
+        var f = LiveSettingsHome.SEARCH
+        val seen = arrayListOf(f)
+        repeat(20) { f = LiveSettingsHome.moveList(f, 1); seen.add(f) }
+        assertEquals((LiveSettingsHome.SEARCH until LiveSettingsHome.TOTAL).toList(), seen.distinct())
+        assertEquals(LiveSettingsHome.SEARCH, LiveSettingsHome.moveList(LiveSettingsHome.SEARCH, -1))
+    }
+
+    @Test fun `the whole list fits the screen`() {
+        assertEquals(true, LiveSettingsHome.listY(LiveSettingsHome.TOTAL - 1) + 64 + 9 <= 1080 - 40)
+    }
 }

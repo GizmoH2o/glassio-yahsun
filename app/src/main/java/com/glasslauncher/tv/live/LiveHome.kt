@@ -298,10 +298,15 @@ object LiveHome {
     @JvmStatic
     fun matchesGlassio(c: Context): Boolean { return LiveTheme.matchesGlassio(c) }
 
-    /** Settings › Home › Motion › Prime Video, for Live TV's own rows (its Channels tab). */
+    /** Settings › Home › Motion, for Live TV's own rows (its Channels tab): Prime Video's, Apple TV's, or neither. */
     @JvmStatic
-    fun setPrimeMotion(c: Context, on: Boolean) {
-        val f = File(c.filesDir, "ui_prime")
+    fun setMotion(c: Context, prime: Boolean, apple: Boolean) {
+        flag(c, "ui_prime", prime)
+        flag(c, "ui_apple", apple)
+    }
+
+    private fun flag(c: Context, name: String, on: Boolean) {
+        val f = File(c.filesDir, name)
         try {
             if (!on) f.delete()
             else if (!f.exists()) f.createNewFile()

@@ -182,19 +182,30 @@ private fun screenUnit(): Float = androidx.compose.ui.platform.LocalConfiguratio
 @Composable
 internal fun textGrow(): Float = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
 
-/** From this size up (in the screens' unit [s]) text is drawn as written; smaller text is lifted toward it. */
+/** Under this size (in the screens' unit [s]) text is lifted toward it before its step is picked. */
 internal const val LEGIBLE_FROM = 13f
 
 /**
+ * The sizes text comes in, everywhere in Glassio (in [s]; twice that in pixels at 1080p: 23, 25, 29, 31, 38, 48, 57,
+ * 76), as Apple TV's text styles. Live TV's are the same (Ui.STEPS). Above the last (a clock) a size is as written.
+ */
+internal val TEXT_STEPS = floatArrayOf(11.5f, 12.5f, 14.5f, 15.5f, 19f, 24f, 28.5f, 38f)
+
+/** Written under this it's lettering in a badge (IMDb, HD, a country's), part of its drawing: not a step. */
+internal const val BADGE_UNDER = 6f
+
+/**
  * Small text made readable from the sofa: a size under [LEGIBLE_FROM] (in [s], the screens' unit) is lifted halfway
- * toward it, so the order of sizes stays (a caption is still smaller than a line) but none is tiny. At 1080p the
+ * toward it, then every size is the nearest of [TEXT_STEPS]: a page's lines match every other page's. At 1080p the
  * smallest labels were 11 to 15 px, well under the ~24 px a TV seen from across a room needs. Text size (Settings ›
  * Home) still scales it all after this. Sizes not in sp are left as they are. Pure.
  */
 internal fun legibleSp(size: Float, s: Float): Float {
     if (s <= 0f) return size
     val x = size / s
-    return if (x >= LEGIBLE_FROM) size else (x + (LEGIBLE_FROM - x) * 0.5f) * s
+    val lifted = if (x >= LEGIBLE_FROM) x else x + (LEGIBLE_FROM - x) * 0.5f
+    if (x < BADGE_UNDER || lifted > TEXT_STEPS.last()) return lifted * s
+    return TEXT_STEPS.minBy { kotlin.math.abs(it - lifted) } * s
 }
 
 private fun legibleSize(size: TextUnit, s: Float): TextUnit =

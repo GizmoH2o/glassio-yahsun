@@ -516,7 +516,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             nameOn = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFF5F5F7.toInt()))
             sub = Ui.text(Ui.regular, 22 * k, LiveTheme.pg(0x80FFFFFF.toInt()))
             emptyPaint = Ui.text(Ui.regular, 30 * k, LiveTheme.pg(0x99FFFFFF.toInt()))
-            pill = Ui.text(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
+            pill = Ui.badge(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         }
 
         override fun onDraw(c: Canvas) {
@@ -746,8 +746,8 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         private const val ATTENTION = 3
 
         // The page's layout, in 1920 × 1080 space.
-        private const val PAGE_X = 96f
-        private const val PAGE_R = 1824f
+        private val PAGE_X: Float get() = LiveTheme.edge()
+        private val PAGE_R: Float get() = LiveTheme.right()
         private const val PAGE_TITLE_Y = 132f
         private const val PAGE_TOP = 230f
         private const val PAGE_ROW_STEP = 384f

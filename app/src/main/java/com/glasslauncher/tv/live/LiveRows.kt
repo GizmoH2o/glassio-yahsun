@@ -1597,11 +1597,11 @@ internal abstract class LiveRows {
         internal const val ROW_H = 66f
         internal const val STEP = 74f
         /** The live window and the words under it, at the right of a section. */
-        internal const val WIN_X = 1224f
+        internal val WIN_X: Float get() = if (LiveTheme.ownDesign()) 1240f else 1224f
         internal const val WIN_Y = 56f
         internal const val WIN_W = 600f
         internal const val WIN_H = 338f
-        internal const val RAIL_X = 96f
+        internal val RAIL_X: Float get() = LiveTheme.edge()
         internal const val RAIL_R = 396f
         internal const val RAIL_TOP = 170f
         internal const val RAIL_H = 58f

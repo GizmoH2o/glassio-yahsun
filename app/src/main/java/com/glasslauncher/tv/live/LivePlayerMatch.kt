@@ -162,7 +162,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         c.translate(0f, (1 - a) * (1 - a) * 60 * k)
         r.set(X * k, TOP * k, R * k, BOTTOM * k)
         val round = LiveTheme.sheetRound(k, 28f)
-        fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF2000000.toInt()
+        fill.color = if (LiveTheme.appleGlass()) LiveTheme.sheet() else (LiveTheme.card and 0x00FFFFFF) or 0xF2000000.toInt()
         c.drawRoundRect(r, round, round, fill)
         LiveTheme.rim(c, r, round, 1.5f * k)
         if (locked) drawAsk(c)
@@ -352,7 +352,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         val w = button.measureText(words) + 64 * k
         r.set(left, y + 90 * k, left + w, y + 170 * k)
         fill.color = LiveTheme.tile
-        val round = LiveTheme.panelRound(16 * k)
+        val round = LiveTheme.button(80 * k, LiveTheme.panelRound(16 * k))
         c.drawRoundRect(r, round, round, fill)
         button.color = LiveTheme.ink
         c.drawText(words, r.left + 32 * k, r.centerY() + Ui.halfCap(button), button)
@@ -364,8 +364,8 @@ internal class LivePlayerMatch(private val view: LiveView) {
     }
 
     companion object {
-        private const val X = 96f
-        private const val R = 1824f
+        private val X: Float get() = LiveTheme.edge()
+        private val R: Float get() = LiveTheme.right()
         private const val TOP = 330f
         private const val BOTTOM = 1040f
         private const val PAD = 40f

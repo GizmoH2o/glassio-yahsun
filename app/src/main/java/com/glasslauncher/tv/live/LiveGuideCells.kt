@@ -189,7 +189,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     fun drawGuideChannelGlassio3(c: Canvas, channel: Xtream.Channel, y: Float, onTile: Float, playing: Xtream.Channel?) {
         view.guidePage.cell.set(G_LOGO_X * k, y, G_COL_R * k, y + G_ROW_H * k)
         fill.shader = null
-        val rr = 15 * k * LiveTheme.rounding()
+        val rr = LiveTheme.cellRound(k)
         fill.color = LiveTheme.cellPast
         c.drawRoundRect(view.guidePage.cell, rr, rr, fill)
         if (onTile > 0.01f && softFocus) {
@@ -315,12 +315,20 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     }
 
     /** Glassio 3's programme: its title, under it its times and what kind it is; a recording's dot and the bell at the title's end. */
+    /** Where the line of the time now is (the Apple TV look draws it under the shows' names); outside the grid: none. */
+    var nowLine = -1f
+
     private fun drawTileGlassio3(c: Canvas, title: String?, p: Xtream.Program?, ink: Boolean, color: Int, indent: Float, tag: Int, score: String?, rec: Boolean, bell: Boolean) {
         var ink = ink
         if (!ink) {
             fill.shader = null
             fill.color = color
-            c.drawRoundRect(view.guidePage.cell, 15 * k * LiveTheme.rounding(), 15 * k * LiveTheme.rounding(), fill)
+            c.drawRoundRect(view.guidePage.cell, LiveTheme.cellRound(k), LiveTheme.cellRound(k), fill)
+            // The time now, over the tile and under its name.
+            if (nowLine > view.guidePage.cell.left && nowLine < view.guidePage.cell.right) {
+                fill.color = LiveTheme.accent
+                c.drawRect(nowLine - 1.25f * k, view.guidePage.cell.top, nowLine + 1.25f * k, view.guidePage.cell.bottom, fill)
+            }
         }
         val x = view.guidePage.cell.left + 21 * k + indent
         val room = view.guidePage.cell.right - 15 * k - x
@@ -335,7 +343,12 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         }
         val marks = (if (rec) 22 * k else 0f) + (if (bell) 28 * k else 0f)
         val titleRoom = if (room - marks > 70 * k) room - marks else room
-        val base = view.guidePage.cell.centerY() - 5 * k
+        // The Apple TV look: the episode under the name, not the times (the selected show's are in the header).
+        val glass = LiveTheme.appleGlass()
+        val kind = score ?: LiveTags.text(tag)
+        var times = if (glass) p.sub else Ui.time(p.start) + " – " + Ui.time(p.end)
+        val alone = glass && kind == null && times.isEmpty()
+        val base = if (alone) view.guidePage.cell.centerY() + Ui.halfCap(tp) else view.guidePage.cell.centerY() - 5 * k * Ui.grown()
         val fits = tp.breakText(title!!, true, titleRoom, null)
         if (fits < Math.min(title.length, 3)) return
         val tw: Float
@@ -358,19 +371,18 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             }
             if (bell) Symbols.draw(context, c, "bell", tx + 9 * k, mid, 19 * k, if (ink) LiveTheme.ink else LiveTheme.pg(0xCCFFFFFF.toInt()))
         }
-        val kind = score ?: LiveTags.text(tag)
-        var times = Ui.time(p.start) + " – " + Ui.time(p.end)
-        val line = view.guidePage.cell.centerY() + 22 * k
+        if (alone) return
+        val line = view.guidePage.cell.centerY() + 22 * k * Ui.grown()     // larger text: further apart, not into each other
         if (kind == null) {
             c.drawText(view.ellipsize(times, sp, room), x, line, sp)
             return
         }
         // Its badge after the times; on a narrow tile first, with the start beside it: it's what would be cut off.
         val bw = gBadge.measureText(kind) + 14 * k
-        val tx = sp.measureText(times)
+        val tx = if (times.isEmpty()) -10 * k else sp.measureText(times)
         val mid = line - Ui.halfCap(sp)
         val fits2 = tx + 10 * k + bw <= room
-        if (!fits2) times = Ui.time(p.start)
+        if (!fits2 && !glass) times = Ui.time(p.start)
         if (fits2) c.drawText(times, x, line, sp)
         val bx = if (fits2) x + tx + 10 * k else x
         if (bw <= room) {
@@ -389,7 +401,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     /** A row whose guide is on its way: its half hours, with bars where the titles will be. */
     private fun drawGreyRow(c: Canvas, y: Float, ink: Boolean) {
         if (ink) return
-        val rr = if (LiveTheme.cinema()) 15 * k * LiveTheme.rounding() else tileRadius()
+        val rr = if (LiveTheme.cinema()) LiveTheme.cellRound(k) else tileRadius()
         val gridL = G_GRID_X * k
         val gridR = G_GRID_R * k
         val m0 = view.guidePage.gTimeOff.value
@@ -416,7 +428,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
 
     /** A channel without a guide: said once, dashed around. */
     private fun drawNoGuide(c: Canvas, ink: Boolean) {
-        val rr = if (LiveTheme.cinema()) 15 * k * LiveTheme.rounding() else tileRadius()
+        val rr = if (LiveTheme.cinema()) LiveTheme.cellRound(k) else tileRadius()
         val x = view.guidePage.cell.left + 21 * k
         val `in` = k
         val dark = ink && !softFocus

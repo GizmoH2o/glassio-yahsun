@@ -230,7 +230,7 @@ internal class LiveNamePad private constructor(c: Context, private val title: St
                         drawDelete(c, r.centerX(), r.centerY(), color)
                     } else {
                         val ts = p.textSize
-                        p.textSize = 24 * k
+                        p.textSize = Ui.step(24 * k)
                         val label = if (index == PAGE_KEY) (if (symbols) "abc" else "&?#") else Ui.tr("Pronto", "Done")
                         c.drawText(label, r.centerX(), r.centerY() + Ui.halfCap(p), p)
                         p.textSize = ts

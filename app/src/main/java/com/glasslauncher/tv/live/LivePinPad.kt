@@ -165,6 +165,9 @@ internal class LivePinPad private constructor(
             warn.textAlign = Paint.Align.CENTER
         }
 
+        /** Dark in the light look too: its card is, and its words are white. */
+        override fun draw(canvas: Canvas) = LiveTheme.overVideo { super.draw(canvas) }
+
         override fun onDraw(c: Canvas) {
             val fill = fill ?: return
             val now = SystemClock.uptimeMillis()
@@ -179,8 +182,18 @@ internal class LivePinPad private constructor(
             val cardH = 860 * k
             val top = (h - cardH) / 2 + (1 - a) * 40 * k
             r.set(cx - CARD_W / 2 * k, top, cx + CARD_W / 2 * k, top + cardH)
-            fill.color = Ui.alpha(LiveTheme.panel, a)      // solid: what's behind doesn't show through
-            c.drawRoundRect(r, LiveTheme.panelRound(36 * k), LiveTheme.panelRound(36 * k), fill)
+            // Solid: what's behind doesn't show through.
+            val glass = LiveTheme.appleGlass()
+            val rr = if (glass) LiveTheme.sheetRound(k, 36f) else LiveTheme.panelRound(36 * k)
+            fill.color = Ui.alpha(if (glass) LiveTheme.sheet() or 0xFF000000.toInt() else LiveTheme.panel, a)
+            c.drawRoundRect(r, rr, rr, fill)
+            if (glass) {
+                val was = ring.strokeWidth
+                ring.strokeWidth = 1.5f * k
+                ring.color = Ui.alpha(LiveTheme.sheetRim(), a)
+                c.drawRoundRect(r, rr, rr, ring)
+                ring.strokeWidth = was
+            }
             Symbols.draw(context, c, if (plain) "list" else "lock", cx, top + 70 * k, 40 * k, 0xCCFFFFFF.toInt())
             c.drawText(title!!, cx, top + 150 * k, titleP)
             if (!hint.isEmpty()) c.drawText(hint, cx, top + 192 * k, hintP)
@@ -213,7 +226,8 @@ internal class LivePinPad private constructor(
                 val on = i == focus
                 if (on) r.inset(-4 * k, -4 * k)
                 fill.color = if (on) LiveTheme.tile else LiveTheme.surface
-                c.drawRoundRect(r, 20 * k * LiveTheme.round, 20 * k * LiveTheme.round, fill)
+                val kr = LiveTheme.rowRound(k, 20f)
+                c.drawRoundRect(r, kr, kr, fill)
                 val key = KEYS[i]
                 val color = if (on) LiveTheme.ink else 0xD9FFFFFF.toInt()
                 if (key == "del") {

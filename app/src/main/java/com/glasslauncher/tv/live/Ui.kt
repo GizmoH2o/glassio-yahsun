@@ -148,15 +148,47 @@ internal object Ui {
     /** Live TV's text size (Settings › Design › Text size), percent: every paint made after it's set. */
     @JvmField @Volatile var textScale: Int = 100
 
+    /** How much larger text is than as designed (1: not), for the room between lines. */
+    @JvmStatic
+    fun grown(): Float = Math.max(1f, textScale / 100f)
+
     /** `size` at `pct` percent (0: as it is). Pure. */
     @JvmStatic
     fun scaled(size: Float, pct: Int): Float = if (pct <= 0) size else size * pct / 100f
+
+    /** The sizes text comes in with Glassio's design (1920×1080): the home screen's (ui/Lang's TEXT_STEPS), in px. */
+    @JvmField val STEPS = floatArrayOf(23f, 25f, 29f, 31f, 38f, 48f, 57f, 76f)
+
+    /** Px of this screen to one of 1920 (LiveView sets it with its size). */
+    @JvmField @Volatile var unit = 1f
+
+    /** `size` (px here) as the nearest step; above the last (a big number) as it is. Pure. */
+    @JvmStatic
+    fun stepOf(size: Float, unit: Float): Float {
+        val x = size / unit
+        if (x > STEPS[STEPS.size - 1]) return size
+        var best = STEPS[0]
+        for (s in STEPS) if (Math.abs(s - x) < Math.abs(best - x)) best = s
+        return best * unit
+    }
+
+    /** [stepOf] with Glassio's design; Live TV's other designs keep their own sizes. */
+    @JvmStatic
+    fun step(size: Float): Float = if (LiveTheme.ownDesign()) stepOf(size, unit) else size
+
+    /** Lettering in a small badge (4K, FHD, REC): its own size, part of the drawing. */
+    @JvmStatic
+    fun badge(face: Typeface?, size: Float, color: Int): Paint {
+        val p = text(face, size, color)
+        p.textSize = scaled(size, textScale)
+        return p
+    }
 
     @JvmStatic
     fun text(face: Typeface?, size: Float, color: Int): Paint {
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
         p.typeface = face
-        p.textSize = scaled(size, textScale)
+        p.textSize = scaled(step(size), textScale)
         p.color = color
         return p
     }

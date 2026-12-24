@@ -2,6 +2,41 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 5.0.0 — 2026-12-24
+
+The Apple TV look: Home, Live TV and Settings share the same selection, spacing, text sizes and corners.
+
+**Yours to choose**
+- **After the update a card asks once**: Use the Apple TV look, or Keep mine. Nothing changes by itself, and Undo the preset (Settings › Presets) puts it back. A new Glassio starts with it.
+- It's Settings › Home › Motion › Apple TV. Prime Video's motion and Glassio's own are still there, and Live TV's other designs are as they were.
+
+**Home and titles**
+- **The selected poster lifts, leans and settles**, with a soft shadow and no outline. Selected buttons and rows are white, everywhere.
+- A title's page starts with its picture and story, with the next row showing at the foot.
+- The profile button opens one menu: Who's watching, Settings, Quick panel and Menu.
+
+**Live TV**
+- **The player and the channels on one screen**: the show and its buttons, the progress line, then the channel cards under it. ▼ goes down to the channels, ▲ comes back; the groups (Recent, the category, All) stay above them. The buttons are round, with the selected one's name under it.
+- **Up next is shown beside the channel groups.** To be reminded of a later show or record it, press ▲ or ▼ while watching, then ▶.
+- **The guide** has the time now as a red tag with its line behind the names, and the episode under each show. The selected show's times are at the top.
+- **Live TV's Settings open as a list**, the same as Glassio's, with the connection, guide and subscription on top.
+
+**Everywhere**
+- One set of text sizes, nothing under 23 px at the normal size, and the same edges on every page.
+- Settings are in panels by group, with what the selected one does beside them. Search has bigger keys.
+- Match Centre, reminders, the PIN pad, sign-in and the small cards over the picture have the same shapes. A match alert is as tall as its channels need.
+- Fixed: a poster's label could stay missing when you moved past it quickly.
+- Fixed: News' top story cut its buttons off, and the Inbox cropped channel logos and lost them on the selected line.
+- Fixed: in the light look, words were white on white in the player, on the PIN pad and on Live TV's sign-in page.
+- Fixed: a recording was announced as catch-up when it started.
+- Fixed: What's new didn't open from the Inbox.
+
+**Coming from 3.14**
+- 5.0 has all of 4.0 and 3.14.1 in it. The channel goes on playing in a small window when you leave Live TV for Home or Search.
+- Live TV's settings are in Glassio's Settings, with shorter pages. Yours keep their values.
+- Short drops in a stream are bridged, usually before the picture stops.
+- Live TV no longer closes by itself a few seconds after opening, and a show you follow lists its episodes.
+
 ## 4.0.0 — 2026-12-24
 
 Glassio and Live TV become one: the channel goes on playing as you leave Live TV, one Settings for both, one look, and fewer stops.
@@ -33,6 +68,7 @@ Glassio and Live TV become one: the channel goes on playing as you leave Live TV
 - Live TV could take a channel for frozen just after opening, and reconnect for nothing.
 - "What's on tonight" by voice said there was nothing: it looks in the whole guide now.
 - Add a playlist did nothing when Live TV's settings were opened from Home.
+- Live TV opens on its channel after you leave one of its settings with the Home button: it came back on that setting.
 - The welcome's shortcuts (Restore a backup) opened the wrong Settings page.
 - A new accent colour reaches Live TV while it's open, and the match alert's "Not now" is no longer cut.
 

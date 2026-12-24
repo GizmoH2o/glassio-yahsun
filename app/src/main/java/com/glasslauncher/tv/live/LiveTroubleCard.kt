@@ -140,14 +140,14 @@ internal class LiveTroubleCard(private val view: LiveView) {
         val x = (1920 * k - wd) / 2
         val y = (1080 - 72) * k - ht
         r.set(x, y, x + wd, y + ht)
-        val rr = LiveTheme.rowRound(k, 24f)
-        fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF5000000.toInt()
+        val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
+        fill.color = LiveTheme.cardOverVideo()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
         c.drawText(ellipsize(title, head, room), x + pad, y + 58 * k, head)
         c.drawText(ellipsize(note, line, room), x + pad, y + 98 * k, line)
         var bx = x + pad
-        val round = LiveTheme.panelRound(14 * k)
+        val round = LiveTheme.button(62 * k, LiveTheme.panelRound(14 * k))
         for (i in texts.indices) {
             val bw = button.measureText(texts[i]) + 56 * k
             r.set(bx, y + 128 * k, bx + bw, y + 190 * k)

@@ -348,7 +348,7 @@ internal class LiveGuideSearch(
             name = Ui.text(Ui.medium, 32 * k, 0xE6FFFFFF.toInt())
             idPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             idPaint.typeface = Typeface.MONOSPACE
-            idPaint.textSize = 22 * k
+            idPaint.textSize = Ui.step(22 * k)
             idPaint.color = 0x80FFFFFF.toInt()
             side = Ui.text(Ui.regular, 24 * k, 0x80FFFFFF.toInt())
             side.textAlign = Paint.Align.RIGHT
@@ -445,7 +445,7 @@ internal class LiveGuideSearch(
                         drawDelete(c, r.centerX(), r.centerY(), color)
                     } else {
                         val ts = p.textSize
-                        p.textSize = 24 * k
+                        p.textSize = Ui.step(24 * k)
                         p.color = color
                         val label = if (index == PAGE_KEY) (if (symbols) "abc" else "&?#") else Ui.tr("Limpar", "Clear")
                         c.drawText(label, r.centerX(), r.centerY() + Ui.halfCap(p), p)
@@ -498,7 +498,7 @@ internal class LiveGuideSearch(
                     c.drawRoundRect(x, cy - 18 * k, x + 36 * k, cy + 18 * k, 8 * k, 8 * k, fill)
                     keyText.color = soft
                     val ts = keyText.textSize
-                    keyText.textSize = 20 * k
+                    keyText.textSize = Ui.step(20 * k)
                     val initial = initialOf(g[1])
                     c.drawText(initial, x + 18 * k, cy + Ui.halfCap(keyText), keyText)
                     keyText.textSize = ts

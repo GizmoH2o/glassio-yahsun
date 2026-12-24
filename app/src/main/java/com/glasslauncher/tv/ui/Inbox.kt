@@ -52,7 +52,8 @@ import kotlinx.coroutines.withContext
 object Inbox {
     /** One line: its kind (STARTING NOW…), what, the line under it, a picture, its id (for seen), what OK does. */
     class Entry(val kind: String, val title: String, val sub: String, val picture: String, val id: String, val red: Boolean,
-                val title2: HeroItem? = null, val channel: Int = -1, val update: Boolean = false, val whatsNew: Boolean = false)
+                val title2: HeroItem? = null, val channel: Int = -1, val update: Boolean = false, val whatsNew: Boolean = false,
+                /** The picture is a channel's logo: shown whole. */ val logo: Boolean = false)
 
     /** OK on the What's new line: Home shows the sheet. */
     val openWhatsNew = mutableStateOf(false)
@@ -79,7 +80,7 @@ object Inbox {
                 val where = if (b.size > 1) "${a.channelName} +${b.size - 1} more" else a.channelName
                 out += Entry(if (on) "STARTING NOW" else if (a.remind) "REMINDER" else "COMING UP", a.title,
                     listOf(where, if (on) "OK to watch" else Dates.time(a.start)).filter { it.isNotBlank() }.joinToString(" · "),
-                    a.art.ifBlank { a.logo }, "live:${a.channel}:${a.start}", on, channel = a.channel)
+                    a.art.ifBlank { a.logo }, "live:${a.channel}:${a.start}", on, channel = a.channel, logo = a.art.isBlank())
             }
         }
         for (a in app.shelf.airing.value) {
@@ -173,8 +174,13 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
                         .padding((6 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((7 * s).dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size((30 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(LocalTheme.current.surfaceHi)) {
-                        if (e.picture.isNotBlank()) AsyncImage(sized(e.picture, "w342"), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    // Its plate is dark under the white row too: a logo, mostly light, was gone on it.
+                    Box(Modifier.size((30 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(CW_CARD)) {
+                        if (e.picture.isNotBlank()) AsyncImage(sized(e.picture, "w342"), null, contentScale = if (e.logo) ContentScale.Fit else ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().padding(if (e.logo) (3 * s).dp else 0.dp))
+                        // Glassio's own news and updates: its icon.
+                        else if (e.whatsNew || e.update) AsyncImage(remember { ctx.packageManager.getApplicationIcon(ctx.packageName) }, null,
+                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                     Column(Modifier.weight(1f)) {
                         Text(e.kind, color = if (e.red) (if (onLightPlate(LocalTheme.current, focused)) Ds.BadOnWhite else Color(0xFFFF6B5E)) else if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2,

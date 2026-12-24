@@ -123,12 +123,12 @@ internal class LiveNextCard(private val view: LiveView) {
         val name = name!!
         val button = button!!
         val fill = fill!!
-        val x = (1920 - EDGE - W) * k
+        val x = (1920 - LiveTheme.edge() - W) * k
         val y = (if (high) 72f else 1080 - 72 - H) * k
         val pad = 30 * k
-        val rr = LiveTheme.rowRound(k, 24f)
+        val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
         r.set(x, y, x + W * k, y + H * k)
-        fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF5000000.toInt()
+        fill.color = LiveTheme.cardOverVideo()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
         c.drawText(if (headline == null) Ui.tr("A seguir em ", "Up next in ") + left else headline + left + " s", x + pad, y + 50 * k, head)
@@ -138,7 +138,7 @@ internal class LiveNextCard(private val view: LiveView) {
         for (i in 0 until 2) {
             val t = (if (i == 0) label else refusal())!!
             val bw = button.measureText(t) + 48 * k
-            val round = LiveTheme.panelRound(14 * k)
+            val round = LiveTheme.button(58 * k, LiveTheme.panelRound(14 * k))
             r.set(bx, y + 126 * k, bx + bw, y + 184 * k)
             val on = !high && i == focus
             fill.color = if (on) LiveTheme.tile else 0x2EFFFFFF
@@ -152,6 +152,5 @@ internal class LiveNextCard(private val view: LiveView) {
     companion object {
         private const val W = 520f
         private const val H = 214f
-        private const val EDGE = 96f
     }
 }

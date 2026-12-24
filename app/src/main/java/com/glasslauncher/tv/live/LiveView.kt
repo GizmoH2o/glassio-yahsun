@@ -699,6 +699,7 @@ internal class LiveView(a: Live) : View(a) {
         w = width
         h = height
         k = w / 1920f
+        Ui.unit = k
         title = Ui.text(Ui.displaySemibold, 46 * k, WHITE)
         bigTitle = Ui.text(Ui.displaySemibold, 64 * k, WHITE)
         warn = Ui.text(Ui.regular, 24 * k, 0xFFFFC266.toInt())
@@ -707,7 +708,7 @@ internal class LiveView(a: Live) : View(a) {
         small = Ui.text(Ui.regular, 23 * k, DIM)
         number = Ui.numbers(Ui.medium, 25 * k, DIM)
         numberOn = Ui.numbers(Ui.semibold, 25 * k, 0xCCFFFFFF.toInt())
-        pillText = Ui.text(Ui.semibold, 19 * k, 0xFFFFFFFF.toInt())
+        pillText = Ui.badge(Ui.semibold, 19 * k, 0xFFFFFFFF.toInt())
         pillText.letterSpacing = 0.08f
         fit = TextPaint()
         fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -728,7 +729,8 @@ internal class LiveView(a: Live) : View(a) {
         val ps = LiveTheme.pane and 0x00FFFFFF
         panelShade = LinearGradient(0f, 0f, PANEL_W * k, 0f, intArrayOf(0xF5000000.toInt() or ps, 0xEB000000.toInt() or ps, ps),
             floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
-        overlay.size(k, w, h)
+        LiveTheme.overVideo { overlay.size(k, w, h) }
+        styledWith = LiveTheme.loads
         subtitles.subtitlePaint = null
         subtitles.sampleLayout = null
         subtitles.subtitleLayout = null
@@ -786,7 +788,7 @@ internal class LiveView(a: Live) : View(a) {
             if (mode == GUIDE) guidePage.drawGuide(c, up)
             else if (mode == LIST) listPage.drawList(c)
             else if (mode == SETTINGS) settings.draw(c, Ui.clamp(appear.value), w, h)
-            else overlay.draw(c, up)
+            else LiveTheme.overVideo { overlay.draw(c, up) }
             if (mode == WATCH) {
                 if (live.catchup() == null && !nextCard.any()) nextCard.hide()        // another channel, live
                 nextCard.draw(c, k, overlay.tall())
@@ -842,10 +844,10 @@ internal class LiveView(a: Live) : View(a) {
         val `in` = if (Spring.still) 1f else Math.min(1f, (android.os.SystemClock.uptimeMillis() - tuningAt) / 380f)
         val a = Math.min(cover * 1.4f, 1f) * pageEase(`in`)
         identName.typeface = Ui.semibold
-        identName.textSize = 44 * k
+        identName.textSize = Ui.step(44 * k)
         identName.color = Ui.alpha(0xFFFFFFFF.toInt(), a)
         identNum.typeface = Ui.medium
-        identNum.textSize = 26 * k
+        identNum.textSize = Ui.step(26 * k)
         identNum.color = Ui.alpha(0xFFB3B3B8.toInt(), a)
         val rise = (1f - pageEase(`in`)) * 20 * k
         val name = ellipsize(nameOf(ch), identName, 1200 * k)
@@ -1945,6 +1947,8 @@ internal class LiveView(a: Live) : View(a) {
     /** Opened from Glassio's Settings: closing them goes back there (Live TV closes). */
     private var settingsFromHome = false
 
+    fun settingsFromHome(): Boolean = settingsFromHome && mode == SETTINGS
+
     /** Glassio's Settings › Live TV: the settings ([section]; -1 the first screen), Back going back to Glassio. */
     fun openSettingsFromHome(section: Int, row: Int) {
         settingsFromHome = true
@@ -2101,6 +2105,10 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** The style changed: its layout, lettering and colors, everywhere at once (the video moves with the guide's). */
+    /** The reading of the look (LiveTheme.loads) its texts were made with. */
+    var styledWith = 0
+        private set
+
     fun restyle() {
         applyLayout()
         listPage.cardFadeShader = null

@@ -234,7 +234,7 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             name = Ui.text(Ui.medium, 30 * k, 0xE6FFFFFF.toInt())
             idPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             idPaint.typeface = Typeface.MONOSPACE
-            idPaint.textSize = 21 * k
+            idPaint.textSize = Ui.step(21 * k)
             side = Ui.text(Ui.regular, 23 * k, 0x80FFFFFF.toInt())
             side.textAlign = Paint.Align.RIGHT
             label = Ui.text(Ui.semibold, 24 * k, 0x80FFFFFF.toInt())
@@ -298,9 +298,9 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                 val dst = RectF(r.centerX() - w / 2, r.centerY() - h / 2, r.centerX() + w / 2, r.centerY() + h / 2)
                 c.drawBitmap(logo, null, dst, fill)
             } else {
-                letter.textSize = 34 * k
+                letter.textSize = Ui.step(34 * k)
                 c.drawText(initialOf(spec.name), r.centerX(), r.centerY() + Ui.halfCap(letter), letter)
-                letter.textSize = 20 * k
+                letter.textSize = Ui.step(20 * k)
             }
             val tx = x + lw + 28 * k
             c.drawText(Ui.tr("Guia de", "Guide for"), tx, y + 30 * k, small)

@@ -46,6 +46,10 @@ data class GlassioTheme(
         ThemeLook.LIGHT -> Color.White
     }
     val light: Boolean get() = look == ThemeLook.LIGHT
+
+    /** The colours for what's on a selected row or button: its text dark on the white (light on the light look's black). */
+    fun onSelected(): GlassioTheme = copy(ink = selInk, text2 = selInk.copy(alpha = 0.66f), surface = selInk.copy(alpha = 0.08f),
+        surfaceHi = selInk.copy(alpha = 0.14f), sel = ink, selInk = sel)
 }
 
 /** The theme for these settings. Pure. */

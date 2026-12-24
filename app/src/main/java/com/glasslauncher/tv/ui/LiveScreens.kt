@@ -150,7 +150,7 @@ private inline fun <T> timed(what: String, read: () -> T): T {
 private val LIVE_RED = Color(0xFFE5322D)
 /** The home page's Continue Watching cards: their red (LIVE, play, progress) and their plate. */
 private val CW_RED: Color @Composable @androidx.compose.runtime.ReadOnlyComposable get() = LocalAccent.current
-private val CW_CARD = Color(0xFF1C1C1F)
+internal val CW_CARD = Color(0xFF1C1C1F)
 private val INK = Color(0xFF111114)
 
 /** Live TV: the channel last watched, the guide, On now (favorites and recent channels), sports, starting soon. */
@@ -837,7 +837,7 @@ private fun FavoritesPicker(app: GlassApp, onClose: () -> Unit) {
 }
 
 /** The page's margin at each side. */
-private const val MARGIN = 56f
+private const val MARGIN = EDGE
 
 /** The default sideways scrolling, kept for the rows (the page itself keeps the selected row at one height). */
 private val LocalRowScroll = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }
@@ -924,8 +924,11 @@ private enum class Look {
 @Composable
 private fun Focusable(
     modifier: Modifier, radius: Dp, onLong: (() -> Unit)? = null, onClick: () -> Unit,
-    grow: Float = 1.05f, look: Look = Look.LIFT, content: @Composable BoxScope.(Float) -> Unit,
+    grow: Float = 1.05f, look: Look = Look.LIFT,
+    /** Motion › Apple TV: no plate until it's selected (a list at the left, as Settings'). */
+    bare: Boolean = false, content: @Composable BoxScope.(Float) -> Unit,
 ) {
+    val noPlate = bare && appleMotion()
     var focused by remember { mutableStateOf(false) }
     // The Apple TV look: a picture card lifts higher, with a soft shadow under it and a sheen on it, and no outline;
     // a row (Today, Coming up) lifts a little off the page too, its shadow under it.
@@ -934,6 +937,8 @@ private fun Focusable(
     val appleAll = appleLook() && !prime
     val apple = appleAll && look == Look.LIFT
     val rowLift = appleAll && look == Look.ROW
+    // Motion › Apple TV: a selected row is white with dark text, as the buttons are (else its glass brightens).
+    val rowWhite = look == Look.ROW && appleMotion()
     val f by animateFloatAsState(if (focused) 1f else 0f, tween(if (apple) 200 else 160, easing = FastOutSlowInEasing), label = "liveFocus")
     val shape = RoundedCornerShape(radius)
     val lift = if (prime) 1f else if (apple && grow < 1.03f) grow else if (apple) grow + 0.03f else grow
@@ -946,14 +951,16 @@ private fun Focusable(
             .then(if (prime && !LocalInPrimeRow.current) Modifier.primeOutline(focused, LocalScale.current, radius.value / LocalScale.current) else Modifier)
             .clip(shape)
             .background(when (look) {
-                Look.PLATE -> lerp(LocalTheme.current.ink.copy(alpha = 0.08f), LocalTheme.current.sel.copy(alpha = 0.95f), f)
-                Look.ROW -> lerp(LocalTheme.current.ink.copy(alpha = 0.06f), LocalTheme.current.ink.copy(alpha = 0.26f), f)
+                Look.PLATE -> lerp(LocalTheme.current.ink.copy(alpha = if (noPlate) 0f else 0.08f), LocalTheme.current.sel.copy(alpha = 0.95f), f)
+                Look.ROW -> lerp(LocalTheme.current.ink.copy(alpha = 0.06f), if (rowWhite) LocalTheme.current.sel else LocalTheme.current.ink.copy(alpha = 0.26f), f)
                 Look.LIFT -> CW_CARD      // picture cards (logos, crests, art): dark in every look, as posters are
             })
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onLong = onLong, onClick = onClick),
     ) {
-        content(f)
+        // (Everything in the row reads its colours from the theme: on the white, the theme's own turned over.)
+        if (rowWhite && focused) androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides LocalTheme.current.onSelected()) { content(f) }
+        else content(f)
         if (apple && f > 0.01f) Box(Modifier.matchParentSize().graphicsLayer { alpha = f }
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.45f to Color.Transparent)))
     }
@@ -1127,9 +1134,9 @@ private fun LeagueTab(name: String, logo: String, on: Boolean, s: Float, modifie
  */
 @Composable
 private fun PickTile(name: String, sub: String, picture: String, followed: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit) {
-    val t = LocalTheme.current
     val accent = LocalAccent.current
     Focusable(modifier.width((118 * s * textGrow()).dp).height((148 * s * textGrow()).dp), (16 * s).dp, onClick = onClick, look = Look.ROW) { _ ->
+        val t = LocalTheme.current
         Column(Modifier.fillMaxSize().padding(horizontal = (8 * s).dp, vertical = (12 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size((58 * s).dp).clip(RoundedCornerShape(50)).background(Color.White), contentAlignment = Alignment.Center) {
                 if (picture.isNotEmpty()) AsyncImage(picture, null, contentScale = ContentScale.Fit, modifier = Modifier.size((40 * s).dp))
@@ -1242,7 +1249,7 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
     var focused by remember { mutableStateOf(false) }
     var logoFailed by remember(a.logo) { mutableStateOf(false) }
     Column(Modifier.width((168 * s).dp).onFocusChanged { focused = it.hasFocus }) {
-        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), ((if (appleLook()) Ds.R_ROW else 6f) * s).dp, onLong = onLong, onClick = onClick) { _ ->
+        Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), (Ds.R_CARD * s).dp, onLong = onLong, onClick = onClick) { _ ->
             val m = matchOf(a)
             val picture = m == null && a.art.isNotEmpty()
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), a.onNow(System.currentTimeMillis()))
@@ -1934,9 +1941,9 @@ private fun SideRow(name: String, sub: String, count: String, on: Boolean, s: Fl
     val t = LocalTheme.current
     // A line under the name that doesn't fit ("1 team · 1 league · 1 show") takes a second line, not cut off.
     val minH = ((if (sub.isEmpty()) 32 else 40) * s).dp
-    Focusable(modifier.fillMaxWidth().heightIn(min = minH), (10 * s).dp, onClick = onClick, grow = 1.02f, look = Look.PLATE) { f ->
+    Focusable(modifier.fillMaxWidth().heightIn(min = minH), (if (appleMotion()) 16 * s else 10 * s).dp, onClick = onClick, grow = 1.02f, look = Look.PLATE, bare = true) { f ->
         val ink = lerp(if (on) t.ink else t.ink.copy(alpha = 0.78f), t.selInk, f)
-        if (on && f < 0.5f) Box(Modifier.matchParentSize().background(t.ink.copy(alpha = 0.10f)))
+        if (on && f < 0.5f) Box(Modifier.matchParentSize().background(t.ink.copy(alpha = if (appleMotion()) 0.18f else 0.10f)))
         Row(Modifier.fillMaxWidth().heightIn(min = minH).padding(horizontal = (12 * s).dp, vertical = (4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, color = ink, fontSize = (11 * s).sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2149,8 +2156,8 @@ private fun storyCard(st: com.glasslauncher.tv.data.NewsFeed.Story) = LiveHome.A
 @Composable
 private fun NewsHero(st: com.glasslauncher.tv.data.NewsFeed.Story, channel: LiveHome.Airing?, s: Float, readMod: Modifier, toTabs: FocusRequester?, onRead: () -> Unit, watch: (LiveHome.Airing) -> Unit) {
     val t = LocalTheme.current
-    // Taller with a larger text size (textGrow): at Larger its buttons were cut off at the bottom.
-    Row(Modifier.fillMaxWidth().height((196 * s * textGrow()).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
+    // Room for three lines of headline over its buttons, more with a larger text size (textGrow): they were cut off.
+    Row(Modifier.fillMaxWidth().height((236 * s * textGrow()).dp).clip(RoundedCornerShape((18 * s).dp)).background(t.ink.copy(alpha = 0.07f))) {
         Box(Modifier.weight(1.1f).fillMaxHeight().background(CW_CARD)) {
             if (st.picture.isNotEmpty()) Picture(st.picture, Modifier.fillMaxSize(), 960, 540)
         }

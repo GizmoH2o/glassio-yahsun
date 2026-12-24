@@ -54,7 +54,10 @@ if [ "$CERT" != "$RELEASE_CERT" ]; then
 fi
 # On a real TV (TV=<ip>:5555): its main screens opened, no release when one crashes or doesn't come up.
 if [ -n "${TV:-}" ]; then
-  "$(command -v python3 || command -v python)" tools/smoke.py --tv "$TV" --install app/build/outputs/apk/release/app-release.apk
+  # The first Python that runs: on Windows python3 can be only the Microsoft Store's shortcut.
+  PY=""; for p in python3 python; do "$p" -c "" >/dev/null 2>&1 && { PY=$p; break; }; done
+  [ -n "$PY" ] || { echo "The TV check needs Python." >&2; exit 1; }
+  "$PY" tools/smoke.py --tv "$TV" --install app/build/outputs/apk/release/app-release.apk
 else
   echo "Not checked on a TV: TV=<ip>:5555 tools/release.sh does." >&2
 fi

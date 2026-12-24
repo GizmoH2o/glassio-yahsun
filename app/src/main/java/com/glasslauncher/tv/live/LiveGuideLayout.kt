@@ -120,6 +120,14 @@ internal object LiveGuideLayout {
             times = 391f
             top = 420f
         }
+        if (LiveTheme.appleGlass()) {       // the Apple TV look: on the pages' edge, six channels of 92
+            infoX = 80f
+            px = 1312f
+            G_LOGO_X = 80f
+            G_COL_R = 431f
+            G_GRID_X = 440f
+            if (!compact) { rowH = 92f; step = 100f }
+        }
         rows = Math.max(4, ((1080 - 12 - top) / step).toInt())
         P_X = px
         P_W = pw

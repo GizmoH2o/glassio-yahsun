@@ -434,7 +434,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
     companion object {
         private const val MAX_TILES = 12
         private const val SHEET_LEFT = 96f
-        private const val SHEET_RIGHT = 1824f
+        private val SHEET_RIGHT: Float get() = LiveTheme.right()
         private const val SHEET_PAD = 64f
         private const val SHEET_GAP = 28f
 

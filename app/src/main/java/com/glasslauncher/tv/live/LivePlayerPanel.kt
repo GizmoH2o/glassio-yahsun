@@ -295,10 +295,10 @@ internal class LivePlayerPanel(private val view: LiveView) {
             for (i in tabs.indices) {
                 val tw = tabText.measureText(tabs[i]) + 40 * k
                 if (i == tab) {
-                    fill.color = LiveTheme.tile
+                    fill.color = if (LiveTheme.appleGlass()) 0x52FFFFFF else LiveTheme.tile
                     c.drawRoundRect(tx, top, tx + tw, top + ph, ph / 2, ph / 2, fill)
                 }
-                tabText.color = if (i == tab) LiveTheme.ink else 0xB3F5F5F7.toInt()
+                tabText.color = if (i == tab && !LiveTheme.appleGlass()) LiveTheme.ink else if (i == tab) TEXT else 0xB3F5F5F7.toInt()
                 c.drawText(tabs[i], tx + 20 * k, top + ph / 2 + 9 * k, tabText)
                 tx += tw + 10 * k
             }
@@ -341,13 +341,15 @@ internal class LivePlayerPanel(private val view: LiveView) {
             row.inset(-6 * k, -3 * k)
             fill.setShadowLayer(18 * k, 0f, 8 * k, 0x80000000.toInt())
         }
-        fill.color = if (one.checked) LiveTheme.tile else if (lift) 0x40F5F5F7 else 0x1AF5F5F7
+        // The whole Apple TV look: only what's selected is white; what's chosen has its tick.
+        val white = if (LiveTheme.appleGlass()) on else one.checked
+        fill.color = if (white) LiveTheme.tile else if (lift) 0x40F5F5F7 else 0x1AF5F5F7
         c.drawRoundRect(row, round, round, fill)
         fill.clearShadowLayer()
         if (on && !lift) outline(c, round)
         val mid = row.centerY()
         var end = right - 22 * k
-        val ink = if (one.checked) LiveTheme.ink else if (one.takesFocus()) TEXT else 0xE6F5F5F7.toInt()
+        val ink = if (white) LiveTheme.ink else if (one.takesFocus()) TEXT else 0xE6F5F5F7.toInt()
         if (one.checked) {
             line.color = ink
             val mark = line.measureText("✓")
@@ -385,11 +387,12 @@ internal class LivePlayerPanel(private val view: LiveView) {
                 row.inset(-4 * k, -4 * k)
                 fill.setShadowLayer(14 * k, 0f, 6 * k, 0x80000000.toInt())
             }
-            fill.color = if (chosen) LiveTheme.tile else 0x1AF5F5F7
+            val white = chosen && (on || !LiveTheme.appleGlass())
+            fill.color = if (white) LiveTheme.tile else if (chosen) 0x52FFFFFF else 0x1AF5F5F7
             c.drawRoundRect(row, round, round, fill)
             fill.clearShadowLayer()
             if (on && chosen && !lift) outline(c, round)
-            chip.color = if (chosen) LiveTheme.ink else TEXT
+            chip.color = if (white) LiveTheme.ink else TEXT
             c.drawText(sizes[i], row.centerX(), mid + Ui.halfCap(chip), chip)
             x += (CHIP_W + CHIP_GAP) * k
         }

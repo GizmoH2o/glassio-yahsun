@@ -1,5 +1,8 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.activity.compose.BackHandler
@@ -357,8 +360,17 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // ── The first screen: the title in the lower middle, everything else in one band along the bottom.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - detailsA; if (!reduce) translationY = -detailsA * screenPx * 0.3f }
             .onFocusChanged { if (it.hasFocus) inDetails = false }) {
-            val bandH = screenH * 0.29f
-            Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = bandH + (6 * s).dp).width((420 * s).dp)
+            // Motion › Apple TV: the buttons, the story under them, and at the foot the first section's pictures showing.
+            val apple = appleMotion()
+            val peek = if (!apple) emptyList() else remember(sections.firstOrNull(), details, extras, resume?.sub) {
+                when (sections.firstOrNull()) {
+                    "Episodes" -> peekEpisodes(details.seasons, resume?.sub.orEmpty()).map { it.thumb.ifBlank { shown.background } }
+                    "Trailers & more" -> extras.videos.take(6).map { (_, key) -> "https://img.youtube.com/vi/$key/hqdefault.jpg" }
+                    else -> emptyList()
+                }
+            }
+            val bandH = if (apple) (((if (peek.isEmpty()) 132 else 212) * textGrow()) * s).dp else screenH * 0.29f
+            Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = bandH + (6 * s).dp).width(((if (apple) 520 else 420) * s).dp)
                 .graphicsLayer { alpha = uiA }.wordsIn(0.2f), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (nextAiring != null) Text((if (nextAiring.onNow(nowTime)) Lang.tr("ON NOW") else Lang.tr("ON LIVE TV")) + "  ·  " + nextAiring.channelName.uppercase(),
@@ -371,7 +383,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 val look = TitleFlight.Look(st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 1.05f, th.light)
                 androidx.compose.runtime.SideEffect { if (TitleFlight.look.value?.let { it.mode == look.mode && it.scale == look.scale && it.onLight == look.onLight } != true) TitleFlight.look.value = look }
                 Box(Modifier.flightEnd(home = false, key = shown.key, scale = look.scale)) { Title(shown, look.mode, look.scale, s, onLight = th.light) }
-                val facts = listOf(shown.year, shown.runtime).filter { it.isNotBlank() } + shown.genres.take(3).joinToString(", ").let { listOfNotNull(it.takeIf { g -> g.isNotBlank() }) }
+                val facts = listOf(shown.year, shown.runtime).filter { it.isNotBlank() } + shown.genres.take(if (apple) 2 else 3).joinToString(", ").let { listOfNotNull(it.takeIf { g -> g.isNotBlank() }) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (shown.rating.isNotBlank()) ImdbBadge(shown.rating, s)
                     // TMDB's users' score and the age rating, as the streaming apps' rating line.
@@ -386,10 +398,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             // The band: Play and the round buttons, what's left of it, where else it is; the story and the people.
             // Cinematic: the band (Play alone left on it) settles near the bottom edge.
             val bandDrop = with(androidx.compose.ui.platform.LocalDensity.current) { (bandH - (78 * s).dp).toPx() }
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(bandH).graphicsLayer { translationY = (1f - uiA) * bandDrop }
-                .padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (8 * s).dp),
-                horizontalArrangement = Arrangement.spacedBy((26 * s).dp)) {
-                Column(Modifier.width((228 * s).dp).wordsIn(0.3f), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+            Band(apple, s, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(bandH).graphicsLayer { translationY = (1f - uiA) * bandDrop }
+                .padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (8 * s).dp), buttons = {
+                Column(Modifier.width(((if (apple) 250 else 228) * s).dp).wordsIn(0.3f), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
                     var label by remember { mutableStateOf("") }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         val playMod = Modifier.weight(1f).focusRequester(first).nav(up = FocusRequester.Cancel, down = below(top), left = FocusRequester.Cancel)
@@ -444,7 +455,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     }
                     }
                 }
-                Column(Modifier.weight(1f).graphicsLayer { alpha = uiA }.wordsIn(0.4f), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                }) { side ->
+                Column(side.graphicsLayer { alpha = uiA }.wordsIn(0.4f), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                     if (shown.overview.isNotBlank()) Text(shown.overview, color = th.ink.copy(alpha = 0.93f), fontSize = (10 * s).sp, lineHeight = (15 * s).sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     val cast = people.cast.take(3).map { it.name }.ifEmpty { details.cast.take(3) }
                     val who = buildList {
@@ -463,7 +475,19 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 }
             }
             // The section bar: Down goes to the one in white.
-            if (sections.isNotEmpty()) SectionBar(sections, sections.first(), s, Modifier.align(Alignment.BottomCenter).padding(bottom = (6 * s).dp).graphicsLayer { alpha = uiA * 0.9f })
+            if (sections.isNotEmpty() && !apple) SectionBar(sections, sections.first(), s, Modifier.align(Alignment.BottomCenter).padding(bottom = (6 * s).dp).graphicsLayer { alpha = uiA * 0.9f })
+            else if (sections.isNotEmpty()) Column(Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = uiA }) {
+                SectionBar(sections, sections.first(), s, Modifier.padding(start = (EDGE * s).dp, bottom = (8 * s).dp))
+                // Their tops only, off the foot of the screen: there's more below (Down brings them up, to choose from).
+                if (peek.isEmpty()) Spacer(Modifier.height((14 * s).dp))
+                else Row(Modifier.fillMaxWidth().height((58 * s).dp).clipToBounds().wrapContentHeight(Alignment.Top, unbounded = true)
+                    .horizontalScroll(rememberScrollState(), enabled = false).padding(start = (EDGE * s).dp), horizontalArrangement = Arrangement.spacedBy((APPLE_GAP * s).dp)) {
+                    peek.forEach { url ->
+                        AsyncImage(remember(url) { ImageRequest.Builder(ctx).data(url).size(480, 270).build() }, null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.width((160 * s).dp).height((90 * s).dp).clip(RoundedCornerShape((Ds.R_CARD * s).dp)).background(th.surfaceHi))
+                    }
+                }
+            }
         }
 
         // ── The sections: a header with the title and the bar, then the episodes as a list and the rows, the one in use
@@ -480,7 +504,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             Row(Modifier.fillMaxWidth().height(headerH).padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (14 * s).dp), verticalAlignment = Alignment.Top) {
                 RawText(shown.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width((10 * s).dp))
-                Text(section.ifBlank { sections.firstOrNull().orEmpty() }, color = Text2, fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = (4 * s).dp))
+                // (Motion › Apple TV: the bar beside it says the section.)
+                if (!appleMotion()) Text(section.ifBlank { sections.firstOrNull().orEmpty() }, color = Text2, fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = (4 * s).dp))
                 Spacer(Modifier.weight(1f))
                 if (sections.isNotEmpty()) SectionBar(sections, section.ifBlank { sections.first() }, s, Modifier.padding(top = (3 * s).dp))
             }
@@ -645,7 +670,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Trailers & more", s, Modifier.padding(start = (EDGE * s).dp))
                 PrimeRow(state = videosEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
-                    horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                    horizontalArrangement = Arrangement.spacedBy(((if (appleMotion()) APPLE_GAP else 8f) * s).dp)) {
                     itemsIndexed(extras.videos, key = { _, v -> v.second }) { i, (name, key) ->
                         VideoCard(name, key, s, videosEntry.of(i).nav(up = above(videosEntry.req), down = below(videosEntry.req), left = edge(i == 0), right = edge(i == extras.videos.lastIndex))) { videoOn = key }
                     }
@@ -744,7 +769,7 @@ private fun PersonCard(p: TitlePeople.Person, s: Float, modifier: Modifier, onCl
     var focused by remember { mutableStateOf(false) }
     val th = LocalTheme.current
     Column(
-        modifier.width((74 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick),
+        modifier.width((92 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size((58 * s).dp).cardFocus(s, focused, 29f, 1.06f).clip(CircleShape).background(th.surfaceHi), contentAlignment = Alignment.Center) {
@@ -868,12 +893,27 @@ private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, no
     }
 }
 
+/** The first screen's lower part: the buttons with the story beside them, or [stacked] (Motion › Apple TV) under them. */
+@Composable
+private fun Band(stacked: Boolean, s: Float, modifier: Modifier, buttons: @Composable () -> Unit, story: @Composable (Modifier) -> Unit) {
+    if (stacked) Column(modifier, verticalArrangement = Arrangement.spacedBy((6 * s).dp)) { buttons(); story(Modifier.width((470 * s).dp)) }
+    else Row(modifier, horizontalArrangement = Arrangement.spacedBy((26 * s).dp)) { buttons(); story(Modifier.weight(1f)) }
+}
+
+/** The episodes showing at the page's foot: from the one you're on ("S2 E5" in [at]), else the first season's first. Pure. */
+internal fun peekEpisodes(seasons: Map<Int, List<TitleDetails.Episode>>, at: String): List<TitleDetails.Episode> {
+    val season = Regex("S(\\d+)").find(at)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in seasons } ?: seasons.keys.firstOrNull() ?: return emptyList()
+    val number = Regex("E(\\d+)").find(at)?.groupValues?.get(1)?.toIntOrNull()
+    val eps = seasons[season].orEmpty()
+    return eps.drop(eps.indexOfFirst { it.number == number }.coerceAtLeast(0)).take(6)
+}
+
 /** The page's sections in a row (take B), the one in use (or where Down goes) in white. */
 @Composable
 private fun SectionBar(sections: List<String>, current: String, s: Float, modifier: Modifier) {
     val ink = LocalTheme.current.ink
     Row(modifier, horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
-        sections.forEach { n -> Text(n, color = if (n == current) ink else ink.copy(alpha = 0.5f), fontSize = (8 * s).sp, fontWeight = FontWeight.Bold) }
+        sections.forEach { n -> Text(n, color = if (n == current) ink else ink.copy(alpha = 0.6f), fontSize = ((if (appleMotion()) 12.5f else 8f) * s).sp, fontWeight = FontWeight.Bold) }
     }
 }
 
