@@ -2,6 +2,10 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 5.0.1 — unreleased
+
+- Fixed: the channel's name ran into the keys in the small window on Home.
+
 ## 5.0.0 — 2026-12-24
 
 The Apple TV look: Home, Live TV and Settings share the same selection, spacing, text sizes and corners.

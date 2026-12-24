@@ -345,7 +345,8 @@ private fun MiniWindow(m: LiveHome.Mini) {
                 Spacer(Modifier.width((7 * s).dp))
                 Text(if (changing) "Changing channel…" else m.name, color = Color.White.copy(alpha = 0.92f), fontSize = (10 * s).sp,
                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(if (selected) (if (MiniLive.low.value) "OK" else "OK full screen  ·  ▲▼ channels") else if (MiniLive.low.value) "Back" else "Back to select", color = AppleSecondary,
+                Spacer(Modifier.width((8 * s).dp))     // a long name stops short of the keys
+                Text(if (selected) (if (MiniLive.low.value) "OK" else "OK full screen  ·  ▲▼") else if (MiniLive.low.value) "Back" else "Back to select", color = AppleSecondary,
                     fontSize = (8 * s).sp, maxLines = 1)
             }
         }
