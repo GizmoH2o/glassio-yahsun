@@ -2,7 +2,7 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
-## 5.1.0 — not released yet
+## 5.1.0 — 2026-12-24
 
 Ideas and fixes from the original Glassio (6.3.1), fitted to this one. Everything new has its own switch in Settings.
 
