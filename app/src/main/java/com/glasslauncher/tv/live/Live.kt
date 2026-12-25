@@ -814,8 +814,11 @@ internal class Live : Activity() {
             LiveProfiles.kids(this) || familyApplies() || handedOff
         val screenOn = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
         val s = shift
-        return if (LiveKeep.keepable(LiveKeep.on(this), screenOn, rolling && s != null && s.started() && s.failure() == null, atLive, guarded, LiveKeep.blocked))
-            Xtream.streamUrl(this, src, "ts") else null
+        val buffer = rolling && s != null && s.started() && s.failure() == null
+        if (LiveKeep.keepable(LiveKeep.on(this), screenOn, buffer, atLive, guarded, LiveKeep.blocked)) return Xtream.streamUrl(this, src, "ts")
+        AppLog.w("live: the channel isn't kept (setting " + LiveKeep.on(this) + ", screen " + screenOn + ", buffer " + buffer + ", at live " + atLive +
+            ", guarded " + guarded + ", multiview " + LiveKeep.blocked + ")")
+        return null
     }
 
     /** Whether the home screen's player and this one can both have the channel for a moment (LiveKeep). */
