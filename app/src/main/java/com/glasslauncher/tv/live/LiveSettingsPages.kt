@@ -61,7 +61,7 @@ internal class LiveSettingsPages(
 
     /** The guide's numbers, off the main thread; the home screen's card reads them too. */
     fun countGuide() {
-        val lineup = view.lineup() ?: return
+        val lineup = view.lineup()?.still() ?: return
         Thread({
             val guided = XmltvStore.guided(live)
             val all = lineup.all()

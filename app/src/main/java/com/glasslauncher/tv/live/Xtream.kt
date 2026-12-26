@@ -110,6 +110,30 @@ internal object Xtream {
         fun find(id: Int): Channel? {
             return byId[id]
         }
+
+        /**
+         * The list as it is now, for another thread to walk: the screen goes on changing its own (History, Smart
+         * channels, favorites, hidden categories), and a walk through that closed Live TV with a
+         * ConcurrentModificationException. The same channels, in lists of its own. On the screen's thread.
+         */
+        fun still(): Lineup {
+            val out = Lineup()
+            out.at = at
+            out.version = version
+            out.format = format
+            for (cg in categories) {
+                val n = Category()
+                n.id = cg.id
+                n.name = cg.name
+                n.channels.addAll(cg.channels)
+                out.categories.add(n)
+            }
+            out.byId.putAll(byId)
+            out.away = away
+            out.everyone = everyone?.let { ArrayList(it) }
+            out.countries = countries
+            return out
+        }
     }
 
     /** The saved list's current version: 2 added the catch-up days. */

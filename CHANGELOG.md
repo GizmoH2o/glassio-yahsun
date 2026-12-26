@@ -28,6 +28,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Unneeded apps: a long description is no longer cut off after two lines.
 - Watch history names every series: one that is in none of your lists no longer shows as a number like tt5607616.
 - The country tag shows beside the channel's name on Sport and Following too.
+- Fixed: Live TV could close by itself, rarely, while Settings counted the guide, a show's page looked for other times, or a voice search looked for a match.
 - Fixed: a channel listing a match a day early hid the real one, so a team could show no channel and no Remind me.
 - Fixed: hiding a team's scores works at once.
 - Fixed: team crests appear sooner, and no longer stay as letters.

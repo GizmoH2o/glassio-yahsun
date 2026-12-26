@@ -108,7 +108,7 @@ internal class LiveVoiceAsk(view: LiveView) : LivePart(view) {
     /** The guide's airings of the game asked for, then the best one done as asked (a search when there's none). */
     private fun findGame(cmd: LiveVoiceCommand.Command) {
         val app = context.applicationContext
-        val l = lineup!!
+        val l = lineup!!.still()
         val now = System.currentTimeMillis()
         val favs: MutableSet<Int> = HashSet()
         val lately: MutableSet<Int> = HashSet()

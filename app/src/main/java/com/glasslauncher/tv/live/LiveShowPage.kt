@@ -98,13 +98,14 @@ internal class LiveShowPage(
     }
 
     /** When it's on again (the full guide, the next week), on the channels of the list. */
-    private fun findAirings(c: Context, lineup: Xtream.Lineup?) {
+    private fun findAirings(c: Context, shown: Xtream.Lineup?) {
         val folded = Xtream.fold(LiveArt.name(show.title))
         val app = c.applicationContext
-        if (folded.isEmpty() || lineup == null || !LiveOptions.fullGuide(app)) {
+        if (folded.isEmpty() || shown == null || !LiveOptions.fullGuide(app)) {
             searched = true
             return
         }
+        val lineup = shown.still()
         Thread({
             val first = if (show.repeat) LiveTags.firstOn(app, channel.epg, show) else null
             if (first != null && (first[0] as Long) < show.start) {
