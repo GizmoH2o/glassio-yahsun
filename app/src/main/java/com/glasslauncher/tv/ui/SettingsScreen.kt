@@ -525,6 +525,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Match cards", "Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture",
                     { if (st.matchCards) "Team colours" else "Show picture" },
                     { st.matchCards = !st.matchCards }),
+                Toggle("Channel colours", "A channel's card without a picture is in its logo's own colour", { st.channelColors }, { st.channelColors = it }),
+                Adjust("Live TV opens on", "The list the Live TV page shows first",
+                    { LiveTabs.KEYS.firstOrNull { it.first == st.livePageTab }?.second ?: LiveTabs.RECENT },
+                    { st.livePageTab = cycle(LiveTabs.KEYS.map { it.first }, st.livePageTab, it) }),
                 Toggle("Live match ticker", "A team you follow playing now: its score under the tabs", { st.homeTicker }, { st.homeTicker = it }),
                 Act("Titles you're not interested in", if (st.heroHidden.isEmpty()) "None" else "${st.heroHidden.size} kept off the big picture", if (st.heroHidden.isEmpty()) "" else "Show them again") {
                     if (st.heroHidden.isNotEmpty()) { st.heroHidden = emptyList(); toast(ctx, "They're back on the big picture") }

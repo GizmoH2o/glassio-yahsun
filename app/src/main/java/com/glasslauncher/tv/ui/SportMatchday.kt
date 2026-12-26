@@ -681,7 +681,7 @@ internal fun SportPill(label: String, s: Float, g: Float, modifier: Modifier = M
 // MARK: - The day
 
 @Composable
-private fun FilterWord(name: String, on: Boolean, s: Float, height: Float, modifier: Modifier, last: Boolean, next: FocusRequester, onClick: () -> Unit) {
+internal fun FilterWord(name: String, on: Boolean, s: Float, height: Float, modifier: Modifier, last: Boolean, next: FocusRequester, onClick: () -> Unit) {
     val t = LocalTheme.current
     var focused by remember { mutableStateOf(false) }
     val ink = if (focused) t.selInk else if (on) t.ink else t.text2

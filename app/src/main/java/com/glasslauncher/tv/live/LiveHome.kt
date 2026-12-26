@@ -1654,6 +1654,60 @@ object LiveHome {
     private const val LIVE_MAX = 16
     private const val RECENT_MAX = 12
 
+    /** What's set on the page's shows: a reminder, a recording. */
+    private fun marked(c: Context, page: Page) {
+        val marks = marks(c)
+        if (marks.isEmpty()) return
+        for (a in listOfNotNull(page.last) + page.onNow + page.recent + page.soon) {
+            a.remind = marks.contains(LiveSchedule.REMIND + ":" + a.channel + ":" + a.start)
+            a.record = marks.contains(LiveSchedule.RECORD + ":" + a.channel + ":" + a.start)
+        }
+    }
+
+    /** What a show on the page is about, in a line or two: a match's competition first, its episode; "" when nothing's known. */
+    @JvmStatic
+    fun about(c: Context, a: Airing): String {
+        val p = a.p ?: return ""
+        val text = (LiveNames.about(c, p.title, p.about) ?: "").jtrim()
+        val nl = text.indexOf('\n')
+        // (The guide's text starts with the episode's name on a line of its own.)
+        val line = if (nl in 1..90) text.substring(0, nl).jtrim().trimEnd('.') + ". " + text.substring(nl + 1).jtrim() else text
+        val comp = if (a.teams.isEmpty()) "" else competition(a.title)
+        return aboutLine(comp, line.replace('\n', ' '))
+    }
+
+    /** The competition, then the guide's words: once, when those start with it. Pure. */
+    @JvmStatic
+    fun aboutLine(comp: String, text: String): String =
+        if (comp.isEmpty() || text.startsWith(comp, true)) text else if (text.isEmpty()) comp else "$comp. $text"
+
+    /** Whether a show that's on can be played from its start: its channel keeps catch-up as far back. */
+    @JvmStatic
+    fun canStartOver(a: Airing, now: Long): Boolean {
+        val ch = a.ch ?: return false
+        return ch.archive > 0 && a.p != null && a.onNow(now) && a.start >= LiveView.catchupFrom(ch, now)
+    }
+
+    @JvmStatic
+    fun isFavorite(c: Context, a: Airing): Boolean = Xtream.favorites(c).any { it.id == a.channel }
+
+    /** In or out of the favorites. Background thread. */
+    @JvmStatic
+    fun setFavorite(c: Context, a: Airing, on: Boolean) {
+        Xtream.setFavorite(c, a.ch ?: return, on)
+    }
+
+    /** "15 min", "1h 5 min" (as [left] writes it). */
+    @JvmStatic
+    fun length(ms: Long): String {
+        val m = Math.max(1, (ms + 59_999) / 60_000)
+        return if (m < 60) "$m min" else (m / 60).toString() + (if (Ui.en) "h" else " h") + (if (m % 60 > 0) " " + m % 60 + " min" else "")
+    }
+
+    /** "15 min left", in the TV's language. */
+    @JvmStatic
+    fun left(ms: Long): String = LiveView.minutesLeft(Math.max(1, (ms + 59_999) / 60_000).toInt())
+
     @JvmStatic
     fun page(c: Context): Page {
         val out = Page()
@@ -1665,7 +1719,7 @@ object LiveHome {
         for (ch in Xtream.favorites(c)) {
             if (out.onNow.size < LIVE_MAX && seen.add(ch.id)) out.onNow.add(airing(c, ch, onNow(c, ch, now)))
         }
-        // Recently watched: newest first, the last one left out (it's the big card at the top).
+        // Recently watched: newest first, the last one left out (it's `last`, first in the page's row).
         val recentSeen: MutableSet<Int> = HashSet()
         var i = 1
         while (i < recent.size && out.recent.size < RECENT_MAX) {
@@ -1674,6 +1728,7 @@ object LiveHome {
             i++
         }
         for (o in soon(c, now)) out.soon.add(airing(c, o[0] as Xtream.Channel, o[1] as Xtream.Program))
+        marked(c, out)
         return out
     }
 
@@ -2035,6 +2090,7 @@ object LiveHome {
                 if (a.p == null && found.containsKey(a.channel)) row[i] = airing(c, a.ch!!, found[a.channel])
             }
         }
+        marked(c, page)
         return true
     }
 

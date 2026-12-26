@@ -743,7 +743,6 @@ Until I show them	Até eu mostrar
 %s · scores hidden	%s · placar oculto
 Choose your favorite channels	Escolha seus canais favoritos
 They show here with what's on now, and first in Live TV.	Eles aparecem aqui com o que está passando, e primeiro na TV ao vivo.
-Change favorite channels	Mudar canais favoritos
 Favorite channels	Canais favoritos
 OK adds or removes a channel · Back when you're done · %d chosen	OK adiciona ou tira um canal · Voltar ao terminar · %d escolhidos
 Nothing to choose from yet: open Live TV once so it can load your channels.	Ainda não há o que escolher: abra a TV ao vivo uma vez para carregar seus canais.
@@ -948,6 +947,16 @@ All at once	Tudo de uma vez
 Trailer in the open card	Trailer no cartão aberto
 A poster opened up plays its trailer (muted) in its picture after this long on it	Um pôster aberto toca seu trailer (sem som) na imagem depois desse tempo
 After %d s	Depois de %d s
+Channel colours	Cores dos canais
+A channel's card without a picture is in its logo's own colour	O cartão de um canal sem imagem fica na cor do seu logotipo
+Live TV opens on	A TV ao vivo abre em
+The list the Live TV page shows first	A lista que a página de TV ao vivo mostra primeiro
+Start over	Começar do início
+Edit favorites	Editar favoritos
+Add to favorites	Adicionar aos favoritos
+Remove from favorites	Remover dos favoritos
+Added to favorites	Adicionado aos favoritos
+Removed from favorites	Removido dos favoritos
 Match cards	Cartões de jogo
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Os cartões da Live TV para um jogo: nas cores dos times, com os escudos e o placar, ou a imagem do programa
 Team colours	Cores dos times

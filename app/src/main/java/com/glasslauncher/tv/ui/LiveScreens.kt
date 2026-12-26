@@ -15,10 +15,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,14 +53,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -73,7 +70,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -153,23 +149,47 @@ private val LIVE_RED = Color(0xFFE5322D)
 /** The home page's Continue Watching cards: their red (LIVE, play, progress) and their plate. */
 private val CW_RED: Color @Composable @androidx.compose.runtime.ReadOnlyComposable get() = LocalAccent.current
 internal val CW_CARD = Color(0xFF1C1C1F)
-private val INK = Color(0xFF111114)
 
-/** Live TV: the channel last watched, the guide, On now (favorites and recent channels), sports, starting soon. */
+/** The Live TV page's lists, by their tab's name; which there are, and which one shows. Pure. */
+internal object LiveTabs {
+    const val RECENT = "Recently watched"
+    const val FAVORITES = "Favorites"
+    const val SPORTS = "Sports live now"
+    const val SOON = "Starting soon"
+    /** The setting's words for each (Settings.livePageTab). */
+    val KEYS = listOf("recent" to RECENT, "favorites" to FAVORITES, "sports" to SPORTS, "soon" to SOON)
+
+    /** Those with something in them; Favorites always, to choose them there. */
+    fun shown(size: (String) -> Int): List<String> = KEYS.map { it.second }.filter { it == FAVORITES || size(it) > 0 }
+
+    /** The one [chosen] on the page while it's there, else the setting's ([key]), else the first with something in it. */
+    fun on(shown: List<String>, chosen: String?, key: String, size: (String) -> Int): String =
+        chosen?.takeIf { it in shown }
+            ?: KEYS.firstOrNull { it.first == key }?.second?.takeIf { it in shown && size(it) > 0 }
+            ?: shown.firstOrNull { size(it) > 0 } ?: FAVORITES
+}
+
+/**
+ * Live TV: one screen, nothing to scroll down to. The channel you're on fills it (its show's picture, else its own colour
+ * and logo), with what's on, how much is left and its buttons; under it one row of channels, by the words above it
+ * (watched lately, favorites, sports, starting soon). Moving along the row changes the channel above.
+ */
 @Composable
 fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, onClose: () -> Unit, onFollowing: () -> Unit, onSearch: (() -> Unit)? = null) {
     val s = LocalScale.current
     val ctx = LocalContext.current
-    var topHasFocus by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
     // Live TV's own process gets ready meanwhile (its channels read), so Watch opens it at once.
     LaunchedEffect(Unit) { com.glasslauncher.tv.live.LiveWarm.ask(ctx) }
     var ready by remember { mutableStateOf(LiveMemory.ready) }
     var page by remember { mutableStateOf(LiveMemory.page) }
     var sports by remember { mutableStateOf(LiveMemory.sports) }
     var rev by remember { mutableIntStateOf(0) }
+    /** Bumped to read the page again now (favorites changed). */
+    var again by remember { mutableIntStateOf(0) }
     // The page now from what the TV has (the sports row, a search of the whole guide, just after); what's on from
     // the provider and the shows' pictures fill in after that.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(again) {
         while (true) {
             val r = withContext(Dispatchers.IO) { timed("ready") { LiveHome.ready(app) } }
             val p = if (r) withContext(Dispatchers.IO) { timed("Live TV page") { LiveHome.page(app) } } else null
@@ -190,66 +210,268 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
             delay(45_000)
         }
     }
-    val first = remember { FocusRequester() }
-    // Back climbs before it leaves: from down the page (its rows) to its top card (Watch), then out.
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val backScope = androidx.compose.runtime.rememberCoroutineScope()
-    BackHandler {
-        // From its top card, or up in the tab bar: out (onClose: up to the tabs first, then Home).
-        if (topHasFocus || TabHandoff.barFocused) onClose()
-        else backScope.launch { list.animateScrollToItem(0); kotlinx.coroutines.delay(40); runCatching { first.requestFocus() } }
-    }
-    // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes into the page.
-    LaunchedEffect(ready, page != null) { if (ready != null && !TabHandoff.holding(Screen.LiveTv)) focusFirst(first) }
-    LaunchedEffect(downAsk) { if (downAsk > 0) runCatching { first.requestFocus() } }     // Down from the tabs
-    val r = ready
-    val p = page
-    val sp = sports
-    val shown = rev
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(15_000); now = System.currentTimeMillis() } }
+
+    val watchReq = remember { FocusRequester() }
+    val tabReq = remember { FocusRequester() }
+    val cardReq = remember { FocusRequester() }
+    var dialog by remember { mutableStateOf<DialogState?>(null) }
     var picking by remember { mutableStateOf(false) }
+    BackHandler(enabled = dialog == null && !picking) { onClose() }
+
+    val p = page
+    val shownRev = rev
+    val lists = remember(p, sports, shownRev) {
+        mapOf(LiveTabs.RECENT to listOfNotNull(p?.last) + p?.recent.orEmpty(), LiveTabs.FAVORITES to p?.onNow.orEmpty().toList(),
+            LiveTabs.SPORTS to sports, LiveTabs.SOON to p?.soon.orEmpty().toList())
+    }
+    val size: (String) -> Int = { lists[it].orEmpty().size }
+    val tabs = LiveTabs.shown(size)
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val tab = LiveTabs.on(tabs, chosen, app.settings.livePageTab, size)
+    /** Where you are in each list. */
+    val places = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val list = lists[tab].orEmpty()
+    val at = (places[tab] ?: 0).coerceIn(0, (list.size - 1).coerceAtLeast(0))
+    val a = list.getOrNull(at) ?: p?.last
+    val rowState = androidx.compose.runtime.key(tab) { androidx.compose.foundation.lazy.rememberLazyListState(at) }
+    val toRow: () -> Unit = { scope.launch { if (!focusFirst(cardReq, 1)) { rowState.scrollToItem(at); focusFirst(cardReq) } } }
+
+    // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes into the page.
+    LaunchedEffect(ready == false, p != null) { if (ready != null && !TabHandoff.holding(Screen.LiveTv)) focusFirst(cardReq) }
+    val askedBefore = remember { downAsk }
+    LaunchedEffect(downAsk) { if (downAsk > askedBefore) toRow() }     // Down from the tabs
+
     if (picking) {
-        Favorites(app) { picking = false; rev++ }
+        Favorites(app) { picking = false; chosen = LiveTabs.FAVORITES; places[LiveTabs.FAVORITES] = 0; again++; toRow() }
         return
     }
-    LivePage(s, top = if (r == false || p == null) 82f else 0f, state = list, bg = Color.Transparent) {
-        if (r == false || p == null) header("Live TV", if (r == false) "Watch your TV channels with a full guide" else "OK watches · in the guide, hold OK for a channel's menu", s)
-        if (r == false) {
+    if (ready == false) {
+        LivePage(s, top = 82f, bg = Color.Transparent) {
+            header("Live TV", "Watch your TV channels with a full guide", s)
             item(key = "setup") {
                 EmptyCardView("Set up Live TV", "Sign in with your provider's details: Xtream Codes, an M3U link or a MAG portal. They stay on the TV.",
-                    s, Modifier.width((520 * s).dp).height((130 * s).dp).focusRequester(first)) { open(ctx, LiveHome.open(ctx, -1, false)) }
-            }
-            return@LivePage
-        }
-        if (p == null) return@LivePage
-        item(key = "top") {
-            Box(Modifier.onFocusChanged { topHasFocus = it.hasFocus }) {
-            LiveHero(p.last, s, shown, first, toTabs,
-                onWatch = {
-                    val l = p.last
-                    if (l == null) open(ctx, LiveHome.open(ctx, -1, false))
-                    else Handoff.goLive(l.title.ifBlank { l.channelName }, listOf((if (l.number > 0) "${l.number} " else "") + l.channelName).joinToString(), l.art) { open(ctx, LiveHome.open(ctx, l.channel, false)) }
-                },
-                onGuide = { open(ctx, LiveHome.open(ctx, -1, true)) },
-                // One search: Glassio's own, on its Live TV filter.
-                onSearch = {
-                    if (onSearch != null) { SearchFilter.now.value = "live"; onSearch() }
-                    else { app.requestSearchFilter = "live"; app.requestSearch.value = "" }
-                },
-                onFollowing = if (app.settings.menuFollowing) null else onFollowing)     // a tab of its own, unless turned off
+                    s, Modifier.width((520 * s).dp).height((130 * s).dp).focusRequester(cardReq).nav(up = toTabs)) { open(ctx, LiveHome.open(ctx, -1, false)) }
             }
         }
-        if (p.onNow.isEmpty()) item(key = "pick") {
-            EmptyCardView("Choose your favorite channels", "They show here with what's on now, and first in Live TV.",
-                s, Modifier.width((520 * s).dp).height((120 * s).dp)) { picking = true }
+        return
+    }
+
+    val watch: (LiveHome.Airing?) -> Unit = { x ->
+        if (x == null) open(ctx, LiveHome.open(ctx, -1, false))
+        else Handoff.goLive(x.title.ifBlank { x.channelName }, (if (x.number > 0) "${x.number} " else "") + x.channelName, x.art) { open(ctx, LiveHome.open(ctx, x.channel, false)) }
+    }
+    val set: (LiveHome.Airing, Boolean) -> Unit = { x, remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, x, remind) }); rev++ } }
+    val ok: (LiveHome.Airing) -> Unit = { x -> if (x.start > System.currentTimeMillis()) set(x, true) else watch(x) }
+    val startOver: (LiveHome.Airing) -> Unit = { x -> open(ctx, LiveHome.openCatchup(ctx, x)) }
+    val more: (LiveHome.Airing) -> Unit = { x ->
+        scope.launch {
+            val mine = withContext(Dispatchers.IO) { LiveHome.isFavorite(ctx, x) }
+            val t = System.currentTimeMillis()
+            val l = ArrayList<Pair<String, () -> Unit>>()
+            l += "Watch" to { watch(x) }
+            if (LiveHome.canStartOver(x, t)) l += "Start over" to { startOver(x) }
+            if (x.start > t) l += (if (x.remind) "Cancel the reminder" else "Remind me") to { set(x, true) }
+            if (x.end > t) l += (if (x.record) "Cancel the recording" else "Record") to { set(x, false) }
+            l += (if (mine) "Remove from favorites" else "Add to favorites") to {
+                scope.launch {
+                    withContext(Dispatchers.IO) { LiveHome.setFavorite(ctx, x, !mine) }
+                    toast(ctx, if (mine) "Removed from favorites" else "Added to favorites")
+                    again++
+                }
+            }
+            dialog = MenuDialog(x.title.ifBlank { x.channelName }, l, picture = x.art, sub = channelLine(x))
         }
-        // The channels watched lately (newest first; the last one is the big card above), with what's on them now.
-        cardRow("Recently watched", p.recent, s, now = true, shown) { open(ctx, LiveHome.open(ctx, it.channel, false)) }
-        cardRow("Favorites on now", p.onNow, s, now = true, shown) { open(ctx, LiveHome.open(ctx, it.channel, false)) }
-        cardRow("Sports live now", sp, s, now = true, shown) { open(ctx, LiveHome.open(ctx, it.channel, false)) }
-        cardRow("Starting soon", p.soon, s, now = false, shown) { open(ctx, LiveHome.open(ctx, it.channel, false)) }
-        if (p.onNow.isNotEmpty()) item(key = "pickMore") {
-            ChipView("Change favorite channels", s, Modifier, null) { picking = true }
+    }
+
+    var inRow by remember { mutableStateOf(false) }
+    /** In the row till Up leaves it: a card that goes under the selection takes the focus off it, but you haven't left. */
+    var rowHeld by remember { mutableStateOf(false) }
+    // The row got shorter, or its last channel went, under the selection: it goes on at the one in its place.
+    LaunchedEffect(list.size) { if (rowHeld) { delay(80); toRow() } }
+
+    // Dark over its big picture in the light look too, as Home's page is.
+    val look = homeTheme()
+    val light = LocalTheme.current.light
+    androidx.compose.runtime.CompositionLocalProvider(LocalTheme provides look) { Box(if (light) Modifier.fillMaxSize().background(look.bg) else Modifier.fillMaxSize()) {
+        LiveStageGround(a, s, now)
+        Column(Modifier.fillMaxSize().padding(bottom = (6 * s).dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = (MARGIN * s).dp), contentAlignment = Alignment.BottomStart) {
+                if (p != null) LiveStageWords(a, s, now, shownRev) {
+                    // (The first button is one button whatever it does: the focus stays on it as a show starts.)
+                    val keys = Modifier.onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = { runCatching { tabReq.requestFocus() }.isSuccess })
+                    val ahead = a != null && a.start > now
+                    DsButton(if (!ahead) "Watch" else if (a!!.remind) "Cancel the reminder" else "Remind me", s, keys.focusRequester(watchReq), primary = !inRow) { if (a == null) watch(null) else ok(a) }
+                    if (a != null && LiveHome.canStartOver(a, now)) DsButton("Start over", s, keys) { startOver(a) }
+                    DsButton("TV guide", s, keys) { open(ctx, LiveHome.open(ctx, -1, true)) }
+                    // One search: Glassio's own, on its Live TV filter.
+                    val end = Modifier.nav(right = FocusRequester.Cancel)
+                    DsButton("Search", s, if (app.settings.menuFollowing) keys.then(end) else keys) {
+                        if (onSearch != null) { SearchFilter.now.value = "live"; onSearch() }
+                        else { app.requestSearchFilter = "live"; app.requestSearch.value = "" }
+                    }
+                    if (!app.settings.menuFollowing) DsButton("Following", s, keys.then(end), onClick = onFollowing)     // else a tab of its own
+                }
+            }
+            if (p == null) LiveSkeleton(s, Modifier.focusRequester(cardReq).nav(up = toTabs))
+            else {
+                Row(Modifier.padding(start = ((MARGIN - 9) * s).dp, top = (12 * s).dp).onUpDown(up = { runCatching { watchReq.requestFocus() }.isSuccess }, down = { toRow(); true })) {
+                    tabs.forEach { t ->
+                        FilterWord(t, t == tab, s, 26f * textGrow(), (if (t == tab) Modifier.focusRequester(tabReq) else Modifier).onFocusChanged { if (it.isFocused && t != tab) chosen = t },
+                            last = t == tabs.last(), next = FocusRequester.Cancel) { toRow() }
+                    }
+                }
+                androidx.compose.runtime.key(tab) {
+                    PrimeRow(
+                        Modifier.requiredWidth((960 * s).dp).stopAtRowEnd().onFocusChanged { inRow = it.hasFocus; if (it.hasFocus) { chosen = tab; rowHeld = true } }
+                            .onUpDown(up = { rowHeld = false; runCatching { tabReq.requestFocus() }.isSuccess }, down = { true }),
+                        state = rowState,
+                        horizontalArrangement = Arrangement.spacedBy((16 * s).dp),
+                        contentPadding = PaddingValues(start = (MARGIN * s).dp, end = (MARGIN * s).dp, top = (9 * s).dp, bottom = (8 * s).dp),
+                    ) {
+                        // By place, not by program: a card whose program changes (what's on, found later) keeps the focus.
+                        items(list.size) { i ->
+                            val x = list[i]
+                            val soon = x.start > now
+                            ProgramCard(x, s, shownRev, !soon, (if (i == at) Modifier.focusRequester(cardReq) else Modifier).onFocusChanged { if (it.isFocused) places[tab] = i },
+                                chip = if (!soon && x.end > now) LiveHome.length(x.end - now) else "", onLong = { more(x) }) { ok(x) }
+                        }
+                        if (tab == LiveTabs.FAVORITES) item(key = "pick") { Column {
+                            if (list.isEmpty()) EmptyCardView("Choose your favorite channels", "They show here with what's on now, and first in Live TV.",
+                                s, Modifier.width((420 * s).dp).height((94.5f * s).dp).focusRequester(cardReq)) { picking = true }
+                            else EmptyCardView("Edit favorites", "", s, Modifier.width((168 * s).dp).height((94.5f * s).dp)) { picking = true }
+                            // (As tall as a card with its two lines: the page stays where it is from list to list.)
+                            Spacer(Modifier.height((8 * s).dp))
+                            RawText(" ", fontSize = (10 * s).sp, maxLines = 1); RawText(" ", fontSize = (8.5f * s).sp, maxLines = 1)
+                        } }
+                    }
+                }
+            }
         }
+    } }
+    DialogHost(dialog) { dialog = null }
+}
+
+/** What fills the page behind the words: the same until the next one is settled on, not for every card passed. */
+private data class Stage(val art: String, val match: com.glasslauncher.tv.live.LiveMatchCards.Match?, val logo: String, val name: String)
+
+@Composable
+private fun LiveStageGround(a: LiveHome.Airing?, s: Float, now: Long) {
+    val t = LocalTheme.current
+    val still = LocalReduceMotion.current
+    val m = if (a == null) null else matchOf(a)
+    val next = if (a == null) null else Stage(if (m == null) a.art else "", m, a.logo, a.channelName)
+    var shown by remember { mutableStateOf(next) }
+    LaunchedEffect(next) { if (shown != null && next != shown) delay(260); shown = next }
+    val onNow = a?.onNow(now) == true
+    Box(Modifier.fillMaxWidth().height((430 * s).dp)) {
+        androidx.compose.animation.Crossfade(shown, animationSpec = tween(if (still) 0 else 420), label = "liveStage") { g ->
+            when {
+                g == null -> {}
+                g.match != null -> StageMatch(g.match, s, onNow && next == g)
+                g.art.isNotEmpty() -> Picture(g.art, Modifier.fillMaxSize(), 1280, 720)
+                else -> StageChannel(g, s)
+            }
+        }
+        // Into the page's own colour at the left, where the words are, and at the foot, where the row is.
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to t.bg.copy(alpha = 0.92f), 0.42f to t.bg.copy(alpha = 0.6f), 0.74f to Color.Transparent)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.42f to Color.Transparent, 0.86f to t.bg.copy(alpha = 0.94f), 1f to t.bg)))
+    }
+}
+
+/** No picture for the show: the channel's colour, and its logo large at the right. */
+@Composable
+private fun StageChannel(g: Stage, s: Float) {
+    val plate = LogoPlate.remembered(g.logo)
+    var failed by remember(g.logo) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(plate?.let { Color(it.deep) } ?: Color(0xFF24262C))) {
+        val here = Modifier.align(Alignment.TopEnd).padding(top = (112 * s).dp, end = (72 * s).dp).size((270 * s).dp, (132 * s).dp)
+        if (g.logo.isEmpty() || failed) Box(here, contentAlignment = Alignment.CenterEnd) {
+            RawText(g.name, color = Color.White.copy(alpha = 0.5f), fontSize = (34 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        } else Box(here.then(if (plate?.light == true) Modifier.clip(RoundedCornerShape((16 * s).dp)).background(plate.ground).padding((20 * s).dp) else Modifier)) {
+            Logo(g.logo, Modifier.fillMaxSize(), w = 540, h = 264) { failed = true }
+        }
+    }
+}
+
+/** A match: its teams' colours on a slant, their crests large at the right, the score between them. */
+@Composable
+private fun StageMatch(m: com.glasslauncher.tv.live.LiveMatchCards.Match, s: Float, onNow: Boolean) {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            drawRect(Color(m.homeColor))
+            drawPath(Path().apply { moveTo(w * 0.79f, 0f); lineTo(w, 0f); lineTo(w, h); lineTo(w * 0.65f, h); close() }, Color(m.awayColor))
+            drawRect(Color.Black.copy(alpha = 0.22f))
+        }
+        Column(Modifier.align(Alignment.TopEnd).padding(top = (100 * s).dp, end = (52 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(horizontalArrangement = Arrangement.spacedBy((64 * s).dp)) {
+                Crest(m.homeLogo, Modifier.size((116 * s).dp))
+                Crest(m.awayLogo, Modifier.size((116 * s).dp))
+            }
+            val pill = com.glasslauncher.tv.live.LiveMatchArt.pill(m, onNow)
+            if (pill.isNotEmpty()) {
+                Spacer(Modifier.height((14 * s).dp))
+                RawText(pill, color = Color.White, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (12 * s).dp, vertical = (4 * s).dp))
+            }
+        }
+    }
+}
+
+/** What's on the channel: which one, the show (a match by its teams), what it's about, how far in; then its buttons. */
+@Composable
+private fun LiveStageWords(a: LiveHome.Airing?, s: Float, now: Long, rev: Int, buttons: @Composable () -> Unit) {
+    rev.hashCode()     // read: a refresh (the program found, a reminder set) redraws it
+    val t = LocalTheme.current
+    val ctx = LocalContext.current
+    Column {
+        if (a != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (a.onNow(now) || a.end <= a.start) { LivePill(s); Spacer(Modifier.width((8 * s).dp)) }
+            RawText(channelLine(a), color = t.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = (340 * s).dp))
+            if (a.country.isNotEmpty()) { Spacer(Modifier.width((7 * s).dp)); CountryTag(a.country, s) }
+            if (a.badge.isNotEmpty()) { Spacer(Modifier.width((7 * s).dp)); ResBadge(a.badge, s, Modifier) }
+        }
+        Spacer(Modifier.height((6 * s).dp))
+        RawText(when { a == null -> Lang.tr("Live TV"); a.teams.isNotEmpty() -> a.teams; a.title.isNotEmpty() -> a.title; else -> a.channelName },
+            color = t.ink, fontSize = (34 * s).sp, lineHeight = (38 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width((540 * s).dp))
+        val about = remember(a, a?.title, rev) { if (a == null) "" else LiveHome.about(ctx, a) }
+        if (about.isNotEmpty()) {
+            Spacer(Modifier.height((6 * s).dp))
+            RawText(about, color = t.ink.copy(alpha = 0.84f), fontSize = (12 * s).sp, lineHeight = (17.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width((430 * s).dp))
+        }
+        if (a != null && a.end > a.start) {
+            Spacer(Modifier.height((8 * s).dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RawText(LiveHome.time(a.start) + " – " + LiveHome.time(a.end), color = t.ink.copy(alpha = 0.9f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width((11 * s).dp))
+                if (a.onNow(now)) { Progress(a, s, Modifier.width((150 * s).dp), LocalAccent.current, now); Spacer(Modifier.width((11 * s).dp)) }
+                val left = if (a.start > now) LiveHome.until(a.start - now) else if (a.end > now) LiveHome.left(a.end - now) else ""
+                if (left.isNotEmpty()) RawText(left, color = t.ink.copy(alpha = 0.9f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height((13 * s).dp))
+        Row(horizontalArrangement = dsGap(s)) { buttons() }
+    }
+}
+
+/** The page's shapes where they'll be, while the channels are read; it holds the remote meanwhile. */
+@Composable
+private fun LiveSkeleton(s: Float, modifier: Modifier) {
+    val pulse = loadingPulse(LocalReduceMotion.current)
+    val ink = LocalTheme.current.ink
+    Canvas(modifier.fillMaxWidth().height((330 * s).dp).focusable()) {
+        val u = s * density
+        val c = ink.copy(alpha = 0.07f + 0.06f * pulse())
+        fun box(x: Float, y: Float, w: Float, h: Float, r: Float) = drawRoundRect(c, Offset(x * u, y * u), Size(w * u, h * u), CornerRadius(r * u))
+        box(MARGIN, 0f, 190f, 15f, 5f); box(MARGIN, 26f, 330f, 34f, 8f); box(MARGIN, 72f, 400f, 13f, 5f); box(MARGIN, 96f, 250f, 10f, 5f)
+        for (i in 0..2) box(MARGIN + i * 96f, 120f, 88f, 32f, 16f)
+        for (i in 0..3) box(MARGIN + i * 116f, 174f, 100f, 14f, 5f)
+        for (i in 0..4) { box(MARGIN + i * 184f, 202f, 168f, 94.5f, Ds.R_CARD); box(MARGIN + i * 184f, 305f, 110f, 10f, 4f) }
     }
 }
 
@@ -544,23 +766,6 @@ internal fun Modifier.stopAtRowEnd(): Modifier = focusProperties {
     exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
 }.focusGroup()
 
-/** A row of cards from one edge of the screen to the other, starting at the page's margin. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun EdgeRow(s: Float, gap: Dp, vertical: Dp, content: androidx.compose.foundation.lazy.LazyListScope.(first: Modifier) -> Unit) {
-    val rowScroll = LocalRowScroll.current
-    val first = remember { FocusRequester() }
-    val body = @Composable {
-        // Prime Video's motion (Settings › Home › Motion): the row slides under the selected card (PrimeRow).
-        PrimeRow(
-            Modifier.requiredWidth((960 * s).dp).stopAtRowEnd().focusRestorer(first),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            contentPadding = PaddingValues(horizontal = (MARGIN * s).dp, vertical = vertical),
-        ) { content(Modifier.focusRequester(first)) }
-    }
-    if (rowScroll != null) CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowScroll) { body() } else body()
-}
-
 private fun LazyListScope.header(title: String, sub: String, s: Float) = item(key = "header") {
     Column(Modifier.padding(bottom = (6 * s).dp)) {
         Text(title, color = LocalTheme.current.ink, fontSize = (26 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -580,17 +785,6 @@ private fun LazyListScope.section(title: String, s: Float, key: String = "s:$tit
 
 private fun LazyListScope.hint(text: String, s: Float) = item(key = "hint") {
     Text(text, color = LocalTheme.current.text2, fontSize = (11 * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
-}
-
-private fun LazyListScope.cardRow(title: String, list: List<LiveHome.Airing>, s: Float, now: Boolean, rev: Int, onOpen: (LiveHome.Airing) -> Unit) {
-    if (list.isEmpty()) return
-    section(title, s)
-    item(key = "row:$title") {
-        // By place, not by program: a card whose program changes (what's on, found later) keeps the focus.
-        EdgeRow(s, (16 * s).dp, (8 * s).dp) { first ->
-            items(list.size) { i -> ProgramCard(list[i], s, rev, now, if (i == 0) first else Modifier) { onOpen(list[i]) } }
-        }
-    }
 }
 
 // MARK: - Pieces
@@ -682,55 +876,16 @@ internal fun monogram(name: String): String {
 
 @Composable
 private fun EmptyCardView(title: String, sub: String, s: Float, modifier: Modifier, onClick: () -> Unit) {
+    val small = sub.isEmpty()
     Focusable(modifier, (18 * s).dp, onClick = onClick, look = Look.ROW) { _ ->
-        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = (26 * s).dp)) {
+        if (small) Text(title, color = LocalTheme.current.ink, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center).padding((8 * s).dp))
+        else Column(Modifier.align(Alignment.CenterStart).padding(horizontal = (26 * s).dp)) {
             Text(title, color = LocalTheme.current.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height((6 * s).dp))
             Text(sub, color = LocalTheme.current.text2, fontSize = (10.5f * s).sp, maxLines = 3)
             if (!appleLook()) {
                 Spacer(Modifier.height((10 * s).dp))
                 Text("OK", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp)
-            }
-        }
-    }
-}
-
-/**
- * The top of the page: the channel last watched, its program's picture across the screen behind the tabs, fading into
- * the page; what's on, how far in, and the page's buttons (Watch first). No picture: the same on the plain page.
- */
-@Composable
-private fun LiveHero(a: LiveHome.Airing?, s: Float, rev: Int, first: FocusRequester, toTabs: FocusRequester?, onWatch: () -> Unit, onGuide: () -> Unit, onSearch: () -> Unit, onFollowing: (() -> Unit)?) {
-    rev.hashCode()     // read: a refresh (the program found, its picture) redraws it
-    Box(Modifier.requiredWidth((960 * s).dp).height((290 * s).dp)) {
-        if (a != null && a.art.isNotEmpty()) {
-            Picture(a.art, Modifier.fillMaxSize(), 1280, 720)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.1f to LocalTheme.current.bg, 0.6f to LocalTheme.current.bg.copy(alpha = 0.55f), 1f to Color.Transparent)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to LocalTheme.current.bg)))
-        }
-        Column(Modifier.align(Alignment.BottomStart).padding(start = (MARGIN * s).dp, end = (MARGIN * s).dp, bottom = (8 * s).dp)) {
-            if (a != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                LivePill(s, Modifier)
-                Spacer(Modifier.width((8 * s).dp))
-                if (a.logo.isNotEmpty()) { Logo(a.logo, Modifier.size((30 * s).dp, (16 * s).dp)); Spacer(Modifier.width((8 * s).dp)) }
-                RawText(channelLine(a), color = LocalTheme.current.ink.copy(alpha = 0.9f), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (a.country.isNotEmpty()) { Spacer(Modifier.width((6 * s).dp)); CountryTag(a.country, s) }
-            }
-            Spacer(Modifier.height((6 * s).dp))
-            RawText(when { a == null -> Lang.tr("Live TV"); a.title.isNotEmpty() -> a.title; else -> a.channelName }, color = LocalTheme.current.ink, fontSize = (26 * s).sp,
-                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width((640 * s).dp))
-            if (a != null && a.end > a.start) {
-                Spacer(Modifier.height((5 * s).dp))
-                RawText(LiveHome.time(a.start) + " – " + LiveHome.time(a.end), color = LocalTheme.current.text2, fontSize = (10.5f * s).sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height((6 * s).dp))
-                Progress(a, s, Modifier.width((180 * s).dp), LocalAccent.current)
-            }
-            Spacer(Modifier.height((12 * s).dp))
-            Row(horizontalArrangement = dsGap(s)) {
-                DsButton("Watch", s, Modifier.nav(up = toTabs).focusRequester(first), primary = true, onClick = onWatch)
-                DsButton("TV guide", s, Modifier.nav(up = toTabs), onClick = onGuide)
-                DsButton("Search", s, Modifier.nav(up = toTabs), onClick = onSearch)
-                if (onFollowing != null) DsButton("Following", s, Modifier.nav(up = toTabs), onClick = onFollowing)
             }
         }
     }
@@ -755,6 +910,8 @@ internal fun ResBadge(t: String, s: Float, modifier: Modifier) {
  */
 @Composable
 internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, modifier: Modifier,
+    /** The time left, at its top right in place of the resolution ("" for the resolution). */
+    chip: String = "",
     /** Hold OK (the Sport page: watch, remind, record). */
     onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     rev.hashCode()
@@ -764,21 +921,27 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
         Focusable(modifier.fillMaxWidth().height((94.5f * s).dp), (Ds.R_CARD * s).dp, onLong = onLong, onClick = onClick) { _ ->
             val m = matchOf(a)
             val picture = m == null && a.art.isNotEmpty()
+            val plate = if (m != null || picture) null else LogoPlate.remembered(a.logo)
+            if (plate != null) Box(Modifier.fillMaxSize().background(plate.ground))
             if (m != null) MatchArt(m, s, Modifier.fillMaxSize(), a.onNow(System.currentTimeMillis()))
             else if (picture) Picture(a.art, Modifier.fillMaxSize())
             // No picture: the channel's logo, or its name when there's none (or it won't load: a blank card before).
-            else if (a.logo.isNotEmpty() && !logoFailed) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp, vertical = (20 * s).dp)) { logoFailed = true }
+            else if (a.logo.isNotEmpty() && !logoFailed) Logo(a.logo, Modifier.fillMaxSize().padding(horizontal = (34 * s).dp)
+                .padding(top = ((if (chip.isEmpty()) 20 else 25) * s).dp, bottom = ((if (chip.isEmpty()) 20 else 15) * s).dp)) { logoFailed = true }
             else RawText(a.channelName, color = Color.White.copy(alpha = 0.75f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, modifier = Modifier.align(Alignment.Center).padding((10 * s).dp))
             // A match's picture has its own LIVE and score in its pill, its league at the top left.
-            if (m == null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+            if (m == null && plate == null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
             // LIVE only while it's on: a live broadcast still to come read as on now ("Starting soon" was all LIVE).
             if (a.live && m == null && a.onNow(System.currentTimeMillis())) Text("LIVE", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(CW_RED)
                     .padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
             if (picture && a.logo.isNotEmpty()) Logo(a.logo, Modifier.align(Alignment.BottomStart)
                 .padding(start = (8 * s).dp, bottom = (9 * s).dp).size(width = (52 * s).dp, height = (20 * s).dp), Alignment.BottomStart)
-            if (a.badge.isNotEmpty()) ResBadge(a.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
+            if (chip.isNotEmpty()) RawText(chip, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding((6 * s).dp).clip(RoundedCornerShape((4 * s).dp)).background(Color(0xC20B0B0D))
+                    .padding(horizontal = (5 * s).dp, vertical = (1.5f * s).dp))
+            else if (a.badge.isNotEmpty()) ResBadge(a.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
             // A reminder or a recording already set for it (OK on a Starting soon card sets or cancels one).
             if (!a.live && (a.remind || a.record)) Text(Lang.tr(if (a.record) "Recording" else "Reminder set"), color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(if (m != null) Alignment.BottomStart else Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(LocalAccent.current)
@@ -787,13 +950,13 @@ internal fun ProgramCard(a: LiveHome.Airing, s: Float, rev: Int, now: Boolean, m
                 val k = ((System.currentTimeMillis() - a.start).toFloat() / (a.end - a.start).coerceAtLeast(1)).coerceIn(0f, 1f)
                 val accent = CW_RED
                 Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
-                    drawRect(Color.White.copy(alpha = 0.25f))
+                    drawRect(if (plate?.light == true) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.25f))
                     drawRect(accent, size = Size(size.width * k, size.height))
                 }
             }
         }
         Spacer(Modifier.height((8 * s).dp))
-        Text(a.title.ifEmpty { a.channelName }, color = LocalTheme.current.ink.copy(alpha = if (focused) 0.95f else 0.75f), fontSize = (10 * s).sp,
+        Text(a.teams.ifEmpty { a.title }.ifEmpty { a.channelName }, color = LocalTheme.current.ink.copy(alpha = if (focused) 0.95f else 0.75f), fontSize = (10 * s).sp,
             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (now) channelLine(a) else "${LiveHome.time(a.start)} · ${LiveHome.until(a.start - System.currentTimeMillis())} · ${a.channelName}",
@@ -922,8 +1085,8 @@ private fun LivePill(s: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Progress(a: LiveHome.Airing, s: Float, modifier: Modifier, color: Color = Color.White) {
-    val k = ((System.currentTimeMillis() - a.start).toFloat() / (a.end - a.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+private fun Progress(a: LiveHome.Airing, s: Float, modifier: Modifier, color: Color = Color.White, now: Long = System.currentTimeMillis()) {
+    val k = ((now - a.start).toFloat() / (a.end - a.start).coerceAtLeast(1)).coerceIn(0f, 1f)
     Canvas(modifier.height((3 * s).dp)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(Color.White.copy(alpha = 0.25f), cornerRadius = r)
@@ -939,9 +1102,9 @@ private fun Picture(url: String, modifier: Modifier, w: Int = 640, h: Int = 360)
 }
 
 @Composable
-private fun Logo(url: String, modifier: Modifier, alignment: Alignment = Alignment.Center, onError: () -> Unit = {}) {
+private fun Logo(url: String, modifier: Modifier, alignment: Alignment = Alignment.Center, w: Int = 256, h: Int = 128, onError: () -> Unit = {}) {
     val ctx = LocalContext.current
-    val req = remember(url) { ImageRequest.Builder(ctx).data(url).size(256, 128).build() }
+    val req = remember(url) { ImageRequest.Builder(ctx).data(url).size(w, h).build() }
     AsyncImage(req, null, contentScale = ContentScale.Fit, alignment = alignment, modifier = modifier, onError = { onError() })
 }
 

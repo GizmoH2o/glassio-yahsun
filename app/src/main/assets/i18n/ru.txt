@@ -744,7 +744,6 @@ Until I show them	Пока не покажу
 %s · scores hidden	%s · счёт скрыт
 Choose your favorite channels	Выберите любимые каналы
 They show here with what's on now, and first in Live TV.	Они появятся здесь с текущими передачами и первыми в ТВ.
-Change favorite channels	Изменить любимые каналы
 Favorite channels	Любимые каналы
 OK adds or removes a channel · Back when you're done · %d chosen	OK добавляет или убирает канал · Назад, когда закончите · выбрано: %d
 Nothing to choose from yet: open Live TV once so it can load your channels.	Пока выбирать не из чего: откройте ТВ один раз, чтобы загрузить каналы.
@@ -949,6 +948,16 @@ All at once	Всё сразу
 Trailer in the open card	Трейлер в открытой карточке
 A poster opened up plays its trailer (muted) in its picture after this long on it	Открытый постер включает свой трейлер (без звука) в картинке через это время
 After %d s	Через %d с
+Channel colours	Цвета каналов
+A channel's card without a picture is in its logo's own colour	Карточка канала без картинки окрашена в цвет его логотипа
+Live TV opens on	ТВ-каналы открываются на
+The list the Live TV page shows first	Список, который страница ТВ-каналов показывает первым
+Start over	С начала
+Edit favorites	Изменить избранное
+Add to favorites	Добавить в избранное
+Remove from favorites	Убрать из избранного
+Added to favorites	Добавлено в избранное
+Removed from favorites	Убрано из избранного
 Match cards	Карточки матчей
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Карточки Live TV для матча: в цветах команд с их эмблемами и счётом, или картинка передачи
 Team colours	Цвета команд

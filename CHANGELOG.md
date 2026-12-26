@@ -14,6 +14,14 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Scores you've hidden stay hidden, with **Show scores** on the game.
 - Matchday replaces the two earlier Sport designs, so Sport page design and Sport's Jump to are gone from Settings.
 
+**The Live TV page, redesigned**
+- The channel you're on fills the screen: its show, what it's about, how long is left, and Watch, Start over (where the channel keeps catch-up), TV guide and Search.
+- Your channels are in one row below. Move along it and the channel above changes. The words over the row go between Recently watched, Favorites, Sports live now and Starting soon.
+- Channels without a picture are in their logo's own colour, on this page and on Home, so they can be told apart. Dark logos get a pale card. Turn it off with **Channel colours** (Settings › Home).
+- Cards say how long is left, and matches start with the teams.
+- On a show that's still to come, OK sets a reminder. Hold OK on any card to record it, start it over, or add the channel to your favorites.
+- **Live TV opens on** (Settings › Home) chooses the list the page starts with.
+
 **The player's Info, redesigned**
 - The show's picture, its description and how far it is stand together, with one row of buttons and the next three shows on the channel side by side.
 - Only what you're on is lit. A button opens out to its name as you reach it, and what's used less is under **More**: series, picture, stream info, TV guide.
