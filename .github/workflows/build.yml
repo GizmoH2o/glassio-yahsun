@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # The full guide's fast reader (rust/guide) is built for both kinds of TV processor.
+      - name: Rust's Android targets
+        run: rustup target add armv7-linux-androideabi aarch64-linux-android
       # No local.properties here: the Trakt / Nuvio / Simkl app ids are empty, which the app handles.
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest

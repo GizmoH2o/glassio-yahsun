@@ -266,6 +266,7 @@ internal object LiveBackup {
         }
     }
 
+    @androidx.annotation.RequiresApi(29)      // write() has checked
     @Throws(IOException::class)
     private fun insert(c: Context, name: String, bytes: ByteArray) {
         val r = c.contentResolver
