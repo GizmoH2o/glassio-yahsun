@@ -14,6 +14,14 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Scores you've hidden stay hidden, with **Show scores** on the game.
 - Matchday replaces the two earlier Sport designs, so Sport page design and Sport's Jump to are gone from Settings.
 
+**The player's Info, redesigned**
+- The show's picture, its description and how far it is stand together, with one row of buttons and the next three shows on the channel side by side.
+- Only what you're on is lit. A button opens out to its name as you reach it, and what's used less is under **More**: series, picture, source, stream info, TV guide.
+- A bell or a red dot marks the later shows you've set.
+- **Source** takes the place of the Channels button, on channels with more than one: the channels are already at the foot of the player.
+- Every look has this player now, with the channels at its foot, in its own colours and corners. Custom's Info bar choice is gone from Settings.
+- **Show's picture in Info** in Settings turns the picture off.
+
 **Following, redesigned**
 - Each team and league you follow is a card in its own colours. The one you're on opens with its next game, how long until it starts, and Remind me, Watch or its page.
 - A team's page has its next games, its results and its table. A league's page has all its matches.
@@ -26,6 +34,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 **Also**
 - Settings is fully in your language: about 650 titles, descriptions and choices that stayed in English now show in German, Spanish, French, Italian, Portuguese and Russian.
 - Unneeded apps: a long description is no longer cut off after two lines.
+- The player bar shown by itself no longer has its times and Up next on top of the channels.
 - Watch history names every series: one that is in none of your lists no longer shows as a number like tt5607616.
 - The country tag shows beside the channel's name on Sport and Following too.
 - Fixed: Live TV could close by itself, rarely, while Settings counted the guide, a show's page looked for other times, or a voice search looked for a match.

@@ -89,7 +89,6 @@ class LiveThemeLookTest {
                 LiveTheme.test(d)
                 assertEquals("layout of $d", true, LiveTheme.appleGlass())
                 assertEquals("edge of $d", 80f, LiveTheme.edge())
-                assertEquals("player of $d", LiveTheme.BAR_FADE, LiveTheme.infoBar())
                 focus += LiveTheme.tile
             }
             assertEquals(true, focus.size > 8)
@@ -98,7 +97,6 @@ class LiveThemeLookTest {
             LiveTheme.test(LiveTheme.NETFLIX)
             assertEquals(false, LiveTheme.appleGlass())
             assertEquals(96f, LiveTheme.edge())
-            assertEquals(LiveTheme.BAR_SIDE, LiveTheme.infoBar())
         } finally { LiveTheme.test(-1); LiveTheme.motionApple = motion; LiveTheme.pageApple = page }
     }
 

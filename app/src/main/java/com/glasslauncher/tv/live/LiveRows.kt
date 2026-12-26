@@ -149,6 +149,7 @@ internal abstract class LiveRows {
             PLAYER_BUTTONS_ROW -> Ui.tr("Botões do player", "Player buttons")
             OK_OPENS_ROW -> Ui.tr("OK abre em", "OK opens on")
             STREAM_LINE_ROW -> Ui.tr("Detalhes do sinal na barra", "Stream details on the bar")
+            INFO_PICTURE_ROW -> Ui.tr("Foto do programa em Info", "Show's picture in Info")
             TROUBLE_ROW -> Ui.tr("Ajuda quando um canal fica parando", "Help when a channel keeps stopping")
             REWIND_INTO_ROW -> Ui.tr("Voltar até a reprise", "Rewind into catch-up")
             SMALL_PIC_ROW -> Ui.tr("Imagem menor ao lado dos cartões", "Smaller picture beside cards")
@@ -328,6 +329,7 @@ internal abstract class LiveRows {
                 return if (how == LiveOptions.DETAILS_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.DETAILS_WORDS) Ui.tr("Sob o título", "Under the title") else Ui.tr("Selos na linha", "Badges on the line")
             }
             TITLE_ROW -> return if (LiveOptions.titleLines(c)) Ui.tr("Duas linhas", "Two lines") else Ui.tr("Rolando", "Scroll")
+            INFO_PICTURE_ROW -> return onOff(LiveOptions.infoPicture(c))
             TROUBLE_ROW -> return onOff(LiveOptions.troubleHelp(c))
             REWIND_INTO_ROW -> return onOff(LiveOptions.rewindInto(c))
             SMALL_PIC_ROW -> return onOff(LiveOptions.smallPicture(c))
@@ -657,6 +659,8 @@ internal abstract class LiveRows {
             "The stream badges, and FHD and 4K, in the look's focus colour (Netflix's red), else in the badge set's own colours.")
         if (id == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
             "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
+        if (id == INFO_PICTURE_ROW) return Ui.tr("Ao lado do título e da descrição, no Info do player; o logo do canal quando o programa não tem foto.",
+            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture.")
         if (id == TROUBLE_ROW) return Ui.tr("Na terceira parada em 5 minutos: outra fonte, qualidade menor ou o mesmo jogo noutro canal, o que houver. Nada muda sozinho.",
             "On the third stop in 5 minutes: another source, lower quality or the same match elsewhere, whichever there is. Nothing changes by itself.")
         if (id == REWIND_INTO_ROW) return Ui.tr("No começo do que a TV guardou, ◀ de novo continua na reprise do provedor, nos canais que a têm.", "At the start of what the TV kept, ◀ again goes on into the provider's catch-up, on channels that have it.")
@@ -971,6 +975,7 @@ internal abstract class LiveRows {
             BREAKS_ROW -> LiveOptions.adBreaks(c)
             BREAKS_AUTO_ROW -> LiveOptions.adBreaksAuto(c)
             PREVIEW_CHANNEL_ROW -> LiveOptions.channelPreview(c)
+            INFO_PICTURE_ROW -> LiveOptions.infoPicture(c)
             TROUBLE_ROW -> LiveOptions.troubleHelp(c)
             REWIND_INTO_ROW -> LiveOptions.rewindInto(c)
             SMALL_PIC_ROW -> LiveOptions.smallPicture(c)
@@ -1044,7 +1049,7 @@ internal abstract class LiveRows {
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SHORT_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
+            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SHORT_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
@@ -1107,6 +1112,7 @@ internal abstract class LiveRows {
             OK_OPENS_ROW -> { LiveOptions.setFlagOption(c, "okOnBar", !LiveOptions.okOnBar(c)); announce(); return }
             STREAM_LINE_ROW -> { LiveOptions.setStreamDetails(c, (LiveOptions.streamDetails(c) + dir + 3) % 3); announce(); return }
             TITLE_ROW -> { LiveOptions.setFlagOption(c, "titleScroll", LiveOptions.titleLines(c)); announce(); return }
+            INFO_PICTURE_ROW -> { LiveOptions.setFlagOption(c, "infoPicture", !LiveOptions.infoPicture(c)); announce(); return }
             TROUBLE_ROW -> { LiveOptions.setFlagOption(c, "troubleHelp", !LiveOptions.troubleHelp(c)); announce(); return }
             REWIND_INTO_ROW -> { LiveOptions.setFlagOption(c, "rewindInto", !LiveOptions.rewindInto(c)); announce(); return }
             SMALL_PIC_ROW -> { LiveOptions.setFlagOption(c, "smallPicture", !LiveOptions.smallPicture(c)); announce(); return }
@@ -1578,6 +1584,7 @@ internal abstract class LiveRows {
         internal const val PAST_BUTTONS_ROW = 270
         internal const val RESERVE_ROW = 271
         internal const val TITLE_ROW = 272
+        internal const val INFO_PICTURE_ROW = 277
         internal const val BADGE_LOOK_ROW = 273
         internal const val BRIDGE_ROW = 274
         internal const val GROW_ROW = 275
@@ -1632,8 +1639,8 @@ internal abstract class LiveRows {
                 return withoutSubscription!!
             }
             if (LiveTheme.style() == LiveTheme.CUSTOM) {
-                // (The Apple TV look has one player for every design: no info bar to pick.)
-                return if (LiveTheme.appleGlass() && rows.contains(CUSTOM_INFO_ROW)) rows.filter { it != CUSTOM_INFO_ROW }.toIntArray() else rows
+                // (One player for every design: no info bar to pick.)
+                return if (rows.contains(CUSTOM_INFO_ROW)) rows.filter { it != CUSTOM_INFO_ROW }.toIntArray() else rows
             }
             for (id in rows) if (id == CUSTOM_BG_ROW) return THEME_PLAIN
             return rows
@@ -1658,7 +1665,7 @@ internal abstract class LiveRows {
         }
 
         internal val SECTION_ROWS: Array<IntArray> = arrayOf(
-            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
+            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
@@ -1690,7 +1697,7 @@ internal abstract class LiveRows {
             return when (group) {
                 G_CAPTIONS -> intArrayOf(CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW)
                 G_MULTI -> intArrayOf(MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW)
-                G_PLAYER -> intArrayOf(PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW)
+                G_PLAYER -> intArrayOf(PLAYER_BUTTONS_ROW, OK_OPENS_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW)
                 G_CATCHUP -> intArrayOf(CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW)
                 G_OPEN -> intArrayOf(BOOT_ROW, WAKE_ROW)
                 G_LOOK -> intArrayOf(GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW)

@@ -816,6 +816,8 @@ internal object Spanish {
             " wait" -> " espera"
             " waits" -> " esperas"
             "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind live." -> "Cuando un canal se queda sin imagen, espera a tener esto antes de seguir; Ir al directo también lo deja. Más: menos paradas, algo más detrás del directo."
+            "Show's picture in Info" -> "Imagen del programa en Info"
+            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture." -> "Junto al título y la descripción, en la Info del reproductor; el logo del canal cuando el programa no tiene imagen."
             "Long titles" -> "Títulos largos"
             "Under the title" -> "Bajo el título"
             "Badges on the line" -> "Insignias en la línea"

@@ -826,6 +826,8 @@ internal object German {
             " wait" -> " Wartezeit"
             " waits" -> " Wartezeiten"
             "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind live." -> "Geht einem Sender das Bild aus, wartet er auf so viel, bevor es weitergeht; Zu Live lässt ebenso viel. Mehr: weniger Stopps, etwas weiter hinter Live."
+            "Show's picture in Info" -> "Bild der Sendung in Info"
+            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture." -> "Neben Titel und Beschreibung, in der Info des Players; das Senderlogo, wenn die Sendung kein Bild hat."
             "Long titles" -> "Lange Titel"
             "Under the title" -> "Unter dem Titel"
             "Badges on the line" -> "Abzeichen in der Zeile"

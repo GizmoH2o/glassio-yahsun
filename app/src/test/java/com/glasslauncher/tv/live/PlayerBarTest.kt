@@ -6,12 +6,12 @@ import org.junit.Test
 class PlayerBarTest {
     @Test fun theChosenOnesInTheirOrderThenMore() {
         val row = LiveOverlay.liveBar(LiveOverlay.BAR_DEFAULT, false) { true }.toList()
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.RECORD, LiveOverlay.AUDIO, LiveOverlay.CHANNELS, LiveOverlay.LAST, LiveOverlay.MATCH, LiveOverlay.MORE), row)
+        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.RECORD, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.LAST, LiveOverlay.MATCH, LiveOverlay.MORE), row)
     }
 
     @Test fun notWhatTheChannelHasnt() {
-        val row = LiveOverlay.liveBar(LiveOverlay.BAR_DEFAULT, true) { it == LiveOverlay.AUDIO || it == LiveOverlay.CHANNELS }.toList()
-        assertEquals(listOf(LiveOverlay.PLAY, LiveOverlay.AUDIO, LiveOverlay.CHANNELS, LiveOverlay.MORE), row)
+        val row = LiveOverlay.liveBar(LiveOverlay.BAR_DEFAULT, true) { it == LiveOverlay.AUDIO || it == LiveOverlay.SOURCE }.toList()
+        assertEquals(listOf(LiveOverlay.PLAY, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.MORE), row)
     }
 
     @Test fun noneChosenIsStillMore() {
@@ -43,9 +43,17 @@ class PlayerBarTest {
         assertEquals(LiveOverlay.BAR.size, o.size)
     }
 
-    @Test fun aPastShowsChannelsAndMoreWhereTheresRoom() {
+    @Test fun sourceWhereChannelsWas() {
+        val was = 1 shl 7 or (1 shl LiveOverlay.AUDIO)
+        assertEquals(1 shl LiveOverlay.SOURCE or (1 shl LiveOverlay.AUDIO), LiveOverlay.chosen(was))
+        assertEquals(1 shl LiveOverlay.AUDIO, LiveOverlay.chosen(1 shl LiveOverlay.AUDIO))       // Channels turned off: Source stays off
+        assertEquals(LiveOverlay.BAR_DEFAULT, LiveOverlay.chosen(LiveOverlay.BAR_DEFAULT))
+        assertEquals(listOf(LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.LAST), LiveOverlay.order("8,7,16").take(3))
+    }
+
+    @Test fun aPastShowsSourceAndMoreWhereTheresRoom() {
         val row = { intArrayOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.LIVE) }
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.CHANNELS, LiveOverlay.MORE, LiveOverlay.LIVE),
+        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.MORE, LiveOverlay.LIVE),
             LiveOverlay.withMore(row(), true, { 100f }, 10f, 540f).toList())
         assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.MORE, LiveOverlay.LIVE),
             LiveOverlay.withMore(row(), true, { 100f }, 10f, 539f).toList())

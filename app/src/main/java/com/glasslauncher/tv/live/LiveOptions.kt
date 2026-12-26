@@ -338,7 +338,7 @@ internal object LiveOptions {
     /** The player: which buttons its live bar has (a bit each, LiveOverlay.BAR), where OK starts, what's on it, how long it stays. */
     @JvmStatic
     fun playerButtons(c: Context): Int {
-        return sp(c).getInt("playerButtons", LiveOverlay.BAR_DEFAULT)
+        return LiveOverlay.chosen(sp(c).getInt("playerButtons", LiveOverlay.BAR_DEFAULT))
     }
 
     @JvmStatic
@@ -378,6 +378,12 @@ internal object LiveOptions {
     @JvmStatic
     fun titleLines(c: Context): Boolean {
         return !sp(c).getBoolean("titleScroll", false)
+    }
+
+    /** The show's picture in the player's Info. */
+    @JvmStatic
+    fun infoPicture(c: Context): Boolean {
+        return sp(c).getBoolean("infoPicture", true)
     }
 
     @JvmStatic

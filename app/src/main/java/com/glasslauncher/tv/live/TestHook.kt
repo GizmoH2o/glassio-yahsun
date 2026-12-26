@@ -19,7 +19,8 @@ import java.util.TreeMap
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es style sky   Live TV (open) in a style (zero: Glassio's,
  *                                                                    apple, youtube, now, sky, sling, hulu, custom,
  *                                                                    netflix, prime, disney, max, plex, pluto;
- *                                                                    off: the one chosen)
+ *                                                                    off: the one chosen); --ez classic true: with the
+ *                                                                    classic pages; --es look light, black or glass
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ei remind 603  Live TV (open): a reminder card for that
  *            [--ei in 5] [--es match "Chelsea"]                      channel number, its show starting in that many
  *                                                                    seconds (60); with match, a match alert for that team
@@ -29,6 +30,7 @@ import java.util.TreeMap
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es recproblem missed   Live TV (open): a missed recording
  *                                                                    of the channel on, told as a real one is (off: deleted)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez channels true      Live TV (open): the Channels row
+ *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez info true          Live TV (open): the player's Info
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez upnextcard true    Live TV (open): the Up next card
  *                                                                    setting on (false: off), as Settings does
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez fetchguide true    Live TV (open): the full guide again, now

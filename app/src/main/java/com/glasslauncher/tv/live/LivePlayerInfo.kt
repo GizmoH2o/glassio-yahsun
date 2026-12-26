@@ -1,10 +1,14 @@
 package com.glasslauncher.tv.live
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.SystemClock
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
@@ -12,136 +16,121 @@ import android.view.KeyEvent
 import java.util.function.Supplier
 
 /**
- * The player's Info tab, across the lower part of the picture: the tabs; at the left the show, its words and what can
- * be done with it; at the right what's later on the channel. The arrows move between the three, OK presses, Back
- * closes. The design's colors, corners and focus. The buttons are asked for again after a press, so a choice shows.
+ * The player's Info, across the lower part of the picture: the tabs; the show's picture, its words and how far it is;
+ * one row of round buttons, the one in focus opened out to its name; then what's later on the channel, side by side.
+ * Only what's in focus is filled white: the tab this is has a line under it. The arrows move between the three rows, OK
+ * presses, Back closes. What it shows is asked for again every second and after a press.
  */
 internal class LivePlayerInfo(private val view: LiveView) {
-    class Item(@JvmField val text: String?, @JvmField val press: Runnable?)
+    /** `icon`: one of Symbols, "…" for More's dots. */
+    class Item(@JvmField val text: String, @JvmField val icon: String, @JvmField val press: Runnable)
 
-    class Later(@JvmField val time: String?, @JvmField val title: String?, @JvmField val press: Runnable?)
+    /** `mark`: the symbol of what's set for it (a reminder, a recording), "" none. */
+    class Later(@JvmField val time: String, @JvmField val title: String, @JvmField val mark: String, @JvmField val press: Runnable)
+
+    class Content(@JvmField val channel: Xtream.Channel) {
+        @JvmField var show = ""
+        @JvmField var tag = ""
+        @JvmField var tagColor = 0
+        @JvmField var meta = ""
+        @JvmField var body = ""
+        /** The show on now, for how far it is and its times; 0: no guide. `at`: the moment being watched. */
+        @JvmField var start = 0L
+        @JvmField var end = 0L
+        @JvmField var at = 0L
+        /** The picture's address, "" for none (yet): the channel's logo in its place. `pictured`: with a picture at all. */
+        @JvmField var picture = ""
+        @JvmField var pictured = true
+        @JvmField var tabs: List<Item> = ArrayList()
+        @JvmField var tabOn = 0
+        @JvmField var items: List<Item> = ArrayList()
+        @JvmField var later: List<Later> = ArrayList()
+    }
 
     private val slide = Spring.enter()
+    private val grow = Spring.select()
     private val r = RectF()
+    private val src = Rect()
+    private val clip = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lift = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val fit = TextPaint()
+    private val art = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private lateinit var heading: Paint
     private lateinit var meta: Paint
     private lateinit var tag: Paint
     private lateinit var chip: Paint
     private lateinit var tab: Paint
-    private lateinit var head: Paint
     private lateinit var time: Paint
     private lateinit var title: Paint
-    private lateinit var remind: Paint
     private lateinit var words: TextPaint
     private var shade: Shader? = null
     private var k = 1f
     private var w = 0
     private var h = 0
     private var opened = false
-    private var show: String? = ""
-    private var metaText: String? = ""
-    private var tagText: String? = ""
-    private var body = ""
-    private var laterHead: String? = ""
-    private var tagColor = 0
-    private var tabs: List<Item> = ArrayList()
-    private var items: List<Item> = ArrayList()
-    private var later: List<Later> = ArrayList()
-    private var source: Supplier<List<Item>>? = null
-    private var area = 0
-    private var tabOn = 0
+    private var source: Supplier<Content>? = null
+    private var now: Content? = null
+    private var readAt = 0L
+    private var area = ACTIONS
     private var tabFocus = 0
     private var itemFocus = 0
+    private var itemBefore = -1
     private var laterFocus = 0
-    private var widths = FloatArray(0)
-    private var mids = FloatArray(0)
-    private var lefts = FloatArray(0)
-    private var line = IntArray(0)
-    private var lineCount = 0
     private var about: StaticLayout? = null
+    private var aboutText = ""
 
     fun size(scale: Float, width: Int, height: Int) {
         k = scale
         w = width
         h = height
-        heading = Ui.text(Ui.displaySemibold, 60 * k, TEXT)
+        heading = Ui.text(Ui.displaySemibold, 56 * k, TEXT)
         heading.setShadowLayer(10 * k, 0f, 3 * k, 0xB3000000.toInt())
-        meta = Ui.text(Ui.medium, 25 * k, TEXT)
+        meta = Ui.text(Ui.medium, 26 * k, TEXT)
         meta.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
         tag = Ui.text(Ui.semibold, 22 * k, 0xFFFFFFFF.toInt())
         tag.letterSpacing = 0.04f
-        chip = Ui.text(Ui.semibold, 25 * k, TEXT)
-        tab = Ui.text(Ui.semibold, 26 * k, TEXT)
-        head = Ui.text(Ui.semibold, 26 * k, TEXT)
-        head.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
-        time = Ui.numbers(Ui.semibold, 26 * k, TEXT)
-        title = Ui.text(Ui.medium, 26 * k, TEXT)
-        remind = Ui.text(Ui.semibold, 22 * k, TEXT)
+        chip = Ui.text(Ui.semibold, 27 * k, TEXT)
+        tab = Ui.text(Ui.semibold, 28 * k, TEXT)
+        time = Ui.numbers(Ui.semibold, 24 * k, SOFT)
+        title = Ui.text(Ui.semibold, 28 * k, TEXT)
         words = TextPaint(Ui.text(Ui.regular, 28 * k, TEXT))
         words.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
         lift.setShadowLayer(24 * k, 0f, 8 * k, 0x80000000.toInt())
         val base = LiveTheme.bg and 0x00FFFFFF
-        shade = LinearGradient(0f, 220 * k, 0f, h.toFloat(), intArrayOf(base, 0xDB000000.toInt() or base, 0xF2000000.toInt() or base),
-            floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+        shade = LinearGradient(0f, SHADE_TOP * k, 0f, h.toFloat(), intArrayOf(base, 0xE0000000.toInt() or base, 0xF5000000.toInt() or base),
+            floatArrayOf(0f, 0.32f, 1f), Shader.TileMode.CLAMP)
         about = null
-        if (source != null) layout()
     }
 
     fun open(): Boolean {
         return opened
     }
 
-    /** The show (`tag`, its pill; `tabOn`, which of `tabs` this is), its `actions` and what's `later`. */
-    fun show(show: String?, tag: String?, tagColor: Int, meta: String?, body: String?, tabs: List<Item>, tabOn: Int,
-             actions: Supplier<List<Item>>, laterHead: String?, later: List<Later>) {
-        this.show = show
-        tagText = tag
-        this.tagColor = tagColor
-        metaText = meta
-        this.body = body ?: ""
-        this.tabs = tabs
-        this.tabOn = tabOn
-        source = actions
-        this.laterHead = laterHead
-        this.later = later
-        about = null
-        reload()
-        area = ACTIONS
-        tabFocus = tabOn
+    fun show(content: Supplier<Content>) {
+        source = content
         itemFocus = 0
+        itemBefore = -1
         laterFocus = 0
+        reload()
+        val n = now!!
+        area = if (n.items.isEmpty()) TABS else ACTIONS
+        tabFocus = n.tabOn
         opened = true
+        grow.snap(1f)
         slide.snap(0f)
         slide.target = 1f
-        if (!items.isEmpty()) LiveSpeech.say(view, show + ", " + items[0].text)
+        LiveSpeech.say(view, n.show + (if (n.items.isEmpty()) "" else ", " + n.items[0].text))
         view.invalidate()
     }
 
-    private fun reload() {
-        items = source!!.get()
-        itemFocus = Math.min(itemFocus, Math.max(0, items.size - 1))
-        layout()
-    }
-
-    private fun layout() {
-        val n = items.size
-        widths = FloatArray(n)
-        for (i in 0 until n) widths[i] = chip.measureText(items[i].text) / k + 52
-        line = lines(widths, MID - X, CHIP_GAP)
-        lefts = FloatArray(n)
-        mids = FloatArray(n)
-        lineCount = 0
-        var x = X
-        for (i in 0 until n) {
-            if (i > 0 && line[i] != line[i - 1]) x = X
-            lefts[i] = x
-            mids[i] = x + widths[i] / 2
-            x += widths[i] + CHIP_GAP
-            lineCount = line[i] + 1
-        }
+    /** What it shows, again; the focus where it was, or on the last one left. */
+    fun reload() {
+        val n = source?.get() ?: return
+        now = n
+        readAt = SystemClock.uptimeMillis()
+        itemFocus = Math.min(itemFocus, Math.max(0, n.items.size - 1))
+        laterFocus = Math.min(laterFocus, Math.max(0, n.later.size - 1))
+        if (area == LATER && n.later.isEmpty()) area = ACTIONS
     }
 
     fun close() {
@@ -150,7 +139,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
     }
 
     fun step(dt: Float): Boolean {
-        return slide.step(dt)
+        return slide.step(dt) or grow.step(dt)
     }
 
     /** The arrows and OK; true for all of them, so they don't reach what's under it. */
@@ -166,80 +155,104 @@ internal class LivePlayerInfo(private val view: LiveView) {
     }
 
     private fun across(dir: Int) {
-        if (area == TABS) {
-            tabFocus = Math.max(0, Math.min(tabs.size - 1, tabFocus + dir))
-            LiveSpeech.say(view, tabs[tabFocus].text)
-        } else if (area == LATER) {
-            if (dir < 0 && !items.isEmpty()) {
-                area = ACTIONS
-                LiveSpeech.say(view, items[itemFocus].text)
-            }
-        } else {
-            val to = itemFocus + dir
-            if (to >= 0 && to < items.size && line[to] == line[itemFocus]) {
-                itemFocus = to
-                LiveSpeech.say(view, items[itemFocus].text)
-            } else if (dir > 0 && !later.isEmpty()) {
-                area = LATER
-                laterFocus = Math.min(laterFocus, later.size - 1)
-                LiveSpeech.say(view, later[laterFocus].time + ", " + later[laterFocus].title)
-            }
+        val n = now!!
+        when (area) {
+            TABS -> tabFocus = Math.max(0, Math.min(n.tabs.size - 1, tabFocus + dir))
+            LATER -> laterFocus = Math.max(0, Math.min(n.later.size - 1, laterFocus + dir))
+            else -> focusItem(Math.max(0, Math.min(n.items.size - 1, itemFocus + dir)))
         }
+        say()
+    }
+
+    /** Button `to` opens out to its name, the one before closing up. */
+    private fun focusItem(to: Int) {
+        if (to == itemFocus) return
+        itemBefore = itemFocus
+        itemFocus = to
+        grow.snap(0f)
+        grow.target = 1f
     }
 
     private fun upDown(dir: Int) {
-        if (area == TABS) {
-            if (dir > 0 && !items.isEmpty()) area = ACTIONS
-            else if (dir > 0 && !later.isEmpty()) area = LATER
-            return
-        }
-        if (area == LATER) {
-            val to = laterFocus + dir
-            if (to < 0) {
-                area = TABS
-            } else if (to < later.size) {
-                laterFocus = to
-                LiveSpeech.say(view, later[to].time + ", " + later[to].title)
+        val n = now!!
+        val to = rowStep(area, dir, !n.items.isEmpty(), !n.later.isEmpty())
+        if (to == area) return
+        if (to == LATER) {
+            laterFocus = nearest(FloatArray(n.later.size) { laterX(it) + laterW() / 2 }, itemX(itemFocus) + itemW(itemFocus) / 2)
+        } else if (to == ACTIONS) {
+            if (area == LATER) {       // the round buttons, as they stand: none is open while the keys are below
+                val mids = FloatArray(n.items.size) { X + it * (ROUND + GAP) + ROUND / 2 }
+                itemFocus = nearest(mids, laterX(laterFocus) + ROUND / 2)
             }
-            return
+            itemBefore = -1
+            grow.snap(0f)
+            grow.target = 1f
+        } else {
+            tabFocus = n.tabOn
         }
-        val to = nearest(mids, line, line[itemFocus] + dir, mids[itemFocus])
-        if (to >= 0) {
-            itemFocus = to
-            LiveSpeech.say(view, items[to].text)
-        } else if (dir < 0) {
-            area = TABS
-            tabFocus = tabOn
-        }
+        area = to
+        say()
+    }
+
+    private fun say() {
+        val n = now!!
+        LiveSpeech.say(view, when (area) {
+            TABS -> n.tabs[tabFocus].text
+            LATER -> n.later[laterFocus].time + ", " + n.later[laterFocus].title
+            else -> n.items[itemFocus].text
+        })
     }
 
     private fun press() {
-        if (area == TABS) {
-            if (tabFocus == tabOn) area = ACTIONS
-            else tabs[tabFocus].press!!.run()
-            return
+        val n = now!!
+        when (area) {
+            TABS -> if (tabFocus == n.tabOn) upDown(1) else n.tabs[tabFocus].press.run()
+            LATER -> n.later[laterFocus].press.run()
+            else -> if (!n.items.isEmpty()) n.items[itemFocus].press.run()
         }
-        if (area == LATER) {
-            later[laterFocus].press!!.run()
-            return
-        }
-        if (items.isEmpty()) return
-        items[itemFocus].press!!.run()
         if (opened) reload()
     }
 
+    // MARK: - Drawing (the 1920 space)
+
+    /** With nothing later on the channel, the rest stands lower, in its place. */
+    private fun down(): Float = if (now!!.later.isEmpty()) LATER_H + 28 else 0f
+
+    private fun itemOpen(i: Int): Float =
+        if (area != ACTIONS) 0f else if (i == itemFocus) Ui.clamp(grow.value) else if (i == itemBefore) 1 - Ui.clamp(grow.value) else 0f
+
+    private fun itemW(i: Int): Float = ROUND + itemOpen(i) * (chip.measureText(now!!.items[i].text) / k + 26)
+
+    private fun itemX(i: Int): Float {
+        var x = X
+        for (j in 0 until i) x += itemW(j) + GAP
+        return x
+    }
+
+    private fun laterW(): Float = (R - X - (LATERS - 1) * LATER_GAP) / LATERS
+
+    private fun laterX(i: Int): Float = X + i * (laterW() + LATER_GAP)
+
     fun draw(c: Canvas) {
+        if (opened && SystemClock.uptimeMillis() - readAt >= 1000) reload()
+        val n = now ?: return
         fill.color = 0xFF000000.toInt()       // a shader takes its paint's alpha
         fill.shader = shade
-        c.drawRect(0f, 220 * k, w.toFloat(), h.toFloat(), fill)
+        c.drawRect(0f, SHADE_TOP * k, w.toFloat(), h.toFloat(), fill)
         fill.shader = null
         val a = Ui.clamp(slide.value)
         c.save()
-        c.translate(0f, (1 - a) * (1 - a) * 60 * k)
-        drawTabs(c)
-        drawShow(c)
-        for (i in items.indices) drawChip(c, i)
-        drawLater(c)
+        c.translate(0f, ((1 - a) * (1 - a) * 60 + down()) * k)
+        drawTabs(c, n)
+        var left = X
+        if (n.pictured) {
+            drawPicture(c, n)
+            left += PIC_W + 44
+        }
+        drawShow(c, n, left)
+        for (i in n.items.indices) drawItem(c, n, i)
+        for (i in n.later.indices) if (i != laterFocus) drawLater(c, n, i)
+        if (laterFocus < n.later.size) drawLater(c, n, laterFocus)
         c.restore()
     }
 
@@ -256,59 +269,135 @@ internal class LivePlayerInfo(private val view: LiveView) {
         c.drawRoundRect(r, round, round, lift)
     }
 
-    /** Three lines of buttons push the tabs and the show up, to keep them off the words. */
-    private fun raise(): Float {
-        return if (lineCount > 2) 30f else 0f
-    }
-
-    private fun drawTabs(c: Canvas) {
+    private fun drawTabs(c: Canvas, n: Content) {
         var x = X * k
-        val round = LiveTheme.button(TAB_H * k, LiveTheme.panelRound(14 * k))
-        val top = TAB_TOP - raise()
-        for (i in tabs.indices) {
-            val s = tabs[i].text
-            val width = tab.measureText(s) + 56 * k
-            val on = if (area == TABS) i == tabFocus else i == tabOn
-            r.set(x, top * k, x + width, (top + TAB_H) * k)
-            if (on) focusFill(c, round)
-            else card(c, round)
-            tab.color = if (on) LiveTheme.ink else TEXT
-            c.drawText(s!!, x + 28 * k, r.centerY() + Ui.halfCap(tab), tab)
-            x += width + TAB_GAP * k
+        val mid = TAB_Y * k
+        for (i in n.tabs.indices) {
+            val s = n.tabs[i].text
+            val width = tab.measureText(s)
+            val on = area == TABS && i == tabFocus
+            if (on) {
+                r.set(x - 22 * k, mid - 28 * k, x + width + 22 * k, mid + 28 * k)
+                focusFill(c, LiveTheme.button(56 * k, LiveTheme.panelRound(14 * k)))
+            } else if (i == n.tabOn) {
+                fill.color = TEXT
+                c.drawRoundRect(x, mid + 25 * k, x + width, mid + 29 * k, 2 * k, 2 * k, fill)
+            }
+            tab.color = if (on) LiveTheme.ink else if (i == n.tabOn) TEXT else SOFT
+            c.drawText(s, x, mid + Ui.halfCap(tab), tab)
+            x += width + 56 * k
         }
     }
 
-    private fun drawShow(c: Canvas) {
-        val left = X * k
-        val room = (MID - X) * k
-        Marquee.line(c, show, left, (642 - raise()) * k, room, heading, k, true)
-        val pillW = tag.measureText(tagText) + 28 * k
-        val top = (668 - raise()) * k
-        r.set(left, top, left + pillW, top + 38 * k)
-        fill.color = tagColor
-        val round = LiveTheme.panelRound(8 * k)
-        c.drawRoundRect(r, round, round, fill)
-        c.drawText(tagText!!, left + 14 * k, r.centerY() + Ui.halfCap(tag), tag)
-        Marquee.line(c, metaText, r.right + 14 * k, r.centerY() + Ui.halfCap(meta), room - pillW - 14 * k, meta, k, true)
-        if (body.isEmpty()) return
-        val maxLines = if (lineCount > 2) 2 else 3
-        var about = about
-        if (about == null || about.lineCount > maxLines) {
-            about = StaticLayout.Builder.obtain(body, 0, body.length, words, Math.max(1, Math.round(room)))
-                .setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0f, 1.14f).build()
-            this.about = about
+    /** The show's picture, filling its place; the channel's logo while there's none. */
+    private fun drawPicture(c: Canvas, n: Content) {
+        r.set(X * k, TOP * k, (X + PIC_W) * k, (TOP + PIC_H) * k)
+        val round = LiveTheme.panelRound(20 * k)
+        val got: Bitmap? = if (n.picture.isEmpty()) null else LiveLogos.get(view.context, n.picture, Runnable { view.postInvalidate() })
+        if (got == null || got.width <= 0) {
+            card(c, round)
+            r.inset(100 * k, 66 * k)
+            view.drawLogoBare(c, n.channel, r, 1f, false, false)
+            return
         }
+        val scale = Math.max(r.width() / got.width, r.height() / got.height)
+        val sw = r.width() / scale
+        val sh = r.height() / scale
+        val top = (got.height - sh) * (if (got.height > got.width) 0.2f else 0.5f)      // a poster: its upper part, where the faces are
+        src.set(Math.round((got.width - sw) / 2), Math.round(top), Math.round((got.width + sw) / 2), Math.round(top + sh))
         c.save()
-        c.translate(left, (720 - raise()) * k)
-        about!!.draw(c)
+        clip.reset()
+        clip.addRoundRect(r, round, round, Path.Direction.CW)
+        c.clipPath(clip)
+        c.drawBitmap(got, src, r, art)
         c.restore()
     }
 
-    private fun drawChip(c: Canvas, i: Int) {
-        val top = BOTTOM - (lineCount - line[i]) * CHIP_H - (lineCount - line[i] - 1) * CHIP_GAP
-        val round = LiveTheme.button(CHIP_H * k, LiveTheme.panelRound(14 * k))
+    private fun drawShow(c: Canvas, n: Content, from: Float) {
+        val left = from * k
+        val room = R * k - left
+        Marquee.line(c, n.show, left, (TOP + 48) * k, room, heading, k, true)
+        val pillW = tag.measureText(n.tag) + 28 * k
+        val top = (TOP + 72) * k
+        r.set(left, top, left + pillW, top + 38 * k)
+        fill.color = n.tagColor
+        val round = LiveTheme.panelRound(8 * k)
+        c.drawRoundRect(r, round, round, fill)
+        c.drawText(n.tag, left + 14 * k, r.centerY() + Ui.halfCap(tag), tag)
+        Marquee.line(c, n.meta, r.right + 16 * k, r.centerY() + Ui.halfCap(meta), room - pillW - 16 * k, meta, k, true)
+        if (!n.body.isEmpty()) {
+            val wide = Math.max(1, Math.round(Math.min(room, WORDS_W * k)))      // lines short enough to read across a room
+            var ab = about
+            if (ab == null || aboutText != n.body || ab.width != wide) {
+                ab = StaticLayout.Builder.obtain(n.body, 0, n.body.length, words, wide)
+                    .setMaxLines(3).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0f, 1.1f).build()
+                about = ab
+                aboutText = n.body
+            }
+            c.save()
+            c.translate(left, (TOP + 126) * k)
+            ab!!.draw(c)
+            c.restore()
+        }
+        if (n.end <= n.start) return
+        // How far it is, its times at the line's two ends, level with the picture's foot.
+        val y = (TOP + PIC_H - 10) * k
+        val began = Ui.time(n.start)
+        val ends = Ui.time(n.end)
+        time.color = SOFT
+        c.drawText(began, left, y + Ui.halfCap(time), time)
+        val endsX = R * k - time.measureText(ends)
+        c.drawText(ends, endsX, y + Ui.halfCap(time), time)
+        val barL = left + time.measureText(began) + 22 * k
+        val barR = endsX - 22 * k
+        val half = 4 * k
+        fill.color = 0x42F5F5F7
+        c.drawRoundRect(barL, y - half, barR, y + half, half, half, fill)
+        fill.color = TEXT
+        c.drawRoundRect(barL, y - half, barL + Math.max(2 * half, (barR - barL) * part(n.start, n.end, n.at)), y + half, half, half, fill)
+    }
+
+    private fun drawItem(c: Canvas, n: Content, i: Int) {
+        val one = n.items[i]
         val on = area == ACTIONS && i == itemFocus
-        r.set(lefts[i] * k, top * k, (lefts[i] + widths[i]) * k, (top + CHIP_H) * k)
+        val x = itemX(i)
+        val mid = ITEM_Y * k
+        r.set(x * k, mid - ROUND / 2 * k, (x + itemW(i)) * k, mid + ROUND / 2 * k)
+        val round = LiveTheme.button(ROUND * k, LiveTheme.panelRound(18 * k))
+        if (on) {
+            r.inset(-3 * k, -3 * k)
+            focusFill(c, round + 3 * k)
+            r.inset(3 * k, 3 * k)
+        } else {
+            card(c, round)
+        }
+        val ink = if (on) LiveTheme.ink else TEXT
+        val cx = r.left + ROUND / 2 * k
+        if (one.icon == "…") {
+            fill.color = ink
+            for (d in -1..1) c.drawCircle(cx + d * 12 * k, mid, 4.5f * k, fill)
+        } else {
+            Symbols.draw(view.context, c, one.icon, cx, mid, 34 * k, if (one.icon == "record") red(on) else ink)
+        }
+        val open = itemOpen(i)
+        if (open < 0.05f) return
+        c.save()
+        c.clipRect(r)
+        chip.color = ink
+        chip.alpha = Math.round(255 * open)
+        c.drawText(one.text, r.left + (ROUND - 6) * k, mid + Ui.halfCap(chip), chip)
+        chip.alpha = 255
+        c.restore()
+    }
+
+    /** A recording's red; on a strong focus colour (Netflix's own red) the words' colour, which shows there. */
+    private fun red(on: Boolean): Int = if (on && LiveTheme.strong(LiveTheme.tile)) LiveTheme.ink else RED
+
+    private fun drawLater(c: Canvas, n: Content, i: Int) {
+        val one = n.later[i]
+        val on = area == LATER && i == laterFocus
+        r.set(laterX(i) * k, LATER_Y * k, (laterX(i) + laterW()) * k, (LATER_Y + LATER_H) * k)
+        val round = LiveTheme.panelRound(20 * k)
         val saved = c.save()
         if (on) {
             c.scale(LiveTheme.LIFT, LiveTheme.LIFT, r.centerX(), r.centerY())
@@ -316,90 +405,60 @@ internal class LivePlayerInfo(private val view: LiveView) {
         } else {
             card(c, round)
         }
-        chip.color = if (on) LiveTheme.ink else TEXT
-        c.drawText(items[i].text!!, r.left + 26 * k, r.centerY() + Ui.halfCap(chip), chip)
+        val left = r.left + 24 * k
+        time.color = if (on) LiveTheme.ink else SOFT
+        c.drawText(one.time, left, r.top + 42 * k, time)
+        if (!one.mark.isEmpty()) Symbols.draw(view.context, c, one.mark, r.right - 38 * k, r.top + 34 * k, 26 * k,
+            if (one.mark == "record") red(on) else if (on) LiveTheme.ink else TEXT)
+        title.color = if (on) LiveTheme.ink else TEXT
+        Marquee.line(c, one.title, left, r.top + 82 * k, r.width() - 48 * k, title, k, on)
         c.restoreToCount(saved)
     }
 
-    private fun drawLater(c: Canvas) {
-        if (later.isEmpty()) return
-        val left = RIGHT_X * k
-        val right = R * k
-        Marquee.line(c, laterHead, left, 642 * k, right - left, head, k, true)
-        val label = Ui.tr("Lembrar", "Remind me")
-        val buttonW = remind.measureText(label) + 36 * k
-        val round = LiveTheme.panelRound(18 * k)
-        for (i in later.indices) {
-            val one = later[i]
-            val top = (LATER_TOP + i * (LATER_H + LATER_GAP)) * k
-            r.set(left, top, right, top + LATER_H * k)
-            card(c, round)
-            val mid = r.centerY()
-            c.drawText(one.time!!, left + 24 * k, mid + Ui.halfCap(time), time)
-            val textX = left + 24 * k + time.measureText("00:00 PM") + 18 * k
-            Marquee.line(c, one.title, textX, mid + Ui.halfCap(title), right - 24 * k - buttonW - 18 * k - textX, title, k, area == LATER && i == laterFocus)
-            val on = area == LATER && i == laterFocus
-            r.set(right - 24 * k - buttonW, mid - 24 * k, right - 24 * k, mid + 24 * k)
-            val small = LiveTheme.button(48 * k, LiveTheme.panelRound(12 * k))
-            if (on) {
-                focusFill(c, small)
-            } else {
-                fill.color = 0x24F5F5F7
-                c.drawRoundRect(r, small, small, fill)
-            }
-            remind.color = if (on) LiveTheme.ink else TEXT
-            c.drawText(label, r.left + 18 * k, mid + Ui.halfCap(remind), remind)
-        }
-    }
-
-
     companion object {
-        private const val TABS = 0
-        private const val ACTIONS = 1
-        private const val LATER = 2
+        const val TABS = 0
+        const val ACTIONS = 1
+        const val LATER = 2
+        /** How many later shows stand side by side. */
+        const val LATERS = 3
         private val X: Float get() = LiveTheme.edge()
         private val R: Float get() = LiveTheme.right()
-        private const val MID = 1016f
-        private const val RIGHT_X = 1088f
-        private const val BOTTOM = 1020f
-        private const val TAB_TOP = 500f
-        private const val TAB_H = 58f
-        private const val CHIP_H = 62f
-        private const val CHIP_GAP = 14f
-        private const val TAB_GAP = 14f
-        private const val LATER_TOP = 664f
-        private const val LATER_H = 84f
-        private const val LATER_GAP = 14f
+        private const val SHADE_TOP = 260f
+        private const val TAB_Y = 494f
+        private const val TOP = 552f
+        private const val PIC_W = 448f
+        private const val PIC_H = 252f
+        private const val WORDS_W = 1240f
+        private const val ITEM_Y = 868f
+        private const val ROUND = 72f
+        private const val GAP = 16f
+        private const val LATER_Y = 930f
+        private const val LATER_H = 104f
+        private const val LATER_GAP = 24f
         private const val TEXT = 0xFFF5F5F7.toInt()
-        private const val SOFT = 0xF2F5F5F7.toInt()
+        private const val SOFT = 0xD9F5F5F7.toInt()
+        private const val RED = 0xFFFF453A.toInt()
 
-        /** Which line each button is on, filling each line in turn. Pure. */
+        /** The row ▲ ▼ go to from `area`, over one with nothing in it; the same: nowhere. Pure. */
         @JvmStatic
-        fun lines(widths: FloatArray, room: Float, gap: Float): IntArray {
-            val out = IntArray(widths.size)
-            var on = 0
-            var used = 0f
-            for (i in widths.indices) {
-                var need = if (used == 0f) widths[i] else used + gap + widths[i]
-                if (used > 0 && need > room) {
-                    on++
-                    need = widths[i]
-                }
-                used = need
-                out[i] = on
-            }
-            return out
+        fun rowStep(area: Int, dir: Int, items: Boolean, later: Boolean): Int {
+            var to = area + dir
+            if (to == ACTIONS && !items) to += dir
+            return if (to < TABS || to > LATER || to == LATER && !later) area else to
         }
 
-        /** The button on `toLine` whose middle is nearest x; -1 when there's no such line. Pure. */
+        /** The one of `mids` nearest x, 0 for none. Pure. */
         @JvmStatic
-        fun nearest(mids: FloatArray, line: IntArray, toLine: Int, x: Float): Int {
-            var best = -1
-            for (i in mids.indices) {
-                if (line[i] != toLine) continue
-                if (best < 0 || Math.abs(mids[i] - x) < Math.abs(mids[best] - x)) best = i
-            }
+        fun nearest(mids: FloatArray, x: Float): Int {
+            var best = 0
+            for (i in mids.indices) if (Math.abs(mids[i] - x) < Math.abs(mids[best] - x)) best = i
             return best
+        }
+
+        /** How far `at` is into a show, 0 to 1. Pure. */
+        @JvmStatic
+        fun part(start: Long, end: Long, at: Long): Float {
+            return if (end <= start) 0f else Math.max(0f, Math.min(1f, (at - start) / (end - start).toFloat()))
         }
     }
 }

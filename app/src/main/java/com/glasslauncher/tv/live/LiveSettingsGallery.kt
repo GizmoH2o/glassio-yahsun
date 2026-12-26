@@ -141,8 +141,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         c.save()
         c.clipRect(box)
         val base = LiveTheme.bg and 0x00FFFFFF
-        val apple = LiveTheme.appleGlass()
-        val fadeTop = box.bottom - (if (apple) 480 else 410) * k
+        val fadeTop = box.bottom - 480 * k
         fill.shader = LinearGradient(0f, fadeTop, 0f, box.bottom, intArrayOf(base, 0xE6000000.toInt() or base, 0xFA000000.toInt() or base),
             floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
         fill.color = 0xFF000000.toInt()
@@ -150,61 +149,11 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
         fill.shader = null
         val left = box.left + 40 * k
         val right = box.right - 40 * k
-        val plateTop = box.bottom - 310 * k
-        if (apple) { drawApplePlayer(c, left, right, box.right, box.bottom - 370 * k, show, sub); c.restore(); return }
-        when (LiveTheme.infoBar()) {
-            LiveTheme.BAR_CARD -> {
-                r.set(box.left + 18 * k, plateTop - 22 * k, box.right - 18 * k, box.bottom - 18 * k)
-                val rr = LiveTheme.panelRound(28 * k)
-                fill.color = (LiveTheme.bgTop and 0x00FFFFFF) or 0xB3000000.toInt()
-                c.drawRoundRect(r, rr, rr, fill)
-                edge.strokeWidth = 1.5f * k
-                edge.color = 0x40FFFFFF
-                c.drawRoundRect(r, rr, rr, edge)
-            }
-            LiveTheme.BAR_BAND_LINE, LiveTheme.BAR_BAND -> {
-                fill.color = (LiveTheme.bgTop and 0x00FFFFFF) or 0xF5000000.toInt()
-                c.drawRect(box.left, plateTop - 22 * k, box.right, box.bottom, fill)
-                if (LiveTheme.infoBar() == LiveTheme.BAR_BAND_LINE) {
-                    fill.color = LiveTheme.tile
-                    c.drawRect(box.left, plateTop - 22 * k, box.right, plateTop - 18 * k, fill)
-                }
-            }
-            else -> {}
-        }
-        var y = plateTop + 20 * k
-        val live = Ui.tr("AO VIVO", "LIVE")
-        val pw = pill.measureText(live) + 26 * k
-        r.set(left, y - 16 * k, left + pw, y + 16 * k)
-        fill.color = LiveTheme.accent
-        c.drawRoundRect(r, 16 * k, 16 * k, fill)
-        c.drawText(live, left + 13 * k, y + Ui.halfCap(pill), pill)
-        y += 80 * k
-        c.drawText(ellipsize(show, showTitle, right - left), left, y, showTitle)
-        y += 42 * k
-        c.drawText(ellipsize(sub, showSub, right - left), left, y, showSub)
-        y += 34 * k
-        fill.color = 0x40FFFFFF
-        c.drawRoundRect(left, y, right, y + 6 * k, 3 * k, 3 * k, fill)
-        fill.color = LiveTheme.text
-        c.drawRoundRect(left, y, left + (right - left) * 0.7f, y + 6 * k, 3 * k, 3 * k, fill)
-        y += 26 * k
-        val tabs = arrayOf(Ui.tr("Info", "Info"), Ui.tr("Canais", "Channels"), Ui.tr("Áudio", "Audio"))
-        var x = left
-        val rr = LiveTheme.button(48 * k, LiveTheme.panelRound(12 * k))
-        for (i in tabs.indices) {
-            val tw = tab.measureText(tabs[i]) + 44 * k
-            r.set(x, y, x + tw, y + 48 * k)
-            fill.color = if (i == 0) LiveTheme.tile else (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
-            c.drawRoundRect(r, rr, rr, fill)
-            tab.color = if (i == 0) LiveTheme.ink else 0xFFFFFFFF.toInt()
-            c.drawText(tabs[i], x + 22 * k, r.centerY() + Ui.halfCap(tab), tab)
-            x = r.right + 10 * k
-        }
+        drawApplePlayer(c, left, right, box.right, box.bottom - 370 * k, show, sub)
         c.restore()
     }
 
-    /** The player with the Apple TV look, the same in every design: round buttons, the line with its knob, the groups and the channels' cards. */
+    /** The player, the same in every design: round buttons, the line with its knob, the groups and the channels' cards. */
     private fun drawApplePlayer(c: Canvas, left: Float, right: Float, cut: Float, top: Float, show: String?, sub: String?) {
         val white = showTitle.color
         var y = top

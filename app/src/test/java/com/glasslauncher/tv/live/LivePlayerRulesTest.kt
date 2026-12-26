@@ -161,7 +161,7 @@ class LivePlayerRulesTest {
 
     @Test fun `live has the tabs, Start over beside them and no Options`() {
         val tabs = LiveOverlay.tabs(false, true, true, true, true).toList()
-        assertEquals(listOf(LiveOverlay.INFO, LiveOverlay.CHANNELS, LiveOverlay.AUDIO, LiveOverlay.MOMENTS, LiveOverlay.START_OVER), tabs)
+        assertEquals(listOf(LiveOverlay.INFO, LiveOverlay.AUDIO, LiveOverlay.MOMENTS, LiveOverlay.START_OVER), tabs)
     }
 
     @Test fun `a past show has the skips, then Moments, Audio and Back to live`() {
@@ -200,22 +200,36 @@ class LivePlayerRulesTest {
         assertEquals(3, LiveCatchup.daysAgo(c.timeInMillis, now))
     }
 
-    // Info: the buttons wrap, and the focus moves to the nearest one on the next line.
+    // Info: the tabs, the buttons, what's later; over a row with nothing in it.
 
-    @Test fun `the buttons wrap when a line is full`() {
-        assertEquals(listOf(0, 0, 1, 1), LivePlayerInfo.lines(floatArrayOf(40f, 40f, 40f, 40f), 90f, 10f).toList())
+    @Test fun `up and down go from the tabs to the buttons to what's later`() {
+        assertEquals(1, LivePlayerInfo.rowStep(0, 1, true, true))
+        assertEquals(2, LivePlayerInfo.rowStep(1, 1, true, true))
+        assertEquals(1, LivePlayerInfo.rowStep(2, -1, true, true))
+        assertEquals(0, LivePlayerInfo.rowStep(1, -1, true, true))
     }
 
-    @Test fun `a button wider than the line still gets a line`() {
-        assertEquals(listOf(0, 1), LivePlayerInfo.lines(floatArrayOf(200f, 40f), 90f, 10f).toList())
+    @Test fun `they stop at either end, and with nothing later`() {
+        assertEquals(0, LivePlayerInfo.rowStep(0, -1, true, true))
+        assertEquals(2, LivePlayerInfo.rowStep(2, 1, true, true))
+        assertEquals(1, LivePlayerInfo.rowStep(1, 1, true, false))
+        assertEquals(0, LivePlayerInfo.rowStep(0, 1, false, false))
+        assertEquals(2, LivePlayerInfo.rowStep(0, 1, false, true))
     }
 
-    @Test fun `down lands on the nearest button of that line`() {
-        val mids = floatArrayOf(50f, 150f, 250f, 40f, 240f)
-        val line = intArrayOf(0, 0, 0, 1, 1)
-        assertEquals(4, LivePlayerInfo.nearest(mids, line, 1, 250f))
-        assertEquals(3, LivePlayerInfo.nearest(mids, line, 1, 50f))
-        assertEquals(-1, LivePlayerInfo.nearest(mids, line, 2, 50f))
+    @Test fun `down lands on the show nearest the button`() {
+        val mids = floatArrayOf(360f, 960f, 1560f)
+        assertEquals(0, LivePlayerInfo.nearest(mids, 100f))
+        assertEquals(1, LivePlayerInfo.nearest(mids, 700f))
+        assertEquals(2, LivePlayerInfo.nearest(mids, 1900f))
+        assertEquals(0, LivePlayerInfo.nearest(floatArrayOf(), 5f))
+    }
+
+    @Test fun `how far the show is stays on the line`() {
+        assertEquals(0.5f, LivePlayerInfo.part(0, 100, 50), 0f)
+        assertEquals(0f, LivePlayerInfo.part(100, 200, 50), 0f)
+        assertEquals(1f, LivePlayerInfo.part(100, 200, 500), 0f)
+        assertEquals(0f, LivePlayerInfo.part(0, 0, 50), 0f)
     }
 
     // Up next: its tiles, then Stay here, then What else is on.

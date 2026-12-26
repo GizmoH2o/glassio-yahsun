@@ -1288,15 +1288,14 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             }
             CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> {
                 // Every design for that part, each picture Custom with it: the guide (colors, focus, corners, guide),
-                // the info bar over a picture, or a line of the lettering.
+                // or a line of the lettering.
                 val part = partOf(id)
                 val labels = arrayOfNulls<String>(LiveTheme.SOURCES.size)
                 for (i in labels.indices) labels[i] = LiveTheme.styleName(LiveTheme.SOURCES[i])
                 LiveChooser.show(c, rowLabel(id), labels, LiveTheme.sourceIndex(LiveTheme.customPart(part)), 3, 16 / 9f,
                     LiveChooser.Picture { cv, r, i ->
                         LiveTheme.asCustomPart(part, LiveTheme.SOURCES[i], Runnable {
-                            if (part == LiveTheme.INFO) LiveTheme.drawInfoSample(cv, r, p)
-                            else if (part == LiveTheme.LETTERS) drawLettering(c, cv, r, LiveTheme.SOURCES[i], p)
+                            if (part == LiveTheme.LETTERS) drawLettering(c, cv, r, LiveTheme.SOURCES[i], p)
                             else view.drawStylePreview(cv, r.left, r.top, r.width())
                         })
                     },
@@ -1662,7 +1661,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 LiveOptions.forget(c, "format", "buffer", "liveReserve", "growReserve", "rewindAny", "bridgeDrops", "frameRate", "passthrough", "audioLanguage", "tunneling", "merge")
                 live.playbackChanged()
                 live.relist()
-                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "tuneCard", "pastButtons")
+                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "infoPicture", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "tuneCard", "pastButtons")
                 LiveOptions.forget(c, "multiOkFull", "multiFreeze", "catchupBar", "catchupNext", "homeOnStart", "ccSize", "ccColor", "ccStyle")
                 LiveOptions.setStartOnBoot(c, false)
                 LiveOptions.setStartOnWake(c, false)
@@ -1863,7 +1862,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             GUIDE_PANEL_ROW, HIGH_CONTRAST_ROW, HOME_GROUND_ROW, UNRATED_ROW, COMMUNITY_ON_ROW, GUIDE_ALIGN_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW,
             RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, SHORT_ROW, SUGGEST_ROW,
             OK_OPENS_ROW, STREAM_LINE_ROW, TROUBLE_ROW, REWIND_INTO_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, SPEED_ROW,
-            RESERVE_ROW, TITLE_ROW, PLAYER_STAYS_ROW, HIDE_ALL_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, SNOOZE_ROW,
+            RESERVE_ROW, TITLE_ROW, INFO_PICTURE_ROW, PLAYER_STAYS_ROW, HIDE_ALL_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, SNOOZE_ROW,
             BEST_ROW, WARN_ROW, TELL_ROW, PLAYER_LOGO_ROW, LOGO_SOURCE_ROW, CHANNEL_MARK_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW,
             GUIDE_START_ROW, FULL_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SHIFT_ROW, BOOT_ROW, WAKE_ROW, HOME_ROW, MATCH_ROW,
             MATCH_STYLE_ROW, REMIND_WATCHING_ROW, SCORES_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, UP_NEXT_ROW, GOALS_ROW,

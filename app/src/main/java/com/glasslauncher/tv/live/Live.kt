@@ -1171,6 +1171,10 @@ internal class Live : Activity() {
                 LiveOptions.setUpNextCard(this@Live, i.getBooleanExtra("upnextcard", true))
                 return
             }
+            if (i.getBooleanExtra("info", false)) {
+                view.overlay.testInfo()
+                return
+            }
             if (i.getBooleanExtra("channels", false)) {     // the Channels row, open over what's on
                 view.testChannels()
                 return
@@ -1262,6 +1266,8 @@ internal class Live : Activity() {
                 return
             }
             val s = i.getStringExtra("style") ?: return
+            if (i.hasExtra("classic")) LiveTheme.pageApple = !i.getBooleanExtra("classic", false)
+            if (i.hasExtra("look")) LiveTheme.look = LiveTheme.lookOf(i.getStringExtra("look"))
             LiveTheme.test(TestHook.style(s))
             LiveTheme.applyFonts(this@Live)
             view.restyle()

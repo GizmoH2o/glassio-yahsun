@@ -4,10 +4,8 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
@@ -381,7 +379,7 @@ internal object LiveTheme {
 
     /**
      * The design whose screens show now: Glassio 3's for every design, in the design's colors, focus, corners and
-     * lettering. Without the Apple TV look a design also keeps its own player and info bar (infoStyle).
+     * lettering; the player is one for all of them.
      */
     @JvmStatic
     fun layoutStyle(): Int {
@@ -411,13 +409,6 @@ internal object LiveTheme {
     fun near(a: Int, b: Int): Boolean {
         return Math.abs(((a shr 16) and 255) - ((b shr 16) and 255)) + Math.abs(((a shr 8) and 255) - ((b shr 8) and 255)) +
             Math.abs((a and 255) - (b and 255)) < 150
-    }
-
-    /** The design whose info bar shows now. */
-    @JvmStatic
-    fun infoStyle(): Int {
-        if (appleGlass()) return CINEMA      // the player and the channels are one screen: no room for a card or a band
-        return part(INFO)
     }
 
     /** Whether the colors are Glassio's own (its dark glass for menus and dialogs, its faint chips). */
@@ -455,27 +446,6 @@ internal object LiveTheme {
         return part(FOCUS) == ZERO
     }
 
-    /** The info bar's panels: only the fade, a floating glass card, a solid band (with a line on top), a side shade. */
-    const val BAR_FADE = 0
-    const val BAR_CARD = 1
-    const val BAR_BAND_LINE = 2
-    const val BAR_BAND = 3
-    const val BAR_SIDE = 4
-
-    /**
-     * The info bar's panel now: Apple TV's and Disney+'s a floating card of glass, Sky Q's and Pluto TV's a solid band
-     * with a line of the focus color on top, Plex's a solid band, Netflix's a shade from the left; the rest the fade.
-     */
-    @JvmStatic
-    fun infoBar(): Int {
-        return when (infoStyle()) {
-            APPLE, DISNEY -> BAR_CARD
-            SKY, PLUTO -> BAR_BAND_LINE
-            PLEX -> BAR_BAND
-            NETFLIX -> BAR_SIDE
-            else -> BAR_FADE
-        }
-    }
     private var style = 0
     /**
      * Styles by the time of day (-1: the one before it): the morning's (sunrise to noon), the night's (sunset to
@@ -889,14 +859,14 @@ internal object LiveTheme {
     @JvmStatic
     fun styleAbout(i: Int): String {
         val all = styleWords(i)
-        // With the Apple TV look every design has the same player: what is said of its info bar is left out.
-        return if (appleGlass() && all.contains("; ")) all.substringBefore("; ") + "." else all
+        // Every design has the same player: what is said of its info bar is left out.
+        return if (all.contains("; ")) all.substringBefore("; ") + "." else all
     }
 
     private fun styleWords(i: Int): String {
         return when (i) {
-            CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos" + (if (appleGlass()) "." else ", botões com nome no player."),
-                "Follows Glassio's theme (glass, black or light): a white selection, round corners" + (if (appleGlass()) "." else ", named buttons in the player."))
+            CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos" + ".",
+                "Follows Glassio's theme (glass, black or light): a white selection, round corners" + ".")
             APPLE -> Ui.tr("Vidro claro sobre azul profundo, foco branco, cantos bem redondos; a barra num cartão de vidro.",
                 "Clear glass over deep blue, a white focus, very round corners; the info bar on a floating glass card.")
             YOUTUBE -> Ui.tr("Quase preto, foco branco, detalhes vermelhos, letras Roboto.",
@@ -926,73 +896,6 @@ internal object LiveTheme {
             else -> Ui.tr("O do Glassio: vidro claro sobre grafite, o foco na cor escolhida (branco).",
                 "Glassio's own: clear glass over graphite, the focus in the color you pick (white).")
         }
-    }
-
-    /**
-     * The info bar as the design on screen draws it, in miniature in `r`: a picture, the fade into the background,
-     * the panel (infoBar), bars for the title and the details, the progress and the buttons with the focus on one.
-     */
-    @JvmStatic
-    fun drawInfoSample(c: Canvas, r: RectF, p: Paint) {
-        val s = r.width() / 1920f
-        c.save()
-        c.clipRect(r)
-        c.translate(r.left, r.top)
-        c.scale(s, s)
-        p.color = 0xFF000000.toInt()        // a shader takes the paint's alpha: opaque, whatever the last picture left
-        p.shader = LinearGradient(0f, 0f, 1920f, 1080f, 0xFF5A6E86.toInt(), 0xFF1A2230.toInt(), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, 1920f, 1080f, p)
-        val base = bg and 0x00FFFFFF
-        p.shader = LinearGradient(0f, 480f, 0f, 1080f, intArrayOf(base, 0xB3000000.toInt() or base, 0xF2000000.toInt() or base),
-            floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 480f, 1920f, 1080f, p)
-        p.shader = null
-        val box = RectF()
-        when (infoBar()) {
-            BAR_CARD -> {
-                val rr = if (infoStyle() == DISNEY) 28f else 44f
-                box.set(56f, 596f, 1864f, 1044f)
-                p.color = (bgTop and 0x00FFFFFF) or 0x8C000000.toInt()
-                c.drawRoundRect(box, rr, rr, p)
-                p.color = 0x1AFFFFFF
-                c.drawRoundRect(box, rr, rr, p)
-            }
-            BAR_BAND_LINE, BAR_BAND -> {
-                p.shader = LinearGradient(0f, 590f, 0f, 1080f, (bgTop and 0x00FFFFFF) or 0xF0000000.toInt(),
-                    base or 0xFA000000.toInt(), Shader.TileMode.CLAMP)
-                c.drawRect(0f, 590f, 1920f, 1080f, p)
-                p.shader = null
-                if (infoBar() == BAR_BAND_LINE) {
-                    p.color = tile
-                    c.drawRect(0f, 590f, 1920f, 594f, p)
-                }
-            }
-            BAR_SIDE -> {
-                p.shader = ComposeShader(
-                    LinearGradient(0f, 0f, 1190f, 0f, base or 0xE6000000.toInt(), base, Shader.TileMode.CLAMP),
-                    LinearGradient(0f, 480f, 0f, 720f, 0, 0xFF000000.toInt(), Shader.TileMode.CLAMP),
-                    PorterDuff.Mode.DST_IN)
-                c.drawRect(0f, 480f, 1190f, 1080f, p)
-                p.shader = null
-            }
-            else -> {}
-        }
-        // The title, the details, the bar and the tabs, the focus on the first, as the player has them.
-        p.color = 0xF2FFFFFF.toInt()
-        c.drawRoundRect(96f, 690f, 960f, 756f, 14f, 14f, p)
-        p.color = 0x99FFFFFF.toInt()
-        c.drawRoundRect(96f, 780f, 700f, 804f, 10f, 10f, p)
-        p.color = 0x40FFFFFF
-        c.drawRect(96f, 876f, 1824f, 884f, p)
-        p.color = text
-        c.drawRect(96f, 876f, 1120f, 884f, p)
-        val br = panelRound(14f)
-        for (i in 0 until 5) {
-            val x = 96f + i * 204
-            p.color = if (i == 0) tile else (card and 0x00FFFFFF) or 0xF0000000.toInt()
-            c.drawRoundRect(x, 944f, x + 190, 1008f, br, br, p)
-        }
-        c.restore()
     }
 
     /** The channel list's panel: a dark slab, a floating card of glass, a solid band with a line, a shade. */
