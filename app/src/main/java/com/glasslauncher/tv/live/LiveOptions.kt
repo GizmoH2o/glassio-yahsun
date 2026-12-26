@@ -386,6 +386,12 @@ internal object LiveOptions {
         return sp(c).getBoolean("infoPicture", true)
     }
 
+    /** The remote's Settings button while watching: the player's settings along the bottom, or Glassio's Settings. */
+    @JvmStatic
+    fun settingsTray(c: Context): Boolean {
+        return sp(c).getBoolean("settingsTray", true)
+    }
+
     @JvmStatic
     fun troubleHelp(c: Context): Boolean {
         return sp(c).getBoolean("troubleHelp", true)

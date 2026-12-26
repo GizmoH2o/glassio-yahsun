@@ -897,6 +897,7 @@ internal class Live : Activity() {
     override fun onStop() {
         away = true
         view.testStandIn(false)
+        view.overlay.leaveTray()
         startId++      // one waiting to open: not any more
         wantedId++
         favoritesLeft = Xtream.favoritesStamp(this)
@@ -2591,12 +2592,10 @@ internal class Live : Activity() {
         return LiveOptions.aspect(this)
     }
 
-    /** The next picture fit (fit → zoom → stretch), applied now. */
-    fun nextAspect(): Int {
-        val mode = (aspectMode() + 1) % 3
+    /** The picture's fit (FIT, ZOOM or STRETCH), applied now. */
+    fun setAspect(mode: Int) {
         LiveOptions.setAspect(this, mode)
         layoutVideo(true)
-        return mode
     }
 
     /**
@@ -3477,11 +3476,11 @@ internal class Live : Activity() {
         return if (out.size > 1) out else null
     }
 
-    /** A source in the Source list: what it is ("1080p"), its name and its category (two of the same name differ there). */
+    /** What is said of a source: its name and its category (two of the same name differ there). */
     fun sourceLabel(s: Xtream.Channel): String {
         var cat: String? = ""
         if (lineup != null) for (c in view.providerCategories()) if (c.id.equals(s.category)) cat = c.name
-        return LiveMerge.label(s) + "   " + s.name + (if (cat!!.isEmpty()) "" else "  ·  $cat")
+        return s.name + (if (cat!!.isEmpty()) "" else "  ·  $cat")
     }
 
     /** The source playing (the channel itself when it has none). */

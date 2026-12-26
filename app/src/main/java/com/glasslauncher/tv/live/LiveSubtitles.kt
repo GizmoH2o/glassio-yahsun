@@ -25,9 +25,14 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
 
     /** The subtitle, centered, as the settings' Captions say: above the overlay while it shows. */
     fun drawSubtitle(c: Canvas) {
-        if (subtitle.isEmpty() || view.mode != WATCH) return
+        if (view.mode != WATCH) return
+        val over = view.overlay.trayOpen()
+        if (subtitle.isEmpty()) {
+            if (view.overlay.captionSample()) drawCaptionSample(c, w / 2f, LivePlayerTray.CAPTIONS_Y * k)
+            return
+        }
         if (subtitleLayout == null) subtitleLayout = captionLayout(subtitle)
-        drawCaption(c, subtitleLayout!!, w / 2f, if (view.overlay.tall()) 500 * k else h - 64 * k)
+        drawCaption(c, subtitleLayout!!, w / 2f, if (over) LivePlayerTray.CAPTIONS_Y * k else if (view.overlay.tall()) 500 * k else h - 64 * k)
     }
 
     /** A sample of the captions as set (the settings' Captions), centered on cx, its last line at `bottom`. */

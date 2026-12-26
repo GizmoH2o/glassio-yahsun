@@ -1518,7 +1518,7 @@ internal class LiveView(a: Live) : View(a) {
                     6 -> openRecordings()
                     7 -> guidePage.openGuide(playCat)
                     8 -> live.openMultiview()
-                    9 -> sleepTimer.sleepMenu()
+                    9 -> overlay.openTray(LiveOverlay.TRAY_SLEEP, true)
                     10 -> openSettings()
                     else -> live.finish()
                 }
@@ -1847,7 +1847,7 @@ internal class LiveView(a: Live) : View(a) {
                 if (live.trackNames(androidx.media3.common.C.TRACK_TYPE_TEXT).isEmpty()) {
                     notices.flash(Ui.tr("Sem legendas neste canal", "No subtitles on this channel"))
                 } else {
-                    overlay.chooseSubtitles()
+                    overlay.openTray(LiveOverlay.TRAY_CAPTIONS, true)
                 }
                 return
             }
@@ -1882,10 +1882,10 @@ internal class LiveView(a: Live) : View(a) {
             LiveKeys.RECORD -> toggleRecording()
             LiveKeys.START_OVER -> startOver(playing)
             LiveKeys.FAVORITE -> if (playing != null) toggleFavorite(playing)
-            LiveKeys.SETTINGS -> openSettings()
+            LiveKeys.SETTINGS -> if (playing != null && LiveOptions.settingsTray(context)) overlay.openTray(LiveOverlay.TRAY_CAPTIONS) else openSettings()
             LiveKeys.REWIND -> seek(-SKIP_BACK)
             LiveKeys.MULTIVIEW -> live.openMultiview()
-            LiveKeys.SLEEP -> sleepTimer.sleepMenu()
+            LiveKeys.SLEEP -> overlay.openTray(LiveOverlay.TRAY_SLEEP, true)
             LiveKeys.EXIT -> live.finish()
             else -> {}
         }

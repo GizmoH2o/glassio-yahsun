@@ -22,6 +22,12 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - On a show that's still to come, OK sets a reminder. Hold OK on any card to record it, start it over, or add the channel to your favorites.
 - **Live TV opens on** (Settings › Live TV › When Live TV opens) chooses the list the page starts with.
 
+**Settings over the channel**
+- The player's settings are now six tiles along the bottom of the picture, which goes on playing above them: Captions, Sound, Source, Picture, Sleep timer and All settings. Each says what it's set to; ▲ or OK goes up to its choices.
+- The captions change size as you pick one, and a sample shows when nobody's speaking. The buffer is there too, with Source.
+- They open from the player's captions button, from More, and with the remote's Settings button (blue). To have that button open the full Settings, turn off **Settings button opens the player's** (Settings › Live TV › Player).
+- They replace the Audio & Subtitles card and the separate lists for the source, the picture and the sleep timer.
+
 **One menu on every card**
 - Hold OK (or press Menu) on any card and the same menu opens: what it's about at the top, what you'd most likely want first, and anything that removes last, in red.
 - **My List no longer removes a title the moment you hold OK.** Its menu opens the title, opens it in your apps, or takes it out of each list it's in, on All, Films and Series too.

@@ -3,7 +3,7 @@ package com.glasslauncher.tv.live
 import com.glasslauncher.tv.live.LiveView.Companion.programAt
 import java.util.ArrayList
 
-/** The sleep timer: its menu, the card before it goes off, and Live TV going to sleep. */
+/** The sleep timer: its choices, the card before it goes off, and Live TV going to sleep. */
 internal class LiveSleep(view: LiveView) : LivePart(view) {
     companion object {
         private const val SLEEP_WARNING = 60_000L
@@ -21,35 +21,25 @@ internal class LiveSleep(view: LiveView) : LivePart(view) {
         return sleepAt
     }
 
-    /** In so many minutes, or at the end of the show on now; or the timer off. */
-    fun sleepMenu() {
+    /** Off, the time it's set for, in so many minutes, or at the end of the show on now. */
+    fun choices(): List<LivePlayerTray.Choice> {
         val now = System.currentTimeMillis()
         val playing = live.playing()
         val progs = if (playing == null) null else view.guideShows.programs(playing)
         val at = if (progs == null) -1 else programAt(progs, now)
-        val show = if (at >= 0) progs!![at] else null
-        val labels: MutableList<String> = ArrayList()
-        val times: MutableList<Long> = ArrayList()
-        if (sleepAt > 0) {
-            labels.add(Ui.tr("Desligar o timer", "Turn the timer off") + "  ·  " + Ui.time(sleepAt))
-            times.add(0L)
-        }
+        val end = if (at >= 0) progs!![at].end else 0L
+        val out: MutableList<LivePlayerTray.Choice> = ArrayList()
+        out.add(LivePlayerTray.Choice(Ui.tr("Desligado", "Off"), sleepAt <= 0, "") { setSleep(0) })
+        if (sleepAt > 0 && sleepAt != end) out.add(LivePlayerTray.Choice(Ui.time(sleepAt), true, "") {})
         for (m in intArrayOf(15, 30, 60, 90, 120)) {
-            labels.add(if (m < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${m % 60} min")
-            times.add(now + m * 60_000L)
+            out.add(LivePlayerTray.Choice(if (m < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${m % 60} min", false, "") {
+                setSleep(System.currentTimeMillis() + m * 60_000L)
+            })
         }
-        if (show != null && show.end > now + SLEEP_WARNING) {
-            labels.add(Ui.tr("No fim deste programa", "At the end of this show") + "  ·  " + Ui.time(show.end))
-            times.add(show.end)
+        if (end > now + SLEEP_WARNING) {
+            out.add(LivePlayerTray.Choice(Ui.tr("No fim deste programa", "At the end of this show") + "  ·  " + Ui.time(end), sleepAt == end, "") { setSleep(end) })
         }
-        val icons = arrayOfNulls<String>(labels.size)
-        for (i in 0 until icons.size) icons[i] = if (times[i] == 0L) "close" else if (i == icons.size - 1 && show != null
-            && times[i] == show.end) "schedule" else "timer"
-        LiveSheet.menu(context)
-            .setTitle(Ui.tr("Timer para dormir", "Sleep timer"))
-            .setIcons(*icons)
-            .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which -> setSleep(times[which]) })
-            .show()
+        return out
     }
 
     private fun setSleep(at: Long) {

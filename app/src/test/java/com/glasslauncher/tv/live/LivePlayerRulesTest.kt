@@ -277,12 +277,32 @@ class LivePlayerRulesTest {
         assertEquals(0, LiveOverlay.cardMove(0, -1, 3))
     }
 
-    // Audio & Subtitles.
+    // The settings along the bottom.
 
-    @Test fun `subtitle sizes stop at either end`() {
-        assertEquals(1, LivePlayerPanel.sizeStep(0, 1, 4))
-        assertEquals(0, LivePlayerPanel.sizeStep(0, -1, 4))
-        assertEquals(3, LivePlayerPanel.sizeStep(3, 1, 4))
+    @Test fun `going up to the choices lands on what is set`() {
+        assertEquals(1, LivePlayerTray.enter(listOf(false, true, false)))
+        assertEquals(0, LivePlayerTray.enter(listOf(false, false)))
+        assertEquals(-1, LivePlayerTray.enter(emptyList()))
+    }
+
+    @Test fun `the focus stays on its words when the choices around it change`() {
+        val off = listOf(listOf("Off", "15 min", "30 min"))
+        val set = listOf(listOf("Off", "10:30", "15 min", "30 min"))
+        assertEquals(3, LivePlayerTray.stay(off, set, 2))
+        assertEquals(2, LivePlayerTray.stay(set, off, 3))
+        assertEquals(1, LivePlayerTray.stay(set, off, 1))      // its own time gone: the place it had
+        assertEquals(-1, LivePlayerTray.stay(off, set, -1))
+        // Tracks that come later, in the setting before it; two of the same name keep their place.
+        assertEquals(3, LivePlayerTray.stay(listOf(emptyList(), listOf("S", "M")), listOf(listOf("Off", "CC"), listOf("S", "M")), 1))
+        assertEquals(2, LivePlayerTray.stay(listOf(listOf("A", "HD", "HD")), listOf(listOf("A", "HD", "HD")), 2))
+        assertEquals(-1, LivePlayerTray.stay(listOf(listOf("A")), listOf(emptyList()), 0))
+    }
+
+    @Test fun `choices that fit stay where they are, longer ones follow the focus to their ends`() {
+        assertEquals(0f, LivePlayerTray.along(900f, 1000f, 1200f, 1760f), 0f)
+        assertEquals(0f, LivePlayerTray.along(0f, 100f, 3000f, 1760f), 0f)
+        assertEquals(620f, LivePlayerTray.along(1450f, 1550f, 3000f, 1760f), 0f)
+        assertEquals(1240f, LivePlayerTray.along(2900f, 3000f, 3000f, 1760f), 0f)
     }
 
     @Test fun `a channel keeps its own language only while that is on`() {

@@ -5,68 +5,24 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
-import android.text.TextPaint
-import android.text.TextUtils
 import android.view.KeyEvent
-import java.util.function.IntConsumer
 import java.util.function.Supplier
 
 /**
- * The card at the right of the player for Audio & Subtitles, drawn over the video, which keeps playing: a title, then
- * groups of rows, the one chosen filled, then sizes to pick from and switches at the bottom. The design's card, edge and
- * corners. ▲ ▼ move, ◀ ▶ change a row of sizes, OK presses, Back closes. Rows are asked for again after a press, so a
- * choice shows at once.
+ * The card at the right of the player for More, drawn over the video, which keeps playing: a title, then rows, some of
+ * them switches. The design's card, edge and corners. ▲ ▼ move, OK presses, Back closes. Rows are asked for again after
+ * a press, so a change shows at once.
  */
 internal class LivePlayerPanel(private val view: LiveView) {
     class Row(@JvmField val text: String?, @JvmField var press: Runnable?) {
-        @JvmField var header = false
-        @JvmField var checked = false
         @JvmField var toggle = false
         @JvmField var on = false
-        @JvmField var pinned = false
-        @JvmField var sizes: Array<String>? = null
-        @JvmField var size = 0
-        @JvmField var pick: IntConsumer? = null
-
-        fun checked(on: Boolean): Row {
-            checked = on
-            return this
-        }
 
         /** A switch. */
         fun toggle(on: Boolean): Row {
             toggle = true
             this.on = on
             return this
-        }
-
-        /** This row and those after it go to the bottom of the card. */
-        fun pinned(): Row {
-            pinned = true
-            return this
-        }
-
-        fun takesFocus(): Boolean {
-            return press != null || sizes != null
-        }
-
-        companion object {
-            @JvmStatic
-            fun header(text: String?): Row {
-                val r = Row(text, null)
-                r.header = true
-                return r
-            }
-
-            /** Sizes to pick from with ◀ ▶, `size` chosen. */
-            @JvmStatic
-            fun sizes(text: String?, labels: Array<String>?, size: Int, pick: IntConsumer?): Row {
-                val r = Row(text, null)
-                r.sizes = labels
-                r.size = size
-                r.pick = pick
-                return r
-            }
         }
     }
 
@@ -76,12 +32,9 @@ internal class LivePlayerPanel(private val view: LiveView) {
     private val row = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val fit = TextPaint()
     private lateinit var heading: Paint
     private lateinit var line: Paint
     private lateinit var back: Paint
-    private lateinit var header: Paint
-    private lateinit var chip: Paint
     private var side: Shader? = null
     private var k = 1f
     private var w = 0
@@ -91,11 +44,6 @@ internal class LivePlayerPanel(private val view: LiveView) {
     private var source: Supplier<List<Row>>? = null
     private var rows: List<Row> = ArrayList()
     private var focus = 0
-    /** The Apple TV look: the cards as tabs across the top of one (◀ ▶ between them); null: a card of its own. */
-    private var tabs: Array<String>? = null
-    private var tabSources: List<Supplier<List<Row>>>? = null
-    private var tab = 0
-    private lateinit var tabText: Paint
 
     init {
         edge.style = Paint.Style.STROKE
@@ -109,10 +57,6 @@ internal class LivePlayerPanel(private val view: LiveView) {
         line = Ui.text(Ui.semibold, 27 * k, TEXT)
         back = Ui.text(Ui.medium, 24 * k, 0xE6F5F5F7.toInt())
         back.textAlign = Paint.Align.RIGHT
-        header = Ui.text(Ui.semibold, 24 * k, 0xE6F5F5F7.toInt())
-        chip = Ui.text(Ui.semibold, 24 * k, TEXT)
-        chip.textAlign = Paint.Align.CENTER
-        tabText = Ui.text(Ui.semibold, 26 * k, TEXT)
         side = LinearGradient(w.toFloat(), 0f, w / 2f, 0f, 0xB8000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
     }
 
@@ -121,32 +65,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
     }
 
     fun show(heading: String?, rows: Supplier<List<Row>>?) {
-        tabs = null
         openWith(heading, rows)
-    }
-
-    /** The cards [names] as tabs of one, as tvOS's player shows Info, Audio and Subtitles: [start] first. */
-    fun showTabs(names: Array<String>, sources: List<Supplier<List<Row>>>, start: Int) {
-        tabs = names
-        tabSources = sources
-        tab = Math.max(0, Math.min(names.size - 1, start))
-        openWith(names[tab], sources[tab])
-    }
-
-    /** Another tab ([dir] -1 or 1), its rows from the top. */
-    private fun toTab(dir: Int) {
-        val tabs = tabs!!
-        val to = Math.max(0, Math.min(tabs.size - 1, tab + dir))
-        if (to == tab) return
-        tab = to
-        title = tabs[tab]
-        source = tabSources!![tab]
-        rows = source!!.get()
-        focus = -1
-        move(1)
-        scroll.snap(target())
-        LiveSpeech.say(view, title)
-        view.invalidate()
     }
 
     private fun openWith(heading: String?, rows: Supplier<List<Row>>?) {
@@ -167,7 +86,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
     fun reload() {
         val source = source
         if (source != null) rows = source.get()
-        if (focus >= rows.size || focus >= 0 && !rows[focus].takesFocus()) {
+        if (focus >= rows.size || focus >= 0 && rows[focus].press == null) {
             focus = -1
             move(1)
         }
@@ -185,7 +104,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
     private fun move(dir: Int) {
         var i = focus + dir
         while (i >= 0 && i < rows.size) {
-            if (!rows[i].takesFocus()) {
+            if (rows[i].press == null) {
                 i += dir
                 continue
             }
@@ -200,36 +119,16 @@ internal class LivePlayerPanel(private val view: LiveView) {
         return 1080 - 2 * EDGE - 2 * PAD - TITLE
     }
 
-    private fun height(i: Int): Float {
-        val one = rows[i]
-        return if (one.header) HEAD + (if (i > 0) GROUP else 0f) else (if (one.sizes != null) ROW + GROUP else ROW) + GAP
-    }
-
-    private fun rowTop(index: Int): Float {
-        var y = 0f
-        var all = 0f
-        for (i in rows.indices) all += height(i)
-        for (i in 0 until index) y += height(i)
-        // What's pinned goes to the bottom when everything fits.
-        var i = 0
-        while (i < rows.size && i <= index) {
-            if (rows[i].pinned) {
-                y += Math.max(0f, room() - all)
-                break
-            }
-            i++
-        }
-        return y
-    }
+    private fun rowTop(index: Int): Float = index * (ROW + GAP)
 
     /** How far the rows are scrolled for the focused one to be in the middle of the room. */
     private fun target(): Float {
         if (focus < 0 || rows.isEmpty()) return 0f
-        val all = rowTop(rows.size - 1) + height(rows.size - 1)
+        val all = rowTop(rows.size)
         return Math.max(0f, Math.min(all - room(), rowTop(focus) + ROW / 2 - room() / 2))
     }
 
-    /** ▲ ▼, ◀ ▶ on sizes, and OK; the rest of ◀ ▶ do nothing here; true for those, so they don't reach what's under it. */
+    /** ▲ ▼ and OK; ◀ ▶ do nothing here; true for those, so they don't reach what's under it. */
     fun key(code: Int): Boolean {
         when (code) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -238,21 +137,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
                 if (focus != was) LiveSpeech.say(view, rows[focus].text)
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                val one = if (focus >= 0) rows[focus] else null
-                if ((one == null || one.sizes == null) && tabs != null) {
-                    toTab(if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1)
-                    return true
-                }
-                if (one == null || one.sizes == null) return true
-                val to = sizeStep(one.size, if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, one.sizes!!.size)
-                if (to != one.size) {
-                    one.pick!!.accept(to)
-                    reload()
-                    LiveSpeech.say(view, one.text + ", " + one.sizes!![to])
-                }
-                return true
-            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> return true
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (focus >= 0 && rows[focus].press != null) {
                     rows[focus].press!!.run()
@@ -285,23 +170,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         val right = box.right - PAD * k
         var y = box.top + (PAD + 34) * k
         val backWord = Ui.tr("Voltar", "Back")
-        val tabs = tabs
-        if (tabs == null) Marquee.line(c, title, left, y, right - left - back.measureText(backWord) - 20 * k, heading, k, true)
-        else {      // the tabs: the one shown lit on the focus' plate, the others in the page's quieter white
-            var tx = left
-            val ph = 52 * k
-            val top = y - 37 * k
-            for (i in tabs.indices) {
-                val tw = tabText.measureText(tabs[i]) + 40 * k
-                if (i == tab) {
-                    fill.color = if (LiveTheme.appleGlass()) 0x52FFFFFF else LiveTheme.tile
-                    c.drawRoundRect(tx, top, tx + tw, top + ph, ph / 2, ph / 2, fill)
-                }
-                tabText.color = if (i == tab && !LiveTheme.appleGlass()) LiveTheme.ink else if (i == tab) TEXT else 0xB3F5F5F7.toInt()
-                c.drawText(tabs[i], tx + 20 * k, top + ph / 2 + 9 * k, tabText)
-                tx += tw + 10 * k
-            }
-        }
+        Marquee.line(c, title, left, y, right - left - back.measureText(backWord) - 20 * k, heading, k, true)
         c.drawText(backWord, right, y, back)
         y = box.top + (PAD + TITLE) * k
         c.save()
@@ -311,13 +180,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
             val one = rows[i]
             val top = base + rowTop(i) * k
             if (top + ROW * k < y - 10 * k || top > box.bottom) continue
-            if (one.header) {
-                Marquee.line(c, one.text, left, top + ((if (i > 0) GROUP else 0f) + 30) * k, right - left, header, k, true)
-            } else if (one.sizes != null) {
-                drawSizes(c, one, i == focus, left, right, top)
-            } else {
-                drawRow(c, one, i == focus, left, right, top)
-            }
+            drawRow(c, one, i == focus, left, right, top)
         }
         c.restore()
     }
@@ -340,20 +203,14 @@ internal class LivePlayerPanel(private val view: LiveView) {
             row.inset(-6 * k, -3 * k)
             SoftShadow.draw(c, row, round, 18 * k, 8 * k, 0x80000000.toInt())
         }
-        // The whole Apple TV look: only what's selected is white; what's chosen has its tick.
-        val white = if (LiveTheme.appleGlass()) on else one.checked
+        // The whole Apple TV look: what's selected is white.
+        val white = on && LiveTheme.appleGlass()
         fill.color = if (white) LiveTheme.tile else if (lift) 0x40F5F5F7 else 0x1AF5F5F7
         c.drawRoundRect(row, round, round, fill)
         if (on && !lift) outline(c, round)
         val mid = row.centerY()
         var end = right - 22 * k
-        val ink = if (white) LiveTheme.ink else if (one.takesFocus()) TEXT else 0xE6F5F5F7.toInt()
-        if (one.checked) {
-            line.color = ink
-            val mark = line.measureText("✓")
-            c.drawText("✓", end - mark, mid + Ui.halfCap(line), line)
-            end -= mark + 20 * k
-        }
+        val ink = if (white) LiveTheme.ink else if (one.press != null) TEXT else 0xE6F5F5F7.toInt()
         if (one.toggle) {
             val tw = 68 * k
             val th = 38 * k
@@ -370,52 +227,15 @@ internal class LivePlayerPanel(private val view: LiveView) {
         Marquee.line(c, one.text, left + 22 * k, mid + Ui.halfCap(line), end - left - 22 * k, line, k, on)
     }
 
-    private fun drawSizes(c: Canvas, one: Row, on: Boolean, left: Float, right: Float, top: Float) {
-        val sizes = one.sizes!!
-        val mid = top + (GROUP + ROW / 2) * k
-        line.color = TEXT
-        var x = right - (sizes.size * CHIP_W + (sizes.size - 1) * CHIP_GAP) * k
-        Marquee.line(c, one.text, left, mid + Ui.halfCap(line), x - left - 12 * k, line, k, on)
-        val round = LiveTheme.button(CHIP_H * k, LiveTheme.panelRound(12 * k))
-        for (i in sizes.indices) {
-            val chosen = i == one.size
-            row.set(x, mid - CHIP_H / 2 * k, x + CHIP_W * k, mid + CHIP_H / 2 * k)
-            val lift = on && chosen && LiveTheme.apple()       // the Apple TV look: lifted, its shadow, no ring
-            if (lift) {
-                row.inset(-4 * k, -4 * k)
-                SoftShadow.draw(c, row, round, 14 * k, 6 * k, 0x80000000.toInt())
-            }
-            val white = chosen && (on || !LiveTheme.appleGlass())
-            fill.color = if (white) LiveTheme.tile else if (chosen) 0x52FFFFFF else 0x1AF5F5F7
-            c.drawRoundRect(row, round, round, fill)
-            if (on && chosen && !lift) outline(c, round)
-            chip.color = if (white) LiveTheme.ink else TEXT
-            c.drawText(sizes[i], row.centerX(), mid + Ui.halfCap(chip), chip)
-            x += (CHIP_W + CHIP_GAP) * k
-        }
-    }
-
-
     companion object {
         private const val W = 720f
         private const val EDGE = 72f
         private const val PAD = 40f
         private const val ROW = 64f
-        private const val HEAD = 46f
         private const val GAP = 8f
-        private const val GROUP = 18f
         private const val TITLE = 72f
-        private const val CHIP_W = 72f
-        private const val CHIP_H = 56f
-        private const val CHIP_GAP = 8f
         private const val TEXT = 0xFFF5F5F7.toInt()
         private const val ON = 0xFF34C759.toInt()
         private const val OFF = 0xFF4A4A50.toInt()
-
-        /** The size a press of ◀ ▶ lands on. Pure. */
-        @JvmStatic
-        fun sizeStep(size: Int, dir: Int, count: Int): Int {
-            return Math.max(0, Math.min(count - 1, size + dir))
-        }
     }
 }
