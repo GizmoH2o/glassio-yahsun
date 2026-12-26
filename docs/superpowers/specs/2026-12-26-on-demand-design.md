@@ -1,6 +1,6 @@
 # On demand from the provider
 
-**Status: draft, waiting for the user's yes. Nothing is built but the check that measured the provider (VodCheck).**
+**Status: approved by the user on 2026-12-26 ("Yes, build it"), the test on their Stremio and Nuvio accounts included.**
 
 Watch a film or series from the IPTV provider's own library, from More info and from the TV guide, in Glassio's player,
 with progress kept in Stremio, Nuvio or both. Stremio and Nuvio stay as they are, beside it.
