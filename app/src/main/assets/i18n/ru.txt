@@ -2155,6 +2155,8 @@ Films and series in your IPTV provider's library, beside Nuvio and Stremio on Mo
 Save progress to Stremio and Nuvio	Сохранять прогресс в Stremio и Nuvio
 Where you stopped and what you finished on demand, in the accounts you're signed in to	Где вы остановились и что досмотрели — в подключённых аккаунтах
 Play the next episode	Включать следующую серию
+Preload the next episode	Загружать следующую серию заранее
+Its beginning loads once this one's file is all in, so it starts sooner	Её начало загружается, когда эта серия загружена целиком: запуск быстрее
 By itself as one ends. Off: it asks first	Сама, когда закончится предыдущая. Выкл.: сначала спросит
 Are you still watching?	Вы ещё смотрите?
 Asked after this many episodes in a row with no button pressed	Спросит после стольких серий подряд без нажатий

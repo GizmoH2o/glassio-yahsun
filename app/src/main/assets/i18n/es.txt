@@ -2154,6 +2154,8 @@ Films and series in your IPTV provider's library, beside Nuvio and Stremio on Mo
 Save progress to Stremio and Nuvio	Guardar el progreso en Stremio y Nuvio
 Where you stopped and what you finished on demand, in the accounts you're signed in to	Dónde paraste y qué terminaste, en las cuentas con sesión iniciada
 Play the next episode	Reproducir el siguiente episodio
+Preload the next episode	Precargar el siguiente episodio
+Its beginning loads once this one's file is all in, so it starts sooner	Su comienzo se carga cuando este ya está cargado entero: empieza antes
 By itself as one ends. Off: it asks first	Solo al terminar uno. Desactivado: pregunta antes
 Are you still watching?	¿Sigues viendo?
 Asked after this many episodes in a row with no button pressed	Se pregunta tras estos episodios seguidos sin pulsar ningún botón

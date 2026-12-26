@@ -84,6 +84,9 @@ class VodPlay(
         /** After it ran out `times` in one sitting, how much to gather before going on, ms: one longer wait, not a stop every few seconds. */
         fun reserve(times: Int): Long = if (times <= 0) 0 else minOf(24_000L, 6_000L shl minOf(times - 1, 2))
 
+        /** Of what the player holds from here on, how much is the next episode's, ms. */
+        fun ahead(held: Long, position: Long, length: Long): Long = maxOf(0L, held - maxOf(0L, length - position))
+
         /** Skips held down go further: 10 s, then 30 s, then a minute at a time. */
         fun step(run: Int): Long = if (run >= 12) 60_000L else if (run >= 5) 30_000L else 10_000L
 

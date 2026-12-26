@@ -53,6 +53,8 @@ internal class VodPlayer : Activity() {
         private const val UP_NEXT_S = 10
         /** Without the credits marked, the next episode is offered this long before the end. */
         private const val NEAR_END = 30_000L
+        /** This long before the end the next one waits behind it, ms. */
+        private const val AHEAD = 180_000L
         /** Nobody answers "Are you still watching?" or the card at an episode's end: closed. */
         private const val NOBODY = 5 * 60_000L
         private const val TRIES = 4
@@ -211,7 +213,6 @@ internal class VodPlayer : Activity() {
         pendingPercent = 0
         resumedAt = 0
         view.art(p)
-        view.opening(again)
         if (at < 0 && !again) {      // another title or episode
             skips = emptyList()
             handled.clear()
@@ -221,6 +222,19 @@ internal class VodPlayer : Activity() {
             tried.clear()
             tries = 0
         }
+        ranOut = false
+        // Loaded ahead: straight on to it, no opening. The same series, over the same one connection: nothing to look up again.
+        ahead?.let { had ->
+            if (at < 0 && had.p.key() == p.key() && had.p.copy == p.copy && inHand() >= VodPlay.START_MS) {
+                AppLog.w("on demand: goes on with " + inHand() / 1000 + " s of it loaded ahead")
+                view.onward()
+                start(had.p, had.url, episodes, at, null)
+                return
+            }
+        }
+        dropAhead()
+        aheadOf = ""
+        view.opening(again)
         player?.stop()
         val app = applicationContext
         io.execute {
@@ -344,11 +358,64 @@ internal class VodPlayer : Activity() {
         stops = 0
         loader?.reserveMs = 0
         asked = true
-        pl.setMediaItem(MediaItem.fromUri(url), from)
+        val had = ahead
+        ahead = null
+        pl.pauseAtEndOfMediaItems = false
+        if (had != null && had.url == url && from == 0L && pendingPercent == 0 && pl.mediaItemCount == 2) {
+            pl.seekTo(1, 0)
+            pl.removeMediaItem(0)
+        } else pl.setMediaItem(MediaItem.fromUri(url), from)
         pl.prepare()
         pl.playWhenReady = !(at >= 0 && wasPaused)
         wasPaused = false
         view.changed()
+    }
+
+    // MARK: - The next one, loaded ahead
+
+    private class Ahead(val p: VodPlay, val url: String)
+
+    /** Waiting behind this one in the player, which only loads it once this one's file is all in: one connection at a time. */
+    private var ahead: Ahead? = null
+    /** The episode it was looked up from: once for each. */
+    private var aheadOf = ""
+    /** It has come to its end (with another behind it the player only pauses there). */
+    private var ranOut = false
+
+    private fun loadAhead() {
+        val nx = next() ?: return
+        if (ahead != null || aheadOf == play.key() || !VodCatalog.prefs(this).getBoolean("vodPreload", true)) return
+        aheadOf = play.key()
+        val mine = token
+        val p = play.with(nx)
+        io.execute {
+            try {
+                if ((VodPlaces.of(this, p)?.let { !it.done && (it.at > 0 || it.percent > 1) }) == true) return@execute      // it goes on from its middle
+                val found = resolve(p)
+                main.post {
+                    val pl = player
+                    if (mine != token || pl == null || !ready || pl.mediaItemCount != 1) return@post
+                    ahead = Ahead(found.first, found.second)
+                    pl.pauseAtEndOfMediaItems = true      // when the next begins is the card's to say
+                    pl.addMediaItem(MediaItem.fromUri(found.second))
+                }
+            } catch (ignored: IOException) {      // it opens as any other, then
+            }
+        }
+    }
+
+    /** How much of the next one is loaded, ms. */
+    private fun inHand(): Long {
+        val p = player ?: return 0
+        if (ahead == null || p.mediaItemCount != 2 || p.duration == C.TIME_UNSET) return 0
+        return VodPlay.ahead(p.totalBufferedDuration, p.currentPosition, p.duration)
+    }
+
+    private fun dropAhead() {
+        ahead = null
+        val p = player ?: return
+        p.pauseAtEndOfMediaItems = false
+        if (p.mediaItemCount > 1) p.removeMediaItem(1)
     }
 
     private fun create(): ExoPlayer {
@@ -358,9 +425,11 @@ internal class VodPlayer : Activity() {
         val lang = LiveOptions.audioLanguage(this)
         tracks.setParameters(LivePlayers.subtitles(tracks.buildUponParameters().setTunnelingEnabled(LiveOptions.tunneling(this)), LiveOptions.subtitles(this))
             .setPreferredAudioLanguage(lang.ifEmpty { null }))
-        // The biggest files are some 15 Mbit/s: half a minute of those, in what a small TV has to spare.
-        val load = DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 50_000, VodPlay.START_MS, 3000)
-            .setTargetBufferBytes(64 shl 20).setPrioritizeTimeOverSizeThresholds(false).build()
+        // Minutes of most files (the next episode's first two, once this one's all in); of the biggest, some 15 Mbit/s,
+        // what the TV has to spare: a quarter of what the app may use.
+        val spare = (Runtime.getRuntime().maxMemory() / 4).coerceIn(64L shl 20, 112L shl 20).toInt()
+        val load = DefaultLoadControl.Builder().setBufferDurationsMs(150_000, 180_000, VodPlay.START_MS, 3000)
+            .setTargetBufferBytes(spare).setPrioritizeTimeOverSizeThresholds(false).build()
         val p = ExoPlayer.Builder(this, LivePlayers.renderers(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(http)).setTrackSelector(tracks).setLoadControl(LiveOptions.Unstuck(load).also { it.holdMs = 60_000; loader = it }).build()
         player = p
@@ -410,6 +479,10 @@ internal class VodPlayer : Activity() {
         }
 
         override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
+            if (!on && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && ahead != null && ready) {
+                ended()
+                return
+            }
             // Paused: the TV's own screen saver may come. The place is told at once.
             if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else {
@@ -427,6 +500,12 @@ internal class VodPlayer : Activity() {
         }
 
         override fun onPlayerError(e: PlaybackException) {
+            if (ahead != null && ready) {      // the one behind it wouldn't load, say: this one goes on without
+                AppLog.w("on demand: the next one isn't loaded ahead: " + e.errorCodeName)
+                dropAhead()
+                player?.prepare()
+                return
+            }
             val status = LivePlayers.httpStatus(e)
             AppLog.w("on demand: " + e.errorCodeName + if (status > 0) " (HTTP $status)" else "")      // never the address: it carries the login
             fail(VodPlay.Failure.of(status, e.errorCode), if (ready && pendingPercent == 0) position() else wantedAt)
@@ -468,6 +547,7 @@ internal class VodPlayer : Activity() {
         if (resumedAt > 0) view.flash(Ui.tr("Continuando em ", "Resumed at ") + LiveView.clock(resumedAt))
         resumedAt = 0
         savedAt = SystemClock.uptimeMillis()
+        next()?.let { VodSeason.ask(this, play.tmdb, it.season) {} }      // its picture, for the card at the end
         if (skips.isNotEmpty() || length <= 0) return
         val mine = token
         val p = play
@@ -591,12 +671,12 @@ internal class VodPlayer : Activity() {
 
     fun togglePause() {
         val p = player ?: return
-        if (!ready) return
+        if (!ready || ranOut) return      // (played on past its end, it would be in the next one)
         p.playWhenReady = !p.playWhenReady
     }
 
     fun pause(on: Boolean) {
-        if (ready) player?.playWhenReady = !on
+        if (ready && !ranOut) player?.playWhenReady = !on
     }
 
     fun seek(to: Long) {
@@ -608,6 +688,7 @@ internal class VodPlayer : Activity() {
             card = Card.NONE
         }
         over = false
+        ranOut = false
         nobodyAt = 0
         if (p.playbackState == Player.STATE_IDLE) open(play, to) else p.seekTo(to)
         view.changed()
@@ -649,6 +730,7 @@ internal class VodPlayer : Activity() {
         }
         val s = VodSkips.at(skips, at, length)
         val nx = next()
+        if (nx != null && length - at < AHEAD) loadAhead()
         val ending = s != null && (s.kind == VodSkip.Kind.CREDITS || s.kind == VodSkip.Kind.PREVIEW) && VodSkips.over(skips, s, length)
         if (ending) over = true
         if (nx != null && (ending || length - at <= NEAR_END)) {
@@ -680,6 +762,8 @@ internal class VodPlayer : Activity() {
 
     private fun offer(nx: VodEpisode, credits: Boolean, left: Long, now: Boolean) {
         val label = VodPlay.label(nx.season, nx.number, nx.title)
+        val still0 = VodSeason.known(play.tmdb, nx.season)?.get(nx.number)?.still?.ifEmpty { null } ?: nx.picture
+        view.card.picture = if (still0.isEmpty()) null else ({ LiveLogos.get(this, still0) { view.postInvalidate() } })
         if (autoplay && still.ask()) {
             card = Card.ASKING
             player?.playWhenReady = false
@@ -701,10 +785,10 @@ internal class VodPlayer : Activity() {
             refused = true
             endHere = !credits
             nobodyAt = 0
-            if (player?.playbackState == Player.STATE_ENDED) finish()
+            if (ranOut) finish()
         }
         val go = Runnable { goNext(false) }
-        val yes = Ui.tr("Próximo episódio", "Next episode")
+        val yes = Ui.tr("Assistir", "Play now")
         val not = if (credits) Ui.tr("Ver os créditos", "Watch credits") else Ui.tr("Agora não", "Not now")
         if (autoplay) view.card.ask(Ui.tr("Próximo episódio em ", "Next episode in "), label, yes, not, s, go, no)
         else view.card.ask(Ui.tr("A seguir", "Up next"), label, yes, not, -1, go, no)
@@ -732,6 +816,7 @@ internal class VodPlayer : Activity() {
 
     private fun ended() {
         over = true
+        ranOut = true
         keep(true)
         if (card != Card.NONE) {      // the card's still asking: it waits, the stream let go
             if (nobodyAt == 0L) nobodyAt = SystemClock.uptimeMillis() + NOBODY

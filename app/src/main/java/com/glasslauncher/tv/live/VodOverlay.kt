@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
@@ -121,6 +122,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG)
     private lateinit var bottomShade: Shader
     private lateinit var topShade: Shader
+    private lateinit var pool: Shader
     private val r = RectF()
     private val path = Path()
 
@@ -131,6 +133,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         k = w / 1920f
+        pool = RadialGradient(0f, 0f, 820 * k, intArrayOf(0xB3000000.toInt(), 0x80000000.toInt(), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         LiveTheme.overVideo {
             title = shadowed(Ui.text(Ui.displaySemibold, 72 * k, WHITE), 10f, 0xB3000000.toInt())
             title.letterSpacing = 0.008f
@@ -177,6 +180,18 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         removeCallbacks(go)
         captions("", emptyList())
         LiveSpeech.say(this, live.play.name + if (live.play.tv) ", " + VodPlay.label(live.play.season, live.play.episode, live.play.episodeTitle) else "")
+        changed()
+    }
+
+    /** The next one, already loaded: no opening. */
+    fun onward() {
+        silent = false
+        message = ""
+        retry = false
+        target = -1
+        removeCallbacks(go)
+        captions("", emptyList())
+        LiveSpeech.say(this, VodPlay.label(live.play.season, live.play.episode, live.play.episodeTitle))
         changed()
     }
 
@@ -527,6 +542,15 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             fill.alpha = Math.round(255 * backIn)
             c.drawBitmap(b, null, r, fill)
             c.drawColor(0x99000000.toInt())
+            // Darker behind the logo, fading out all round: it reads over a face as over a sky.
+            c.save()
+            c.translate(w / 2, LOGO_Y * k)
+            c.scale(1f, 0.55f)
+            fill.shader = pool
+            fill.color = -1
+            c.drawCircle(0f, 0f, 820 * k, fill)
+            fill.shader = null
+            c.restore()
         }
         if (message.isEmpty() && !silent) {
             // It moves on a little by itself, so a slow answer doesn't look like a stop; it never goes back.

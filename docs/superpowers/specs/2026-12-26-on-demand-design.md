@@ -61,6 +61,10 @@ codecs, and whether avi plays.
   title's public id, its season, episode and length are sent. None known: no button.
 - **Next episode:** a card counts down 10 s from the credits, or shows for the last 30 s when they aren't marked. Off
   in the settings: it asks and waits.
+- **Preload the next episode (asked for on 2026-12-26, on at first):** 3 minutes before the end the next one waits in the
+  same player, which loads it once this one's file is all in: one connection at a time. About two minutes of it, less
+  of very big files (a quarter of the app's memory, 112 MB at most). It then goes on with no opening. Not for one that
+  resumes in its middle. When it couldn't load, the next one opens as usual.
 - **Are you still watching?** After 3 episodes in a row with no button pressed (2 to 5, or never), it pauses and asks;
   after 5 minutes with no answer it closes, the place kept.
 - **One stream at a time:** Live TV's stream stops first. When recordings hold the account's streams, it says which.
@@ -71,7 +75,7 @@ codecs, and whether avi plays.
 - **Continue Watching:** one card a title; watched last on demand, OK resumes on demand.
 - **Parental:** Live TV's age lock and PIN, by TMDB's age; Kids mode offers only what it already shows.
 - **Settings:** their own group, "On demand", in My List and catalogs: the provider's library on or off, progress to the
-  accounts, the next episode, still watching, and each kind of skip. With no library it says so. In backups; the index
+  accounts, the next episode and its preloading, still watching, and each kind of skip. With no library it says so. In backups; the index
   isn't.
 - **Playlists:** Xtream, and films and series inside M3U lists (tested with sample files only). MAG portals left out:
   none to test with. Trakt and Simkl aren't written to.

@@ -642,6 +642,8 @@ class Settings(private val ctx: Context) {
     // On demand, from the IPTV provider. Live TV's process reads these (VodCatalog.prefs).
     var onDemand: Boolean get() = b("onDemand", true); set(v) = putB("onDemand", v)
     var vodAutoplay: Boolean get() = b("vodAutoplay", true); set(v) = putB("vodAutoplay", v)
+    /** The next episode's beginning loaded as this one ends. */
+    var vodPreload: Boolean get() = b("vodPreload", true); set(v) = putB("vodPreload", v)
     /** "Are you still watching?" after this many episodes by themselves; 0: never. */
     var vodStill: Int get() = i("vodStill", 3); set(v) = putI("vodStill", v)
     /** What's done with an opening, a recap, an episode's ending, a film's credits: "off", "button", "auto". */

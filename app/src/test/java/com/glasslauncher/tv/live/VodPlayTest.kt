@@ -116,4 +116,11 @@ class VodPlayTest {
         assertEquals(listOf(0L, 6000L, 12_000L, 24_000L, 24_000L), (0..4).map { VodPlay.reserve(it) })
         assertEquals(24_000L, VodPlay.reserve(500))
     }
+
+    @Test fun nextOneLoadedAhead() {
+        assertEquals(0L, VodPlay.ahead(50_000, 0, 600_000))           // all of it this one's
+        assertEquals(0L, VodPlay.ahead(20_000, 580_000, 600_000))     // this one's end, no more
+        assertEquals(77_000L, VodPlay.ahead(87_000, 590_000, 600_000))
+        assertEquals(120_000L, VodPlay.ahead(120_000, 600_200, 600_000))      // stopped a little past the length said
+    }
 }
