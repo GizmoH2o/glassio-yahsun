@@ -441,7 +441,7 @@ internal object LiveFollow {
             p.start = f.start
             p.end = f.end
             Xtream.mark(p)
-            LiveTags.apply(c, p, f.tags)
+            LiveTags.apply(c, p, f.tags, f.epg)
             if (!p.live && !all) continue      // Match alerts: live events only
             val chs = byEpg[f.epg!!.lowercase(Locale.ROOT)] ?: continue
             for (ch in chs) if (names.add(Xtream.fold(ch.name))) more.add(arrayOf(ch, p))
@@ -503,7 +503,7 @@ internal object LiveFollow {
                 p.start = f.start
                 p.end = f.end
                 Xtream.mark(p)
-                LiveTags.apply(c, p, f.tags)     // its LIVE mark (taken out of the title)
+                LiveTags.apply(c, p, f.tags, f.epg)     // its LIVE mark (taken out of the title)
                 if (p.live || LiveOptions.followAll(c) || episodes) list.add(arrayOf(ch, p, LiveMatchGroup.of(p.title, p.start)))
             }
             // One listing of each match: the match itself before a show about it, then the best channel's, then the first.

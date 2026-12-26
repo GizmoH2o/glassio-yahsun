@@ -846,6 +846,14 @@ internal object Xtream {
         @JvmField var sub = ""
         /** The age it's rated for (the full guide's rating: TV-14 is 14, R 17, 18 18…), -1 when it has none. */
         @JvmField var age = -1
+        /** The channel's country (LiveFacts.land), "" when not known. */
+        @JvmField var land = ""
+        /** LiveFacts': the marks as the guide had them (-1: not looked at yet), when it was last settled and asked about. */
+        @JvmField var said = -1
+        @JvmField var settled = 0
+        @JvmField var wanted = 0
+        /** Called NEW, but it first aired before: neither shows. */
+        @JvmField var doubt = false
         /** In a Smart channel's row: the real channel that has it; null everywhere else. */
         @JvmField var via: Channel? = null
     }
@@ -1035,7 +1043,7 @@ internal object Xtream {
             val list = JSONArray()
             for (p in programs) {
                 list.put(JSONArray().put(p.start).put(p.end).put(p.title).put(p.about)
-                    .put((if (p.fresh) 1 else 0) or (if (p.live) 2 else 0) or (if (p.repeat) 4 else 0) or (if (p.premiere) 8 else 0) or (if (p.finale) 16 else 0)))
+                    .put(LiveFacts.marks(p)))
             }
             val f = guideFile(c, streamId)
             f.parentFile!!.mkdirs()

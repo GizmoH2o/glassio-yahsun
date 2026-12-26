@@ -2,6 +2,29 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.1.0 — 2026-12-26
+
+**LIVE, NEW and REPEAT you can trust more**
+- Matches are checked against their real kick-off times: LIVE when the match is on, REPEAT when it's shown again hours later, whatever the guide says. Uses ESPN's schedule, from three days back to two days ahead. Switch: **Live by kick-off time**.
+- Episodes are checked against the day they first aired, for shows on screen and on your favorites. One that airs today gets NEW, an old one gets REPEAT, and where the guide and the date disagree, no tag shows. Needs a TMDB key. Switch: **Check air dates**.
+- **Work out repeats** now finds repeats of shows whose guide gives an episode's numbers but not its name.
+- The switches are in Settings › Live TV › Guide, all on to start with.
+
+**Control Center, redesigned**
+- One glass column at the right that fits the screen without scrolling, opened from your profile's button at the top right. It replaces the old menu, the quick panel and the profile chooser.
+- The weather, who's watching, the song that's on and the volume are at the top. Below are tiles for the sleep timer, inputs, look, recent apps, Wi-Fi, Bluetooth, picture and sound, Today and all settings.
+- A tile with choices opens its own page: the sleep timer as a ring that empties, the looks as small pictures of Home, the inputs as cards, the profiles as round avatars.
+- Choose which tiles show in Settings › Home › Tabs and Control Center.
+
+**Continue Watching: more of your apps**
+- Titles you left partway in Stremio, AIOStreams and VLC join the row, from the lists those apps keep on the TV. OK opens that very title. Each app has its own switch in Settings › Continue Watching.
+- A title that's in your account and in an app shows once, with whichever got further.
+- Live TV shows left partway no longer stay in the TV's own Continue Watching list after they've gone from the channel's catch-up, and they open from other home screens.
+
+**Fixes**
+- Going up or down into a row you had moved along no longer gets stuck.
+- Storage in Settings says it's loading while it counts.
+
 ## 6.0.0 — 2026-12-26
 
 **A new Sport page: Matchday**

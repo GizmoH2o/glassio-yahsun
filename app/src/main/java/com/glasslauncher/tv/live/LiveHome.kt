@@ -193,7 +193,7 @@ object LiveHome {
             p.end = f.end
             p.icon = f.icon ?: ""
             Xtream.mark(p)
-            LiveTags.apply(c, p, f.tags)
+            LiveTags.apply(c, p, f.tags, f.epg)
             if (!p.live) continue
             val same = seen.getOrPut(teamsKey(p.title) ?: Xtream.fold(p.title)) { ArrayList() }
             val at = sameBroadcast(same, p.start, p.end, teamsKey(p.title) != null)
@@ -1084,7 +1084,7 @@ object LiveHome {
                 p.icon = f.icon ?: ""
                 p.sub = f.sub
                 Xtream.mark(p)
-                LiveTags.apply(c, p, f.tags)
+                LiveTags.apply(c, p, f.tags, f.epg)
                 if (!p.live && !anyAiring) continue
                 if (!names.`in`(Xtream.fold(p.title))) continue
                 if (!seen.add(Xtream.fold(p.title) + "|" + p.start) && !every) continue
@@ -1133,7 +1133,7 @@ object LiveHome {
                 p.start = f.start
                 p.end = f.end
                 Xtream.mark(p)
-                LiveTags.apply(c, p, f.tags)
+                LiveTags.apply(c, p, f.tags, f.epg)
                 if (!p.live) continue
                 out.getOrPut(key) { ArrayList() }.add(f.start to f.epg.orEmpty().lowercase(Locale.ROOT).hashCode())
             }
@@ -1824,7 +1824,7 @@ object LiveHome {
             p.start = f.start
             p.end = f.end
             Xtream.mark(p)
-            LiveTags.apply(c, p, f.tags)
+            LiveTags.apply(c, p, f.tags, f.epg)
             out.add(airing(c, byGuide[f.epg]!!, p))
         }
         return out
@@ -1996,7 +1996,7 @@ object LiveHome {
                 p.start = f.start
                 p.end = f.end
                 Xtream.mark(p)
-                LiveTags.apply(c, p, f.tags)
+                LiveTags.apply(c, p, f.tags, f.epg)
                 hits.add(arrayOf(ch, p))
             }
         }
@@ -2240,7 +2240,7 @@ object LiveHome {
                 p.end = f.end
                 p.icon = f.icon ?: ""
                 Xtream.mark(p)
-                LiveTags.apply(c, p, f.tags)
+                LiveTags.apply(c, p, f.tags, f.epg)
                 out.add(arrayOf(ch, p))
                 if (out.size >= 16) return out
             }

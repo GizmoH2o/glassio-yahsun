@@ -86,6 +86,24 @@ internal object LiveTags {
         return if (rest.isEmpty() || e < 0) null else line
     }
 
+    /** An episode line (episode()) without its numbers. */
+    @JvmStatic
+    fun withoutNumbers(line: String): String = NUMBERS.matcher(line).replaceFirst("")
+
+    /**
+     * What tells an episode from the others: its numbers and name, else its numbers with the whole description ("S20 E18
+     * This week…": the same words with the same numbers are the same episode; the numbers alone may not be). Null: nothing.
+     */
+    @JvmStatic
+    fun identity(about: String?): String? {
+        episode(about)?.let { return it }
+        if (about == null) return null
+        val n = numbersAt(about, 0)
+        if (n == 0) return null
+        val words = withoutNumbers(Xtream.fold(about))
+        return if (words.length < 12) null else "n$n#${hash(words)}"
+    }
+
     /** The country a guide channel is of, by its id ("Dave.uk"), "" when it doesn't say. */
     @JvmStatic
     fun country(epg: String): String {
@@ -187,14 +205,16 @@ internal object LiveTags {
                 }
                 l.add(longArrayOf(from, to))
             }
-            val ep = episode(about) ?: return
+            val named = episode(about) != null
+            val ep = identity(about) ?: return
             if (n == row.size) grow()
             row[n] = rowId
             start[n] = from
             key[n] = seenKey(show, country(epg), ep)
             channel[n] = ch
             val numbers = numbersAt(about!!, 0)
-            mark[n++] = ((if (fresh) 1 else 0) or (if (isLive) 2 else 0) or (if (numbers % 10_000 == 1) 4 else 0)).toByte()
+            mark[n++] = ((if (fresh) 1 else 0) or (if (isLive) 2 else 0) or (if (numbers % 10_000 == 1) 4 else 0) or
+                (if (named) 0 else 8)).toByte()
         }
 
         private fun grow() {
@@ -276,16 +296,18 @@ internal object LiveTags {
 
         /** The numbers don't tell its days apart: the same on one channel at the same hour day after day, or NEW again and again. */
         private fun unsure(order: Array<Int>, a: Int, z: Int): Boolean {
-            if (z - a < 3) return false
+            // Told by its numbers and description only: a daily show's can stand still, so less is enough to doubt it.
+            val named = (mark[order[a]].toInt() and 8) == 0
+            if (z - a < (if (named) 3 else 2)) return false
             val fresh = HashSet<Long>()
             val hours = HashMap<Long, Int>()
             for (i in a until z) {
                 val at = order[i]
                 if ((mark[at].toInt() and 1) != 0) fresh.add((start[at] - start[order[a]] + LATER) / DAY)
                 val slot = channel[at] * 100L + (start[at] % DAY) / HALF_HOUR
-                if (hours.merge(slot, 1) { x, y -> x + y }!! >= 4) return true
+                if (hours.merge(slot, 1) { x, y -> x + y }!! >= (if (named) 4 else 3)) return true
             }
-            return fresh.size >= 3
+            return fresh.size >= (if (named) 3 else 2)
         }
 
         private fun name(ch: Int): String {
@@ -447,7 +469,7 @@ internal object LiveTags {
     @JvmStatic
     fun firstOn(c: Context, epg: String?, p: Xtream.Program?): Array<Any?>? {
         if (epg == null || epg.isEmpty() || p == null) return null
-        val ep = episode(p.about)
+        val ep = identity(p.about)
         if (ep == null || !c.getDatabasePath("live-seen.db").exists()) return null
         val key = seenKey(Xtream.fold(p.title), country(epg.lowercase(Locale.ROOT)), ep)
         try {
@@ -465,8 +487,11 @@ internal object LiveTags {
 
     /** The bits onto a program already marked (Xtream.mark), as the settings say. */
     @JvmStatic
-    fun apply(c: Context, p: Xtream.Program, bits: Int) {
+    fun apply(c: Context, p: Xtream.Program, bits: Int, epg: String?) {
         apply(p, bits, LiveOptions.workOutRepeats(c), LiveOptions.correctTags(c), LiveOptions.premieres(c))
+        LiveFacts.use(c)
+        p.land = LiveFacts.land(epg)
+        LiveFacts.settle(p)
     }
 
     /** Pure. */
@@ -492,7 +517,9 @@ internal object LiveTags {
     @JvmStatic
     fun tag(p: Xtream.Program, which: Int): Int {
         if (which == 2) return 0
+        LiveFacts.settle(p)
         if (p.live) return LIVE_TAG
+        if (p.doubt) return 0
         if (which == 0 && p.premiere) return PREMIERE_TAG
         if (which == 0 && p.finale) return FINALE_TAG
         if (p.fresh) return NEW_TAG

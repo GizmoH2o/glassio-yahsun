@@ -36,6 +36,10 @@ object LiveMatchCards {
         @JvmField var state = "pre"
         @JvmField var clock = ""
         @JvmField var start = 0L
+        /** Put off or called off: its time says nothing. */
+        @JvmField var off = false
+        /** The board it's on (BOARDS). */
+        @JvmField var board = ""
         /** A team kept spoiler-free plays: no score shown. */
         @JvmField var quiet = false
         /** Its league: ESPN's id, its name ("LALIGA", "NFL") and logo; "" when not known. */
@@ -132,6 +136,7 @@ object LiveMatchCards {
                                 if (!l[0].isEmpty()) m.league = l[0]
                                 m.leagueLogo = l[1]
                             }
+                            m.board = board
                             list.add(m)
                         }
                         days[key] = arrayOf<Any>(now, list)
@@ -157,6 +162,8 @@ object LiveMatchCards {
             }
             hush(out, LiveOptions.spoilerFree(c))
             matches = out
+            daysRead = HashSet(days.keys)
+            LiveFacts.changed()
             synchronized(FOUND) {
                 FOUND.clear()
             }
@@ -180,6 +187,30 @@ object LiveMatchCards {
         val f = SimpleDateFormat("yyyyMMdd", Locale.US)
         f.timeZone = TimeZone.getTimeZone("America/New_York")
         return f.format(Date(t))
+    }
+
+    @Volatile
+    private var daysRead: Set<String> = HashSet()
+
+    private fun of(title: String): List<Match> {
+        val list = matches
+        if (list.isEmpty()) return list
+        val key = LiveHome.teamsKey(title) ?: return ArrayList()
+        val bar = key.indexOf('|')
+        val a = key.substring(0, bar)
+        val b = key.substring(bar + 1)
+        return list.filter { it.start > 0 && !it.off && `is`(it, a, b) }
+    }
+
+    /** When the two teams of `title` play, by the days read. */
+    @JvmStatic
+    fun kickOffs(title: String): LongArray = of(title).map { it.start }.toLongArray()
+
+    /** Whether their boards were read for the time around `at`: no match of theirs then means there's none. */
+    @JvmStatic
+    fun known(title: String, at: Long): Boolean {
+        val read = daysRead
+        return of(title).all { "${it.board}|${day(at - 3 * 3600_000L)}" in read && "${it.board}|${day(at + 3 * 3600_000L)}" in read }
     }
 
     /** The match a show is (its title), the one nearest its start when the same two teams play more than once; or null. */
@@ -299,6 +330,8 @@ object LiveMatchCards {
         val type = status?.optJSONObject("type")
         m.state = if (type == null) "pre" else type.optString("state", "pre")
         m.start = LiveScores.`when`(ev.optString("date"))
+        val how = type?.optString("name") ?: ""
+        m.off = how.contains("POSTPONED") || how.contains("CANCEL") || how.contains("ABANDON")
         if (m.state == "in") {
             val detail = type!!.optString("shortDetail")
             m.clock = if (detail.isEmpty()) status!!.optString("displayClock") else detail

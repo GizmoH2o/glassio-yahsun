@@ -150,7 +150,7 @@ internal object LiveSmart {
                 if (read.size >= NEW_CHANNELS || ch.epg == null || ch.epg!!.isEmpty() || read.contains(ch.epg) || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
                 read.add(ch.epg!!)
                 val list = XmltvStore.programs(c, ch.epg, now, now + AHEAD)
-                if (list != null) for (p in list) if (p.fresh) add(found, p, ch)
+                if (list != null) for (p in list) if (p.fresh && !p.doubt) add(found, p, ch)
             }
         } else {
             val parts = words(smart.name)
@@ -168,7 +168,7 @@ internal object LiveSmart {
                     p.icon = f.icon ?: ""
                     p.about = if (f.about == null) "" else f.about
                     Xtream.mark(p)
-                    LiveTags.apply(c, p, f.tags)
+                    LiveTags.apply(c, p, f.tags, f.epg)
                     add(found, p, ch)
                 }
             }

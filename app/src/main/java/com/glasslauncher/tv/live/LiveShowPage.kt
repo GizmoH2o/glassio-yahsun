@@ -154,7 +154,7 @@ internal class LiveShowPage(
                 p.sub = f.sub
                 p.about = f.about
                 Xtream.mark(p)
-                LiveTags.apply(app, p, f.tags)
+                LiveTags.apply(app, p, f.tags, f.epg)
                 if (f.start <= now) nowN++
                 else nextN++
                 chs.add(ch)
@@ -206,7 +206,7 @@ internal class LiveShowPage(
             p.sub = f.sub
             p.about = f.about
             Xtream.mark(p)
-            LiveTags.apply(app, p, f.tags)
+            LiveTags.apply(app, p, f.tags, f.epg)
             out.add(arrayOf(ch, p, null))
         }
         Collections.sort(out) { a, b -> java.lang.Long.compare((b[1] as Xtream.Program).start, (a[1] as Xtream.Program).start) }
@@ -534,6 +534,7 @@ internal class LiveShowPage(
             val tag = names.tag(channel)
             val badge = LiveBadge.of(context, channel)
             LiveCountry.label(g3Ch, tagPaint)      // its lettering grey, not the line's red
+            if (!past) LiveFacts.want(context, show, Runnable { postInvalidate() })
             val shownTag = if (past) 0 else LiveTags.tag(show, LiveOptions.guideTags(context))
             var kx: Float
             if (onNow) {

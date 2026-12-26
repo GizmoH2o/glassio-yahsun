@@ -302,6 +302,17 @@ internal object LiveOptions {
         return fresh(c, "premieres")
     }
 
+    /** NEW and REPEAT checked against the day an episode first aired (TMDB); LIVE against the real kick-offs. */
+    @JvmStatic
+    fun dateTags(c: Context): Boolean {
+        return fresh(c, "dateTags")
+    }
+
+    @JvmStatic
+    fun kickTags(c: Context): Boolean {
+        return fresh(c, "kickTags")
+    }
+
     /** A reminder put off by this many minutes (0: not offered); the best channel for a match; the playlists' warnings. */
     @JvmField val SNOOZE = intArrayOf(5, 10, 0)
 

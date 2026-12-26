@@ -36,6 +36,8 @@ import java.util.TreeMap
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez fetchguide true    Live TV (open): the full guide again, now
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez guidecheck true    Live TV (open): both guide readers
  *                                                                    over the same file, compared and timed, logged ("guide check: …")
+ *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez factcheck true [--ei ask 60]  Live TV (open): the tags that kick-offs
+ *                                                                    and air dates change in the guide, logged ("facts: …"), after asking for that many US shows' dates
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez streaminfo true    Live TV (open): Stream info
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ei catchup 267 --el at MS [--el from MS]
  *                                                                    Live TV (open): the show on that channel number at

@@ -177,6 +177,8 @@ internal object XmltvStore {
             val repeats = LiveOptions.workOutRepeats(c)
             val correct = LiveOptions.correctTags(c)
             val premieres = LiveOptions.premieres(c)
+            LiveFacts.use(c)
+            val land = LiveFacts.land(epg.lowercase(Locale.ROOT))
             try {
                 d.rawQuery("SELECT start, stop, title, about, icon, age" + (if (sub) ", sub, rep" else "") +
                     " FROM p WHERE epg = ? AND stop > ? AND start < ? ORDER BY start",
@@ -196,6 +198,8 @@ internal object XmltvStore {
                         }
                         Xtream.mark(p)
                         LiveTags.apply(p, bits, repeats, correct, premieres)
+                        p.land = land
+                        LiveFacts.settle(p)
                         if (!out.isEmpty() && p.start < out[out.size - 1].end) continue   // two sources at the same time
                         out.add(p)
                     }

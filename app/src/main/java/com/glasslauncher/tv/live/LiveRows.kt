@@ -168,6 +168,8 @@ internal abstract class LiveRows {
             TAGS_ROW -> Ui.tr("Etiquetas do guia", "Guide tags")
             REPEATS_ROW -> Ui.tr("Descobrir as reprises", "Work out repeats")
             CORRECT_ROW -> Ui.tr("Corrigir etiquetas erradas", "Correct wrong tags")
+            DATES_ROW -> Ui.tr("Conferir as datas de estreia", "Check air dates")
+            KICKS_ROW -> Ui.tr("AO VIVO pela hora do jogo", "Live by kick-off time")
             FIRSTS_ROW -> Ui.tr("Estreias e finais", "Premieres and finales")
             SNOOZE_ROW -> Ui.tr("Adiar um lembrete", "Reminder snooze")
             BEST_ROW -> Ui.tr("O melhor canal para os jogos", "Best channel for matches")
@@ -341,6 +343,8 @@ internal abstract class LiveRows {
             TAGS_ROW -> return tagsName(LiveOptions.guideTags(c))
             REPEATS_ROW -> return onOff(LiveOptions.workOutRepeats(c))
             CORRECT_ROW -> return onOff(LiveOptions.correctTags(c))
+            DATES_ROW -> return onOff(LiveOptions.dateTags(c))
+            KICKS_ROW -> return onOff(LiveOptions.kickTags(c))
             FIRSTS_ROW -> return onOff(LiveOptions.premieres(c))
             SNOOZE_ROW -> return snoozeName(LiveOptions.snooze(c))
             BEST_ROW -> return onOff(LiveOptions.bestChannel(c))
@@ -658,6 +662,10 @@ internal abstract class LiveRows {
             "An episode on more than 12 hours before, by its season and episode numbers (remembered for 60 days). Looping channels are left out.")
         if (id == CORRECT_ROW) return Ui.tr("NOVO num episódio que já passou e AO VIVO em melhores momentos ou num jogo repetido saem; os lembretes e as gravações seguem.",
             "NEW on an episode already shown, and LIVE on highlights or a match shown again, come off; reminders and recordings follow.")
+        if (id == DATES_ROW) return Ui.tr("NOVO e REPRISE corrigidos pelo dia em que o episódio passou pela primeira vez (TMDB), nos programas na tela e nos favoritos. Precisa de uma chave TMDB.",
+            "NEW and REPEAT put right by the day the episode first aired (TMDB), for shows on screen and your favorites. Needs a TMDB key.")
+        if (id == KICKS_ROW) return Ui.tr("Um jogo é AO VIVO na sua hora real de início, e REPRISE horas depois (a agenda da ESPN, três dias para trás e dois à frente).",
+            "A match is LIVE when it's on at its real kick-off, and a REPEAT hours after it (ESPN's schedule, three days back and two ahead).")
         if (id == FIRSTS_ROW) return Ui.tr("O primeiro episódio novo de uma temporada, e o último quando o guia diz.", "A season's first new episode, and its last when the guide says so.")
         if (id == SNOOZE_ROW) return Ui.tr("O aviso de um lembrete volta depois desse tempo.", "A reminder's card comes again after this long.")
         if (id == BEST_ROW) return Ui.tr("Um jogo em vários canais: lembrado no seu favorito, senão no que você mais assiste, e não num que anda falhando.",
@@ -965,6 +973,8 @@ internal abstract class LiveRows {
             HIDE_ALL_ROW -> LiveOptions.hideEverywhere(c)
             REPEATS_ROW -> LiveOptions.workOutRepeats(c)
             CORRECT_ROW -> LiveOptions.correctTags(c)
+            DATES_ROW -> LiveOptions.dateTags(c)
+            KICKS_ROW -> LiveOptions.kickTags(c)
             FIRSTS_ROW -> LiveOptions.premieres(c)
             BEST_ROW -> LiveOptions.bestChannel(c)
             WARN_ROW -> LiveOptions.warnSwitch(c)
@@ -1031,7 +1041,7 @@ internal abstract class LiveRows {
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
+            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
@@ -1113,6 +1123,8 @@ internal abstract class LiveRows {
             TAGS_ROW -> { LiveOptions.setGuideTags(c, (LiveOptions.guideTags(c) + dir + 3) % 3); on.restyle(); announce(); return }
             REPEATS_ROW -> { LiveOptions.setFlagOption(c, "workOutRepeats", !LiveOptions.workOutRepeats(c)); on.guideReplaced(); announce(); return }
             CORRECT_ROW -> { LiveOptions.setFlagOption(c, "correctTags", !LiveOptions.correctTags(c)); on.guideReplaced(); announce(); return }
+            DATES_ROW -> { LiveOptions.setFlagOption(c, "dateTags", !LiveOptions.dateTags(c)); LiveFacts.use(c); on.guideReplaced(); announce(); return }
+            KICKS_ROW -> { LiveOptions.setFlagOption(c, "kickTags", !LiveOptions.kickTags(c)); LiveFacts.use(c); on.guideReplaced(); announce(); return }
             FIRSTS_ROW -> { LiveOptions.setFlagOption(c, "premieres", !LiveOptions.premieres(c)); on.guideReplaced(); announce(); return }
             SNOOZE_ROW -> { LiveOptions.setSnooze(c, LiveOptions.step(LiveOptions.SNOOZE, LiveOptions.snooze(c), dir)); announce(); return }
             BEST_ROW -> { LiveOptions.setFlagOption(c, "bestChannel", !LiveOptions.bestChannel(c)); announce(); return }
@@ -1412,7 +1424,7 @@ internal abstract class LiveRows {
                 on.sortChanged()
             }
             2 -> {     // Guide
-                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "fastGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "premieres")
+                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "fastGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "dateTags", "kickTags", "premieres")
                 on.restyle()
                 if (LiveOptions.guideShiftMinutes(c) != 0) shiftGuide(c, 0)
                 if (LiveOptions.guideCompact(c)) sizeGuide(c, false)
@@ -1621,6 +1633,8 @@ internal abstract class LiveRows {
         internal const val BRIDGE_ROW = 274
         internal const val GROW_ROW = 275
         internal const val HOME_GROUND_ROW = 276
+        internal const val DATES_ROW = 290
+        internal const val KICKS_ROW = 291
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1700,7 +1714,7 @@ internal abstract class LiveRows {
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
                 RESET_ROW),
-            intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
+            intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, DATES_ROW, KICKS_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
             intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),

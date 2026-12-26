@@ -51,6 +51,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     private var badgeLive = "LIVE"
     private var badgeRepeat = "REPEAT"
     var guideTags = 0
+    private val redraw = Runnable { view.postInvalidate() }
     lateinit var gAboutPaint: TextPaint
 
     /** The guide's look (Settings > Guide): read as its paints are made. */
@@ -472,6 +473,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             if (x2 - x1 < 6 * k) continue
             view.guidePage.cell.set(x1, y, x2, y2)
             val text = if (p.title.isEmpty()) channel.name else p.title
+            if (guideTags != 2) LiveFacts.want(context, p, redraw)
             var tag = LiveTags.tag(p, guideTags)
             val score = guideShows.scoreTag(p)     // a followed team's match: its score instead of the tag
             if (score != null) tag = if (score.startsWith("FT")) 5 else 4

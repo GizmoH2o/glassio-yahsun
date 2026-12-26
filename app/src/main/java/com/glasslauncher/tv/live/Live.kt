@@ -1128,6 +1128,10 @@ internal class Live : Activity() {
                 GuideCheck.run(applicationContext)
                 return
             }
+            if (i.getBooleanExtra("factcheck", false)) {      // what the kick-offs and air dates change in the guide
+                GuideCheck.facts(applicationContext, i.getIntExtra("ask", 0))
+                return
+            }
             if (i.getBooleanExtra("aboutshow", false)) {      // About the show, as the player's button opens it
                 view.showMenus.aboutPlaying()
                 return

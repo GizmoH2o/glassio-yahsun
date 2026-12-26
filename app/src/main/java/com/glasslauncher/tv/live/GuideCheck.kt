@@ -115,4 +115,35 @@ on two lines</desc><date>2026</date><date>20260101</date><icon src="ftp://no"/><
         AppLog.w("guide check: " + what + ": " + (System.nanoTime() - t) / 1_000_000 + " ms, processor " +
             (Debug.threadCpuTimeNanos() - cpu) / 1_000_000 + " ms")
     }
+
+    /** What LiveFacts changes, two days back to two ahead, over every channel's guide: how many of each, and some of them. */
+    fun facts(c: Context, ask: Int) {
+        Thread({
+            val at = System.currentTimeMillis()
+            LiveMatchCards.refresh(c)
+            val n = java.util.TreeMap<String, Int>()
+            var all = 0
+            var shown = 0
+            val epgs = Xtream.saved(c)?.all()?.map { it.epg.orEmpty().lowercase(Locale.ROOT) }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+            val asked = HashSet<String>()
+            for (epg in epgs) if (epg.endsWith(".us") && asked.size < ask) for (p in XmltvStore.programs(c, epg, at, at + DAY / 2) ?: continue) {
+                if (asked.size >= ask || p.live || p.repeat || LiveAirDates.episodeOf(p.about) == null || !asked.add(p.title)) continue
+                LiveAirDates.ask(c, p) {}
+            }
+            if (ask > 0) Thread.sleep(40_000)
+            for (epg in epgs) for (p in XmltvStore.programs(c, epg, at - 2 * DAY, at + 2 * DAY) ?: continue) {
+                all++
+                LiveFacts.settle(p)
+                val now = LiveTags.text(LiveTags.tag(p, 0)) ?: "-"
+                val was = when { p.said and 2 != 0 -> "LIVE"; p.said and 4 != 0 -> "REPEAT"; p.said and 1 != 0 -> "NEW"; else -> "-" }
+                val is0 = when { p.live -> "LIVE"; p.repeat -> "REPEAT"; p.doubt -> "doubt"; p.fresh -> "NEW"; else -> "-" }
+                if (was == is0) continue
+                val k = "$was > $is0"
+                val m = (n[k] ?: 0) + 1
+                n[k] = m
+                if (m % 40 == 1 || LiveHome.teamsKey(p.title) == null && m < 1000 && shown++ < 60) AppLog.w("facts: " + k + " (" + now + "): " + epg + " " + java.util.Date(p.start) + " " + p.title + " | " + p.about.take(60).replace('\n', ' '))
+            }
+            AppLog.w("facts: " + all + " shows on " + epgs.size + " channels, changed " + n + ", " + (System.currentTimeMillis() - at) + " ms")
+        }, "fact-check").start()
+    }
 }
