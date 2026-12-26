@@ -727,7 +727,7 @@ internal fun HomePage(
                                         settings.heroHidden = (settings.heroHidden + shown.key).distinct()
                                         toast(ctx, "${shown.name} won't show here again (Settings › Home to bring it back)")
                                     },
-                                ), picture = shown.poster.ifBlank { shown.background }, sub = sheetSub(shown), common = true, card = true,
+                                ), picture = shown.poster.ifBlank { shown.background }, sub = sheetSub(shown), common = true, card = true, wide = shown.background, logo = shown.logo,
                                     shape = if (shown.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
                             },
                             reason = if (shown.key == slide?.key) picks.reasons[shown.key] else null,
@@ -2028,7 +2028,9 @@ private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlin
         val pic = if (wide) item.background.ifBlank { item.poster } else item.poster.ifBlank { item.background }
         // (A channel with nothing of its show: its logo.)
         onDialog(MenuDialog(item.name, lines + remove, picture = pic.ifBlank { item.logo }, sub = sub, common = true, row = RowHere.name, card = true,
-            shape = if (pic.isBlank()) MenuArt.LOGO else if (wide || item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
+            // (A channel's logo stays off its show's picture: the name says what's on.)
+            wide = if (live || app1) "" else item.background, logo = if (live || app1) "" else item.logo,
+            progress = if (item.upNext || item.progress <= 0f) -1f else item.progress, left = !live, shape = if (pic.isBlank()) MenuArt.LOGO else if (wide || item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
     }
     if (app1) {
         lines += "Open in ${item.source}" to { AppsWatching.open(ctx, item) }

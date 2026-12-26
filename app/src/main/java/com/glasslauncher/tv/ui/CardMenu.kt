@@ -24,6 +24,17 @@ internal object CardMenu {
         return kept + gone
     }
 
+    /**
+     * Where a rule goes, before which lines ([labels], in [order]): after what plays or opens it, and before what removes.
+     * Lines that open or play further down (a show's channel, under its reminder) make no group of their own. Pure.
+     */
+    fun rules(labels: List<String>): Set<Int> {
+        val go = labels.takeWhile { MenuIcons.of(it) in GO }.size
+        val gone = labels.indexOfFirst { destructiveChoice(it) }
+        return setOf(go, gone).filter { it in 1 until labels.size }.toSet()
+    }
+    private val GO = setOf("play", "demand", "again", "page", "out")
+
     /** A list a title can be in, and the words that take it out. */
     enum class From(val words: String) {
         MINE("Remove from My List"),
@@ -115,7 +126,7 @@ private fun takeOut(app: GlassApp, ctx: Context, item: HeroItem) = app.library.t
 /** The ✓ of a title in My List, pressed: asks first, as a card's menu does (it leaves your Nuvio or Stremio library too). */
 internal fun leaveMyList(app: GlassApp, ctx: Context, item: HeroItem) = MenuDialog(item.name, listOf("Remove from My List" to {
     takeOut(app, ctx.applicationContext, item)
-}), picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
+}), picture = item.poster.ifBlank { item.background }, wide = item.background, logo = item.logo, sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
 
 /**
  * A title's menu: its page, your apps that can play it, your lists and collections. [from]: the collection whose row it's
@@ -137,5 +148,6 @@ internal fun titleMenu(app: GlassApp, ctx: Context, item: HeroItem, scope: Corou
         toast(ctx, "Removed from ${from.name} · ${item.name}")
     }
     return MenuDialog(item.name, lines, picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), common = home,
-        row = if (home) RowHere.name else "", card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
+        row = if (home) RowHere.name else "", card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER,
+        wide = item.background, logo = item.logo, pages = mapOf("Add to a collection" to { collectionMenu(app, ctx, scope, item, onDialog) }))
 }

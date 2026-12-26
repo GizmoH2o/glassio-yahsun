@@ -92,7 +92,7 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOpen: (HeroItem) -> Unit, onDialog: (DialogState) -> Unit = {}) {
+fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOpen: (HeroItem) -> Unit, covered: Boolean = false, onDialog: (DialogState) -> Unit = {}) {
     val ctx = LocalContext.current
     val st = app.settings
     val details by produceState(TitleDetails.NONE, item.key) { value = withContext(Dispatchers.IO) { TitleDetails.load(app.http, item) } }
@@ -126,8 +126,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         val v = onDemand ?: return null
         return {
             onDialog(MenuDialog("S${e.season} E${e.number}" + if (e.name.isBlank()) "" else " · ${e.name}", buildList {
-                if (canPlay) add(Lang.tr("Play") to { NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number) })
-                add(Lang.tr("Watch on demand") to { playOnDemand(v.at(e.season, e.number, e.name)) })
+                if (canPlay) add("Play" to { NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number) })
+                add("Watch on demand" to { playOnDemand(v.at(e.season, e.number, e.name)) })
             }, picture = e.thumb.ifBlank { item.background }, sub = item.name, card = true, shape = MenuArt.WIDE))
         }
     }
@@ -173,10 +173,11 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     }
     // Its own setting, not Home's Trailers (which is about the big picture): still never on a TV where trailers keep failing.
     val autoOk = st.titleTrailer && TrailerGuard.allowed(ctx, if (st.trailerMode == "on") "on" else "auto")
-    LaunchedEffect(trailerIds, autoOk, atTop, picked) {
+    // (Not while a menu is open over the page, [covered]: the wait starts again once it is closed.)
+    LaunchedEffect(trailerIds, autoOk, atTop, picked, covered) {
         if (picked != null) { if (pickedBelow == atTop) trailerOver(); return@LaunchedEffect }
-        if (!atTop) trailerOver()
-        if (autoOk && trailerIds != null && atTop && !chosen && !inline) { delay(TITLE_TRAILER_AFTER_MS); inline = true }
+        if (!atTop || covered && !inlinePlaying) trailerOver()
+        if (autoOk && trailerIds != null && atTop && !chosen && !inline && !covered) { delay(TITLE_TRAILER_AFTER_MS); inline = true }
     }
     val inlineShown = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(playing != null && inlinePlaying) { inlineShown.animateTo(if (playing != null && inlinePlaying) 1f else 0f, androidx.compose.animation.core.tween(700)) }
@@ -184,10 +185,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     // One chosen: at once.
     var cinematic by remember(item.key) { mutableStateOf(false) }
     var swallowUp by remember { mutableStateOf(false) }
-    LaunchedEffect(inlinePlaying, app.interaction.longValue, atTop, picked) {
+    LaunchedEffect(inlinePlaying, app.interaction.longValue, atTop, picked, covered) {
         if (picked != null && pickedBelow) { cinematic = inlinePlaying; return@LaunchedEffect }
         cinematic = false
-        if (inlinePlaying && atTop) {
+        if (inlinePlaying && atTop && !covered) {
             if (picked == null || pickedShown) delay(TITLE_CINEMATIC_AFTER_MS)
             cinematic = true; runCatching { first.requestFocus() }
             // (Its own press may still count as a touch.)
@@ -471,9 +472,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             BigPlay(l.service, s, playMod) { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") } }
                         }
                         val moreActs = buildList<Pair<String, () -> Unit>> {
-                            if (!kids && st.homeMine) add(Lang.tr("Add to a collection") to { onDialog(collectionMenu(app, ctx, scope, item, onDialog)) })
-                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add(Lang.tr("Open in") + " " + l.service to { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }; Unit }) }
-                            if (!kids) add(Lang.tr("Not interested") to {
+                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add("Open in ${l.service}" to { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }; Unit }) }
+                            if (!kids && st.homeMine) add("Add to a collection" to { onDialog(collectionMenu(app, ctx, scope, item, onDialog)) })
+                            if (!kids) add("Not interested" to {
                                 st.heroHidden = (st.heroHidden + item.key).distinct()
                                 toast(ctx, "${item.name} won't show on the big picture again (Settings › Home to bring it back)")
                                 onClose()
@@ -487,7 +488,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             })
                             if (trailerIds != null) add(Triple("trailer", "Trailer") { trailerIds?.let { pick(it, "") } })
                             if (moreActs.isNotEmpty()) add(Triple("more", "More") { onDialog(MenuDialog(item.name, moreActs, picture = item.poster.ifBlank { item.background },
-                                sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)) })
+                                sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER,
+                                wide = shown.background, logo = shown.logo, pages = mapOf("Add to a collection" to { collectionMenu(app, ctx, scope, item, onDialog) }))) })
                         }
                         Row(Modifier.graphicsLayer { alpha = uiA }, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                             icons.forEachIndexed { i, (icon, name, act) ->

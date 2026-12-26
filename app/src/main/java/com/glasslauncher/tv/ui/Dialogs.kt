@@ -77,8 +77,13 @@ class TextEntry(val title: String, val initial: String, val hint: String, val se
 class MenuDialog(val title: String, options: List<Pair<String, () -> Unit>>, val picture: String = "", val sub: String = "",
     val common: Boolean = false, /** The Home row the card is in ("" none): its own lines (move, hide) in the sheet. */ val row: String = "",
     val card: Boolean = false, val shape: MenuArt = MenuArt.POSTER,
-    /** Drawn in place of [picture] (an app's icon). */ val head: (@Composable () -> Unit)? = null) : DialogState {
-    val options = if (card) CardMenu.order(options) else options
+    /** Drawn in place of [picture] (an app's icon). */ val head: (@Composable () -> Unit)? = null,
+    /** A title's wide picture and logo, for a card's top. */ wide: String = "", val logo: String = "",
+    /** 0..1: how far along it is, a line at the top's foot; -1 none. [left]: how much is left, in words too. */ val progress: Float = -1f, val left: Boolean = false,
+    /** The lines are names you gave (your collections): never read as actions. */ val names: Boolean = false,
+    /** Lines that open a list of their own in the sheet's place, by their words. */ val pages: Map<String, () -> MenuDialog> = emptyMap()) : DialogState {
+    val options = if (card && !names) CardMenu.order(options) else options
+    val wide = wide.ifBlank { if (card && shape == MenuArt.WIDE && head == null) picture else "" }
 }
 /** How a menu's picture is cut: a poster, a show's wide picture, a crest or a channel's logo whole. */
 enum class MenuArt(val w: Int, val h: Int) { POSTER(48, 72), WIDE(112, 63), BADGE(56, 56), LOGO(84, 52); val whole get() = this == BADGE || this == LOGO }
@@ -232,76 +237,52 @@ private fun MenuDialogView(d: MenuDialog, onDismiss: () -> Unit) {
         else if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) { armed = true; false }
         else true
     }
-    // The row's and the page's own lines, opened from the last one; Back comes back to it.
-    var more by remember { mutableStateOf(false) }
-    val moreLine = remember { FocusRequester() }
-    val back = { if (more) more = false else onDismiss() }
-    val moreWords = if (d.row.isNotEmpty() && d.row != "Apps") "Row and page options" else "Page options"
-    var opened by remember { mutableStateOf(false) }
-    LaunchedEffect(more) { delay(60); runCatching { (if (!more && opened) moreLine else fr).requestFocus() }; opened = true }
     if (rememberDialogsModern()) {
+        if (d.card) { CardSheet(d, guard, onDismiss); return }
+        LaunchedEffect(Unit) { delay(60); runCatching { fr.requestFocus() } }
         val confirm = isConfirmation(d.options.map { it.first })
-        Dialog(onDismissRequest = back, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            ModernSheet(if (d.card) 420 else if (confirm) 380 else if (d.common || d.options.any { it.first.length > 30 }) 460 else 340, guard) {
-                if (d.card) CardHead(d) else SheetTitle(d.title, d.sub)
+        Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            ModernSheet(if (confirm) 380 else if (d.options.any { it.first.length > 30 }) 460 else 340, guard) {
+                SheetTitle(d.title, d.sub)
                 if (confirm) {
                     // A question with a way out: the action, then Cancel, which is selected first (nothing happens by accident).
                     val (label, action) = d.options[0]
                     SheetButton(label, Modifier.padding(bottom = 8.dp), destructive = destructiveChoice(label), center = true) { onDismiss(); action() }
                     SheetButton(d.options[1].first, Modifier.focusRequester(fr), center = true) { onDismiss(); d.options[1].second() }
-                } else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (more) CommonLines(onDismiss, d.row, fr)
-                    else {
-                        d.options.forEachIndexed { i, (label, action) ->
-                            SheetButton(label, if (i == 0) Modifier.focusRequester(fr) else Modifier, destructive = destructiveChoice(label)) { onDismiss(); action() }
-                        }
-                        if (d.common) {
-                            MenuDivider()
-                            SheetButton(moreWords, Modifier.focusRequester(moreLine), trailing = "›") { more = true }
-                        }
+                } else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+                    d.options.forEachIndexed { i, (label, action) ->
+                        val (words, checked) = menuWords(label)
+                        MenuLine(words, if (i == 0) Modifier.focusRequester(fr) else Modifier, checked = checked, red = destructiveChoice(label), wraps = true) { onDismiss(); action() }
                     }
                 }
             }
         }
         return
     }
+    // The row's and the page's own lines, opened from the last one; Back comes back to it.
+    var more by remember { mutableStateOf(false) }
+    val moreLine = remember { FocusRequester() }
+    val back = { if (more) more = false else onDismiss() }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(more) { delay(60); runCatching { (if (!more && opened) moreLine else fr).requestFocus() }; opened = true }
     Dialog(onDismissRequest = back) {
         DialogSurface(width = if (d.card || d.options.any { it.first.length > 30 }) 400 else 230, modifier = guard) {
-            if (d.card) CardHead(d)
+            if (d.card) SmallHead(d, Modifier.padding(bottom = 14.dp))
             else Text(d.title, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
             // Long lists (Home Assistant sensors, cameras…) scroll with the focus instead of running off the screen.
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                if (more) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { CommonLines(onDismiss, d.row, fr) }
+                if (more) CommonLines(onDismiss, d.row, fr)
                 else {
                     d.options.forEachIndexed { i, (label, action) ->
                         DialogButton(label, Modifier.fillMaxWidth().padding(bottom = 3.dp).let { if (i == 0) it.focusRequester(fr) else it }) { onDismiss(); action() }
                     }
-                    if (d.common) DialogButton(moreWords, Modifier.fillMaxWidth().focusRequester(moreLine)) { more = true }
+                    if (d.common) DialogButton(commonWords(d), Modifier.fillMaxWidth().focusRequester(moreLine)) { more = true }
                 }
             }
         }
     }
 }
-
-/** What a card's menu is about: its picture (whole or cut to its shape), its name, a line on it. */
-@Composable
-private fun CardHead(d: MenuDialog) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (d.head != null) d.head.invoke()
-        else if (d.picture.isNotBlank()) coil3.compose.AsyncImage(sized(d.picture, "w342"), null,
-            contentScale = if (d.shape.whole) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.width(d.shape.w.dp).height(d.shape.h.dp).let { if (d.shape.whole) it else it.clip(RoundedCornerShape(7.dp)).background(LocalTheme.current.ink.copy(alpha = 0.08f)) })
-        Column(Modifier.weight(1f)) {
-            Text(d.title, color = LocalTheme.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (d.sub.isNotBlank()) Text(d.sub, color = LocalTheme.current.text2, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-        }
-    }
-}
-
-@Composable
-private fun MenuDivider() =
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(LocalTheme.current.ink.copy(alpha = 0.1f)))
 
 @Composable
 private fun KeyCaptureView(d: KeyCaptureDialog, onDismiss: () -> Unit) {
@@ -495,45 +476,3 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
 }
 
 private suspend fun delay100() = kotlinx.coroutines.delay(100)
-
-/** The sleep timer's steps (minutes; 0: off), as the quick panel has them. */
-private val SLEEP_STEPS = listOf(0, 30, 60, 90, 120)
-
-/**
- * What every card's menu keeps behind its last line: the row it's in (all of it, move it, hide it), Sleep timer (OK steps it on, Off, 30 min … 2 h, the sheet staying) and the
- * settings of the page it's on.
- */
-@Composable
-private fun CommonLines(onDismiss: () -> Unit, row: String, first: FocusRequester) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val app = ctx.applicationContext as? com.glasslauncher.tv.GlassApp ?: return
-    // The row the card is in: moved or hidden from right here, without going to Settings › Home › Rows on Home.
-    val ofRow = row.isNotEmpty() && row != "Apps"
-    val at0 = Modifier.focusRequester(first)
-    if (ofRow) {
-        val st = app.settings
-        // The whole row as a page (filters, sort), for a row of titles.
-        val all = RowHere.items
-        if (all.size > 1) SheetButton(Lang.tr("See all in this row") + "   ·   ${all.size}", at0) { onDismiss(); RowHere.open.value = RowPageAsk(RowHere.title, all) }
-        SheetButton(Lang.tr("Move this row up"), if (all.size > 1) Modifier else at0) { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, row, -1); onDismiss() }
-        SheetButton(Lang.tr("Move this row down")) { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, row, 1); onDismiss() }
-        SheetButton(Lang.tr("Hide this row")) {
-            st.homeHidden = (st.homeHidden.split(',').filter { it.isNotEmpty() } + row).distinct().joinToString(",")
-            onDismiss()
-            toast(ctx, Lang.tr("Row hidden. Settings › Home › Rows on Home brings it back"))
-        }
-    }
-    var at by remember { mutableStateOf(com.glasslauncher.tv.data.HomeSleep.at(ctx)) }
-    if (ofRow) MenuDivider()
-    val left = if (at == 0L) "" else "${((at - System.currentTimeMillis()) / 60_000L + 1)} min"
-    SheetButton(Lang.tr("Sleep timer") + "   ·   " + (if (left.isEmpty()) Lang.tr("Off") else left), if (ofRow) Modifier else at0) {
-        val minsLeft = if (at == 0L) 0 else ((at - System.currentTimeMillis()) / 60_000L).toInt()
-        val next = SLEEP_STEPS.firstOrNull { it > minsLeft + 1 } ?: 0
-        com.glasslauncher.tv.data.HomeSleep.set(ctx, next)
-        at = com.glasslauncher.tv.data.HomeSleep.at(ctx)
-    }
-    SheetButton(Lang.tr("Settings for this page")) {
-        onDismiss()
-        app.requestSettings.intValue = 0; app.requestSettingsRev.intValue++
-    }
-}

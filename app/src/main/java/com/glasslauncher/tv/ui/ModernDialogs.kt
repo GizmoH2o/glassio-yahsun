@@ -69,8 +69,19 @@ fun rememberDialogsModern(): Boolean = dialogsModern(LocalContext.current)
 private val SheetFill: Color @Composable get() = LocalTheme.current.sheet
 private val SheetRim: Color @Composable get() = LocalTheme.current.rim
 private val Soft: Color @Composable get() = LocalTheme.current.text2
-private val Red = Color(0xFFFF6961)
-private val RedOnWhite = Color(0xFFD70015)
+internal val Red = Color(0xFFFF6961)
+internal val RedOnWhite = Color(0xFFD70015)
+
+/**
+ * A sheet's own colour. The glass look's lets a little of the page through, which reads as glass only where the TV blurs
+ * what's behind a window; where it can't, the page's words showed through the sheet's, so there it's solid.
+ */
+@Composable
+internal fun sheetFill(): Color {
+    val ctx = LocalContext.current
+    val blurs = remember { Build.VERSION.SDK_INT >= 31 && runCatching { ctx.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled }.getOrDefault(false) }
+    return if (blurs) SheetFill else SheetFill.copy(alpha = 1f)
+}
 
 /** The page behind a dialog: dimmed, and blurred where the TV can blur behind a window. */
 @Composable
@@ -89,19 +100,24 @@ fun DialogBackdrop(dim: Float = 0.62f) {
 /** A centred glass sheet that settles in (a little scale and fade). */
 @Composable
 fun ModernSheet(width: Int, modifier: Modifier = Modifier, center: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    SheetEnter { enter -> Column(
+        modifier.width(width.dp).then(enter)
+            .clip(shape).background(sheetFill()).border(0.6.dp, SheetRim, shape)
+            .padding(horizontal = 18.dp, vertical = 20.dp),
+        horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
+    ) { content() } }
+}
+
+/** How every sheet comes in: the page behind it dims, and it settles in with a little scale and a fade ([content] gets that as a modifier). */
+@Composable
+internal fun SheetEnter(content: @Composable (Modifier) -> Unit) {
     DialogBackdrop()
     val enter = remember { Animatable(0f) }
     val still = LocalReduceMotion.current
     val follow = LocalFollowTvSpeed.current
     LaunchedEffect(Unit) { if (still) enter.snapTo(1f) else atOwnSpeed(follow) { enter.animateTo(1f, tween(240, easing = Motion.EaseOut)) } }
-    val shape = RoundedCornerShape(26.dp)
-    Column(
-        modifier.width(width.dp)
-            .graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k }
-            .clip(shape).background(SheetFill).border(0.6.dp, SheetRim, shape)
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
-    ) { content() }
+    content(Modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k })
 }
 
 /** The sheet's title, centred, and an optional quieter line under it. */

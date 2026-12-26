@@ -987,7 +987,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 androidx.compose.runtime.key(t.key) {
                     // A genre's or a person's page goes on the same stack (Back and the titles opened from it work the same).
                     Held { if (com.glasslauncher.tv.data.Browse.isPage(t)) BrowsePage(app, t, s, onClose = closeTitle, onOpen = openTitle)
-                    else TitlePage(app, t, s, onClose = closeTitle, onOpen = openTitle, onDialog = { dialog = it }) }
+                    else TitlePage(app, t, s, onClose = closeTitle, onOpen = openTitle, covered = dialog != null, onDialog = { dialog = it }) }
                 }
             }
             // The card's picture growing into the page (Apple TV's), over the page as it settles in.

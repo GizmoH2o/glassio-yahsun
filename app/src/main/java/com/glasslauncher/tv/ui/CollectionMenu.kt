@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Which of your collections [item] is in: OK puts it in or takes it out; a new one can be made from here. */
-internal fun collectionMenu(app: GlassApp, ctx: android.content.Context, scope: CoroutineScope, item: HeroItem, onDialog: (DialogState) -> Unit): DialogState {
+internal fun collectionMenu(app: GlassApp, ctx: android.content.Context, scope: CoroutineScope, item: HeroItem, onDialog: (DialogState) -> Unit): MenuDialog {
     val st = app.settings
     val list = Collections.parse(st.myCollections)
     val options = ArrayList<Pair<String, () -> Unit>>()
@@ -35,6 +35,6 @@ internal fun collectionMenu(app: GlassApp, ctx: android.content.Context, scope: 
         }
         Unit
     }
-    return MenuDialog(item.name, options, picture = item.poster.ifBlank { item.background }, sub = "Add to a collection", card = true,
+    return MenuDialog(item.name, options, picture = item.poster.ifBlank { item.background }, sub = "Add to a collection", card = true, names = true,
         shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
 }
