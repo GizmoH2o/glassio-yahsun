@@ -41,6 +41,10 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: Live TV could close by itself, rarely, while Settings counted the guide, a show's page looked for other times, or a voice search looked for a match.
 - Fixed: a channel listing a match a day early hid the real one, so a team could show no channel and no Remind me.
 - Fixed: hiding a team's scores works at once.
+- On a show's page, Back from a menu (Remind me, Every episode, Follow, Stream info) returns to the page. The menu of a show on another day says which day.
+- Fixed: asking by voice for a game, or a reminder for it, said Today for one on another day.
+- Asking by voice for a team's game no longer picks a classic or a replay from years ago when there's a real one coming.
+- Fixed: a long game title ran out of its card at the top right. "What's on tonight?" shows again what OK does.
 - Fixed: team crests appear sooner, and no longer stay as letters.
 - Score alerts say SCORE, not GOAL, in games played for points, and no longer come for every basket in basketball.
 - Fixed: Live TV stayed black when it opened on a channel your provider has removed. It says so and plays the last channel you watched.

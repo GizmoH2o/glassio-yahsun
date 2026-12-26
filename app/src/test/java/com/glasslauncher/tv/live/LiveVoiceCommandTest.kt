@@ -155,6 +155,16 @@ class LiveVoiceCommandTest {
         assertEquals(0, LiveVoiceCommand.pick(listOf(list[0]), now))       // alone, still something
     }
 
+    @Test fun `a classic on now loses to the next real game`() {
+        // Seen on the TV: "Barcelona game" put on 3204 beIN Sports 3's 2014/15 match.
+        val now = at(7, 9)
+        val classic = cand("LaLiga Classic : Real Madrid vs Barcelona - 2014/15", at(7, 8), at(7, 10), 60)
+        assertEquals(1, LiveVoiceCommand.pick(listOf(classic, cand("La Liga: Barcelona v Sevilla", at(8, 15), at(8, 17))), now))
+        assertEquals(1, LiveVoiceCommand.pick(listOf(cand("Barcelona v Real Madrid 2015", at(7, 8), at(7, 10)), cand("Barcelona v Sevilla 2026/27", at(8, 15), at(8, 17))), now))
+        assertEquals(0, LiveVoiceCommand.pick(listOf(cand("Premier League 26/27 : Barcelona v Getafe", at(7, 8), at(7, 10)), cand("Barcelona v Sevilla", at(8, 15), at(8, 17))), now))
+        assertEquals(0, LiveVoiceCommand.pick(listOf(classic), now))       // alone, still something
+    }
+
     @Test fun `with nothing better, the block is still something`() {
         val now = at(7, 9)
         assertEquals(0, LiveVoiceCommand.pick(listOf(cand("Leeds v Spurs / Arsenal v Hull", at(7, 6), at(7, 15))), now))

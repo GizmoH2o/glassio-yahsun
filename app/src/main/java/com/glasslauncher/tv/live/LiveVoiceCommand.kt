@@ -196,7 +196,7 @@ internal object LiveVoiceCommand {
         MATCHY.matcher(if (Xtream.fold(title).isEmpty()) "" else " " + Xtream.fold(title) + " ").matches() || title!!.contains("@")
 
     /**
-     * The airing to use (its index; -1 for none not over): one on now first, a match before a show about the team, then
+     * The airing to use (its index; -1 for none not over): a classic or a replay last, one on now first, a match before a show about the team, then
      * the better channel; none on, the soonest. Pure.
      */
     @JvmStatic
@@ -223,6 +223,20 @@ internal object LiveVoiceCommand {
     @JvmStatic
     fun notice(c: Candidate): Boolean = NOTICE.matcher(Xtream.fold(c.title)).matches()
 
+    private val OLD = p(".*\\b(classics?|replays?|rerun|rewind|highlights?|flashback|encore|best of|greatest)\\b.*")
+    private val YEAR = Pattern.compile("\\b(19\\d\\d|20\\d\\d)\\b")
+
+    /** A game from before ("LaLiga Classic : Real Madrid vs Barcelona - 2014/15", highlights, a replay): not the one asked for. */
+    @JvmStatic
+    fun old(c: Candidate, now: Long): Boolean {
+        if (OLD.matcher(Xtream.fold(c.title)).matches()) return true
+        val m = YEAR.matcher(c.title!!)
+        val year = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
+        var newest = 0
+        while (m.find()) newest = max(newest, m.group(1)!!.toInt())
+        return newest in 1900 until year - 1       // last year's: a season still going ("2025/26")
+    }
+
     private fun better(a: Candidate, b: Candidate, now: Long): Boolean {
         val aNotice = notice(a)
         val bNotice = notice(b)
@@ -230,6 +244,8 @@ internal object LiveVoiceCommand {
         val aBlock = block(a)
         val bBlock = block(b)
         if (aBlock != bBlock) return !aBlock       // the team's own airing, even later, before a block
+        val aOld = old(a, now)
+        if (aOld != old(b, now)) return !aOld       // a game to come before one from years ago that's on now
         val aOn = a.start <= now
         val bOn = b.start <= now
         if (aOn != bOn) return aOn

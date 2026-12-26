@@ -23,6 +23,19 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
     }
 
+    /** The show's page a menu is opening from: Back on that menu shows it again. Null from anywhere else. */
+    private var from: Runnable? = null
+
+    /** `act` with its menu going back to `page`. */
+    private fun under(page: Runnable?, act: Runnable) {
+        from = page
+        act.run()
+        from = null
+    }
+
+    private fun onBack(page: Runnable?): android.content.DialogInterface.OnCancelListener? =
+        if (page == null) null else android.content.DialogInterface.OnCancelListener { page.run() }
+
     /** OK in a Smart channel's row: on now, its channel, full screen; later, a reminder or a recording on its channel. */
     fun smartOk(smart: Xtream.Channel, p: Xtream.Program?) {
         val now = System.currentTimeMillis()
@@ -61,6 +74,9 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
     /** A show later on: be reminded, or record it (each a toggle), or watch the channel now (TiviMate's). */
     fun laterMenu(channel: Xtream.Channel, p: Xtream.Program, watch: Runnable) {
         val c = context
+        val page = from
+        val today = LiveCatchup.daysAgo(p.start, System.currentTimeMillis()) == 0
+        val day = if (today) "" else LiveCatchup.comingDay(p.start, System.currentTimeMillis()) + "  ·  "
         val remind = LiveSchedule.has(c, LiveSchedule.REMIND, channel.id, p.start)
         val record = LiveSchedule.has(c, LiveSchedule.RECORD, channel.id, p.start)
         val items = arrayOf<String?>(if (remind) Ui.tr("Cancelar o lembrete", "Cancel the reminder") else Ui.tr("Lembrar", "Remind me"),
@@ -71,7 +87,8 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             Ui.tr("Sobre o programa", "About the show"))
         LiveSheet.menu(c)
             .setTitle(if (p.title.isEmpty()) channel.name else p.title)
-            .setMessage(view.withTag(Ui.time(p.start) + " – " + Ui.time(p.end) + "  ·  " + view.nameOf(channel), view.tagOf(channel)))
+            .setOnCancelListener(onBack(page))
+            .setMessage(view.withTag(day + Ui.time(p.start) + " – " + Ui.time(p.end) + "  ·  " + view.nameOf(channel), view.tagOf(channel)))
             .setIcons(if (remind) "close" else "bell", if (record) "stop" else "record", "series", "add", "play", "info")
             .setItems(items, android.content.DialogInterface.OnClickListener { _, which ->
                 if (which == 5) {       // its page, with these same choices as buttons
@@ -113,11 +130,11 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                     return@OnClickListener
                 }
                 if (which == 3) {
-                    followMenu(p)
+                    under(page, Runnable { followMenu(p) })
                     return@OnClickListener
                 }
                 if (which == 2) {
-                    seriesMenu(channel, p)
+                    under(page, Runnable { seriesMenu(channel, p) })
                     return@OnClickListener
                 }
                 if (which == 0) {
@@ -149,6 +166,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
         LiveSheet.menu(c)
             .setTitle(Ui.tr("Seguir", "Follow"))
+            .setOnCancelListener(onBack(from))
             .setMessage(Ui.tr("Um alerta cada vez que passa, em qualquer canal (Alertas de jogos, nos Ajustes).",
                 "An alert each time it's on, on any channel (Match alerts, in Settings)."))
             .setIcons(*icons)
@@ -200,10 +218,12 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
 
     /** What the stream is: for working out why a channel looks bad. */
     fun streamInfo() {
+        val page = from
         LiveSheet.menu(context)
             .setTitle(Ui.tr("Sobre o sinal", "Stream info"))
             .setMessage(live.streamInfo())
-            .setItems(arrayOf<String?>(Ui.tr("Fechar", "Close")), android.content.DialogInterface.OnClickListener { _, _ -> })
+            .setOnCancelListener(onBack(page))
+            .setItems(arrayOf<String?>(Ui.tr("Fechar", "Close")), android.content.DialogInterface.OnClickListener { _, _ -> page?.run() })
             .show()
     }
 
@@ -272,7 +292,10 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             override fun name(ch: Xtream.Channel): String { return view.nameOf(ch) }
             override fun tag(ch: Xtream.Channel): String { return view.tagOf(ch) }
         }
-        LiveShowPage(context, lineup, channel, p, labels, icons, actions, names, LiveShowPage.Airing { ch, show ->
+        var page: LiveShowPage? = null
+        val again = Runnable { page?.show() }
+        val acts: List<Runnable> = actions.map { a -> Runnable { under(again, a) } }
+        page = LiveShowPage(context, lineup, channel, p, labels, icons, acts, names, LiveShowPage.Airing { ch, show ->
             val now = System.currentTimeMillis()
             val watch = Runnable {
                 if (view.mode == GUIDE) view.guidePage.closeGuide()
@@ -284,12 +307,13 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                     else if (view.mode == LIST) view.leave(WATCH)
                 })
             } else if (show.start <= now) watch.run()
-            else laterMenu(ch, show, watch)
+            else under(again, Runnable { laterMenu(ch, show, watch) })
         }, java.util.function.Consumer { rec ->
             live.playRecording(rec)
             if (view.mode == GUIDE) view.guidePage.closeGuide()
             else if (view.mode == LIST) view.leave(WATCH)
-        }).show()
+        })
+        page.show()
     }
 
     /**
@@ -336,6 +360,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
         LiveSheet.menu(c)
             .setTitle(title)
+            .setOnCancelListener(onBack(from))
             .setIcons(*icons.toTypedArray())
             .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which ->
                 actions[which].run()

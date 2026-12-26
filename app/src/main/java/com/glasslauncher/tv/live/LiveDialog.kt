@@ -16,6 +16,20 @@ import android.view.animation.PathInterpolator
 internal open class LiveDialog(c: Context) : Dialog(c, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen) {
     private var leaving = false
 
+    /** Shown again after it closed (a show's page, as Back leaves the menu it opened): as it was, not faded out. */
+    override fun show() {
+        val v = window?.decorView
+        if (v != null) {
+            v.animate().cancel()       // still on its way out: it stays
+            v.alpha = 1f
+            v.scaleX = 1f
+            v.scaleY = 1f
+            v.translationY = 0f
+        }
+        leaving = false
+        super.show()
+    }
+
     override fun dismiss() {
         if (leaving) return
         val v = if (window != null) window!!.decorView else null

@@ -76,6 +76,14 @@ internal object LiveCatchup {
         else SimpleDateFormat("EEE", Ui.locale()).format(Date(`when`))
     }
 
+    /** The day of something still to come: "Today", "Tomorrow", else "Sun 27 Dec" ([dayName] is for what's over). */
+    @JvmStatic
+    fun comingDay(at: Long, now: Long): String {
+        val days = -daysAgo(at, now)
+        return if (days == 0) Ui.tr("Hoje", "Today") else if (days == 1) Ui.tr("Amanhã", "Tomorrow")
+        else SimpleDateFormat("EEE d MMM", Ui.locale()).format(Date(at))
+    }
+
     /** One press of ◀ or ▶ on the bar: a minute on a provider's catch-up, else 10 s back and 30 s ahead. */
     @JvmStatic
     fun skipStep(minutes: Boolean, back: Boolean): Long =

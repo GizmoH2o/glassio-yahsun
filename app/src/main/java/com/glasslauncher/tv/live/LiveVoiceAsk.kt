@@ -187,7 +187,7 @@ internal class LiveVoiceAsk(view: LiveView) : LivePart(view) {
                 notices.flash(Ui.tr("Gravando ", "Recording ") + p.title + Ui.tr(" até ", " until ") + Ui.time(p.end))
             } else {
                 if (!LiveSchedule.has(c, LiveSchedule.RECORD, ch.id, p.start)) LiveSchedule.add(c, item(LiveSchedule.RECORD, ch, p))
-                notices.flash(Ui.tr("Grava ", "Records ") + p.title + "  ·  " + LiveCatchup.dayName(p.start, now) + " " + Ui.time(p.start) + "  ·  " + where)
+                notices.flash(Ui.tr("Grava ", "Records ") + p.title + "  ·  " + LiveCatchup.comingDay(p.start, now) + " " + Ui.time(p.start) + "  ·  " + where)
             }
             view.guideShows.marksAt = 0
             return
@@ -200,7 +200,7 @@ internal class LiveVoiceAsk(view: LiveView) : LivePart(view) {
             }
             return
         }
-        val `when` = LiveCatchup.dayName(p.start, now) + " " + Ui.time(p.start) + "  ·  " + where
+        val `when` = LiveCatchup.comingDay(p.start, now) + " " + Ui.time(p.start) + "  ·  " + where
         if (kind == LiveVoiceCommand.REMIND_GAME) {
             if (!LiveSchedule.has(c, LiveSchedule.REMIND, ch.id, p.start)) LiveSchedule.add(c, item(LiveSchedule.REMIND, ch, p))
             notices.flash(Ui.tr("Lembrete: ", "Reminder: ") + p.title + "  ·  " + `when`)

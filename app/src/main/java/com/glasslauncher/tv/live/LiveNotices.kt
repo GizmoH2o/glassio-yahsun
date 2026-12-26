@@ -213,6 +213,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         val head = goalTeam
         var offer = goalOffer
         var cw = Math.max(goalBig!!.measureText(head!!), goalSmall!!.measureText(goalLine!!)) + 80 * k
+        cw = Math.min(cw, w - 96 * k)
         if (offer != null) {
             cw = Math.min(GOAL_W * k, Math.max(cw, goalSmall!!.measureText(offer) + 80 * k))
             offer = TextUtils.ellipsize(offer, TextPaint(goalSmall), cw - 80 * k, TextUtils.TruncateAt.END).toString()
@@ -227,8 +228,9 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         c.drawRoundRect(r, LiveTheme.rowRound(k, 24f), LiveTheme.rowRound(k, 24f), fill)
         fill.color = LiveTheme.accent
         c.drawRoundRect(r.left + 18 * k, r.top + 26 * k, r.left + 24 * k, r.bottom - 26 * k, 3 * k, 3 * k, fill)
-        c.drawText(head, r.left + 44 * k, r.top + 62 * k, goalBig!!)
-        c.drawText(goalLine!!, r.left + 44 * k, r.top + 108 * k, goalSmall!!)
+        // Longer than the card: they scroll across it.
+        Marquee.line(c, head, r.left + 44 * k, r.top + 62 * k, cw - 72 * k, goalBig!!, k, true)
+        Marquee.line(c, goalLine!!, r.left + 44 * k, r.top + 108 * k, cw - 72 * k, goalSmall!!, k, true)
         if (offer != null) c.drawText(offer, r.left + 44 * k, r.top + 156 * k, goalSmall!!)
         c.restoreToCount(save)
         return true

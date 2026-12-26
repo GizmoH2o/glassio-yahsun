@@ -140,11 +140,22 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             return s
         }
 
+        /** The list's title, the message smaller under it (a list has no other place for one). */
+        private fun headed(): CharSequence {
+            if (message.isEmpty() || !LiveTheme.modernDialogs(c)) return title
+            val out = android.text.SpannableStringBuilder(title).append("\n")
+            val from = out.length
+            out.append(message)
+            out.setSpan(android.text.style.RelativeSizeSpan(0.72f), from, out.length, 0)
+            out.setSpan(android.text.style.ForegroundColorSpan(0xB3F5F5F7.toInt()), from, out.length, 0)
+            return out
+        }
+
         /** The sheet; a long list (more than a row of tiles) as the scrolling list instead. */
         fun show(): DialogInterface {
             val items = items
             if (items != null && (items.size > MAX_TILES || list)) {
-                val b: AlertDialog.Builder = LiveTheme.dialog(c).setTitle(title)
+                val b: AlertDialog.Builder = LiveTheme.dialog(c).setTitle(headed())
                 if (checked >= 0) b.setSingleChoiceItems(items, checked, onItem)
                 else b.setItems(items, onItem)
                 if (onCancel != null) b.setOnCancelListener(onCancel)

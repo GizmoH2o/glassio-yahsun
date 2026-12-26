@@ -929,12 +929,7 @@ internal class LiveShowPage(
 
         /** Today, Tomorrow, else the weekday. */
         private fun day(at: Long): String {
-            val now = System.currentTimeMillis()
-            val f = SimpleDateFormat("yyyyMMdd", Locale.ROOT)
-            val d = f.format(Date(at))
-            if (d == f.format(Date(now))) return Ui.tr("Hoje", "Today")
-            if (d == f.format(Date(now + 24 * 3600_000L))) return Ui.tr("Amanhã", "Tomorrow")
-            return SimpleDateFormat("EEE d MMM", Ui.locale()).format(Date(at))
+            return LiveCatchup.comingDay(at, System.currentTimeMillis())
         }
 
         private fun isToday(at: Long): Boolean {

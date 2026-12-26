@@ -200,6 +200,20 @@ class LivePlayerRulesTest {
         assertEquals(3, LiveCatchup.daysAgo(c.timeInMillis, now))
     }
 
+    @Test fun `a game to come is not today's when it isn't`() {
+        val c = java.util.Calendar.getInstance()
+        c.set(2026, 10, 4, 23, 30, 0)
+        val now = c.timeInMillis
+        val today = LiveCatchup.comingDay(now + 10 * 60_000L, now)
+        c.set(2026, 10, 5, 0, 30, 0)       // an hour later, and the next day
+        val tomorrow = LiveCatchup.comingDay(c.timeInMillis, now)
+        c.set(2026, 10, 8, 18, 30, 0)
+        val sunday = LiveCatchup.comingDay(c.timeInMillis, now)
+        assertEquals(LiveCatchup.dayName(now, now), today)
+        assertEquals(3, setOf(today, tomorrow, sunday).size)
+        assertTrue(sunday, sunday.contains("8"))
+    }
+
     // Info: the tabs, the buttons, what's later; over a row with nothing in it.
 
     @Test fun `up and down go from the tabs to the buttons to what's later`() {
