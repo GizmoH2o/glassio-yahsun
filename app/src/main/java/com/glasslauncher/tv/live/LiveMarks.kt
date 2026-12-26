@@ -36,6 +36,10 @@ internal object LiveMarks {
         return apart <= SAME_TIME
     }
 
+    /** Whether [sameNewShow] could say yes, before knowing the episodes. */
+    @JvmStatic
+    fun maybeSameNewShow(startA: Long, startB: Long): Boolean = abs(startA - startB) <= SAME_NIGHT
+
     /** Which episode a listing is, to compare (0: it doesn't say): its sub-title, or the description's short first line. */
     @JvmStatic
     fun episodeId(sub: String?, about: String?): Int {

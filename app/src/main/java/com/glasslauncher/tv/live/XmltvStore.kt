@@ -17,6 +17,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
+import java.util.Arrays
 import java.util.Date
 import java.util.LinkedHashMap
 import java.util.Locale
@@ -39,12 +40,13 @@ internal object XmltvStore {
     private const val ABOUT_MAX = 320
     /**
      * The shows that are over from the guide before: on a channel the new file still has, up to where the new file
-     * starts for it (it knows better from there), within that channel's days (temp.keep). `?`: now.
+     * starts for it (it knows better from there), within that channel's days (temp.keep). `?`: now. Channel by channel
+     * through the old one's index, and only as far as `first`: the rest of it, most of it, isn't read.
      */
     private const val CARRY_PAST = "INSERT INTO p (epg, start, stop, title, key, about, icon, age, sub, rep) " +
         "SELECT o.epg, o.start, o.stop, o.title, o.key, o.about, o.icon, o.age, o.sub, o.rep " +
-        "FROM old.p o JOIN (SELECT epg, MIN(start) AS first FROM main.p GROUP BY epg) n ON n.epg = o.epg " +
-        "JOIN temp.keep k ON k.epg = o.epg WHERE o.stop > k.since AND o.stop <= ? AND o.stop <= n.first"
+        "FROM temp.keep k CROSS JOIN old.p o ON o.epg = k.epg AND o.start <= k.first " +
+        "WHERE o.stop > k.since AND o.stop <= ? AND o.stop <= k.first"
     /** Room to leave on the TV when keeping them: past that, a guide update lets the past go. */
     private const val SPARE_BYTES = 500_000_000L
     /** The database's layout: 2 added the shows' pictures (an older one is fetched again). */
@@ -809,8 +811,9 @@ internal object XmltvStore {
             val seen: MutableSet<String> = HashSet()
             val starts: MutableMap<String, Long> = HashMap()
             val zone = TimeZone.getDefault()
-            // By title, its listings marked NEW or LIVE ({start, live ? 1 : 0, episode}), to carry to its other listings.
-            val marked: MutableMap<String, MutableList<LongArray>> = HashMap()
+            /** Where each guide channel's listings start. */
+            val firsts: MutableMap<String, Long> = HashMap()
+            val listings = GuideMarks()
             val tags = LiveTags.Reader()
             val titles: MutableMap<String, Named> = HashMap()
             for (si in sources.indices) {
@@ -889,8 +892,7 @@ internal object XmltvStore {
                             }
                             val show = named.show
                             if (fresh || live || named.fresh || named.live) {
-                                marked.getOrPut(show) { ArrayList(2) }
-                                    .add(longArrayOf(start, if (live || named.live) 1 else 0, LiveMarks.episodeId(s.sub, s.about).toLong()))
+                                listings.mark(named.number, start, live || named.live, LiveMarks.episodeId(s.sub, s.about))
                             }
                             // The same programme twice in the file: the first one stays.
                             if (starts.containsKey(key + start)) return
@@ -913,6 +915,9 @@ internal object XmltvStore {
                             insert.bindLong(10, if (repeat && !fresh && !live) 1 else 0)
                             if (!s.icon.isEmpty()) pictures++
                             val rowId = insert.executeInsert()
+                            val first = firsts[key]
+                            if (first == null || start < first) firsts[key] = start
+                            listings.add(rowId, named.number, start, repeat && !fresh && !live, fresh || named.fresh, live || named.live)
                             tags.add(rowId, key, start, s.stop, named.title, show, about, fresh || named.fresh, live || named.live)
                             if (++count % 5000 == 0L) {     // a transaction every few thousand: fast, the journal stays small
                                 w.setTransactionSuccessful()
@@ -952,14 +957,13 @@ internal object XmltvStore {
             if (brokeMidway != null) throw IOException(brokeMidway)
             val readIn = System.currentTimeMillis()
             progress = Ui.tr("Indexando…", "Indexing…")
-            w.execSQL("CREATE INDEX by_channel ON p (epg, start)")
-            carryMarks(w, marked, tags)
-            LiveTags.write(c, w, tags, now)
-            w.execSQL("DROP INDEX by_show")
+            carryMarks(w, listings, tags)
+            LiveTags.write(c, w, tags, listings, now)
             val markedAt = System.currentTimeMillis()
-            if (count > 0) count += carryPast(c, w, c.getDatabasePath(DB), days, now)
-            // Holds what searches compare, so they read this and not the long descriptions in the table. Last, with
-            // everything in: kept up row by row it took longer than the rows.
+            if (count > 0) count += carryPast(c, w, c.getDatabasePath(DB), days, firsts, now)
+            // Last, with everything in: kept up row by row they took longer than the rows. The second holds what searches
+            // compare, so they read it and not the long descriptions in the table.
+            w.execSQL("CREATE INDEX by_channel ON p (epg, start)")
             w.execSQL("CREATE INDEX by_search ON p (start, stop, key)")
             AppLog.w("guide: read in " + (readIn - began) / 1000 + " s, marks " + (markedAt - readIn) / 1000 + " s, past and index " +
                 (System.currentTimeMillis() - markedAt) / 1000 + " s")
@@ -994,6 +998,7 @@ internal object XmltvStore {
         val fresh: Boolean
         val live: Boolean
         val show: String
+        val number: Long
 
         init {
             val p = Xtream.Program()
@@ -1004,6 +1009,7 @@ internal object XmltvStore {
             fresh = p.fresh
             live = p.live
             show = Xtream.fold(title)
+            number = GuideMarks.title(show)
         }
     }
 
@@ -1031,20 +1037,21 @@ internal object XmltvStore {
     }
 
     /** Copies what's over from the guide in use (CARRY_PAST); how many. A guide it can't read just keeps nothing. */
-    private fun carryPast(c: Context, w: SQLiteDatabase, old: File, days: Map<String, Int>, now: Long): Long {
-        val inFile = oldest(w)
+    private fun carryPast(c: Context, w: SQLiteDatabase, old: File, days: Map<String, Int>, firsts: Map<String, Long>, now: Long): Long {
+        val inFile = firsts.values.minOrNull() ?: 0
         var kept: Long = 0
         val room = roomToKeep(if (old.parentFile == null) 0 else old.parentFile!!.usableSpace, old.length())
         if (!room) AppLog.w("guide: past shows not kept: the TV is short of room")
         if (old.exists() && LiveOptions.keepPast(c) && room) {
             try {
-                w.execSQL("CREATE TEMP TABLE keep (epg TEXT PRIMARY KEY, since INTEGER)")
+                w.execSQL("CREATE TEMP TABLE keep (epg TEXT PRIMARY KEY, since INTEGER, first INTEGER)")
                 w.beginTransaction()
                 try {
-                    w.compileStatement("INSERT INTO temp.keep VALUES (?, ?)").use { row ->
+                    w.compileStatement("INSERT INTO temp.keep VALUES (?, ?, ?)").use { row ->
                         for ((k, v) in days) {
                             row.bindString(1, k)
                             row.bindLong(2, now - v * DAY)
+                            row.bindLong(3, firsts[k] ?: continue)      // none in the new file: it's gone from it
                             row.executeInsert()
                         }
                         w.setTransactionSuccessful()
@@ -1065,68 +1072,51 @@ internal object XmltvStore {
                 AppLog.w("guide: past shows not kept: " + e.message)
             }
         }
-        val day = SimpleDateFormat("MMM d HH:mm", Locale.US)
-        AppLog.w("guide: the file goes back to " + day.format(Date(inFile)) + ", " + kept +
-            " past shows kept, back to " + day.format(Date(oldest(w))))
+        AppLog.w("guide: the file goes back to " + SimpleDateFormat("MMM d HH:mm", Locale.US).format(Date(inFile)) + ", " + kept +
+            " past shows kept")
         return kept
-    }
-
-    private fun oldest(w: SQLiteDatabase): Long {
-        w.rawQuery("SELECT MIN(start) FROM p", null).use { q ->
-            return if (q.moveToNext()) q.getLong(0) else 0
-        }
     }
 
     /**
      * A big guide marks a show on one channel and not on the next: each marked title's mark carries to its other
      * listings, where LiveMarks says they're the same showing. Never onto one the guide calls a repeat.
      */
-    private fun carryMarks(w: SQLiteDatabase, marked: Map<String, List<LongArray>>, tags: LiveTags.Reader) {
-        w.execSQL("CREATE INDEX by_show ON p (key)")
-        var live = 0
-        var fresh = 0
+    private fun carryMarks(w: SQLiteDatabase, listings: GuideMarks, tags: LiveTags.Reader) {
+        val gained = listings.carry { rows -> episodesOf(w, rows) }
         w.beginTransaction()
         try {
-            val mark = w.compileStatement("UPDATE p SET title = title || ? WHERE rowid = ?")
-            for ((key, value) in marked) {
-                if (key.isEmpty()) continue
-                val gained: MutableList<Array<Any>> = ArrayList()
-                w.rawQuery("SELECT rowid, start, title, sub, substr(about, 1, 91) FROM p WHERE key = ? AND rep = 0",
-                    arrayOf(key)).use { q ->
-                    while (q.moveToNext()) {
-                        val start = q.getLong(1)
-                        val row = Xtream.Program()
-                        row.title = q.getString(2)
-                        row.about = ""
-                        Xtream.mark(row)
-                        if (row.live) continue
-                        val episode = LiveMarks.episodeId(q.getString(3), q.getString(4))
-                        var asLive = false
-                        var asNew = false
-                        for (m in value) {
-                            if (m[1] == 1L && LiveMarks.sameLiveShow(m[0], start)) asLive = true
-                            else if (m[1] == 0L && LiveMarks.sameNewShow(m[0], m[2].toInt(), start, episode)) asNew = true
-                        }
-                        if (asLive) {
-                            gained.add(arrayOf(q.getLong(0), " [Live]"))
-                            live++
-                        } else if (asNew && !row.fresh) {
-                            gained.add(arrayOf(q.getLong(0), " [New]"))
-                            fresh++
-                        }
-                    }
-                }
+            w.compileStatement("UPDATE p SET title = title || ? WHERE rowid = ?").use { mark ->
                 for (g in gained) {
-                    mark.bindString(1, g[1] as String)
-                    mark.bindLong(2, g[0] as Long)
-                    tags.gained(g[0] as Long, g[1] == " [Live]")
+                    mark.bindString(1, if (g.live) " [Live]" else " [New]")
+                    mark.bindLong(2, g.row)
                     mark.executeUpdateDelete()
+                    tags.gained(g.row, g.live)
                 }
             }
             w.setTransactionSuccessful()
         } finally {
             w.endTransaction()
         }
-        AppLog.w("guide: marks carried to $live more LIVE and $fresh more NEW")
+        val live = gained.count { it.live }
+        AppLog.w("guide: marks carried to $live more LIVE and " + (gained.size - live) + " more NEW")
+    }
+
+    /** Which episode each of `rows` (in order) is, some hundreds at a time. */
+    private fun episodesOf(w: SQLiteDatabase, rows: LongArray): IntArray {
+        val out = IntArray(rows.size)
+        var i = 0
+        while (i < rows.size) {
+            val z = Math.min(rows.size, i + 500)
+            val some = StringBuilder()
+            for (j in i until z) some.append(if (j > i) "," else "").append(rows[j])
+            w.rawQuery("SELECT rowid, sub, substr(about, 1, 91) FROM p WHERE rowid IN ($some)", null).use { q ->
+                while (q.moveToNext()) {
+                    val at = Arrays.binarySearch(rows, i, z, q.getLong(0))
+                    if (at >= 0) out[at] = LiveMarks.episodeId(q.getString(1), q.getString(2))
+                }
+            }
+            i = z
+        }
+        return out
     }
 }

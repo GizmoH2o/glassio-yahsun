@@ -95,8 +95,13 @@ internal object LiveTags {
 
     @JvmStatic
     fun seenKey(show: String?, country: String?, episode: String?): Long {
+        return hash("$show|$country|$episode")
+    }
+
+    /** A text as one number (FNV-1a). */
+    @JvmStatic
+    fun hash(s: String): Long {
         var h = 0xcbf29ce484222325uL.toLong()
-        val s = "$show|$country|$episode"
         for (i in 0 until s.length) {
             h = h xor s[i].code.toLong()
             h *= 0x100000001b3L
@@ -320,9 +325,9 @@ internal object LiveTags {
         return LiveNames.known(g.pair.substring(0, bar)) != null || LiveNames.known(g.pair.substring(bar + 1)) != null
     }
 
-    /** Into the guide being made (its index on key still there). */
+    /** Into the guide being made; `listings` are its rows. */
     @JvmStatic
-    fun write(c: Context, w: SQLiteDatabase, r: Reader, now: Long) {
+    fun write(c: Context, w: SQLiteDatabase, r: Reader, listings: GuideMarks, now: Long) {
         val began = System.currentTimeMillis()
         var seen: Seen? = null
         var repeats = 0
@@ -334,8 +339,10 @@ internal object LiveTags {
             w.beginTransaction()
             try {
                 w.compileStatement("UPDATE p SET rep = rep | ? WHERE rowid = ?").use { up ->
-                    w.compileStatement("UPDATE p SET rep = rep | " + (RERUN or SEEN) + " WHERE key = ? AND start >= ? AND start <= ? AND epg LIKE ?").use { off ->
-                        for ((key1, value) in bits) {
+                    w.compileStatement("UPDATE p SET rep = rep | " + (RERUN or SEEN) + " WHERE rowid = ? AND epg LIKE ?").use { off ->
+                        // In the table's order: anyhow, each would bring another page of it from the disk.
+                        for (key1 in bits.keys.sorted()) {
+                            val value = bits[key1]!!
                             up.bindLong(1, value.toLong())
                             up.bindLong(2, key1)
                             up.executeUpdateDelete()
@@ -343,11 +350,11 @@ internal object LiveTags {
                             if ((value and (FIRST or PREMIERE or FINALE)) != 0) firsts++
                         }
                         for (x in r.reruns()) {
-                            off.bindString(1, x[0] as String)
-                            off.bindLong(2, x[1] as Long)
-                            off.bindLong(3, x[2] as Long)
-                            off.bindString(4, "%." + x[3])
-                            reruns += off.executeUpdateDelete()
+                            for (row in listings.between(GuideMarks.title(x[0] as String), x[1] as Long, x[2] as Long)) {
+                                off.bindLong(1, row)
+                                off.bindString(2, "%." + x[3])
+                                reruns += off.executeUpdateDelete()
+                            }
                         }
                         w.setTransactionSuccessful()
                     }

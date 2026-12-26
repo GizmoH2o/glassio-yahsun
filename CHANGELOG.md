@@ -33,7 +33,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look & motion › Advanced).
 
 **Quicker and lighter**
-- The full guide updates about 40% sooner, with less work for the TV while you watch. Its file is now read by a small part of Glassio written in Rust.
+- The full guide updates in about half the time, with less work for the TV while you watch. Its file is now read by a small part of Glassio written in Rust.
 - Live TV holds on to much less of the TV's memory: the shadows under the highlight are made once, not again for every step it moves.
 - Should anything be missing from the guide, **Fast guide reader** in Live TV's settings goes back to the reader from before.
 
