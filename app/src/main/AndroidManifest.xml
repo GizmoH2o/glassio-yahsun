@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <!-- Live TV's past programs left before their end, in the TV's Continue Watching (Android's Watch Next). -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
+    <!-- Reads that list: Glassio's own entries, and (given over the TV's debugging connection) what other apps put there. -->
+    <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA"/>
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
 
@@ -172,6 +175,14 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
             android:theme="@style/Theme.Glass.Live"/>
+        <!-- A past show's card on another home screen (the TV's Continue Watching): opened by the list Live TV keeps itself. -->
+        <activity
+            android:name=".live.OpenPast"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay"/>
         <!-- Replace Google TV's home: its safety net, in a process of its own (the home screen's crash doesn't take it along). -->
         <receiver android:name=".HomeRescueReceiver" android:process=":rescue" android:exported="false"/>
         <!-- Live TV's process woken ahead while the home screen's Live TV page is open (its list read, ready for Watch). -->

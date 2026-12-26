@@ -1299,7 +1299,7 @@ object LiveHome {
         for (e in LiveResume.entries(c)) {
             if (resumes >= RESUMES_MAX) break
             val ch = channelOf(c, e.channel)
-            if (ch == null || away.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category) || !LiveResume.canCarryOn(e, ch.archive, now)) continue
+            if (ch == null || !carriesOn(c, e, ch, away, now)) continue
             val k = HomeCard()
             k.kind = HomeCard.RESUME
             k.channel = ch.id
@@ -1348,6 +1348,35 @@ object LiveHome {
             i++
         }
         return out
+    }
+
+    /** A past show left partway that a card may offer: still in the channel's catch-up, the channel neither hidden nor locked. */
+    private fun carriesOn(c: Context, e: LiveResume.Entry, ch: Xtream.Channel, away: Set<Int>, now: Long): Boolean =
+        !away.contains(ch.id) && !LiveOptions.isLockedAnyProcess(c, ch.category) && LiveResume.canCarryOn(e, ch.archive, now)
+
+    @Volatile private var tidied: Set<String>? = null
+
+    /** The TV's own Continue Watching list with the past shows that can be carried on, but those [hidden] here (their cards' keys). Blocking; nothing when nothing changed. */
+    fun tidyWatchNext(c: Context, hidden: Set<String>) {
+        if (!Xtream.ready(c)) return
+        val entries = LiveResume.entries(c)
+        val found = entries.mapNotNull { e -> channelOf(c, e.channel)?.let { LiveResume.Card(it, e) } }
+        if (found.isEmpty() && entries.isNotEmpty()) return      // the channels aren't here yet
+        val away: Set<Int> = if (LiveOptions.hideEverywhere(c)) LiveHide.away(c) else Collections.emptySet()
+        val now = System.currentTimeMillis()
+        val cards = found.filter { carriesOn(c, it.e, it.ch, away, now) && "live-resume:" + it.ch.id + ":" + it.e.program.start !in hidden }
+        val keys = cards.map { it.ch.id.toString() + ":" + it.e.program.start }.toSet()
+        if (keys == tidied) return
+        LiveResume.tidy(c, cards)
+        tidied = keys
+    }
+
+    /** [openResume] for a card on another home screen: null (just Live TV) for a show no card may offer any more. Blocking. */
+    fun resumeFromOutside(c: Context, channel: Int, start: Long): Intent? {
+        val ch = channelOf(c, channel) ?: return null
+        val away: Set<Int> = if (LiveOptions.hideEverywhere(c)) LiveHide.away(c) else Collections.emptySet()
+        val e = LiveResume.entries(c).firstOrNull { it.channel == channel && it.program.start == start } ?: return null
+        return if (carriesOn(c, e, ch, away, System.currentTimeMillis())) LiveResume.resumeIntent(c, ch, start) else null
     }
 
     /** Live TV on a past show left partway, where it was left; just the channel when it's gone from the list. Blocking. */

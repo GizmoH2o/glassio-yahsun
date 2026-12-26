@@ -220,7 +220,7 @@ internal fun HomePage(
         else {
             val cw = cwItems.map { c -> (enriched[c.key] ?: c).let { withArtwork(it, settings.artChoice, settings.artPick(it.key)) }.copy(progress = c.progress, sub = c.sub, source = c.source, episodeTitle = c.episodeTitle, watchedAt = c.watchedAt, upNext = c.upNext) }
             // One row: what's on now, then new episodes, then everything as you watched it.
-            UpNext.order(liveCards, cw + appCards, newEps.filterValues { it > 0 }.keys, settings.cwNewFirst)
+            UpNext.order(liveCards, com.glasslauncher.tv.data.AppLists.joined(cw, appCards, app.cw.allFinished()), newEps.filterValues { it > 0 }.keys, settings.cwNewFirst)
         }
     }
     val kidsMovies = remember(movies, kids, infoRev) { if (kids) movies.filter { HeroPicks.isKids(app.shelf.filled(it)) } else movies }
@@ -1045,7 +1045,6 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     var last by remember { mutableStateOf<String?>(null) }
     var inside by remember { mutableStateOf(false) }
     var leftAt by remember { mutableLongStateOf(0L) }
-    val entryKey = keys.firstOrNull { it == last } ?: keys.firstOrNull()
     // The card with the focus went (taken out of the row): the focus to the one now in its place, not lost. (The row
     // loses the focus as the card goes, so "just now" counts too.)
     LaunchedEffect(keys) {
@@ -1054,8 +1053,16 @@ private fun CardRow(s: Float, entry: FocusRequester, up: FocusRequester, down: F
     }
     // A card new in front of the ones showing (Live TV's channel just watched, a new episode moved up): the row stays on
     // the card that was first by itself, half of another cut off at the edge. Not in the row, it shows from the start
-    // (coming back in still lands on the card you left).
+    // (coming back in lands on the card you left, if it's one of those).
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Where coming in lands: the card you left, while it's drawn. (Slid back to its start, below, the row doesn't have one
+    // further along, and Up and Down found nothing to land on.) Else the first, or the first showing.
+    val entryKey by remember(keys) { androidx.compose.runtime.derivedStateOf {
+        val left = last?.takeIf { it in keys }
+        if (left != null && inside) return@derivedStateOf left
+        val shown = state.layoutInfo.visibleItemsInfo.mapTo(HashSet<Any?>()) { it.key }
+        left?.takeIf { it in shown } ?: keys.firstOrNull().takeIf { shown.isEmpty() || it in shown } ?: keys.firstOrNull { it in shown } ?: keys.firstOrNull()
+    } }
     LaunchedEffect(keys) {
         // After the row has been laid out with the new order (it moves to keep the old first card then).
         androidx.compose.runtime.withFrameNanos { }
@@ -1508,7 +1515,7 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     Spacer(Modifier.height((2.5f * s).dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         val other = AppsWatching.isIt(item)
-        val series = !live && !other && item.sub.isNotBlank()
+        val series = !live && item.sub.isNotBlank() && (!other || com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) != null)
         if (series) {
             // The episode as a chip (S2 · E5), then its title.
             RawText(item.sub, color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -1570,12 +1577,14 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         // A recording or a resumed show from Live TV (no LIVE badge): its resolution at the right, as on Live TV's own cards.
         if (live && !liveTag && item.badge.isNotEmpty()) ResBadge(item.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
         // The title: its logo, else its name.
+        // (Above the label at the bottom, when there's one: a long name ran under it.)
+        val under = if (newer > 0 || item.upNext) 17 else 12
         if (!logoOnly) {
             if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp).size(width = (82 * s).dp, height = (26 * s).dp))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp).size(width = (82 * s).dp, height = (26 * s).dp))
             // (Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.)
             else if (!AppsWatching.isIt(item) || appleLook() && !focused) RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp, end = (8 * s).dp))
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp, end = (8 * s).dp))
         }
         // How many newer episodes are out, in the one label (it was "+2" at the top as well).
         if (newer > 0) Text(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,

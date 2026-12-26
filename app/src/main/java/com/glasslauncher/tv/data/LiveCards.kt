@@ -26,6 +26,7 @@ object LiveCards {
     fun refresh(ctx: Context) {
         val cards = runCatching { LiveHome.homeCards(ctx) }.getOrElse { Glog.w("live cards: ${it.message}"); return }
         val hidden = hidden(ctx)
+        runCatching { LiveHome.tidyWatchNext(ctx, hidden.keys) }.onFailure { Glog.w("live cards: the TV's list: ${it.message}") }
         val now = System.currentTimeMillis()
         val catchup = (ctx.applicationContext as? com.glasslauncher.tv.GlassApp)?.settings?.cwCatchup != false
         val list = cards.filter { k ->

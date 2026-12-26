@@ -377,7 +377,9 @@ The official Nuvio app saves what you watch to your Nuvio account, and Stremio t
 Other video apps	Altre app video
 Videos you leave partway join the row, and OK opens the same video again	I video lasciati a metà entrano nella fila, e OK riapre lo stesso video
 What you leave partway joins the row; OK opens the app	Ciò che lasci a metà entra nella fila; OK apre l'app
-How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something.	Come funzionano le altre app video: durante la riproduzione, Glassio vede il titolo e a che punto è, come il telecomando della TV. Un'app che non lo dice (Netflix e alcune altre) non può essere mostrata. Se una manca nell'elenco, compare appena ha riprodotto qualcosa.
+The app's own list of what you're watching, and OK opens that very title	L'elenco dell'app stessa di ciò che stai guardando; OK apre proprio quel titolo
+From the Stremio app's own list on this TV. Signed in to your Stremio account here, it comes from there	Dall'elenco dell'app Stremio su questa TV. Se accedi qui al tuo account Stremio, arriva da lì
+How the other video apps work: some keep a list of what you're watching for the TV, and Glassio shows it. Any other is followed while it plays: Glassio sees the title and how far it is, as the TV's remote control does. An app that does neither (Netflix and some others) can't be shown. One that isn't here appears once it has something to show.	Come funzionano le altre app video: alcune tengono per la TV un elenco di ciò che stai guardando, e Glassio lo mostra. Le altre vengono seguite durante la riproduzione: Glassio vede il titolo e a che punto è, come il telecomando della TV. Un'app che non fa né l'uno né l'altro (Netflix e alcune altre) non può essere mostrata. Se qui ne manca una, compare appena ha qualcosa da mostrare.
 Clear the list	Svuota l'elenco
 Nuvio, Stremio & Home Assistant	Nuvio, Stremio e Home Assistant
 Open titles in	Apri i titoli in

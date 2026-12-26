@@ -20,11 +20,12 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Other video apps in Continue Watching: any that says what it plays (SmartTube, VLC…; a switch each in Settings › Continue Watching). Google TV lets
- * only its own launcher read what apps put in its row, so Glassio follows what an app says it is playing while it plays
- * (its media session, through [MusicListener]'s access, as [NowPlaying] does for music): the title, the picture, how far.
- * What's left partway becomes a card. SmartTube names the YouTube video, so OK opens that very one, and it carries on where
- * it was; another app is opened as it is. Nothing is kept of an app whose switch is off, but that it plays videos.
+ * Other video apps in Continue Watching (a switch each in Settings › Continue Watching), in two ways. An app that keeps a
+ * list of its own for the TV (AIOStreams, VLC): that list ([AppLists]), and OK opens the very title. Any other that says
+ * what it plays (SmartTube…): Glassio follows it while it plays (its media session, through [MusicListener]'s access, as
+ * [NowPlaying] does for music): the title, the picture, how far; what's left partway becomes a card. SmartTube names the
+ * YouTube video, so OK opens that very one, and it carries on where it was; another app is opened as it is. Nothing is
+ * kept of an app whose switch is off, but that it plays videos.
  */
 object AppsWatching {
     // MARK: - Pure
@@ -37,6 +38,8 @@ object AppsWatching {
 
     /** The most cards one app gets (a row of YouTube videos would push everything else away), and the most kept. */
     const val PER_APP = 5
+    /** And from an app's own list, which holds only films and episodes. */
+    const val PER_LIST = 10
     private const val KEEP = 30
     /** Shorter than this (a clip, an advert), or longer (a live channel's length), isn't something to come back to. */
     private const val SHORTEST = 2 * 60_000L
@@ -93,6 +96,21 @@ object AppsWatching {
     private fun ownWay(pkg: String) = "nuvio" in pkg || "stremio" in pkg || pkg == "app.onetube.tv" || pkg.startsWith("com.glassioyahsun") ||
         pkg.startsWith("com.glasslauncher") || pkg.startsWith("com.android.") || pkg in NowPlaying.MUSIC_APPS
 
+    private fun plain(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
+
+    /** An app's own list with what Glassio saw it play: how far it is, when the list doesn't say; not one taken out since. */
+    fun together(list: List<AppLists.Entry>, seen: List<Seen>): List<AppLists.Entry> = list.mapNotNull { e ->
+        val s = seen.filter { it.pkg == e.pkg && it.title.isNotBlank() && plain(it.title) == plain(e.title) }.maxByOrNull { it.at } ?: return@mapNotNull e
+        if (s.hidden && s.at + 60_000L >= e.at) null      // (the app notes the time itself, a moment later)
+        else if (e.progress < 0f && s.duration > 0) e.copy(progress = (s.position.toFloat() / s.duration).coerceIn(0f, 1f), art = s.art.ifBlank { e.art }, at = maxOf(e.at, s.at))
+        else e
+    }
+
+    /** What has cards of the apps' lists: each app's newest [PER_LIST], since [since], not taken out ([out]: a key to its state then). */
+    fun listed(list: List<AppLists.Entry>, out: Map<String, String>, on: (String) -> Boolean, since: Long): List<AppLists.Entry> =
+        list.filter { it.at >= since && on(it.pkg) && out[it.key] != it.state }.distinctBy { it.key }
+            .groupBy { it.pkg }.values.flatMap { l -> l.sortedByDescending { it.at }.take(PER_LIST) }
+
     // MARK: - The cards
 
     const val PLATFORM = "app-video"
@@ -101,6 +119,10 @@ object AppsWatching {
     fun isIt(item: HeroItem) = item.platform == PLATFORM
 
     @Volatile private var list: List<Seen> = emptyList()
+    /** The apps' own lists as last read, by their card's key (their links stay here, in memory only). */
+    @Volatile private var entries: Map<String, AppLists.Entry> = emptyMap()
+    @Volatile private var asked = false
+    private const val LIST = "list:"
     @Volatile private var loaded = false
     private fun file(c: Context) = File(c.filesDir, "apps-watching.json")
     private fun arts(c: Context) = File(c.filesDir, "apps-watching")
@@ -155,7 +177,17 @@ object AppsWatching {
             change(app) { l -> l.map { if (it.key == s.key) it.copy(art = art) else it } }
         }
         val since = if (st.cwDays > 0) System.currentTimeMillis() - st.cwDays * 24L * 3600_000 else 0L
-        val cards = if (st.continueMode == "off") emptyList() else shown(list, { isOn(st.cwApps, it) && launch(app, it) != null }, since).map { s ->
+        val fromLists = if (st.continueMode == "off") emptyList() else listed(lists(app), out(app), { it == AppLists.STREMIO || isOn(st.cwApps, it) }, since)
+        entries = fromLists.associateBy { LIST + it.key }
+        val inLists = fromLists.map { it.pkg to plain(it.title) }.toSet()
+        val listCards = fromLists.map { e ->
+            HeroItem(
+                key = LIST + e.key, id = e.imdb.ifEmpty { e.id }, type = PLATFORM, name = e.title, poster = "", background = e.art, logo = "", overview = "",
+                rating = "", year = "", genres = emptyList(), platform = PLATFORM, progress = e.progress, sub = e.sub, episodeTitle = e.episodeTitle,
+                source = label(app, e.pkg), watchedAt = e.at, upNext = e.next && e.progress < 0f,
+            )
+        }
+        val cards = if (st.continueMode == "off") emptyList() else listCards + shown(list, { isOn(st.cwApps, it) && launch(app, it) != null }, since).filter { (it.pkg to plain(it.title)) !in inLists }.map { s ->
             HeroItem(
                 key = "app:${s.key}", id = s.id, type = PLATFORM, name = s.title, poster = "", background = s.art.ifBlank { videoId(s.pkg, s.id)?.let { picture(it, "mqdefault") }.orEmpty() }, logo = "", overview = "",
                 rating = "", year = "", genres = emptyList(), platform = PLATFORM, progress = (s.position.toFloat() / s.duration).coerceIn(0f, 1f),
@@ -165,8 +197,42 @@ object AppsWatching {
         if (cards != _items.value) _items.value = cards
     }
 
+    /** The apps' lists now. The right to read them is taken once, where the TV's debugging connection already works. */
+    private fun lists(app: GlassApp): List<AppLists.Entry> {
+        if (!AppLists.allowed(app) && !asked && app.cw.hasLogAccess()) { asked = true; AppLists.grant(app) }
+        val next = together(AppLists.watchNext(app) { !ownWay(it) && launch(app, it) != null }.orEmpty(), list)
+        val known = sp(app).getStringSet("lists", emptySet()).orEmpty()
+        val pkgs = next.map { it.pkg }.toSet()
+        if (!known.containsAll(pkgs)) sp(app).edit().putStringSet("lists", known + pkgs).apply()
+        // Stremio's row says what its account does: read only when nobody's signed in to that here.
+        val stremio = if (app.settings.cwStremio && !app.library.stremio.connected) AppLists.stremio(app).orEmpty() else emptyList()
+        // (Switched off, the times given to it are let go: on again, it starts from its own order.)
+        if (!app.settings.cwStremio && sp(app).contains("stremioSeen")) sp(app).edit().remove("stremioSeen").apply()
+        return next + if (stremio.isEmpty()) stremio else AppLists.timedStremio(app, stremio)
+    }
+
+    /** What was taken out of the apps' lists: each one's key to the state it was in. */
+    private fun out(c: Context): Map<String, String> =
+        sp(c).getStringSet("listOut", emptySet()).orEmpty().associate { it.substringBefore('\t') to it.substringAfter('\t') }
+
+    @Synchronized private fun takeOut(c: Context, gone: List<AppLists.Entry>) {
+        if (gone.isEmpty()) return
+        // (200 at most: the apps' lists are far shorter.)
+        val all = out(c).filterKeys { k -> gone.none { it.key == k } }.entries.toList().takeLast(200).map { "${it.key}\t${it.value}" }
+        sp(c).edit().putStringSet("listOut", (all + gone.map { "${it.key}\t${it.state}" }).toSet()).commit()
+    }
+
+    /** A title taken out of Continue Watching (its account's card): the same one from an app's list goes too. */
+    fun hideSame(ctx: Context, item: HeroItem) { _items.value.filter { AppLists.same(it, item) }.forEach { hide(ctx, it) } }
+
     private fun seenOf(item: HeroItem) = list.firstOrNull { "app:${it.key}" == item.key }
     fun open(ctx: Context, item: HeroItem) {
+        entries[item.key]?.let { e ->
+            // (Without its link: some say why in their message, and a link can hold a token.)
+            val opened = AppLists.intent(e.pkg, e.link)?.let { i -> runCatching { ctx.startActivity(i) }.onFailure { Glog.w("${e.pkg}'s link: ${it.javaClass.simpleName}") }.isSuccess } == true
+            if (!opened) launch(ctx, e.pkg)?.let { i -> runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            return
+        }
         val s = seenOf(item) ?: return
         val video = videoId(s.pkg, s.id)?.let { Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$it")).setPackage(s.pkg) }
         val ok = video != null && runCatching { ctx.startActivity(video.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
@@ -177,14 +243,19 @@ object AppsWatching {
     fun hide(ctx: Context, item: HeroItem) {
         _items.value = _items.value.filter { it.key != item.key }
         val app = ctx.applicationContext
-        Thread({ change(app) { l -> l.map { if ("app:${it.key}" == item.key) it.copy(hidden = true) else it } } }, "glass-apps-hide").start()
+        val e = entries[item.key]
+        Thread({
+            if (e != null) takeOut(app, listOf(e))
+            change(app) { l -> l.map { if ("app:${it.key}" == item.key || e != null && it.pkg == e.pkg && plain(it.title) == plain(e.title)) it.copy(hidden = true) else it } }
+        }, "glass-apps-hide").start()
     }
 
     /** Settings › Continue Watching › Clear the list. */
     fun clear(ctx: Context) {
         _items.value = emptyList()
         val app = ctx.applicationContext
-        Thread({ change(app) { l -> l.map { it.copy(hidden = true) } } }, "glass-apps-hide").start()
+        val all = entries.values.toList()
+        Thread({ takeOut(app, all); change(app) { l -> l.map { it.copy(hidden = true) } } }, "glass-apps-hide").start()
     }
 
     private fun launch(c: Context, pkg: String): Intent? =
@@ -201,15 +272,18 @@ object AppsWatching {
     /** The apps with a switch, SmartTube first: package and name. */
     fun apps(ctx: Context): List<Pair<String, String>> {
         val all = (ctx.applicationContext as? GlassApp)?.apps?.apps?.value.orEmpty().map { it.pkg }
-        return (all.filter(::youtube) + KNOWN + sp(ctx).getStringSet("seen", emptySet()).orEmpty()).distinct()
+        return (all.filter(::youtube) + KNOWN + sp(ctx).getStringSet("seen", emptySet()).orEmpty() + sp(ctx).getStringSet("lists", emptySet()).orEmpty()).distinct()
             .filter { !ownWay(it) && launch(ctx, it) != null }.map { it to label(ctx, it) }
             .sortedWith(compareBy({ !youtube(it.first) }, { it.second.lowercase() }))
     }
 
+    /** Whether the app keeps a list of its own for the TV that Glassio reads. */
+    fun hasList(ctx: Context, pkg: String) = AppLists.allowed(ctx) && pkg in sp(ctx).getStringSet("lists", emptySet()).orEmpty()
+
     /** A switch turned. Blocking when on (Android's say to see what's playing). True when it can work. */
     fun turn(ctx: Context, pkg: String, on: Boolean): Boolean {
         val ok = !on || NowPlaying.grant(ctx)
-        if (on) start(ctx)
+        if (on) { start(ctx); AppLists.grant(ctx) }
         refresh(ctx)
         return ok
     }
@@ -313,6 +387,9 @@ object AppsWatching {
         val playing = st.state == PlaybackState.STATE_PLAYING
         if (!playing && st.state != PlaybackState.STATE_PAUSED && st.state != PlaybackState.STATE_BUFFERING) return
         val at = positionAt(st.position, st.lastPositionUpdateTime, st.playbackSpeed, playing, SystemClock.elapsedRealtime(), s.duration)
-        change(app) { note(it, s.copy(position = at, at = System.currentTimeMillis()), playing) }
+        val now = s.copy(position = at, at = System.currentTimeMillis())
+        // Watched to the end, an app may go on listing it: remembered as taken out.
+        val ended = done(at, s.duration) && s.duration in SHORTEST..LONGEST && s.pkg in sp(app).getStringSet("lists", emptySet()).orEmpty()
+        change(app) { l -> note(l, now, playing).let { if (ended) (listOf(now.copy(hidden = true, title = s.title)) + it.filter { o -> o.key != s.key }).take(KEEP) else it } }
     }
 }

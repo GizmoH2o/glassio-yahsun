@@ -50,7 +50,7 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
     }
 
     /** Keep watching: Glassio's titles and the other video apps', as you watched them. */
-    private fun kept() = (app.cw.items.value + com.glasslauncher.tv.data.AppsWatching.items.value).sortedByDescending { it.watchedAt }
+    private fun kept() = com.glasslauncher.tv.data.AppLists.joined(app.cw.items.value, com.glasslauncher.tv.data.AppsWatching.items.value, app.cw.allFinished()).sortedByDescending { it.watchedAt }
 
     /** Watch: Keep watching (the current profile's) and the apps on Home, in their order. */
     fun watch(): JSONObject {

@@ -377,7 +377,9 @@ The official Nuvio app saves what you watch to your Nuvio account, and Stremio t
 Other video apps	Другие видеоприложения
 Videos you leave partway join the row, and OK opens the same video again	Недосмотренные видео попадают в ряд, а OK снова открывает то же видео
 What you leave partway joins the row; OK opens the app	Недосмотренное попадает в ряд; OK открывает приложение
-How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something.	Как работают другие видеоприложения: во время воспроизведения Glassio видит название и текущее место, как пульт телевизора. Приложение, которое этого не сообщает (Netflix и некоторые другие), показать нельзя. Если приложения нет в списке, оно появится, когда что-нибудь воспроизведёт.
+The app's own list of what you're watching, and OK opens that very title	Собственный список приложения: что вы смотрите; OK открывает именно это название
+From the Stremio app's own list on this TV. Signed in to your Stremio account here, it comes from there	Из списка приложения Stremio на этом телевизоре. Если войти здесь в аккаунт Stremio, данные берутся оттуда
+How the other video apps work: some keep a list of what you're watching for the TV, and Glassio shows it. Any other is followed while it plays: Glassio sees the title and how far it is, as the TV's remote control does. An app that does neither (Netflix and some others) can't be shown. One that isn't here appears once it has something to show.	Как работают другие видеоприложения: некоторые ведут для телевизора список того, что вы смотрите, и Glassio его показывает. За остальными он следит во время воспроизведения: видит название и текущее место, как пульт телевизора. Приложение, которое не делает ни того, ни другого (Netflix и некоторые другие), показать нельзя. Если приложения здесь нет, оно появится, когда ему будет что показать.
 Clear the list	Очистить список
 Nuvio, Stremio & Home Assistant	Nuvio, Stremio и Home Assistant
 Open titles in	Открывать титулы в

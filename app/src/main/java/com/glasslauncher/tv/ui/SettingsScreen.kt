@@ -859,8 +859,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("Stremio",
                     if (stremioAcct.connected) "From your Stremio account" + (stremioAcct.email.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") +
                         ": what you're watching in Stremio" + (if (sStatus.isNotBlank()) " · $sStatus" else "")
+                    else if (com.glasslauncher.tv.data.AppLists.allowed(ctx) && com.glasslauncher.tv.data.NuvioLaunch.installed(ctx, com.glasslauncher.tv.data.AppLists.STREMIO)) "From the Stremio app's own list on this TV. Signed in to your Stremio account here, it comes from there"
                     else "Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio",
-                    { st.cwStremio }, { st.cwStremio = it; app.cw.syncStremioNow() }))
+                    { st.cwStremio }, { st.cwStremio = it; app.cw.syncStremioNow(); scope.launch(Dispatchers.IO) { com.glasslauncher.tv.data.AppsWatching.refresh(app) } }))
                 val trakt = app.cw.trakt
                 val tStatus by app.cw.traktStatus.collectAsState()
                 if (trakt.available) {
@@ -885,18 +886,19 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 val seesPlaying = com.glasslauncher.tv.data.NowPlaying.hasAccess(ctx)
                 com.glasslauncher.tv.data.AppsWatching.apps(ctx).forEach { (pkg, name) ->
                     add(Toggle(name, if (!seesPlaying) "Allow USB debugging for Glassio when the TV asks"
-                        else if (com.glasslauncher.tv.data.AppsWatching.youtube(pkg)) "Videos you leave partway join the row, and OK opens the same video again" else "What you leave partway joins the row; OK opens the app",
+                        else if (com.glasslauncher.tv.data.AppsWatching.youtube(pkg)) "Videos you leave partway join the row, and OK opens the same video again"
+                        else if (com.glasslauncher.tv.data.AppsWatching.hasList(ctx, pkg)) "The app's own list of what you're watching, and OK opens that very title" else "What you leave partway joins the row; OK opens the app",
                         { com.glasslauncher.tv.data.AppsWatching.isOn(st.cwApps, pkg) }, { on ->
                             st.cwApps = com.glasslauncher.tv.data.AppsWatching.choose(st.cwApps, pkg, on)
                             scope.launch(Dispatchers.IO) { if (!com.glasslauncher.tv.data.AppsWatching.turn(app, pkg, on)) toast(ctx, "Allow USB debugging for Glassio when the TV asks") }
                         }))
                 }
-                add(Note("How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something."))
+                add(Note("How the other video apps work: some keep a list of what you're watching for the TV, and Glassio shows it. Any other is followed while it plays: Glassio sees the title and how far it is, as the TV's remote control does. An app that does neither (Netflix and some others) can't be shown. One that isn't here appears once it has something to show."))
                 add(Note("How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV."))
                 add(Note("The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt."))
                 add(Act("Clear the list", "${cwList.size + cwVideos.size} titles", "") { app.cw.clear(); com.glasslauncher.tv.data.AppsWatching.clear(app) })
                 cwVideos.forEach { v ->
-                    add(Act(v.name, "${v.source} · ${(v.progress * 100).toInt()}% watched", "Remove") {
+                    add(Act(v.name + if (v.sub.isNotBlank() && com.glasslauncher.tv.data.HomeShelf.episodeOf(v.sub) != null) "  ·  ${v.sub}" else "", if (v.progress < 0f) v.source else "${v.source} · ${(v.progress * 100).toInt()}% watched", "Remove") {
                         com.glasslauncher.tv.data.AppsWatching.hide(app, v); toast(ctx, "${v.name} removed from Continue Watching")
                     })
                 }

@@ -20,8 +20,7 @@ data class CwEntry(val imdb: String, val season: Int, val episode: Int, val perc
  * Continue Watching for Nuvio Legacy, the official Nuvio app (through the Nuvio account), Stremio (through the Stremio
  * account) and Trakt.
  *
- * Google TV only lets privileged apps read other apps' Watch Next rows, so instead this reads what Nuvio
- * Legacy writes to its own log while you watch ("[atividade] inicio tt… T1E3 42%", "[visto] ponto gravado
+ * (What other apps put in the TV's own list is [AppLists]'.) Nuvio Legacy puts nothing there: this reads what it writes to its own log while you watch ("[atividade] inicio tt… T1E3 42%", "[visto] ponto gravado
  * … (63%)", "[player] saida"). The log is read through the TV's local adb shell (LocalShell), so Android's
  * "Allow access to all device logs?" prompt never appears; only the one-time "Allow USB debugging" does.
  * The list is kept on the TV, newest first; titles past 92% count as finished and leave the list, and a series'
@@ -401,6 +400,9 @@ class ContinueWatching(
     /** Watch history: each series' furthest finished episode, newest first. */
     fun history(): List<Finished> = finished.filterNot { it.hidden }.sortedByDescending { it.at }
 
+    /** The same with the ones whose card was taken out (AppLists.joined). */
+    fun allFinished(): List<Finished> = finished
+
     /** Takes [key]'s finished episode out of the history (Up next forgets it too). */
     @Synchronized
     fun forgetFinished(key: String) {
@@ -458,6 +460,7 @@ class ContinueWatching(
 
     /** Removes a title here and in the app it came from (Trakt, Simkl, Stremio, the Nuvio account). */
     fun remove(key: String) {
+        items.value.firstOrNull { it.key == key }?.let { AppsWatching.hideSame(ctx, it) }
         val e = entries.value.firstOrNull { it.key == key }
         if (e?.app == "Trakt") {
             val id = traktIds().optLong(key, 0L)

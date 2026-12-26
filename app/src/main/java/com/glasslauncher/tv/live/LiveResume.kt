@@ -1,7 +1,6 @@
 package com.glasslauncher.tv.live
 
 import android.content.ComponentName
-import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -46,6 +45,71 @@ internal object LiveResume {
             return
         }
         keep(c, ch, p, position, total)
+        synchronized(this) {
+            try {
+                val v = values(c, ch, p, position, total, System.currentTimeMillis())
+                val row = mine(c).firstOrNull { it.id == id(ch, p) }
+                val n = if (row == null) 0 else c.contentResolver.update(TvContract.buildWatchNextProgramUri(row.row), v, null, null)
+                if (n == 0) c.contentResolver.insert(TvContract.WatchNextPrograms.CONTENT_URI, v)      // new, or taken out meanwhile
+                AppLog.w("live: in Continue Watching at " + position / 1000 + " s of " + total / 1000 + " s" + (if (n == 0) " (new)" else ""))
+            } catch (e: RuntimeException) {
+                AppLog.w("live: couldn't keep it in Continue Watching: " + e.message)
+            }
+        }
+    }
+
+    // MARK: - The TV's own list (Watch Next)
+
+    /** A program for the TV's list: its channel, itself, how far. */
+    class Card(@JvmField val ch: Xtream.Channel, @JvmField val e: Entry)
+
+    /** One of Glassio's entries in the TV's list: its row there, which program it is, the link it opens. */
+    internal class Row(@JvmField val row: Long, @JvmField val id: String, @JvmField val link: String)
+
+    /** What to change so the TV's list holds [wanted] (id to link) and nothing else of Glassio's: rows to delete, rows whose link is out of date, ids to add. */
+    internal class Change(@JvmField val delete: List<Long>, @JvmField val relink: List<Row>, @JvmField val add: Set<String>)
+
+    internal fun change(rows: List<Row>, wanted: Map<String, String>): Change {
+        val stay = rows.filter { it.id in wanted }.groupBy { it.id }.map { (_, l) -> l.maxByOrNull { it.row }!! }
+        val kept = stay.map { it.row }.toSet()
+        return Change(rows.filter { it.row !in kept }.map { it.row }, stay.filter { it.link != wanted[it.id] }, wanted.keys - stay.map { it.id }.toSet())
+    }
+
+    /**
+     * Makes the TV's list hold just [cards]: a show the channel's catch-up no longer has, one taken out here, one of
+     * another playlist or profile leaves it (they stayed for good). Blocking.
+     */
+    fun tidy(c: Context, cards: List<Card>) {
+        synchronized(this) {
+            try {
+                val wanted = cards.associateBy { id(it.ch, it.e.program) }
+                val d = change(mine(c), wanted.mapValues { link(c, it.value.ch, it.value.e.program) })
+                for (row in d.delete) c.contentResolver.delete(TvContract.buildWatchNextProgramUri(row), null, null)
+                for (row in d.relink) c.contentResolver.update(TvContract.buildWatchNextProgramUri(row.row),
+                    ContentValues().apply { put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI, wanted[row.id]!!.let { link(c, it.ch, it.e.program) }) }, null, null)
+                for (id in d.add) wanted[id]!!.let {
+                    c.contentResolver.insert(TvContract.WatchNextPrograms.CONTENT_URI, values(c, it.ch, it.e.program, it.e.position, it.e.length, it.e.at))
+                }
+                File(c.filesDir, "live-watch-next.json").delete()      // (which row was whose, before the TV was asked)
+                if (d.delete.isNotEmpty() || d.relink.isNotEmpty() || d.add.isNotEmpty())
+                    AppLog.w("live: the TV's Continue Watching: " + d.delete.size + " out, " + d.relink.size + " relinked, " + d.add.size + " in")
+            } catch (e: RuntimeException) {
+                AppLog.w("live: couldn't tidy the TV's Continue Watching: " + e.message)
+            }
+        }
+    }
+
+    /** Glassio's entries in the TV's list (the TV's provider takes no selection: found by looking through). */
+    private fun mine(c: Context): List<Row> {
+        val out = ArrayList<Row>()
+        val cols = arrayOf("_id", "package_name", TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, TvContract.WatchNextPrograms.COLUMN_INTENT_URI)
+        c.contentResolver.query(TvContract.WatchNextPrograms.CONTENT_URI, cols, null, null, null)?.use { q ->
+            while (q.moveToNext()) if (q.getString(1) == c.packageName) out.add(Row(q.getLong(0), q.getString(2) ?: "", q.getString(3) ?: ""))
+        }
+        return out
+    }
+
+    private fun values(c: Context, ch: Xtream.Channel, p: Xtream.Program, position: Long, total: Long, at: Long): ContentValues {
         val v = ContentValues()
         v.put(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE, TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE)
         v.put(TvContract.WatchNextPrograms.COLUMN_TYPE, TvContract.WatchNextPrograms.TYPE_TV_EPISODE)
@@ -58,45 +122,32 @@ internal object LiveResume {
         }
         v.put(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, min(Int.MAX_VALUE.toLong(), position).toInt())
         v.put(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS, min(Int.MAX_VALUE.toLong(), total).toInt())
-        v.put(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, System.currentTimeMillis())
+        v.put(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, at)
         v.put(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, id(ch, p))
         v.put(TvContract.WatchNextPrograms.COLUMN_CONTENT_ID, id(ch, p))
-        v.put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI, intent(c, ch, p, position).toUri(Intent.URI_INTENT_SCHEME))
-        // The TV's provider takes no selection: each entry is updated by its own row, kept here by the program's id.
-        synchronized(this) {
-            try {
-                val rows = rows(c)
-                val row = rows.optLong(id(ch, p), -1)
-                val n = if (row < 0) 0 else c.contentResolver.update(TvContract.buildWatchNextProgramUri(row), v, null, null)
-                if (n == 0) {      // new, or taken out of Continue Watching meanwhile
-                    val added = c.contentResolver.insert(TvContract.WatchNextPrograms.CONTENT_URI, v)
-                    if (added != null) rows.put(id(ch, p), ContentUris.parseId(added))
-                    saveRows(c, rows)
-                }
-                AppLog.w("live: in Continue Watching at " + position / 1000 + " s of " + total / 1000 + " s" + (if (n == 0) " (new)" else ""))
-            } catch (e: RuntimeException) {
-                AppLog.w("live: couldn't keep it in Continue Watching: " + e.message)
-            } catch (e: JSONException) {
-                AppLog.w("live: couldn't keep it in Continue Watching: " + e.message)
-            }
-        }
+        v.put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI, link(c, ch, p))
+        return v
+    }
+
+    /** What another home screen opens: [OpenPast], told only which show. */
+    private fun link(c: Context, ch: Xtream.Channel, p: Xtream.Program): String =
+        Intent().setComponent(ComponentName(c, OpenPast::class.java)).setData(Uri.parse(RESUME + ch.id + "/" + p.start)).toUri(Intent.URI_INTENT_SCHEME)
+
+    private const val RESUME = "zero-live://resume/"
+
+    /** The show such a link names: its channel and when it started; null for anything else. */
+    internal fun which(link: String?): Pair<Int, Long>? {
+        val m = Regex("^zero-live://resume/(\\d{1,9})/(\\d{1,15})$").find(link ?: return null) ?: return null
+        return m.groupValues[1].toInt() to m.groupValues[2].toLong()
     }
 
     @JvmStatic
     fun remove(c: Context, ch: Xtream.Channel, p: Xtream.Program) {
         synchronized(this) {
-            val rows = rows(c)
-            val row = rows.optLong(id(ch, p), -1)
-            if (row < 0) {      // kept as it played, never left partway
-                forget(c, ch, p)
-                return
-            }
             try {
-                c.contentResolver.delete(TvContract.buildWatchNextProgramUri(row), null, null)
+                for (row in mine(c)) if (row.id == id(ch, p)) c.contentResolver.delete(TvContract.buildWatchNextProgramUri(row.row), null, null)
             } catch (ignored: RuntimeException) {
             }
-            rows.remove(id(ch, p))
-            saveRows(c, rows)
         }
         forget(c, ch, p)
     }
@@ -223,37 +274,13 @@ internal object LiveResume {
         if (!next.renameTo(f)) AppLog.w("live: couldn't keep where the past shows were left")
     }
 
-    /** Which Watch Next row is which program's (a small file: these come and go). */
-    private fun rows(c: Context): JSONObject {
-        val f = File(c.filesDir, "live-watch-next.json")
-        if (!f.exists()) return JSONObject()
-        return try {
-            FileInputStream(f).use { input ->
-                val b = ByteArray(min(f.length(), (1 shl 20).toLong()).toInt())
-                val n = input.read(b)
-                JSONObject(String(b, 0, max(0, n), StandardCharsets.UTF_8))
-            }
-        } catch (e: IOException) {
-            JSONObject()
-        } catch (e: JSONException) {
-            JSONObject()
-        }
-    }
-
-    private fun saveRows(c: Context, rows: JSONObject) {
-        try {
-            Xtream.write(File(c.filesDir, "live-watch-next.json"), rows.toString())
-        } catch (ignored: IOException) {
-        }
-    }
-
     /** One entry per program: the channel and when it started. */
     private fun id(ch: Xtream.Channel, p: Xtream.Program): String = "zero-live:" + ch.id + ":" + p.start
 
     /** Opens Live TV on the program, at `position`. */
     internal fun intent(c: Context, ch: Xtream.Channel, p: Xtream.Program, position: Long): Intent {
         return Intent().setComponent(ComponentName(c, Live::class.java))
-            .setData(Uri.parse("zero-live://resume/" + ch.id + "/" + p.start))     // a distinct intent per program
+            .setData(Uri.parse(RESUME + ch.id + "/" + p.start))     // a distinct intent per program
             .putExtra(Live.EXTRA_RESUME_CHANNEL, ch.id)
             .putExtra(Live.EXTRA_RESUME_START, p.start)
             .putExtra(Live.EXTRA_RESUME_END, p.end)

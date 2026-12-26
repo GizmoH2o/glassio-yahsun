@@ -377,7 +377,9 @@ The official Nuvio app saves what you watch to your Nuvio account, and Stremio t
 Other video apps	Outras apps de vídeo
 Videos you leave partway join the row, and OK opens the same video again	Os vídeos que deixa a meio entram na fila, e OK abre de novo o mesmo vídeo
 What you leave partway joins the row; OK opens the app	O que deixa a meio entra na fila; OK abre a app
-How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something.	Como funcionam as outras apps de vídeo: enquanto uma reproduz, o Glassio vê o título e onde vai, tal como o comando da TV. Uma app que não o diz (Netflix e algumas outras) não pode ser mostrada. Se faltar alguma na lista, aparece assim que tiver reproduzido algo.
+The app's own list of what you're watching, and OK opens that very title	A lista da própria app com o que está a ver; OK abre esse mesmo título
+From the Stremio app's own list on this TV. Signed in to your Stremio account here, it comes from there	Da lista da app Stremio nesta TV. Com a sua conta do Stremio ligada aqui, vem dela
+How the other video apps work: some keep a list of what you're watching for the TV, and Glassio shows it. Any other is followed while it plays: Glassio sees the title and how far it is, as the TV's remote control does. An app that does neither (Netflix and some others) can't be shown. One that isn't here appears once it has something to show.	Como funcionam as outras apps de vídeo: algumas mantêm para a TV uma lista do que está a ver, e o Glassio mostra-a. As outras são seguidas enquanto reproduzem: o Glassio vê o título e onde vai, tal como o comando da TV. Uma app que não faz nenhuma das duas coisas (Netflix e algumas outras) não pode ser mostrada. Se faltar alguma aqui, aparece assim que tiver algo para mostrar.
 Clear the list	Limpar a lista
 Nuvio, Stremio & Home Assistant	Nuvio, Stremio e Home Assistant
 Open titles in	Abrir títulos em
