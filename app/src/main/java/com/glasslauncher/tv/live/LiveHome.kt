@@ -547,12 +547,7 @@ object LiveHome {
     /** "Today", "Tomorrow", "Sat 18". */
     @JvmStatic
     fun day(t: Long, now: Long): String {
-        val a = Calendar.getInstance()
-        val b = Calendar.getInstance()
-        a.timeInMillis = now
-        b.timeInMillis = t
-        val days = (b.get(Calendar.YEAR) - a.get(Calendar.YEAR)) * 366 + b.get(Calendar.DAY_OF_YEAR) -
-            a.get(Calendar.DAY_OF_YEAR)
+        val days = -LiveCatchup.daysAgo(t, now)
         if (days == 0) return "Today"
         if (days == 1) return "Tomorrow"
         return SimpleDateFormat("EEE d", Locale.US).format(Date(t))
@@ -1818,14 +1813,21 @@ object LiveHome {
         return if (a.onNow(now)) Ui.tr("Agora", "On now") else LiveOverlay.startsIn(a.start, now)
     }
 
+    /** The saved list as the profile on sees it: a Kids one, its channels only. */
+    private fun seen(c: Context): Xtream.Lineup? {
+        val l = Xtream.saved(c)
+        return if (l != null && LiveProfiles.kids(c)) LiveProfiles.kidsOnly(c, l) else l
+    }
+
     @JvmStatic
     fun findChannels(c: Context, words: String?, max: Int): MutableList<Airing> {
         val out: MutableList<Airing> = ArrayList()
         if (!Xtream.ready(c)) return out
-        val l = Xtream.saved(c) ?: return out
+        val l = seen(c) ?: return out
         val parts = Xtream.fold(words).jtrim().jsplit("\\s+")
         val now = System.currentTimeMillis()
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
+        val kids = LiveProfiles.kids(c)
+        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         // A number typed: that channel first (as Live TV's own search found it), then the names with it.
@@ -1855,8 +1857,10 @@ object LiveHome {
         if (!Xtream.ready(c)) return out
         val now = System.currentTimeMillis()
         val seen: MutableSet<Int> = HashSet()
+        val l = if (LiveProfiles.kids(c)) seen(c) ?: return out else null
         for (ch in LiveHide.shown(c, Xtream.recent(c))) {
             if (out.size >= max) break
+            if (l != null && l.find(ch.id) == null) continue
             if (ch.name == null || LiveOptions.isLockedAnyProcess(c, ch.category) || !seen.add(ch.id)) continue
             out.add(airing(c, ch, onNow(c, ch, now)))
         }
@@ -1947,6 +1951,7 @@ object LiveHome {
             .putExtra(Live.EXTRA_RESUME_END, a.end)
             .putExtra(Live.EXTRA_RESUME_TITLE, a.p?.title ?: a.title)
             .putExtra(Live.EXTRA_RESUME_AT, 0L)
+            .putExtra(Live.EXTRA_PLAYLIST, LivePlaylists.active(c))
     }
 
     /**
@@ -1957,14 +1962,15 @@ object LiveHome {
     fun newsNow(c: Context, max: Int): MutableList<Airing> {
         val out: MutableList<Airing> = ArrayList()
         if (!Xtream.ready(c)) return out
-        val l = Xtream.saved(c) ?: return out
+        val l = seen(c) ?: return out
         val groups: MutableMap<String, String> = HashMap()
         for (i in 2 until l.categories.size) {
             val g = l.categories[i]
             if (g.id != null) groups[g.id!!] = g.name ?: ""
         }
         val now = System.currentTimeMillis()
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
+        val kids = LiveProfiles.kids(c)
+        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         val names: MutableSet<String> = HashSet()
@@ -2209,7 +2215,7 @@ object LiveHome {
 
     private fun readByEpg(c: Context): MutableMap<String, Xtream.Channel> {
         val out: MutableMap<String, Xtream.Channel> = HashMap()
-        val l = Xtream.saved(c) ?: return out
+        val l = seen(c) ?: return out
         val hide = LiveHide.away(c, l, false)
         for (ch in l.all()) {
             if (ch.epg == null || ch.epg!!.isEmpty() || hide.contains(ch.id)) continue

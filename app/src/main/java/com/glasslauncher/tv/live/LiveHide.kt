@@ -78,7 +78,8 @@ internal object LiveHide {
     /** What it changes with. */
     @JvmStatic
     fun stamp(c: Context): Long {
-        return (Xtream.lineupStamp(c) * 31 + LiveOptions.hidden(c).hashCode() + (if (LiveOptions.hideEverywhere(c)) 1 else 0)) * 31 * 31 + Xtream.favoritesStamp(c) * 31 + LiveGroups.stamp(c)
+        return (Xtream.lineupStamp(c) * 31 + LiveOptions.hidden(c).hashCode() + (if (LiveOptions.hideEverywhere(c)) 1 else 0)) * 31 * 31 + Xtream.favoritesStamp(c) * 31 + LiveGroups.stamp(c) +
+            (if (LiveProfiles.kids(c)) 1_000_003L + LiveFamily.channelsStamp(c) * 37 else 0L)       // a Kids profile's own channels
     }
 
     /** Those hidden of the saved list, kept while nothing changes. Background thread: it reads the list. */

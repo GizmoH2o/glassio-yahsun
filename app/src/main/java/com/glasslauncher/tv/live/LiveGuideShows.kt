@@ -42,7 +42,7 @@ internal class LiveGuideShows(view: LiveView) : LivePart(view) {
             override fun offer(r: Runnable): Boolean {
                 return offerFirst(r)
             }
-        })
+        }, java.util.concurrent.ThreadPoolExecutor.DiscardPolicy())
 
     /** Past programs left partway: "channel id:start" → {position, length} (LiveResume), read as the guide opens. */
     var resumes: Map<String, LongArray> = java.util.Collections.emptyMap()

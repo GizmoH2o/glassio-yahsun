@@ -98,7 +98,7 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                     val ps = XmltvStore.programs(app, spec.nowId, now - 60_000, now + 6 * 3600_000L)
                     var on: Xtream.Program? = null
                     var next: Xtream.Program? = null
-                    for (p in ps!!) {
+                    for (p in ps ?: emptyList()) {
                         if (p.start <= now && p.end > now) on = p
                         else if (p.start > now && next == null) next = p
                     }
@@ -107,7 +107,7 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                             (if (next == null) "" else Ui.tr(" · depois ", " · then ") + next.title)
                 }
                 if (id != null) {
-                    for (p in XmltvStore.programs(app, id, now - 60_000, now + 60_000)!!) {
+                    for (p in XmltvStore.programs(app, id, now - 60_000, now + 60_000) ?: emptyList()) {
                         if (p.start <= now && p.end > now) {
                             rowText = p.title
                             break

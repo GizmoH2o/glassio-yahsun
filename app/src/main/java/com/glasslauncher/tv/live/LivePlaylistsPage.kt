@@ -74,7 +74,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
             KeyEvent.KEYCODE_DPAD_LEFT -> at = max(0, at - 1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> at = min(list.size, at + 1)
             KeyEvent.KEYCODE_DPAD_UP -> if (at >= COLUMNS) at -= COLUMNS
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (at + COLUMNS <= list.size) at += COLUMNS
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (at / COLUMNS < list.size / COLUMNS) at = min(list.size, at + COLUMNS)
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
                 if (e.repeatCount == 0) pick()
             else -> {}
@@ -171,9 +171,12 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
             LiveTheme.background(c, width, height, 1f)
             c.drawText(Ui.tr("Listas", "Playlists"), PAGE_X * k, 132 * k, title)
             val soft = LiveTheme.cinema() && LiveOptions.guideSoft(context) && !LiveTheme.highContrast
+            // Two rows and a bit fit: further down, the row in focus is the second.
+            val up = max(0, at / COLUMNS - 1) * (H + GAP)
+            c.clipRect(0f, 190 * k, width.toFloat(), height.toFloat())
             for (i in 0..list.size) {
                 val x = PAGE_X + (i % COLUMNS) * (W + GAP)
-                val y = TOP + (i / COLUMNS) * (H + GAP)
+                val y = TOP + (i / COLUMNS) * (H + GAP) - up
                 r.set(x * k, y * k, (x + W) * k, (y + H) * k)
                 val on = i == at
                 val dark = on && !soft

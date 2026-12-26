@@ -92,7 +92,10 @@ internal object XmltvStore {
     /** The database let go of (it's about to move: another playlist). */
     @JvmStatic
     fun release() {
-        close()
+        synchronized(this) {
+            epoch++
+            close()
+        }
         if (!running) progress = ""        // the last playlist's failure isn't the next one's
     }
 
@@ -656,10 +659,21 @@ internal object XmltvStore {
     /** Signed out: it was that provider's guide. */
     @JvmStatic
     fun clear(c: Context) {
-        close()
-        c.getDatabasePath(DB).delete()
-        File(c.getDatabasePath(DB).path + "-journal").delete()
+        synchronized(this) {
+            epoch++
+            close()
+            c.getDatabasePath(DB).delete()
+            File(c.getDatabasePath(DB).path + "-journal").delete()
+        }
     }
+
+    /** Counts each time the guide in use stops being this account's: one still being read for the last one is dropped. */
+    @Volatile private var epoch = 0
+
+    private class Dropped : Exception()
+
+    /** Told once a guide being read was dropped: the account in use since still needs its own. */
+    @JvmField @Volatile var dropped: Runnable? = null
 
     // MARK: - Fetching
 
@@ -742,27 +756,35 @@ internal object XmltvStore {
                 archive = Math.max(archive, ch.archive)
             }
             val pastDays = Math.max(archive, kept)
+            val mine = epoch
             Thread({
                 // Behind what's playing: minutes of work on a TV's chip.
                 Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                var gone = false
                 try {
                     val t0 = System.currentTimeMillis()
                     val n = try {
-                        build(c, wanted, pastDays, days)
+                        build(c, wanted, pastDays, days, mine)
                     } catch (e: RustGuide.Broke) {
                         AppLog.w("guide: the fast reader broke; read again without it")
-                        build(c, wanted, pastDays, days)
+                        build(c, wanted, pastDays, days, mine)
                     }
                     AppLog.w("guide: " + n + " programs for " + wanted.size + " guide channels in " +
                         (System.currentTimeMillis() - t0) / 1000 + " s, " + c.getDatabasePath(DB).length() / 1_000_000 + " MB")
                     val r = replaced
                     r?.run()
+                } catch (e: Dropped) {
+                    AppLog.w("guide: dropped, another account is in use")
+                    SQLiteDatabase.deleteDatabase(c.getDatabasePath(BUILDING))
+                    progress = ""
+                    gone = true
                 } catch (e: Exception) {
                     AppLog.w("guide: couldn't fetch: " + e.message)   // never the address: it carries the login
                     progress = Ui.tr("Falhou: ", "Failed: ") + e.message
                 } finally {
                     running = false
                     ended?.run()
+                    if (gone) dropped?.run()
                 }
             }, "full-guide").start()
             return true
@@ -770,7 +792,7 @@ internal object XmltvStore {
     }
 
     @Throws(IOException::class, XmlPullParserException::class)
-    private fun build(c: Context, wanted: Set<String>, pastDays: Int, days: Map<String, Int>): Long {
+    private fun build(c: Context, wanted: Set<String>, pastDays: Int, days: Map<String, Int>, mine: Int): Long {
         val now = System.currentTimeMillis()
         val from = now - pastDays * DAY
         val to = now + LiveOptions.daysAhead(c) * DAY
@@ -817,6 +839,7 @@ internal object XmltvStore {
             val tags = LiveTags.Reader()
             val titles: MutableMap<String, Named> = HashMap()
             for (si in sources.indices) {
+                if (epoch != mine) throw Dropped()
                 val source = sources[si]
                 val step = if (sources.size > 1) (si + 1).toString() + "/" + sources.size + " · " else ""
                 val before = count
@@ -920,6 +943,7 @@ internal object XmltvStore {
                             listings.add(rowId, named.number, start, repeat && !fresh && !live, fresh || named.fresh, live || named.live)
                             tags.add(rowId, key, start, s.stop, named.title, show, about, fresh || named.fresh, live || named.live)
                             if (++count % 5000 == 0L) {     // a transaction every few thousand: fast, the journal stays small
+                                if (epoch != mine) throw Dropped()
                                 w.setTransactionSuccessful()
                                 w.endTransaction()
                                 w.beginTransaction()
@@ -982,6 +1006,7 @@ internal object XmltvStore {
         }
         // In place of the one in use.
         synchronized(this) {
+            if (epoch != mine) throw Dropped()
             close()
             val inUse = c.getDatabasePath(DB)
             SQLiteDatabase.deleteDatabase(inUse)

@@ -43,6 +43,7 @@ internal object LiveTextEntry {
      */
     @JvmStatic
     fun show(c: Context, title: String?, message: String?, input: EditText, onOk: Consumer<String>) {
+        if (LiveDialog.gone(c)) return
         // Modern dialogs (Glassio › Settings › Look & motion): typed on Live TV's own keyboard, not the TV's.
         if (LiveTheme.modernDialogs(c)) {
             val type = input.inputType

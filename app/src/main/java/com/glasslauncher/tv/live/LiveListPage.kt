@@ -45,9 +45,10 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         private const val C3_CAT_STEP = 63f
         private const val C3_CH_TOP = 107f
 
+        /** The TV's own days since 1970 (one after the other over New Year too). */
         private fun dayOf(cal: java.util.Calendar, t: Long): Int {
             cal.timeInMillis = t
-            return cal.get(java.util.Calendar.YEAR) * 400 + cal.get(java.util.Calendar.DAY_OF_YEAR)
+            return Math.floorDiv(t + cal.get(java.util.Calendar.ZONE_OFFSET) + cal.get(java.util.Calendar.DST_OFFSET), 24 * 3600_000L).toInt()
         }
     }
 

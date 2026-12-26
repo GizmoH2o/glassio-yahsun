@@ -1,6 +1,7 @@
 package com.glasslauncher.tv.live
 
 import android.content.Context
+import android.os.SystemClock
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -20,6 +21,9 @@ internal object LiveArt {
     private const val IMAGES = "https://image.tmdb.org/t/p/w780"
     private val FOUND = HashMap<String, String>()
     private val ASKED = HashSet<String>()
+    /** The names TMDB couldn't be asked about, and when: again a little later, not at every frame. */
+    private val MISSED = HashMap<String, Long>()
+    private const val AGAIN = 60_000L
     private val IO: ExecutorService = Executors.newSingleThreadExecutor()
     /** The TMDB key the answers in FOUND came with: another key (or a first one) asks again. */
     private var keyUsed = ""
@@ -43,9 +47,13 @@ internal object LiveArt {
             if (key != keyUsed) {
                 keyUsed = key
                 FOUND.clear()
+                ASKED.clear()
+                MISSED.clear()
             }
             val known = FOUND[name]
             if (known != null) return known
+            val missed = MISSED[name]
+            if (missed != null && SystemClock.elapsedRealtime() - missed < AGAIN) return ""
             if (!ASKED.add(name)) return ""
         }
         val app = c.applicationContext
@@ -53,7 +61,14 @@ internal object LiveArt {
         IO.execute {
             val url = search(app, name)
             synchronized(FOUND) {
-                if (url != null) FOUND[name] = url else ASKED.remove(name)     // an error: asked again later
+                if (key != keyUsed) {      // another key since: asked again with it
+                    ASKED.remove(name)
+                } else if (url != null) {
+                    FOUND[name] = url
+                } else {
+                    ASKED.remove(name)     // an error: asked again later
+                    MISSED[name] = SystemClock.elapsedRealtime()
+                }
             }
             AppLog.w("art: " + name + (if (url == null) ": TMDB couldn't be asked" else if (url.isEmpty()) ": none on TMDB" else ": found"))
             if (url != null && !url.isEmpty() && found != null) found.run()

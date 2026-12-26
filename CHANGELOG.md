@@ -58,6 +58,16 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: Live TV stayed black when it opened on a channel your provider has removed. It says so and plays the last channel you watched.
 - Fixed: in Search, the first card of a row was cut off at the left when highlighted, and the Live TV filter also showed episodes.
 - Fixed: Following could open with Follow more highlighted, or name the same match twice, while the guide was still being read.
+- Fixed: Live TV could close by itself when its channels were read again with the guide open, or when you left it while a search was still going.
+- Fixed: signing out left some of that account's files behind, and a guide still updating could end up under the next account.
+- Your own channel names and numbers, groups, logos and Kids channels are now kept for each playlist: another playlist's channels no longer take them.
+- Fixed: a recording or a past show rated over the age lock could play without the PIN, and so could Multiview and the guide's preview.
+- Fixed: a Kids profile's Search, News and Sport showed channels that aren't for children.
+- Fixed: a past show in Continue Watching from another playlist opened the wrong channel. It now switches to its own playlist.
+- Fixed: Multiview could go on playing unseen after you left it.
+- Fixed: a recording made right after a long one could stop as the TV slept.
+- Fixed: "Tomorrow" and "Yesterday" over New Year.
+- Fixed: channel logos missing after the network was down come back by themselves.
 
 ## 5.1.0 — 2026-12-24
 

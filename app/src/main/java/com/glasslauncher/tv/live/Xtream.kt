@@ -355,15 +355,19 @@ internal object Xtream {
     /** History emptied. */
     @JvmStatic
     fun clearRecent(c: Context) {
-        saveRecent(c, ArrayList())
-        LiveWatchTime.clear(c)
+        LiveLock.run(c, Runnable {
+            saveRecent(c, ArrayList())
+            LiveWatchTime.clear(c)
+        })
     }
 
     /** History down to the number of channels picked in the settings (as one is watched, or the number changes). */
     @JvmStatic
     fun trimRecent(c: Context) {
-        val list = recent(c)
-        if (list.size > LiveOptions.historyMax(c)) saveRecent(c, list)
+        LiveLock.run(c, Runnable {
+            val list = recent(c)
+            if (list.size > LiveOptions.historyMax(c)) saveRecent(c, list)
+        })
     }
 
     private fun saveRecent(c: Context, list: MutableList<Channel>) {
@@ -419,7 +423,7 @@ internal object Xtream {
     @JvmStatic
     @Throws(IOException::class)
     fun write(f: File, text: String) {
-        val tmp = File(f.path + "." + android.os.Process.myPid() + ".tmp")
+        val tmp = File(f.path + "." + android.os.Process.myPid() + "." + Thread.currentThread().id + ".tmp")
         FileOutputStream(tmp).use { out ->
             out.write(text.toByteArray(StandardCharsets.UTF_8))
             out.fd.sync()

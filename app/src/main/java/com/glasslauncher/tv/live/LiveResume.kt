@@ -242,9 +242,7 @@ internal object LiveResume {
 
     private fun saveRows(c: Context, rows: JSONObject) {
         try {
-            FileOutputStream(File(c.filesDir, "live-watch-next.json")).use { out ->
-                out.write(rows.toString().toByteArray(StandardCharsets.UTF_8))
-            }
+            Xtream.write(File(c.filesDir, "live-watch-next.json"), rows.toString())
         } catch (ignored: IOException) {
         }
     }
@@ -261,5 +259,6 @@ internal object LiveResume {
             .putExtra(Live.EXTRA_RESUME_END, p.end)
             .putExtra(Live.EXTRA_RESUME_TITLE, p.title)
             .putExtra(Live.EXTRA_RESUME_AT, position)
+            .putExtra(Live.EXTRA_PLAYLIST, LivePlaylists.active(c))      // another one in use by then: that number is another channel's
     }
 }

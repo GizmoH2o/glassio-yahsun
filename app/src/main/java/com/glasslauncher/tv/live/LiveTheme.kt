@@ -1457,6 +1457,8 @@ internal object LiveTheme {
                 return super.setTitle(t)
             }
 
+            override fun show(): AlertDialog = if (LiveDialog.gone(c)) create() else super.show()
+
             override fun create(): AlertDialog {
                 val modern = modernDialogs(c)
                 // Modern: the title centred in Glassio's lettering, as its own sheets have it.

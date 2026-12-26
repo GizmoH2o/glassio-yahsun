@@ -136,11 +136,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
 
     /** ◀ in the guide (or Back before anything plays): the rail and the categories beside it, the focus on the guide's category. */
     fun openGuideGroups() {
-        panelCats.clear()
-        for (i in 0 until lineup!!.categories.size) {
-            val cg = lineup!!.categories[i]
-            if (cg !== listPage.search && cg !== view.recordings) panelCats.add(i)
-        }
+        listGroups()
         if (panelCats.isEmpty()) return
         gGroups = true
         gRail = false
@@ -152,6 +148,28 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         live.shiftPreview(if (videoRight()) 0f else GP_W)       // the window moves over with the guide (TiviMate's)
         LiveSpeech.say(view, lineup!!.categories[view.guidePage.gCat].name)
         invalidate()
+    }
+
+    private fun listGroups() {
+        panelCats.clear()
+        for (i in 0 until lineup!!.categories.size) {
+            val cg = lineup!!.categories[i]
+            if (cg !== listPage.search && cg !== view.recordings) panelCats.add(i)
+        }
+    }
+
+    /** The channels were read again: the groups as they are now, the guide's own in focus. */
+    fun relisted() {
+        if (panelCats.isEmpty()) return
+        listGroups()
+        if (panelCats.isEmpty()) {
+            if (gGroups) closeGuideGroups()
+            return
+        }
+        gGroupIdx = Math.max(0, panelCats.indexOf(view.guidePage.gCat))
+        gGroupTopI = scroll(gGroupIdx, gGroupTopI, groupRows(), panelCats.size)
+        gGroupRow.snap(gGroupIdx.toFloat())
+        gGroupTop.snap(gGroupTopI.toFloat())
     }
 
     fun closeGuideGroups() {

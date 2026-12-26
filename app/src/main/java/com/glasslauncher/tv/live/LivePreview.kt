@@ -57,7 +57,11 @@ internal class LivePreview(private val live: Live, private val root: FrameLayout
     private fun open() {
         val ch = aimed ?: return
         val playing = live.playing()
-        if (!wanted(LiveOptions.channelPreview(live), ch.smart, playing != null && playing.id == ch.id, live.locked(ch),
+        if (live.ratingAsked(ch)) {       // its show's rating is being asked: a moment more
+            main.postDelayed(open, REST)
+            return
+        }
+        if (!wanted(LiveOptions.channelPreview(live), ch.smart, playing != null && playing.id == ch.id, live.locked(ch) || live.ratedNow(ch),
                 LiveRecordings.anyRecording(live), resting(refusedAt, System.currentTimeMillis()))) return
         val sv = SurfaceView(live)
         surface = sv

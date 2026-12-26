@@ -148,9 +148,11 @@ internal object LiveSeries {
     fun unskip(c: Context, it: LiveSchedule.Item) {
         if (it.series == null) return
         LiveLock.run(c) {
-            val list = all(c)
-            for (r in list) if (r.key() == it.series) r.skip.remove(it.start)
-            save(c, list)
+            synchronized(LiveSeries) {
+                val list = all(c)
+                for (r in list) if (r.key() == it.series) r.skip.remove(it.start)
+                save(c, list)
+            }
         }
     }
 

@@ -209,7 +209,7 @@ internal object LiveBreaks {
             }
             m.end()
             val breaks = group(m.silences)
-            FileOutputStream(fileFor(recording)).use { f -> f.write(write(breaks).toByteArray(StandardCharsets.UTF_8)) }
+            Xtream.write(fileFor(recording), write(breaks))
             AppLog.w("breaks: " + breaks.size + " found from " + m.silences.size + " silences in " + (System.currentTimeMillis() - began) / 1000 + " s")
             return breaks
         } finally {

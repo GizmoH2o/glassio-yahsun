@@ -292,7 +292,7 @@ internal object LiveMoments {
         val c = context.applicationContext
         val now = System.currentTimeMillis()
         if (p.start > now) return null
-        val key = p.start.toString() + "|" + p.title
+        val key = p.start.toString() + "|" + p.title + "|" + LiveOptions.momentsShift(c)
         val e: Entry
         synchronized(CACHE) {
             var have = CACHE[key]

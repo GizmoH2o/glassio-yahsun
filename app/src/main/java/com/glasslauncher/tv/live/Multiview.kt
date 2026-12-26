@@ -59,7 +59,7 @@ import java.util.concurrent.Executors
  */
 internal class Multiview : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private val io: ExecutorService = LiveSave.worker()
     private lateinit var root: FrameLayout
     private lateinit var grid: Grid
     private var lineup: Xtream.Lineup? = null
@@ -91,6 +91,9 @@ internal class Multiview : Activity() {
         var refused = false
         var format: String? = null
         var onNow: Xtream.Program? = null
+        /** When what's on was last asked; and whether it has come (the age lock waits for it). */
+        var onNowAt = 0L
+        var onNowKnown = false
         /** Why it stopped for good ("" while it plays or tries), over its buttons: the account's streams, the chip. */
         var problem = ""
         var limit = false
@@ -233,8 +236,12 @@ internal class Multiview : Activity() {
         }
     }
 
+    /** On the screen: nothing plays before or after that (a late answer or a retry would play unseen). */
+    private var shown = false
+
     override fun onStart() {
         super.onStart()
+        shown = true
         familyLast = 0
         main.removeCallbacks(family)
         main.post(family)
@@ -245,7 +252,15 @@ internal class Multiview : Activity() {
             if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
     }
 
+    /** Leaving: the streams go first, so Live TV finds one free (and the chip). */
+    override fun finish() {
+        shown = false
+        for (b in boxes) stop(b)
+        super.finish()
+    }
+
     override fun onStop() {
+        shown = false
         try {
             unregisterReceiver(streamWanted)
         } catch (ignored: IllegalArgumentException) {
@@ -262,6 +277,7 @@ internal class Multiview : Activity() {
 
     override fun onRestart() {
         super.onRestart()
+        shown = true
         for (i in 0 until layout) if (boxes[i].channel != null) start(boxes[i])
     }
 
@@ -383,6 +399,8 @@ internal class Multiview : Activity() {
                     reconnect(b)
                     continue
                 }
+                val show = b.onNow
+                if (b.channel != null && show != null && show.end <= System.currentTimeMillis() && up - b.onNowAt > 60_000) loadOnNow(b, b.channel!!)      // over: the next one
                 val player = b.player
                 if (player == null || b.channel == null || !b.problem.isEmpty() || b.retryAt > 0) continue
                 val state = player.playbackState
@@ -552,6 +570,8 @@ internal class Multiview : Activity() {
         val f = LiveOptions.format(this)
         b.format = if (f != LiveOptions.AUTO) f else if (lineup == null) "ts" else lineup!!.format
         b.onNow = null
+        b.onNowKnown = false
+        b.status = "…"
         start(b)
         loadOnNow(b, ch)
         grid.invalidate()
@@ -563,8 +583,34 @@ internal class Multiview : Activity() {
         return false
     }
 
+    /**
+     * The age lock, as in Live TV: what's on is rated at or over it, so the box says so and doesn't play. While what's on
+     * (or its rating) isn't known yet it waits: the answer starts it.
+     */
+    private fun ageStops(b: Box): Boolean {
+        val age = if (unlocked) 0 else LiveFamily.lockAge(this)
+        if (age <= 0) return false
+        if (!b.onNowKnown) return true
+        val ch = b.channel
+        val rated = LiveTmdb.rating(this, b.onNow, Runnable { main.post { if (b.channel === ch) ageAgain(b) } })
+        if (LiveRating.waitFor(age, rated)) {
+            main.postDelayed({ if (b.channel === ch && b.player == null) ageAgain(b) }, LiveRating.WAIT_MS)
+            if (SystemClock.uptimeMillis() - b.onNowAt < 2 * LiveRating.WAIT_MS) return true      // (not for ever: TMDB may not answer)
+        }
+        if (b.onNow == null || !LiveRating.locked(age, rated, LiveOptions.unratedNeedsPin(this))) return false
+        fail(b, Ui.tr("Este canal pede o PIN: abra-o na TV ao vivo.", "This channel asks for the PIN: open it in Live TV."))
+        return true
+    }
+
+    /** What's on in the box is known (or another show began): it plays, goes on, or stops for the age lock. */
+    private fun ageAgain(b: Box) {
+        if (!shown || !b.problem.isEmpty() || b.retryAt > 0) return
+        if (b.player == null) start(b) else ageStops(b)
+    }
+
     private fun start(b: Box) {
-        if (b.channel == null || b.surface == null && boxes.indexOf(b) >= layout) return
+        if (!shown || b.channel == null || b.surface == null && boxes.indexOf(b) >= layout) return
+        if (ageStops(b)) return
         if (b.player == null) {
             // Every box on the video chip (two at 1080p50 run at full speed here; in software a box manages 7 fps).
             // With the setting off, the focused box only, and it moves with the focus.
@@ -727,6 +773,7 @@ internal class Multiview : Activity() {
     /** What's on now on `ch` (the box's line): the full guide, else the provider's short one. */
     private fun loadOnNow(b: Box, ch: Xtream.Channel) {
         val app = applicationContext
+        b.onNowAt = SystemClock.uptimeMillis()
         io.execute {
             val now = System.currentTimeMillis()
             var found: Xtream.Program? = null
@@ -740,6 +787,9 @@ internal class Multiview : Activity() {
             main.post {
                 if (b.channel === ch) {
                     b.onNow = p
+                    b.onNowAt = SystemClock.uptimeMillis()
+                    b.onNowKnown = true
+                    if (LiveFamily.lockAge(this) > 0) ageAgain(b)
                     readScores()
                     grid.invalidate()
                 }

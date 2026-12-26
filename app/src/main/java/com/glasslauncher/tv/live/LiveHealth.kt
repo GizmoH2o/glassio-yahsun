@@ -28,7 +28,6 @@ internal object LiveHealth {
     private const val SAME = 20_000L
     private const val KEEP = 7 * 24 * 3600_000L
     private const val PER_CHANNEL = 60
-    private val IO: ExecutorService = Executors.newSingleThreadExecutor()
     private var all: JSONObject? = null
 
     /** A channel's week, added up. */
@@ -73,7 +72,7 @@ internal object LiveHealth {
             } catch (ignored: JSONException) {
             }
         }
-        IO.execute { save(app) }
+        LiveSave.run { save(app) }
     }
 
     /** `ch`'s stream dropped and was joined on again unseen: not a stop, counted on its own. */
@@ -112,7 +111,7 @@ internal object LiveHealth {
                 for (i in ev.length() - 1 downTo 0) if ((ev.optJSONArray(i)?.optLong(0) ?: 0) >= since) ev.remove(i)
             }
         }
-        IO.execute { save(app) }
+        LiveSave.run { save(app) }
     }
 
     /** These aren't a channel's (their key isn't a number: week() passes them over). */
@@ -129,7 +128,7 @@ internal object LiveHealth {
             } catch (ignored: JSONException) {
             }
         }
-        IO.execute { save(app) }
+        LiveSave.run { save(app) }
     }
 
     private fun count(c: Context, key: String): Int {
@@ -233,8 +232,14 @@ internal object LiveHealth {
         synchronized(this) {
             all = JSONObject()
             val app = c.applicationContext
-            IO.execute { save(app) }
+            LiveSave.run { save(app) }
         }
+    }
+
+    /** Another playlist: its own week is read again. */
+    @JvmStatic
+    fun forget() {
+        synchronized(this) { all = null }
     }
 
     /** The file, once (then kept in memory), without what's older than a week. */

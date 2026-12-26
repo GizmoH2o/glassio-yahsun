@@ -2248,7 +2248,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun saveOrder() {
         val list: List<Xtream.Channel> = ArrayList(favorites())
         val app = context().applicationContext
-        Thread { Xtream.saveFavorites(app, list) }.start()
+        LiveSave.run { Xtream.saveFavorites(app, list) }
     }
 
     /** TalkBack reads the focused row and its value. */

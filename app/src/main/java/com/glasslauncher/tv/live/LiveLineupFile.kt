@@ -48,7 +48,7 @@ internal object LiveLineupFile {
     /** `l` kept for `key` (written beside, then put in its place). Background thread. */
     @JvmStatic
     fun write(f: File, key: String, l: Xtream.Lineup) {
-        val tmp = File(f.path + "." + android.os.Process.myPid() + ".tmp")
+        val tmp = File(f.path + "." + android.os.Process.myPid() + "." + Thread.currentThread().id + ".tmp")
         try {
             FileOutputStream(tmp).use { fo ->
                 val out = BufferedOutputStream(fo, 1 shl 16)

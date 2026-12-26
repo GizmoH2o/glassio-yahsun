@@ -18,6 +18,7 @@ internal open class LiveDialog(c: Context) : Dialog(c, android.R.style.Theme_Tra
 
     /** Shown again after it closed (a show's page, as Back leaves the menu it opened): as it was, not faded out. */
     override fun show() {
+        if (gone(context)) return      // found by a search that ended after Live TV was left
         val v = window?.decorView
         if (v != null) {
             v.animate().cancel()       // still on its way out: it stays
@@ -68,6 +69,13 @@ internal open class LiveDialog(c: Context) : Dialog(c, android.R.style.Theme_Tra
         private fun animatorScale(c: Context): Float {
             return try { Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
             catch (e: RuntimeException) { 1f }
+        }
+
+        /** Whether the screen a dialog is for has been left: showing one then crashes. */
+        @JvmStatic
+        fun gone(c: Context?): Boolean {
+            val a = activityOf(c) ?: return false
+            return a.isFinishing || a.isDestroyed
         }
 
         private fun activityOf(c0: Context?): Activity? {

@@ -1954,7 +1954,7 @@ internal object LiveOptions {
     fun clearAccount(c: Context) {
         val e = sp(c).edit().remove("hidden").remove("locked").remove("separate").remove("guideUrl").remove("fullGuide")
             .remove("guideLinks").remove("guideProvider").remove("guideMigrated")
-        for (k in sp(c).all.keys) if (k.startsWith("guideStatus:")) e.remove(k)
+        for (k in sp(c).all.keys) if (k.startsWith("guideStatus:") || k.startsWith("audio:") || k.startsWith("text:")) e.remove(k)
         e.apply()
     }
 }

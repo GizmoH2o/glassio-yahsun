@@ -53,6 +53,12 @@ internal object LiveLogoChoice {
 
     private var picks: MutableMap<Int, Int>? = null
 
+    /** Another playlist: its own picks are read again. */
+    @JvmStatic
+    fun forget() {
+        synchronized(this) { picks = null }
+    }
+
     /** Channel `id` shows `source`'s logo from now on (-1: as the setting says). */
     @JvmStatic
     fun setPick(c: Context, id: Int, source: Int) {

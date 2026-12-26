@@ -846,7 +846,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             acts.add(Runnable {
                 view.history.channels.remove(channel)       // at once; the file after
                 val app = c.applicationContext
-                view.guideShows.epgIo.execute { Xtream.removeRecent(app, channel.id) }
+                LiveSave.run { Xtream.removeRecent(app, channel.id) }
                 notices.flash(Ui.tr("Tirado do Histórico", "Removed from History"))
             })
         }
@@ -882,7 +882,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                 } else {
                     if (on) RecordService.stop(context, r.id)
                     val app = context.applicationContext
-                    view.guideShows.epgIo.execute { LiveRecordings.delete(app, r.id) }
+                    LiveSave.run { LiveRecordings.delete(app, r.id) }
                     notices.flash(Ui.tr("Gravação apagada", "Recording deleted"))
                 }
                 view.postDelayed({

@@ -252,9 +252,11 @@ internal class Live : Activity() {
     private var askPlaylist: String? = null
 
     private val main = Handler(Looper.getMainLooper())
-    private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private val io: ExecutorService = LiveSave.worker()
     /** A past show's address: on its own, not behind a channel list being fetched. */
-    private val tune: ExecutorService = Executors.newSingleThreadExecutor()
+    private val tune: ExecutorService = LiveSave.worker()
+    /** A recording's ad breaks. */
+    private val listening: ExecutorService = LiveSave.worker()
     private lateinit var root: FrameLayout
     private lateinit var surface: SurfaceView
     private lateinit var view: LiveView
@@ -713,7 +715,7 @@ internal class Live : Activity() {
         openedAt = SystemClock.uptimeMillis()
         createPlayer()
         if (playing == null) return
-        if (locked(playing!!)) view.askPin({ unlocked = true; resume() }, { view.guidePage.openGuide() })
+        if (locked(playing!!) || catchup != null && ratedLocked(catchup)) view.askPin({ unlocked = true; resume() }, { view.guidePage.openGuide() })
         else resume()
     }
 
@@ -858,13 +860,9 @@ internal class Live : Activity() {
         Prefs.init(this)
         if (!languageWas.equals(Ui.language) && ::view.isInitialized) view.restyle()
         // A new guide, whoever fetched it: the guide reads it, and the list again with its logos.
-        XmltvStore.replaced = Runnable {
-            main.post {
-                view.guideShows.guideReplaced()
-                relist()
-            }
-        }
-        if (guideSeen != 0L && guideSeen != XmltvStore.updatedAt(this)) XmltvStore.replaced!!.run()
+        XmltvStore.replaced = guideNew
+        XmltvStore.dropped = guideDropped
+        if (guideSeen != 0L && guideSeen != XmltvStore.updatedAt(this)) guideNew.run()
         main.removeCallbacks(nightTick)
         main.post(nightTick)
         if (!handedOff) return
@@ -1279,11 +1277,24 @@ internal class Live : Activity() {
         }
     }
 
+    private val guideNew = Runnable {
+        main.post {
+            if (isDestroyed) return@post
+            view.guideShows.guideReplaced()
+            relist()
+        }
+    }
+    private val guideDropped = Runnable {
+        main.post { if (!isDestroyed && !loading) updateGuide(false) }
+    }
+
     override fun onDestroy() {
-        XmltvStore.replaced = null
+        if (XmltvStore.replaced === guideNew) XmltvStore.replaced = null      // another Live TV may have opened since
+        if (XmltvStore.dropped === guideDropped) XmltvStore.dropped = null
         TestHook.unregister(this, testHook)
         io.shutdownNow()
         tune.shutdownNow()
+        listening.shutdownNow()
         com.glasslauncher.tv.data.Online.unwatch(online)
         view.release()
         super.onDestroy()
@@ -1409,24 +1420,23 @@ internal class Live : Activity() {
         Xtream.clearGuides(this)
         XmltvStore.clear(this)
         LiveOptions.clearAccount(this)
-        for (name in arrayOf("live-sources.json", "live-preferred.json", "live-speed.txt", "live-schedule.json", "live-series.json", "live-watch-next.json",
-            "live-guide-shift.txt")) {
-            File(filesDir, name).delete()
-        }
         prefs().edit().clear().commit()
-        // Another playlist left: that one in use; none: the sign-in screen.
+        // Its files gone, and another playlist left: that one in use; none: the sign-in screen.
         val next = LivePlaylists.removeActive(this)
         playlistChanged(next != null)
     }
 
     /** `id` in use instead (its channels, favorites, guide). */
-    fun switchPlaylist(id: String) {
+    fun switchPlaylist(id: String) = switchPlaylist(id, null)
+
+    /** `before` runs just as it's switched to. */
+    private fun switchPlaylist(id: String, before: Runnable?) {
         if (XmltvStore.running()) {
             view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
             return
         }
         if (id == LivePlaylists.active(this)) return
-        leavePlaylist(id, Runnable { switchNow(id) })
+        leavePlaylist(id, Runnable { switchNow(id, before) })
     }
 
     /** `go` (to playlist `id`; null: adding one), asked first when this one is recording or about to (Warn before switching). */
@@ -1473,11 +1483,12 @@ internal class Live : Activity() {
             .setIcons(*icons.toTypedArray()).setItems(labels.toTypedArray(), DialogInterface.OnClickListener { d, w -> acts[w].run() }).show()
     }
 
-    private fun switchNow(id: String) {
+    private fun switchNow(id: String, before: Runnable?) {
         if (XmltvStore.running()) {
             view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
             return
         }
+        before?.run()
         releasePlayer()
         LivePlaylists.switchTo(this, id)
         playlistChanged(true)
@@ -1506,6 +1517,10 @@ internal class Live : Activity() {
             return
         }
         leavePlaylist(null, Runnable {
+            if (XmltvStore.running()) {      // begun while it was asked
+                view.notices.flash(Ui.tr("Espere o guia completo terminar de atualizar", "Wait for the full guide to finish updating"))
+                return@Runnable
+            }
             releasePlayer()
             LivePlaylists.startAdding(this)
             playlistChanged(false)
@@ -1765,6 +1780,7 @@ internal class Live : Activity() {
                 if (a != null) main.post { view.notices.subscriptionEnding(a) }
             }
         }
+        val again = lineup != null
         lineup = l
         run {
             val count = l.every().size
@@ -1779,7 +1795,7 @@ internal class Live : Activity() {
             p.edit().putInt("channel", fromMini).apply()
         }
         val category = p.getString("category", "")
-        view.setLineup(l, category)
+        view.setLineup(l, category, again)
         // Whether the guide is due: read off the screen's thread (it waits for the guide's database), fetched from it.
         run {
             val app = applicationContext
@@ -1815,7 +1831,7 @@ internal class Live : Activity() {
             catchup = null
         }
         // (A channel the provider no longer has, from an old card: the last one watched instead, and asked() says so.)
-        if (askChannel >= 0 && find(askChannel) != null || askResume >= 0 && find(askResume) != null) {
+        if (askPlaylist == null && (askChannel >= 0 && find(askChannel) != null || askResume >= 0 && find(askResume) != null)) {
             asked()
             return
         }
@@ -1955,11 +1971,13 @@ internal class Live : Activity() {
     /** Merging changed (on, off, a channel kept apart or merged again): the saved list again, merged anew. */
     fun relist() {
         val app = applicationContext
+        val run = loadRun
         io.execute {
             val saved = Xtream.saved(app) ?: return@execute
             val l = prepare(saved)
+            if (run != loadRun) return@execute       // another playlist since
             val keep = snapshot(l)
-            main.post { show(l) }
+            main.post { if (run == loadRun && !isDestroyed) show(l) }
             keepPrepared(app, keep)
         }
     }
@@ -1967,11 +1985,14 @@ internal class Live : Activity() {
     /** The list again with the edits made by hand; `guide`: and the full guide fetched again (a guide ID it has no listings for). */
     fun relistAndGuide(guide: Boolean) {
         val app = applicationContext
+        val run = loadRun
         io.execute {
             val saved = Xtream.saved(app)
             val l = if (saved == null) null else prepare(saved)
+            if (run != loadRun) return@execute       // another playlist since
             if (l != null) keepPrepared(app, snapshot(l))
             if (l != null) main.post {
+                if (run != loadRun || isDestroyed) return@post
                 show(l)
                 view.guideShows.guideReplaced()       // the shows kept per channel were its old guide's: read again
                 if (guide && !XmltvStore.running()) updateGuide(true)
@@ -1982,10 +2003,13 @@ internal class Live : Activity() {
     /** What the home screen asked for: a favorite channel (its row), the guide (the Guide button), a channel number. */
     private fun asked() {
         if (lineup == null) return
-        if (askPlaylist != null) {
-            val id = askPlaylist!!
-            askPlaylist = null
-            main.post { switchPlaylist(id) }
+        val other = askPlaylist
+        askPlaylist = null
+        if (other != null && other != LivePlaylists.active(this)) {
+            val resume = askResume      // once that playlist's channels are there; not at all when it isn't switched to
+            askResume = -1
+            if (LivePlaylists.all(this).none { it.id == other }) channelGone()      // removed since
+            else main.post { switchPlaylist(other, Runnable { askResume = resume }) }
             return
         }
         if (askChannel >= 0) {
@@ -2120,7 +2144,7 @@ internal class Live : Activity() {
         view.followGroup(ch)       // its own group from now on (the guide, the list, channel up / down)
         prefs().edit().putInt("channel", ch.id).putString("category", view.categoryId()).apply()
         val app = applicationContext
-        io.execute { Xtream.watched(app, ch) }     // the home screen's On now row
+        LiveSave.run { Xtream.watched(app, ch) }     // the home screen's On now row
         com.glasslauncher.tv.data.HaEvents.playing(this, "live", ch.name!!)     // Home Assistant: a channel on
         start(ch)
         view.showBanner(ch)
@@ -2801,10 +2825,15 @@ internal class Live : Activity() {
     }
 
     /** The age the lock asks the PIN from (a Kids profile's own when set); 0 with no lock or no PIN. */
-    fun lockAge(): Int {
-        var age = LiveOptions.ageLock(this)
-        if (LiveFamily.kidsAge(this) > 0 && LiveProfiles.kids(this)) age = LiveFamily.kidsAge(this)     // a Kids profile's own
-        return if (LiveOptions.hasPin(this)) age else 0
+    fun lockAge(): Int = LiveFamily.lockAge(this)
+
+    /** Whether what's on `ch` now asks for the PIN (the guide's preview doesn't show it). */
+    fun ratedNow(ch: Xtream.Channel): Boolean = ratedLocked(onNowOf(ch))
+
+    /** Whether the rating of what's on `ch` is still being asked, with the age lock on. */
+    fun ratingAsked(ch: Xtream.Channel): Boolean {
+        val age = lockAge()
+        return !unlocked && age > 0 && LiveRating.waitFor(age, LiveTmdb.rating(this, onNowOf(ch), null))
     }
 
     /**
@@ -2862,7 +2891,7 @@ internal class Live : Activity() {
             val next = LivePlaylists.pending(this@Live)
             if (!next.isEmpty() && LiveStreams.recording(this@Live).isEmpty() && !XmltvStore.running()) {       // Switch when it ends
                 LivePlaylists.setPending(this@Live, "")
-                switchNow(next)
+                switchNow(next, null)
                 return
             }
             val ch = playing
@@ -3484,6 +3513,7 @@ internal class Live : Activity() {
         // The hardware decoder goes first: Multiview's first box needs it (the TV runs one at a time).
         if (player != null && catchup != null) resumeAt = position()
         leftCatchup()
+        endShift()
         releasePlayer()
         val i = Intent(this, Multiview::class.java).putExtra(Multiview.EXTRA_UNLOCKED, unlocked)
         if (playing != null) i.putExtra(Multiview.EXTRA_CHANNEL, playing!!.id)
@@ -3709,20 +3739,26 @@ internal class Live : Activity() {
         if (ch == null) ch = r.ch      // a channel the provider no longer has: its recording still plays
         val channel: Xtream.Channel = ch!!
         if (familyBlocks(Runnable { playRecording(r, from) })) return
-        if (locked(channel)) {
+        val p = Xtream.Program()
+        p.start = r.start
+        p.end = r.end
+        p.title = r.title
+        p.about = r.about
+        if (locked(channel) || ratedLocked(p)) {
             view.askPin({ unlocked = true; playRecording(r, from) }, null)
             return
         }
         endShift()
         leftCatchup()
         if (playing != null && playing!!.id != channel.id) previous = playing
+        if (playing == null || playing!!.id != channel.id) {
+            chosenSource = -1
+            rollingFailed = false
+        }
         playing = channel
         source = null
-        val p = Xtream.Program()
-        p.start = r.start
-        p.end = r.end
-        p.title = r.title
-        p.about = r.about
+        failed.clear()
+        reconnects = 0
         catchup = p
         recordingFile = r.file
         growing = if (LiveRecordings.RECORDING == r.state && !r.fetch && !LiveRecordings.interrupted(r, System.currentTimeMillis())) r.id else null
@@ -3746,7 +3782,8 @@ internal class Live : Activity() {
         offeredBreak = null
         main.removeCallbacks(breakTick)
         if (!LiveOptions.adBreaks(this)) return
-        io.execute {
+        // On its own thread: an old recording is listened to for a minute or more, and the channel list waited for it.
+        listening.execute {
             var found: List<LongArray>? = LiveBreaks.saved(file)
             if (found == null) {
                 try {

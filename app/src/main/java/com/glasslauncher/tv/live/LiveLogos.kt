@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Process
+import android.os.SystemClock
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -28,7 +29,9 @@ internal object LiveLogos {
     /** Those on their way, each with everyone to tell (a crest can be on a card, a tile and a row at once). */
     private val PENDING = HashMap<String, MutableSet<Runnable>>()
     private const val MAX_TOLD = 64
-    private val FAILED = HashSet<String>()
+    /** The ones that couldn't be had, and when: asked again a good while later (the network was down). */
+    private val FAILED = HashMap<String, Long>()
+    private const val AGAIN = 10 * 60_000L
     private val IO: ExecutorService = Executors.newFixedThreadPool(2)
     /** Teams' crests on their own: they'd wait behind every channel's logo, some on servers that never answer. */
     private val CRESTS: ExecutorService = Executors.newFixedThreadPool(2)
@@ -39,7 +42,8 @@ internal object LiveLogos {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return null
         synchronized(MEMORY) {
             val b = MEMORY[url]
-            if (b != null || FAILED.contains(url)) return b
+            val failed = FAILED[url]
+            if (b != null || failed != null && SystemClock.elapsedRealtime() - failed < AGAIN) return b
             val asked = PENDING[url]
             if (asked != null) {
                 if (loaded != null && asked.size < MAX_TOLD) asked.add(loaded)
@@ -59,7 +63,12 @@ internal object LiveLogos {
             val got = b
             val dark = got != null && dark(got)
             val tell = synchronized(MEMORY) {
-                if (got != null) MEMORY[url] = got else FAILED.add(url)
+                if (got != null) {
+                    MEMORY[url] = got
+                    FAILED.remove(url)
+                } else {
+                    FAILED[url] = SystemClock.elapsedRealtime()
+                }
                 if (dark) DARK.add(got!!)
                 PENDING.remove(url)
             }
@@ -72,7 +81,7 @@ internal object LiveLogos {
     @JvmStatic
     fun failed(url: String?): Boolean {
         synchronized(MEMORY) {
-            return url != null && FAILED.contains(url)
+            return url != null && FAILED.containsKey(url)
         }
     }
 

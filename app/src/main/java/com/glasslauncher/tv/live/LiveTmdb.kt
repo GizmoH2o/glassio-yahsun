@@ -352,7 +352,7 @@ internal object LiveTmdb {
         try {
             val all = JSONObject()
             var n = 0
-            for ((key, i) in FOUND) {
+            for ((key, i) in FOUND.entries.sortedByDescending { AT[it.key] ?: 0L }) {      // the newest are kept
                 if (n++ >= MAX) break
                 val at = AT[key]
                 all.put(key, JSONObject().put("id", i.id).put("tv", i.tv).put("age", i.age).put("score", i.score)
@@ -360,7 +360,7 @@ internal object LiveTmdb {
                     .put("cast", i.cast).put("backdrop", i.backdrop).put("poster", i.poster).put("at", at ?: 0L)
                     .put("r", RATINGS))
             }
-            for ((key, value) in NONE) {
+            for ((key, value) in NONE.entries.sortedByDescending { it.value }) {
                 if (n++ >= MAX) break
                 all.put(key, JSONObject().put("none", true).put("at", value))
             }

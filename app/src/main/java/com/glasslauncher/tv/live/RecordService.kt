@@ -72,7 +72,9 @@ internal class RecordService : Service() {
                 wifi = w
                 w.setReferenceCounted(false)
                 w.acquire()
-            } else if (!on && awake != null) {
+            } else if (on) {
+                awake!!.acquire(12 * 3600_000L)      // another recording begun: twelve hours from now again
+            } else if (awake != null) {
                 if (awake!!.isHeld) awake!!.release()
                 if (wifi != null && wifi!!.isHeld) wifi!!.release()
                 awake = null

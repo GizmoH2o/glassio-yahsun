@@ -123,8 +123,15 @@ internal object LiveReliability {
     fun clear(c: Context) {
         synchronized(this) {
             troubles = HashMap()
+            LiveSave.flush()
             file(c).delete()
         }
+    }
+
+    /** Another playlist: its own are read again. */
+    @JvmStatic
+    fun forget() {
+        synchronized(this) { troubles = null }
     }
 
     /** The failures, read once. */
@@ -163,14 +170,7 @@ internal object LiveReliability {
             }
         } catch (ignored: JSONException) {
         }
-        val text = o.toString()
-        val f = file(c)
-        Thread({
-            try {
-                Xtream.write(f, text)
-            } catch (ignored: IOException) {
-            }
-        }, "source-trouble").start()
+        LiveSave.later(file(c), o.toString())
     }
 
     private fun file(c: Context): File = File(c.applicationContext.filesDir, "live-source-trouble.json")

@@ -232,6 +232,17 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         invalidate()
     }
 
+    /** The channels were read again: the guide on category `category`, on channel `id`'s row (gone: the row there). */
+    fun relisted(category: Int, id: Int?) {
+        gCat = category
+        val rows = guideChannels()
+        val i = rows.indexOfFirst { it.id == id }
+        gRow = if (i >= 0) i else Math.max(0, Math.min(gRow, rows.size - 1))
+        gTop = scroll(gRow, gTop, G_ROWS, rows.size)
+        guideGroups.relisted()
+        if (view.mode == GUIDE) aimGuide(true)
+    }
+
     /** The guide on the category the playing channel came from (Live: the first time, to pick a channel). */
     fun openGuide() {
         openGuide(view.playCat)
@@ -744,6 +755,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
     private fun jumpGuide(t: Long) {
         val rows = guideChannels()
         if (rows.isEmpty()) return
+        gRow = Math.min(gRow, rows.size - 1)
         val now = System.currentTimeMillis()
         val last = now + LiveOptions.daysAhead(context) * DAY - 2 * HOUR
         gCol = 1
@@ -1060,6 +1072,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             if (code == KeyEvent.KEYCODE_DPAD_LEFT) guideGroups.openGuideGroups()
             return
         }
+        gRow = Math.min(gRow, rows.size - 1)      // fewer rows than a moment ago (a favorite gone, the list read again)
         val list = if (gRow < rows.size) guideShows.programs(rows[gRow]) else null
         val at = programAt(list, gTime)
         if (rows[gRow].smart && (ok(code) || code == KeyEvent.KEYCODE_INFO)) {
@@ -1161,6 +1174,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
     fun guideMoved() {
         val rows = guideChannels()
         if (rows.isEmpty()) return
+        gRow = Math.min(gRow, rows.size - 1)
         val now = System.currentTimeMillis()
         val floor = guideShows.guideFloor(rows[gRow], now)
         if (gTime < floor) gTime = floor

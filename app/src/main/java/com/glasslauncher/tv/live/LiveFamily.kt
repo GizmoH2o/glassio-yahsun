@@ -202,6 +202,21 @@ internal object LiveFamily {
     @JvmStatic
     fun hidden(c: Context): MutableSet<Int> = ids(rules(c).optString("hide", ""))
 
+    /** The age the PIN is asked from (a Kids profile's own when set); 0 with no lock or no PIN. */
+    @JvmStatic
+    fun lockAge(c: Context): Int {
+        if (!LiveOptions.hasPin(c)) return 0
+        val kids = kidsAge(c)
+        return if (kids > 0 && LiveProfiles.kids(c)) kids else LiveOptions.ageLock(c)
+    }
+
+    /** Changes with the channels allowed and hidden. */
+    @JvmStatic
+    fun channelsStamp(c: Context): Long {
+        val f = File(c.filesDir, FILE)
+        return if (f.exists()) f.lastModified() * 31 + f.length() else 0L
+    }
+
     private fun rules(c: Context): JSONObject {
         val f = File(c.filesDir, FILE)
         if (!f.exists()) return JSONObject()

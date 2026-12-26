@@ -489,14 +489,7 @@ internal object LiveMerge {
                 for ((key, value) in seen) o.put(key.toString(), value)
             } catch (ignored: JSONException) {
             }
-            val text = o.toString()
-            val app = c.applicationContext
-            Thread {
-                try {
-                    Xtream.write(seenFile(app), text)
-                } catch (ignored: IOException) {
-                }
-            }.start()
+            LiveSave.later(seenFile(c), o.toString())
         }
     }
 
@@ -616,14 +609,7 @@ internal object LiveMerge {
                 for ((key, value) in preferred) o.put(key, value)
             } catch (ignored: JSONException) {
             }
-            val text = o.toString()
-            val app = c.applicationContext
-            Thread {
-                try {
-                    Xtream.write(preferredFile(app), text)
-                } catch (ignored: IOException) {
-                }
-            }.start()
+            LiveSave.later(preferredFile(c), o.toString())
         }
     }
 
@@ -689,13 +675,7 @@ internal object LiveMerge {
 
     private fun save(c: Context, kbps: Int) {
         speedKbps = kbps
-        val app = c.applicationContext
-        Thread {
-            try {
-                Xtream.write(speedFile(app), kbps.toString())
-            } catch (ignored: IOException) {
-            }
-        }.start()
+        LiveSave.later(speedFile(c), kbps.toString())
     }
 
     private fun speedFile(c: Context): File {

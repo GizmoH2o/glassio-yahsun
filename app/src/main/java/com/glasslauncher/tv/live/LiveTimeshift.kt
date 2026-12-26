@@ -243,6 +243,8 @@ internal class LiveTimeshift(c: Context, private val channel: Xtream.Channel?, m
         thread.interrupt()
         Thread({
             try {
+                thread.join(300)
+                conn?.disconnect()      // still reading: its stream is let go of now, not when the provider next sends
                 thread.join(3000)
             } catch (ignored: InterruptedException) {
             }

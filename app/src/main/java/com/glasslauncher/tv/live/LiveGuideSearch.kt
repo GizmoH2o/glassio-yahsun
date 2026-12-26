@@ -140,7 +140,7 @@ internal class LiveGuideSearch(
                 val now = System.currentTimeMillis()
                 var title = ""
                 val ps = XmltvStore.programs(app, id, now - 60_000, now + 60_000)
-                for (p in ps!!) {
+                for (p in ps ?: emptyList()) {
                     if (p.start <= now && p.end > now) {
                         title = p.title
                         break

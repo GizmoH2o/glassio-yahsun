@@ -56,6 +56,9 @@ internal object LivePlaylists {
     private val FILES = arrayOf("live-login.json", "live-channels.json", "live-favorites.json", "live-recent.json",
         "live-sources.json", "live-preferred.json", "live-speed.txt", "live-schedule.json", "live-series.json", "live-watch-next.json",
         "live-resume.json", "live-account.json", "live-guide-shift.txt", LiveWatchTime.FILE)
+    /** Its own too, by its channels' ids, but one set for all the playlists until 5.2 (see [unstash]). */
+    private val SHARED_BEFORE = arrayOf("live-channel-edits.json", "live-groups.json", "live-kids-channels.json", "live-logo-picks.json",
+        "live-logo-shown.json", "live-health.json", "live-source-trouble.json")
     private val OPTION_SETS = arrayOf("hidden", "locked", "separate")
     private const val GUIDE_DB = "live-guide.db"
 
@@ -113,6 +116,7 @@ internal object LivePlaylists {
     /** `id` in use instead of the one now. Live TV loads its channels again after. */
     @JvmStatic
     fun switchTo(c: Context, id: String?) {
+        LiveSave.flush()      // before the lock: a save may be waiting for it
         LiveLock.run(c) { switchToNow(c, id) }
     }
 
@@ -127,7 +131,7 @@ internal object LivePlaylists {
                 stash(c, now)
             }
             journal(c, now, id, true, null)
-            unstash(c, id)
+            unstash(c, id, now)
             setPending(c, "")
             save(c, list, id, null)
             journalDone(c)
@@ -159,6 +163,7 @@ internal object LivePlaylists {
     /** The switch under way when everything stopped, if there was one: the rest of it. */
     @JvmStatic
     fun finish(c: Context) {
+        LiveSave.flush()      // before the lock: a save may be waiting for it
         LiveLock.run(c) { finishNow(c) }
     }
 
@@ -175,7 +180,7 @@ internal object LivePlaylists {
                     AppLog.w("live: finishing a playlist switch")
                     val list = all(c)
                     if (!from.isEmpty() && !o.optBoolean("out")) stash(c, from, true)
-                    if (!to.isEmpty()) unstash(c, to)
+                    if (!to.isEmpty()) unstash(c, to, from.ifEmpty { null })
                     save(c, list, if (to.isEmpty()) null else to, if (back.isEmpty()) null else back)
                 }
             } catch (e: IOException) {
@@ -364,6 +369,7 @@ internal object LivePlaylists {
     /** The one in use put aside, for the sign-in screen (a new account); Back there brings it back. */
     @JvmStatic
     fun startAdding(c: Context) {
+        LiveSave.flush()      // before the lock: a save may be waiting for it
         LiveLock.run(c) { startAddingNow(c) }
     }
 
@@ -382,6 +388,7 @@ internal object LivePlaylists {
     @JvmStatic
     fun cancelAdding(c: Context): Boolean {
         val out = BooleanArray(1)
+        LiveSave.flush()      // before the lock: a save may be waiting for it
         LiveLock.run(c) { out[0] = cancelAddingNow(c) }
         return out[0]
     }
@@ -391,7 +398,7 @@ internal object LivePlaylists {
             val back = returnTo(c)
             if (back == null || active(c) != null) return false
             journal(c, null, back, true, null)
-            unstash(c, back)
+            unstash(c, back, null)
             save(c, all(c), back, null)
             journalDone(c)
             return true
@@ -435,6 +442,7 @@ internal object LivePlaylists {
     @JvmStatic
     fun removeActive(c: Context): String? {
         val out = arrayOfNulls<String>(1)
+        LiveSave.flush()      // before the lock: a save may be waiting for it
         LiveLock.run(c) { out[0] = removeActiveNow(c) }
         return out[0]
     }
@@ -444,13 +452,17 @@ internal object LivePlaylists {
             val list = all(c)
             val now = active(c)
             for (i in list.size - 1 downTo 0) if (list[i].id!! == now) list.removeAt(i)
+            // What it kept goes with it (what an older version kept for them all stays for one put aside then).
+            for (name in FILES) File(c.filesDir, name).delete()
+            if (list.isEmpty() || ownFiles(c, list[0].id!!)) for (name in SHARED_BEFORE) File(c.filesDir, name).delete()
+            forget()
             if (list.isEmpty()) {
                 save(c, list, null, null)
                 return null
             }
             val next = list[0].id
             journal(c, null, next, true, null)
-            unstash(c, next!!)
+            unstash(c, next!!, null)
             save(c, list, next, null)
             journalDone(c)
             return next
@@ -491,7 +503,7 @@ internal object LivePlaylists {
         XmltvStore.release()
         val dir = dir(c, id)
         dir.mkdirs()
-        for (name in FILES) putAside(File(c.filesDir, name), File(dir, name), again)
+        for (name in FILES + SHARED_BEFORE) putAside(File(c.filesDir, name), File(dir, name), again)
         putAside(File(c.cacheDir, "live-epg"), File(c.cacheDir, "live-epg-$id"), again)
         putAside(c.getDatabasePath(GUIDE_DB), c.getDatabasePath("live-guide-$id.db"), again)
         File(c.getDatabasePath(GUIDE_DB).path + "-journal").delete()
@@ -507,6 +519,10 @@ internal object LivePlaylists {
             s.put("guideLinks", opt.getString("guideLinks", "[]"))
             s.put("guideProvider", opt.getBoolean("guideProvider", true))
             s.put("guideMigrated", opt.getBoolean("guideMigrated", false))
+            val languages = JSONObject()
+            for ((k, v) in opt.all) if (v is String && (k.startsWith("audio:") || k.startsWith("text:"))) languages.put(k, v)
+            s.put("languages", languages)
+            s.put("own", true)
             s.put("channel", ui.getInt("channel", -1))
             s.put("category", ui.getString("category", ""))
             Xtream.write(File(dir, "settings.json"), s.toString())
@@ -518,15 +534,45 @@ internal object LivePlaylists {
         val e = opt.edit()
         for (k in OPTION_SETS) e.remove(k)
         e.remove("guideUrl").remove("fullGuide").remove("guideLinks").remove("guideProvider").remove("guideMigrated")
-        for (k in opt.all.keys) if (k.startsWith("guideStatus:")) e.remove(k)
+        for (k in opt.all.keys) if (k.startsWith("guideStatus:") || k.startsWith("audio:") || k.startsWith("text:")) e.remove(k)
         e.commit()
         ui.edit().clear().commit()
-        LiveMerge.forget()
+        forget()
     }
 
-    private fun unstash(c: Context, id: String) {
+    /** What's kept in memory of the last playlist's channels. */
+    private fun forget() {
+        LiveMerge.forget()
+        LiveHealth.forget()
+        LiveReliability.forget()
+        LiveLogoChoice.forget()
+    }
+
+    /** Whether playlist `id` was put aside with files of its own for its channels' names, groups and the like. */
+    private fun ownFiles(c: Context, id: String): Boolean {
+        val sf = File(dir(c, id), "settings.json")
+        if (!sf.exists()) return true
+        return try {
+            FileInputStream(sf).use { JSONObject(Xtream.read(it)).optBoolean("own") }
+        } catch (e: IOException) {
+            true
+        } catch (e: JSONException) {
+            true
+        }
+    }
+
+    /** `before`: the playlist just put aside. One put aside by an older version has no names, groups… of its own: it keeps those it shared. */
+    private fun unstash(c: Context, id: String, before: String?) {
         val dir = dir(c, id)
-        for (name in FILES) move(File(dir, name), File(c.filesDir, name))
+        if (before != null && !ownFiles(c, id)) for (name in SHARED_BEFORE) {
+            val shared = File(dir(c, before), name)
+            if (shared.exists() && !File(dir, name).exists()) try {
+                shared.copyTo(File(dir, name))
+            } catch (e: IOException) {
+                AppLog.w("live: couldn't copy " + name)
+            }
+        }
+        for (name in FILES + SHARED_BEFORE) move(File(dir, name), File(c.filesDir, name))
         move(File(c.cacheDir, "live-epg-$id"), File(c.cacheDir, "live-epg"))
         move(c.getDatabasePath("live-guide-$id.db"), c.getDatabasePath(GUIDE_DB))
         val sf = File(dir, "settings.json")
@@ -544,7 +590,10 @@ internal object LivePlaylists {
                     }
                     e.putString("guideUrl", s.optString("guideUrl")).putBoolean("fullGuide", s.optBoolean("fullGuide"))
                         .putString("guideLinks", s.optString("guideLinks", "[]")).putBoolean("guideProvider", s.optBoolean("guideProvider", true))
-                        .putBoolean("guideMigrated", s.optBoolean("guideMigrated", false)).commit()
+                        .putBoolean("guideMigrated", s.optBoolean("guideMigrated", false))
+                    val languages = s.optJSONObject("languages")
+                    if (languages != null) for (k in languages.keys()) e.putString(k, languages.optString(k))
+                    e.commit()
                     val u = ui(c).edit()
                     if (s.optInt("channel", -1) >= 0) u.putInt("channel", s.optInt("channel"))
                     u.putString("category", s.optString("category")).commit()
@@ -556,7 +605,7 @@ internal object LivePlaylists {
             }
             sf.delete()
         }
-        LiveMerge.forget()
+        forget()
         LiveSchedule.armAll(c, Ui.tr("outra lista estava em uso", "another playlist was in use"), id)
         LiveSeries.arm(c)
     }

@@ -372,7 +372,16 @@ internal class LiveView(a: Live) : View(a) {
         invalidate()
     }
 
-    fun setLineup(l: Xtream.Lineup, categoryId: String?) {
+    fun setLineup(l: Xtream.Lineup, categoryId: String?, again: Boolean) {
+        // The same playlist's list, read again (`again`): where the guide and the list were, to be put back.
+        val had = again && lineup != null
+        val guideId = if (had) idAt(guidePage.gCat) else null
+        val guideCh = if (had) guidePage.guideChannels().getOrNull(guidePage.gRow)?.id else null
+        val listCat = listPage.cat
+        val listId = if (had) idAt(listCat) else null
+        val listCh = if (had && listCat != SETTINGS_ROW) listPage.channels().getOrNull(listPage.ch)?.id else null
+        val listAt = listPage.ch
+        val playId = if (had) idAt(playCat) else null
         lineup = l
         categoryCountry = l.countries ?: LiveCountry.categories(l)     // made with the list, off this thread
         val forHome = categoryCountry
@@ -412,6 +421,19 @@ internal class LiveView(a: Live) : View(a) {
         if (playing != null) {
             val list = l.categories[listPage.cat].channels
             for (i in 0 until list.size) if (list[i].id == playing.id) listPage.ch = i
+        }
+        if (had) {
+            playCat = indexOf(playId)
+            guidePage.relisted(indexOf(guideId), guideCh)
+            if (mode == LIST) {
+                if (listCat == SETTINGS_ROW) listPage.cat = SETTINGS_ROW
+                else {
+                    listPage.cat = indexOf(listId)
+                    val list = listPage.channels()
+                    val i = list.indexOfFirst { it.id == listCh }
+                    listPage.ch = if (i >= 0) i else Math.max(0, Math.min(listAt, list.size - 1))
+                }
+            }
         }
         if (mode == SIGN_IN) mode = WATCH
         listPage.keepVisible()
@@ -2193,7 +2215,8 @@ internal class LiveView(a: Live) : View(a) {
         if (on) favs.add(channel)
         else for (i in favs.size - 1 downTo 0) if (favs[i].id == channel.id) favs.removeAt(i)
         val ch = channel
-        guideShows.epgIo.execute { Xtream.setFavorite(context, ch, on) }
+        val app = context.applicationContext
+        LiveSave.run { Xtream.setFavorite(app, ch, on) }      // in the order pressed, also when Live TV closes right after
         LiveSpeech.say(this, if (on) Ui.tr("Nos favoritos", "Added to favorites") else Ui.tr("Fora dos favoritos", "Removed from favorites"))
         invalidate()
     }

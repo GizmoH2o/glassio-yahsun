@@ -1411,12 +1411,7 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
 }
 
 /** How many days from [now]'s day to [at]'s (0 today, 1 tomorrow, -1 yesterday), by the TV's calendar. */
-private fun daysBetween(now: Long, at: Long): Int {
-    val a = java.util.Calendar.getInstance().apply { timeInMillis = now }
-    val b = java.util.Calendar.getInstance().apply { timeInMillis = at }
-    fun dayIndex(c: java.util.Calendar) = c.get(java.util.Calendar.YEAR) * 400 + c.get(java.util.Calendar.DAY_OF_YEAR)
-    return dayIndex(b) - dayIndex(a)
-}
+private fun daysBetween(now: Long, at: Long): Int = -com.glasslauncher.tv.live.LiveCatchup.daysAgo(at, now)
 
 /** "Today 01:40", "Tomorrow 23:30", "Friday 11:15", "Mon 3 Nov 20:00". */
 private fun airDay(at: Long, now: Long): String {

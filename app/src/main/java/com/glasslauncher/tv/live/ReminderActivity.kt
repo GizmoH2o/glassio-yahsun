@@ -118,7 +118,6 @@ internal open class ReminderActivity : Activity() {
             if (item == null) finish()
             return
         }
-        chime()
         var it: LiveSchedule.Item?
         try {
             it = LiveSchedule.Item.of(JSONObject(intent.getStringExtra(EXTRA_ITEM)))
@@ -143,6 +142,7 @@ internal open class ReminderActivity : Activity() {
             return
         }
         if (panel != null) return      // a match's panel is up: it stays
+        chime()
         item = it
         val left = it.start - System.currentTimeMillis()
         // A match alert (something followed) always asks: it mustn't cut into what's on by itself.
@@ -180,6 +180,7 @@ internal open class ReminderActivity : Activity() {
     private fun showPanel(alert: LiveSchedule.Item) {
         // The same match again (another channel's alert for it): the panel already has it.
         if (panel != null && item != null && alert.series!! == item!!.series && Math.abs(alert.start - item!!.start) < 15 * 60_000L) return
+        chime()
         item = alert
         if (panel == null) {
             val made = Panel(this)
