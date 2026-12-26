@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.graphicsLayer
@@ -111,8 +112,6 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val series by produceState(emptyList<HeroItem>(), extras.collection) {
         value = if (extras.collection <= 0) emptyList() else withContext(Dispatchers.IO) { app.recs.collection(extras.collection) }
     }
-    // A video from Trailers & more, playing full screen.
-    var videoOn by remember(item.key) { mutableStateOf<String?>(null) }
     val videosEntry = remember { RowEntry() }
     val seriesEntry = remember { RowEntry() }
     val links by produceState(emptyList<StreamLinks.Link>(), item.key) {
@@ -135,41 +134,65 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val mine by app.library.mine.collectAsState()
     val inLibrary = com.glasslauncher.tv.data.Library.among(mine, item)
     val kids = st.kidsMode
-    var trailerOn by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     val iconsReq = remember { FocusRequester() }
     val scroll = rememberScrollState()
 
-    // The trailer on the page (not the Trailer button's, which fills the screen): after a few seconds at the top of the
-    // page, with sound; gone once the page is scrolled, another app opens it, or it ends.
+    // The trailer on the page: by itself after a few seconds at the top of it, with sound, or the one chosen (the Trailer
+    // button, a card in Trailers & more). Gone once the page is scrolled, another app opens it, or it ends.
     // Down from the first screen: the sections (episodes as a list, where to watch, cast, more like this).
     var inDetails by remember(item.key) { mutableStateOf(false) }
     val atTop = !inDetails
-    // Back climbs before it leaves: from the details below (episodes, cast, more) to the top (Play), then out.
+    val trailerAt = remember(item.key) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var inline by remember(item.key) { mutableStateOf(false) }
+    var inlinePlaying by remember(item.key) { mutableStateOf(false) }
+    // The one chosen, and whether from the details below: it comes in as the page's own does, and goes back to its card.
+    var picked by remember(item.key) { mutableStateOf<String?>(null) }
+    var pickedBelow by remember(item.key) { mutableStateOf(false) }
+    var pickedName by remember(item.key) { mutableStateOf("") }
+    // The page stepped aside for it already (after that it waits, untouched, as for the page's own).
+    var pickedShown by remember(item.key) { mutableStateOf(false) }
+    // One was chosen: the page's own doesn't play by itself any more.
+    var chosen by remember(item.key) { mutableStateOf(false) }
+    val playing = picked ?: trailerIds.takeIf { inline }
+    fun pick(ids: String, name: String) {
+        // (The page's own, playing already: it goes on, the page steps aside for it.)
+        if (playing != ids) { inlinePlaying = false; trailerAt.floatValue = 0f }
+        picked = ids; pickedName = name; pickedBelow = inDetails; pickedShown = false; chosen = true
+    }
+    fun trailerOver() { picked = null; inline = false; inlinePlaying = false }
+    // Back climbs before it leaves: a trailer still loading, then from the details below (episodes, cast, more) to the
+    // top (Play), then out.
     val backScope = rememberCoroutineScope()
     BackHandler {
-        if (inDetails) {
+        if (picked != null && !inlinePlaying) trailerOver()
+        else if (inDetails) {
             runCatching { first.requestFocus() }
             backScope.launch { scroll.animateScrollTo(0) }
         } else onClose()
     }
     // Its own setting, not Home's Trailers (which is about the big picture): still never on a TV where trailers keep failing.
     val autoOk = st.titleTrailer && TrailerGuard.allowed(ctx, if (st.trailerMode == "on") "on" else "auto")
-    var inline by remember(item.key) { mutableStateOf(false) }
-    var inlinePlaying by remember(item.key) { mutableStateOf(false) }
-    LaunchedEffect(trailerIds, autoOk, atTop, trailerOn) {
-        if (!atTop || trailerOn) { inline = false; inlinePlaying = false }
-        if (autoOk && trailerIds != null && atTop && !trailerOn && !inline) { delay(TITLE_TRAILER_AFTER_MS); inline = true }
+    LaunchedEffect(trailerIds, autoOk, atTop, picked) {
+        if (picked != null) { if (pickedBelow == atTop) trailerOver(); return@LaunchedEffect }
+        if (!atTop) trailerOver()
+        if (autoOk && trailerIds != null && atTop && !chosen && !inline) { delay(TITLE_TRAILER_AFTER_MS); inline = true }
     }
     val inlineShown = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(inline, inlinePlaying) { inlineShown.animateTo(if (inline && inlinePlaying) 1f else 0f, androidx.compose.animation.core.tween(700)) }
+    LaunchedEffect(playing != null && inlinePlaying) { inlineShown.animateTo(if (playing != null && inlinePlaying) 1f else 0f, androidx.compose.animation.core.tween(700)) }
     // Cinematic: a few seconds into it, untouched, everything but Play fades away; the next button only brings it back.
+    // One chosen: at once.
     var cinematic by remember(item.key) { mutableStateOf(false) }
-    val trailerAt = remember(item.key) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var swallowUp by remember { mutableStateOf(false) }
-    LaunchedEffect(inlinePlaying, app.interaction.longValue, atTop) {
+    LaunchedEffect(inlinePlaying, app.interaction.longValue, atTop, picked) {
+        if (picked != null && pickedBelow) { cinematic = inlinePlaying; return@LaunchedEffect }
         cinematic = false
-        if (inlinePlaying && atTop) { delay(TITLE_CINEMATIC_AFTER_MS); cinematic = true; runCatching { first.requestFocus() } }
+        if (inlinePlaying && atTop) {
+            if (picked == null || pickedShown) delay(TITLE_CINEMATIC_AFTER_MS)
+            cinematic = true; runCatching { first.requestFocus() }
+            // (Its own press may still count as a touch.)
+            delay(600); pickedShown = true
+        }
     }
     // Coming in: the picture first, then each block of words rising into place a moment apart (none with Reduce motion).
     val reduce = LocalReduceMotion.current
@@ -307,7 +330,14 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         .then(if (th.glass && item.background.isBlank() && item.poster.isBlank()) Modifier.themeGround() else Modifier).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
         .onPreviewKeyEvent { ev ->
             val down = ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown
+            val code = ev.nativeKeyEvent.keyCode
             when {
+                // The volume is the trailer's: it isn't a way back from it.
+                cinematic && (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || code == android.view.KeyEvent.KEYCODE_VOLUME_MUTE) -> false
+                // One chosen in the details: any button ends it, back at its card.
+                cinematic && picked != null && pickedBelow && down -> { trailerOver(); cinematic = false; swallowUp = true; true }
+                // Moved on while the one chosen still loads: not wanted any more.
+                picked != null && !inlinePlaying && down && code in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { trailerOver(); false }
                 // Cinematic: OK on Play plays; any other button brings the page back, and does nothing else.
                 cinematic && ev.isSelect -> false
                 cinematic && down -> { cinematic = false; swallowUp = true; true }
@@ -322,14 +352,22 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // Only down in the details (where the sharp picture fades away for it): over the first screen the picture covers
         // it, and one more full-screen picture there cost the TV ~15 ms a frame. Its darkening is painted in (below).
         val frostedOn = frosted != null && th.glass
-        if (frostedOn && (inDetails || dimA > 0.001f)) androidx.compose.foundation.Image(frosted!!, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = (dimA / 0.86f).coerceIn(0f, 1f) })
         // The trailer, under the picture that fades away once it plays (the TV's video plane shows through).
-        if (inline) trailerIds?.let { ids ->
-            HeroTrailer(ids, { inlineShown.value }, onPlaying = { inlinePlaying = true }, onWaiting = { inlinePlaying = false },
+        playing?.let { ids ->
+            var began by remember(ids) { mutableStateOf(false) }
+            HeroTrailer(ids, { inlineShown.value }, onPlaying = { began = true; inlinePlaying = true }, onWaiting = { inlinePlaying = false },
                 // How far through: only while the cinematic view shows it (each change redraws the whole page, 4 a second).
-                muted = false, shade = { uiA }, onProgress = { if (uiA < 0.99f) trailerAt.floatValue = it }) { inline = false; inlinePlaying = false }
+                muted = false, shade = { uiA }, onProgress = { if (uiA < 0.99f) trailerAt.floatValue = it }) {
+                // None of them would play (their owners keep them on YouTube, say): say so, to who asked for it.
+                if (picked == ids && !began) toast(ctx, "This trailer won't play on the TV")
+                if ((picked ?: trailerIds) == ids) trailerOver()
+            }
         }
+        // Down in the details, the ground the page has there: over the trailer, fading into it as the picture does above.
+        val groundA = { (dimA / 0.86f).coerceIn(0f, 1f) * (1f - inlineShown.value) }
+        if (frostedOn && (inDetails || dimA > 0.001f)) androidx.compose.foundation.Image(frosted!!, null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = groundA() })
+        else if (picked != null && pickedBelow) Box(Modifier.fillMaxSize().graphicsLayer { alpha = groundA() }.background(pageBg))
         val pic = shown.background.ifBlank { shown.poster }
         // The picture with its shades painted in, once, off the main thread (as Home's is): the page then draws one solid
         // picture. Shades drawn live over it were see-through full-screen layers, and blending those took a TV's
@@ -368,7 +406,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             center = androidx.compose.ui.geometry.Offset(0f, Float.POSITIVE_INFINITY), radius = 900f)))
         // Cinematic: how far through the trailer is, and that it plays with sound.
         CinematicChrome({ trailerAt.floatValue }, { 1f - uiA }, s)
-        if (baked == null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = dimA }.background(pageBg))
+        if (baked == null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = dimA * (1f - inlineShown.value) }.background(pageBg))
         val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() }
         val screenPx = with(androidx.compose.ui.platform.LocalDensity.current) { screenH.toPx() }
 
@@ -447,7 +485,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                                 if (inLibrary) onDialog(leaveMyList(app, ctx, item))
                                 else { app.library.add(item); toast(ctx, "Added to My List · ${item.name}") }
                             })
-                            if (trailerIds != null) add(Triple("trailer", "Trailer") { trailerOn = true })
+                            if (trailerIds != null) add(Triple("trailer", "Trailer") { trailerIds?.let { pick(it, "") } })
                             if (moreActs.isNotEmpty()) add(Triple("more", "More") { onDialog(MenuDialog(item.name, moreActs, picture = item.poster.ifBlank { item.background },
                                 sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)) })
                         }
@@ -527,7 +565,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // left above for a row's heading.
         val pinTop = remember(headroom, footroom) { KeepInView(headroom, footroom) }
         val pinLeft = remember(edgePx) { PinAt(edgePx) }
-        if (detailsMade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = detailsA; if (!reduce) translationY = (1f - detailsA) * rise }) {
+        if (detailsMade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = detailsA * uiA; if (!reduce) translationY = (1f - detailsA) * rise }) {
             Row(Modifier.fillMaxWidth().height(headerH).padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (14 * s).dp), verticalAlignment = Alignment.Top) {
                 RawText(shown.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width((10 * s).dp))
@@ -712,7 +750,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 PrimeRow(state = videosEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy(((if (appleMotion()) APPLE_GAP else 8f) * s).dp)) {
                     itemsIndexed(extras.videos, key = { _, v -> v.second }) { i, (name, key) ->
-                        VideoCard(name, key, s, videosEntry.of(i).nav(up = above(videosEntry.req), down = below(videosEntry.req), left = edge(i == 0), right = edge(i == extras.videos.lastIndex))) { videoOn = key }
+                        VideoCard(name, key, s, picked == key && !inlinePlaying, videosEntry.of(i).nav(up = above(videosEntry.req), down = below(videosEntry.req), left = edge(i == 0), right = edge(i == extras.videos.lastIndex))) { pick(key, name) }
                     }
                 }
                 }
@@ -797,8 +835,17 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             }
             }
         }
-        if (trailerOn) trailerIds?.let { ids -> TrailerPlayer(ids) { trailerOn = false } }
-        videoOn?.let { key -> TrailerPlayer(key) { videoOn = null } }
+        // One chosen in the details: the title's logo at the top left as above, its own name where Play would be.
+        if (pickedBelow && detailsA > 0.001f && uiA < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - uiA) * detailsA }
+            .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset.Zero, radius = 900f))) {
+            Box(Modifier.padding(start = (EDGE * s).dp, top = (26 * s).dp).width((220 * s).dp)) {
+                Title(shown, st.titleMode.takeIf { it != "hidden" } ?: "text", st.titleScale * 0.7f, s)
+            }
+            Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (18 * s).dp).width((420 * s).dp), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
+                RawText(pickedName, color = Color.White, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Lang.tr("Any button: back to the page"), color = Color.White.copy(alpha = 0.6f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -1116,13 +1163,21 @@ private class PinAt(private val at: Float) : androidx.compose.foundation.gesture
 
 /** A video in Trailers & more: its YouTube picture, its name under it; OK plays it full screen. */
 @Composable
-private fun VideoCard(name: String, key: String, s: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun VideoCard(name: String, key: String, s: Float, loading: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width((150 * s).dp).scrollInside(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
         Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused).background(LocalTheme.current.surfaceHi), contentAlignment = Alignment.Center) {
             AsyncImage("https://img.youtube.com/vi/$key/hqdefault.jpg", name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.size((20 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) { PlayGlyph(Modifier.size((7 * s).dp), Ds.Ink) }
+            // Pressed, until it plays: a light going round its play.
+            if (loading) {
+                val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "trailer").animateFloat(0f, 360f,
+                    androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "turn")
+                androidx.compose.foundation.Canvas(Modifier.size((27 * s).dp).graphicsLayer { rotationZ = turn.value }) {
+                    drawArc(Color.White, -90f, 100f, false, style = androidx.compose.ui.graphics.drawscope.Stroke((1.8f * s).dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+            }
         }
         RawText(name, color = if (focused) LocalTheme.current.ink else Text2, fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

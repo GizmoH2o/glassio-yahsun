@@ -1086,6 +1086,7 @@ Resume in its app: Stremio plays it where you left off; Nuvio opens on it (its l
 Resume in its app	In der App fortsetzen
 As other cards	Wie andere Karten
 Any other button: back to the page	Jede andere Taste: zurück zur Seite
+Any button: back to the page	Beliebige Taste: zurück zur Seite
 OK · More info	OK · Mehr Infos
 Navigation sounds	Navigationstöne
 A soft tick as the selection moves, a click on OK, as on Apple TV (Live TV too)	Ein leises Ticken beim Bewegen der Auswahl, ein Klick bei OK, wie bei Apple TV (auch in Live-TV)

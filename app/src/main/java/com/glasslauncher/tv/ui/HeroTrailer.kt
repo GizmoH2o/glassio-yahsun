@@ -239,24 +239,6 @@ private fun releaseTrailer(v: WebView) {
     Handler(Looper.getMainLooper()).postDelayed({ runCatching { v.stopLoading(); v.loadUrl("about:blank"); v.destroy() } }, 300)
 }
 
-/** A trailer full screen with its sound (a title page's Trailer). Back, or its end, closes it. */
-@Composable
-fun TrailerPlayer(ids: String, onClose: () -> Unit) {
-    androidx.activity.compose.BackHandler { onClose() }
-    AndroidView(
-        factory = { ctx ->
-            var played = false
-            trailerViewOf(ctx, ids, muted = false, texture = false, onPlaying = { played = true }, onWaiting = {}, onEnded = {
-                // None of its trailers would play (their owners keep them on YouTube, say): say so, not just back again.
-                if (!played) toast(ctx, "This trailer won't play on the TV")
-                onClose()
-            })
-        },
-        onRelease = { releaseAny(it) },
-        modifier = Modifier.fillMaxSize(),
-    )
-}
-
 /**
  * A trailer in an opened poster card's picture (Settings › Home › Trailer in the open card): muted, in a small window of
  * its own laid over the picture ([modifier]'s place), [insetPx] inside it (the card's focus outline stays seen), its fade
