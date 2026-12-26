@@ -2,7 +2,7 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
-## Unreleased
+## 6.0.0 — 2026-12-26
 
 **A new Sport page: Matchday**
 - The game that matters fills the screen in its teams' colours, with the score, the clock, and Watch, Channels, Remind me or Record on it. The day's games are in a row below: move along it and the big game changes.

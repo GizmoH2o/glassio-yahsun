@@ -226,7 +226,7 @@ internal fun legibleSp(size: Float, s: Float): Float {
     return TEXT_STEPS.minBy { kotlin.math.abs(it - lifted) } * s
 }
 
-private fun legibleSize(size: TextUnit, s: Float): TextUnit =
+internal fun legibleSize(size: TextUnit, s: Float): TextUnit =
     if (size.type != androidx.compose.ui.unit.TextUnitType.Sp) size else androidx.compose.ui.unit.TextUnit(legibleSp(size.value, s), androidx.compose.ui.unit.TextUnitType.Sp)
 
 /** A line height written for [size]: grown as much as the text, so lines don't run into each other. */

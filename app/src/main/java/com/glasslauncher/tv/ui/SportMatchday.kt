@@ -531,8 +531,9 @@ private fun MatchdayHero(
         if (split) {
             // The crests give way to a larger text size: the names and the buttons keep their room.
             val crest = (buttonsTop - 107f - 8f - 36f * grow - 14f).coerceIn(64f, 118f)
-            Side(g.match!!.homeLogo, g.home, g.homeColor, crest, s, Modifier.align(Alignment.TopStart).padding(start = (EDGE * s).dp))
-            Side(g.match.awayLogo, g.away, g.awayColor, crest, s, Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp))
+            val names = sideSize(g.home, g.away, s)
+            Side(g.match!!.homeLogo, g.home, g.homeColor, crest, names, s, Modifier.align(Alignment.TopStart).padding(start = (EDGE * s).dp))
+            Side(g.match.awayLogo, g.away, g.awayColor, crest, names, s, Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp))
             if (g.scored) Column(Modifier.align(Alignment.TopCenter).padding(top = (111 * s).dp).width((440 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val h = g.match.homeScore.toString()
                 val a = g.match.awayScore.toString()
@@ -611,14 +612,31 @@ internal fun ChannelWords(text: String, country: String, color: Color, size: Flo
     }
 }
 
+/** The two teams' names, alike: the largest size at which each, as it is drawn, fits on one line; 0 when one needs two. */
 @Composable
-private fun Side(logo: String, name: String, ground: Int, crest: Float, s: Float, modifier: Modifier) {
-    Column(modifier.padding(top = (107 * s).dp).width((210 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun sideSize(home: String, away: String, s: Float): Float {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.material3.LocalTextStyle.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return androidx.compose.runtime.remember(home, away, s, style, density) {
+        val room = with(density) { (SIDE * s).dp.toPx() }
+        listOf(24f, 19f).firstOrNull { size ->
+            listOf(home, away).all { measurer.measure(it, style.copy(fontSize = legibleSize((size * s).sp, s), fontWeight = FontWeight.ExtraBold), maxLines = 1, softWrap = false).size.width <= room }
+        } ?: 0f
+    }
+}
+
+/** How wide a team's side is, in the page's units. */
+private const val SIDE = 210f
+
+@Composable
+private fun Side(logo: String, name: String, ground: Int, crest: Float, oneLine: Float, s: Float, modifier: Modifier) {
+    Column(modifier.padding(top = (107 * s).dp).width((SIDE * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
         SportCrest(logo, name, ground, crest, s)
         Spacer(Modifier.height((8 * s).dp))
-        // One line where it fits at full size; a long name smaller, on two.
-        val long = name.length > 15
-        RawText(name, color = Color.White, fontSize = ((if (long) 15.5f else 24f) * s).sp, lineHeight = ((if (long) 18f else 28f) * s).sp,
+        // One line where both teams' names fit on one; smaller, on two, where they don't.
+        val long = oneLine == 0f
+        RawText(name, color = Color.White, fontSize = ((if (long) 15.5f else oneLine) * s).sp, lineHeight = ((if (long) 18f else 28f) * s).sp,
             fontWeight = FontWeight.ExtraBold, maxLines = if (long) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

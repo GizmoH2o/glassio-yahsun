@@ -20,8 +20,7 @@ Home Assistant hooks. Built with Kotlin and Jetpack Compose. Tested on the Googl
 | ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![My List](docs/screenshots/05-my-list.jpg) |
 | ![Search](docs/screenshots/06-search.jpg) | ![A title's page](docs/screenshots/07-title.jpg) |
 | ![Episodes as stills](docs/screenshots/08-episodes.jpg) | ![The wide card](docs/screenshots/16-wide-card.jpg) |
-| ![Sport](docs/screenshots/14-sport.jpg) | ![Match pictures](docs/screenshots/17-match-pictures.jpg) |
-| ![News](docs/screenshots/15-news.jpg) | |
+| ![Sport](docs/screenshots/14-sport.jpg) | ![News](docs/screenshots/15-news.jpg) |
 | ![Control Center](docs/screenshots/10-control-center.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
 | ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
 | ![Settings](docs/screenshots/09-settings.jpg) | |
@@ -31,16 +30,9 @@ Home Assistant hooks. Built with Kotlin and Jetpack Compose. Tested on the Googl
 | | |
 |---|---|
 | ![Live TV page](docs/screenshots/20-live-tv-page.jpg) | ![TV guide](docs/screenshots/23-guide.jpg) |
-| ![Player](docs/screenshots/21-player.jpg) | ![Audio & Subtitles and More, as tabs](docs/screenshots/22-player-tabs.jpg) |
-| ![Channels](docs/screenshots/25-channels.jpg) | ![Moments asks first, so it never spoils a match](docs/screenshots/26-moments.jpg) |
+| ![Player](docs/screenshots/21-player.jpg) | ![Settings over the channel](docs/screenshots/22-player-settings.jpg) |
+| ![Looking through channels while watching](docs/screenshots/25-channels.jpg) | ![Moments asks first, so it never spoils a match](docs/screenshots/26-moments.jpg) |
 | ![Show page](docs/screenshots/27-show-page.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |
-
-**Live TV designs**
-
-| | |
-|---|---|
-| ![Design gallery](docs/screenshots/30-design-gallery.jpg) | ![Apple TV](docs/screenshots/31-design-apple-tv.jpg) |
-| ![Netflix](docs/screenshots/32-design-netflix.jpg) | |
 
 **Phone remote**
 
@@ -59,7 +51,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 **One design, like Apple TV**
 - **The theme styles every screen**, Live TV included: Frosted Glass, Still Glass, Dynamic Glass and Clear are glass everywhere, Black AMOLED is black, and Black on white is a full light mode.
-- **Page look** (Settings › Look › More look settings: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. My List shows six posters a row with the selected one's name under it; Settings shows what the selected row does beside the list.
+- **Page look** (Settings › Look › More look settings: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. My List shows six posters a row with the selected one's name under it; Settings shows a small Home, guide or player that follows what you choose.
 - **The top bar stays out of the way**: hidden in a page, it comes down when you go up to it, and Back goes up to it first.
 - **Top Shelf** (Settings › Home › Apps and icons): in your apps, the selected one shows its titles in a band at the top: what you're watching in it, what's on that service, or the song a music app is playing. The Apps folder shows titles from the apps in it.
 - **Control Center** (the top bar's switch button): a glass column with Who's watching, the sleep timer, mute, volume, picture, sound, Bluetooth and your inputs.
@@ -67,7 +59,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 - **Light and dark by themselves** (Settings › Look): Black on white by day and your own look at night, by sunrise and sunset where your weather city is, or by hours you set.
 - **Episodes as stills** (Settings › Home › Posters and cards): seasons in a row and each episode as a picture, as on Apple TV, or the list.
 - **Search's keyboard in one row** (Settings › Home › Search › Keyboard), as on Apple TV; Live TV's own search follows it.
-- **Live TV's player as on tvOS**: Audio & Subtitles and More are tabs of one card, opened with Down from the player's buttons.
+- **Settings over the channel**: captions, sound, source, picture and the sleep timer are tiles along the bottom of the picture, which goes on playing above them (the remote's blue button, or the player's captions button).
 
 **Sport, News and the wide cards**
 - **Sport page** (in the top bar): the game that matters fills the screen in its teams' colours, the day's games in a row below, and a schedule of today and tomorrow by sport. Two days of the guide, live broadcasts only.
@@ -80,8 +72,8 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 - **Ask for a show**: type or dictate a title, an actor or a genre on the phone, and the TV's Search opens with it.
 
 **Live TV**
-- An IPTV player for Xtream Codes, M3U links and MAG portals, with a full guide, favorites, pause and rewind live TV, catch-up (Xtream, and M3U lists with `catchup` attributes), recordings, Multiview, profiles (with a Kids one), reminders and live scores. Its default design is Glassio's own: clear glass over graphite, a white focus, round corners. **Designs** (Settings › Live TV › Live TV design) change the whole look to match Apple TV, YouTube TV, NOW, Sky, Sling, Hulu, Netflix, Prime Video, Disney+, Max, Plex or Pluto TV: the colors, the focus, the corners, the guide's layout, the info bar and the lettering. **Custom** takes each of those parts from any design. It runs in its own process, so video never weighs on the home screen.
-- **Live TV page** (menu → Live TV): the channel you watched last, the TV guide, search, then *On now* on your favorite and recent channels, *Sports live now* and *Starting soon*.
+- An IPTV player for Xtream Codes, M3U links and MAG portals, with a full guide, favorites, pause and rewind live TV, catch-up (Xtream, and M3U lists with `catchup` attributes), recordings, Multiview, profiles (with a Kids one), reminders and live scores. Its default design is Glassio's own: clear glass over graphite, a white focus, round corners. **Designs** (Settings › Live TV › Live TV design) change the whole look to match Apple TV, YouTube TV, NOW, Sky, Sling, Hulu, Netflix, Prime Video, Disney+, Max, Plex or Pluto TV: the colors, the focus, the corners, the guide's layout and the lettering. **Custom** takes each of those parts from any design. It runs in its own process, so video never weighs on the home screen.
+- **Live TV page** (menu → Live TV): the channel you're on fills the screen, with Watch, Start over, TV guide and Search; your channels are in one row below: *Recently watched*, *Favorites*, *Sports live now* or *Starting soon*.
 - **TV guide**: each channel's number before its name; Back goes straight back to the channel, full screen.
 - **Country tags** beside channel names (US, UK, CA, ARABIC…; in the guide at the bottom right, under the catch-up mark) and **channels by voice** ("Play TLC USA on Glassio Yahsun"; inside Live TV "Watch TLC USA" — a name on its own searches), each with its own switch.
 - **Favorites by voice**: "Add TLC to favourites", "Remove TLC from favourites".
@@ -94,7 +86,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 - A **kick-off alert** when a team you follow starts playing: Watch, Small window or Not now.
 
 **Following**
-- **Following** (menu → Following): follow a team or a show; its next match shows in a spotlight with the live score, then what's coming up, the same match on other channels, replays and shows. A team's page lists its next 7 days with Remind and Record.
+- **Following** (menu → Following): follow a team or a show; each is a card in its own colours that opens with its next game, how long until it starts, and Remind me or Watch. A team's page has its next games, results and table; **Follow more** shows every league with its teams' crests.
 - **Followed matches on the screensaver**: your team's next match (within 18 hours) on a glass card under the clock, with LIVE and the score near kick-off, in Glassio's screensaver and as the system screensaver (Settings › Accounts and system › Screensaver › *Followed matches*).
 
 **Backup and restore**
@@ -103,7 +95,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 **Menu, Library and themes**
 - **Menu** at the settings button, like the Apple TV Control Center: clock, date, weather (high / low, feels like, humidity, wind, city), then Library, Glassio settings, Android settings, Wi-Fi and Themes. It opens when you go up to the button (or with OK, or never: Settings › Home › Top menu), and every part can be hidden.
-- **My List**: **My List** on the big picture saves the title. Six posters a row (five with the Classic page look), filters for Films, Series and each list; OK opens the title, hold OK removes it. It also shows your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code) and your **Trakt watchlist**; + can save to both.
+- **My List**: **My List** on the big picture saves the title. Six posters a row (five with the Classic page look), filters for Films, Series and each list; OK opens the title, hold OK opens its menu, which can take it out of each list it's in. It also shows your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code) and your **Trakt watchlist**; + can save to both.
 - **Themes**: Black on white, Black AMOLED, Liquid, Clear, Glass still, Glass is glass — for every screen, your apps' tiles and the menu. *Colour on focus* and the **focus plate** (White, Dark, Glass or Black AMOLED behind the selected icon) work on your apps on Home and in the Apps folder.
 
 **System**
@@ -286,8 +278,7 @@ Each setting can be changed on its own (the mode then shows *Custom*):
 - **Glass detail**: resolution of the picture the glass bends (480 px, or 720 px for crisper glass).
 - Picture quality, slide transition, glass refraction.
 
-In Settings, rows changed with ◀ ▶ (and app order) only change after you press **OK** on them; OK or Back
-again when done. Moving down the list never changes a value by accident.
+In Settings, OK on a row shows its choices with the current one marked; moving along the list never changes a value by accident.
 
 ### Artwork
 Settings › Home › Big picture › **Artwork**: Main (TMDB), Second picture, Highest resolution, or the add-on's own picture.
