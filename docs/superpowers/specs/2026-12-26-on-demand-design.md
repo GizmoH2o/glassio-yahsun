@@ -24,7 +24,11 @@ with progress kept in Stremio, Nuvio or both. Stremio and Nuvio stay as they are
 Not known yet: whether the provider's ids are right against TMDB (only that they agree among themselves), the files'
 codecs, and whether avi plays.
 
-## Accounts (from the apps' public code; no write tried yet)
+## Accounts (from the apps' public code)
+
+Tried on 2026-12-26 with the user's Nuvio account: a film left part way showed in Nuvio's Continue Watching with the right
+time left, a finished episode was ticked, and both came out again. **Stremio's write is untried:** Glassio isn't signed
+in to Stremio on the TV used.
 
 - Nuvio: `sync_push_watch_progress`, `p_entries` of content_id, content_type, video_id, season, episode, position and
   duration (ms), last_watched, progress_key (`tt…` or `tt…_s1e2`). Glassio already reads it, and writes watched.
@@ -65,8 +69,8 @@ codecs, and whether avi plays.
   same player, which loads it once this one's file is all in: one connection at a time. About two minutes of it, less
   of very big files (a quarter of the app's memory, 112 MB at most). It then goes on with no opening. Not for one that
   resumes in its middle. When it couldn't load, the next one opens as usual.
-- **Are you still watching?** After 3 episodes in a row with no button pressed (2 to 5, or never), it pauses and asks;
-  after 5 minutes with no answer it closes, the place kept.
+- **Are you still watching?** After 3 episodes in a row with no button pressed (2 to 5, or never), it pauses and asks
+  once the story is over (at the credits, or at the very end when their time isn't known); after 5 minutes with no answer it closes, the place kept.
 - **One stream at a time:** Live TV's stream stops first. When recordings hold the account's streams, it says which.
   Failures say whether it was the connection limit, a missing file or a format the TV can't play.
 - **Tracking:** position on pause, on leaving and once a minute; finished at 92%, as Continue Watching counts it. To

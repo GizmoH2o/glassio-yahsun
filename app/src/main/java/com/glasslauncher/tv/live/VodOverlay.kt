@@ -41,6 +41,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val BUTTONS = 1
         const val LINE = 2
         /** The opening: how faint the logo is where it isn't full yet, and the soft edge of the full part. */
+        /** How far the darker middle behind the logo reaches: past the sides, so no edge shows. */
+        private const val POOL = 1250f
         const val FAINT = 0.28f
         const val EDGE = 70f
         const val LOGO_W = 760f
@@ -133,7 +135,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         k = w / 1920f
-        pool = RadialGradient(0f, 0f, 820 * k, intArrayOf(0xB3000000.toInt(), 0x80000000.toInt(), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        pool = RadialGradient(0f, 0f, POOL * k, intArrayOf(0x80000000.toInt(), 0x6B000000, 0x42000000, 0x1A000000, 0), floatArrayOf(0f, 0.3f, 0.55f, 0.78f, 1f), Shader.TileMode.CLAMP)
         LiveTheme.overVideo {
             title = shadowed(Ui.text(Ui.displaySemibold, 72 * k, WHITE), 10f, 0xB3000000.toInt())
             title.letterSpacing = 0.008f
@@ -548,7 +550,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             c.scale(1f, 0.55f)
             fill.shader = pool
             fill.color = -1
-            c.drawCircle(0f, 0f, 820 * k, fill)
+            c.drawCircle(0f, 0f, POOL * k, fill)
             fill.shader = null
             c.restore()
         }

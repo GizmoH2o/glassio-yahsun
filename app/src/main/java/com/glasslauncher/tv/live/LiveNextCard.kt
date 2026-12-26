@@ -131,7 +131,7 @@ internal class LiveNextCard(private val view: android.view.View) {
         val wide = if (still != null) W + STILL else W
         val x0 = (1920 - LiveTheme.edge() - wide) * k
         val x = if (still != null) x0 + STILL * k else x0      // where the words' part begins
-        val y = (if (high) 72f else 1080 - 72 - H) * k
+        val y = (if (high) 124f /* under the clock */ else 1080 - 72 - H) * k
         val pad = 30 * k
         val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
         r.set(x0, y, x0 + wide * k, y + H * k)
