@@ -360,10 +360,12 @@ class MainActivity : ComponentActivity() {
         if ((i?.getIntExtra("open_tmdb", 0) ?: 0) > 0) {
             val id = i!!.getIntExtra("open_tmdb", 0); val tv = i.getBooleanExtra("open_tmdb_tv", false)
             val name = i.getStringExtra("open_tmdb_name").orEmpty(); val year = i.getStringExtra("open_tmdb_year").orEmpty()
+            val back = i.getStringExtra("open_tmdb_back").orEmpty()
             app.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 val t = com.glasslauncher.tv.data.TitleFromTmdb.of(app, id, tv, name, year)
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    if (t != null) app.requestTitle.value = t else if (name.isNotBlank()) app.requestSearch.value = name
+                    if (t != null) { app.requestTitleBack = back; app.requestTitle.value = t }
+                    else if (name.isNotBlank()) { app.requestSearchBack = back; app.requestSearch.value = name }
                 }
             }
         }

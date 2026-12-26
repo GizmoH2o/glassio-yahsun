@@ -301,6 +301,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     /** A title's page: the titles gone through (More like this adds to it; Back goes back), and the page it was opened from. */
     val titleStack = remember { androidx.compose.runtime.mutableStateListOf<com.glasslauncher.tv.data.HeroItem>() }
     var titleFrom by remember { mutableStateOf(Screen.Home) }
+    /** "live": opened from Live TV (its More info), Back goes back there. */
+    var titleBack by remember { mutableStateOf("") }
     var restoreFocus by remember { mutableIntStateOf(0) }
     var seenRestore by remember { mutableIntStateOf(0) }
     val searchQuery = remember { mutableStateOf("") }
@@ -312,7 +314,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         val prime = settings.primeMotion && !settings.reduceMotion
         if (prime) { if (screen == Screen.Home && !com.glasslauncher.tv.data.Browse.isPage(item)) TitleFlight.open(item) else TitleFlight.now.value = null }
         else if (!settings.reduceMotion && !com.glasslauncher.tv.data.Browse.isPage(item)) CardFlight.start(item)
-        if (screen != Screen.Title) { titleFrom = screen; titleStack.clear() }
+        if (screen != Screen.Title) { titleFrom = screen; titleStack.clear(); titleBack = "" }
         titleStack.add(item)
         onScreen(Screen.Title)
     }
@@ -324,6 +326,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             titleStack.clear()
             if (titleFrom == Screen.Home) restoreFocus++
             onScreen(titleFrom)
+            if (titleBack == "live") {
+                titleBack = ""
+                runCatching { ctx.startActivity(com.glasslauncher.tv.live.HomeApps.liveIntent(ctx, -1, false)) }
+            }
         }
     }
     // OK on the Posters screensaver: that title's page, rising in on its own (no card it came from).
@@ -340,10 +346,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { app.requestTitle.value }.collect { t ->
             if (t == null || !com.glasslauncher.tv.AskFor.takes(com.glasslauncher.tv.AskFor.owner(0, app.frontHome), me)) return@collect
+            val back = app.requestTitleBack
+            app.requestTitleBack = ""
             app.requestTitle.value = null
             CardOrigin.coords = null
             delay(120)
+            if (back == "live") titleStack.clear()      // a title left open here: one Back is enough
             openTitleNow(t)
+            if (back == "live") titleBack = back
         }
     }
     // Search asked for from elsewhere (Live TV's More info with no title page): its words, on Titles.

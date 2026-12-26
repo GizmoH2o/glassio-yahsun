@@ -57,6 +57,8 @@ internal object LiveTmdb {
     private var changes = 0
     /** The ratings' version: 2 asks IE, CA and AU too. */
     private const val RATINGS = 2
+    /** The name rule's version (LiveTmdbMatch.same): 2 takes "Pacific Rim Uprising" for "Pacific Rim: Uprising". */
+    private const val NAMES = 2
 
     @JvmStatic
     fun changes(): Int {
@@ -347,6 +349,8 @@ internal object LiveTmdb {
                     val at = o.optLong("at")
                     if (now - at > KEEP) continue
                     if (o.optBoolean("none")) {
+                        // Not found under a stricter name rule: asked again.
+                        if (o.optInt("r") < NAMES) continue
                         NONE[name] = at
                         continue
                     }
@@ -391,7 +395,7 @@ internal object LiveTmdb {
             }
             for ((key, value) in NONE.entries.sortedByDescending { it.value }) {
                 if (n++ >= MAX) break
-                all.put(key, JSONObject().put("none", true).put("at", value))
+                all.put(key, JSONObject().put("none", true).put("at", value).put("r", NAMES))
             }
             Xtream.write(file(c), all.toString())
         } catch (e: IOException) {

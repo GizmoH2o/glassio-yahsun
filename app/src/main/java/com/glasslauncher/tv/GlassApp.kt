@@ -158,6 +158,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     val folderToggle = androidx.compose.runtime.mutableIntStateOf(0)
     /** Set by `am start ... --ei open_settings <tab>`: opens Settings on that tab. */
     val requestSettings = androidx.compose.runtime.mutableIntStateOf(-1)
+    /** "live": Back from the title asked for goes back to Live TV. */
+    @Volatile var requestTitleBack = ""
     /** A title to open on Home (OK on the Posters screensaver): its More info page, then cleared. */
     val requestTitle = androidx.compose.runtime.mutableStateOf<com.glasslauncher.tv.data.HeroItem?>(null)
     /** Words to look for in Search (on Titles): Live TV's More info on a programme with no title page of its own. */

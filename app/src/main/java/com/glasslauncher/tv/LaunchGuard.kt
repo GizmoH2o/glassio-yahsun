@@ -13,7 +13,7 @@ object LaunchGuard {
 
     /** What any app may ask: pages, a title, a search, the small Live TV window (read from Glassio's own file). */
     private val OPEN = AskFor.REQUESTS.toSet() + setOf(
-        "open_tmdb", "open_tmdb_tv", "open_tmdb_name", "open_tmdb_year", "open_search_filter", "open_app",
+        "open_tmdb", "open_tmdb_tv", "open_tmdb_name", "open_tmdb_year", "open_tmdb_back", "open_search_filter", "open_search_back", "open_settings_back", "open_app",
         "live_open", "now_playing", "open_quick", HomeKeyService.EXTRA_BY_KEY,
     )
 

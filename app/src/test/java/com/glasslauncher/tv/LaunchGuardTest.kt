@@ -17,6 +17,14 @@ class LaunchGuardTest {
             assertFalse(k, LaunchGuard.allowed(k, dev = false))
     }
 
+    /** Everything Live TV's own code puts in a launch of the home screen counts on every TV, not only with the flag on. */
+    @Test fun whatLiveTvAsksOfHomeCounts() {
+        val said = java.io.File("src/main/java/com/glasslauncher/tv/live").walk().filter { it.extension == "kt" }
+            .flatMap { Regex("putExtra\\(\"(open_[a-z_]+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
+        assertTrue(said.toString(), "open_tmdb_back" in said && "open_search_back" in said && "open_settings_back" in said)
+        assertEquals(said, LaunchGuard.kept(said, dev = false))
+    }
+
     @Test fun withTheFlagEverythingWorks() = assertTrue(LaunchGuard.allowed("ha_webhook", dev = true))
 
     @Test fun whatIsLeftOfALaunch() =

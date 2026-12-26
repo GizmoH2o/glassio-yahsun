@@ -2074,6 +2074,13 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** What's done most from Info; the rest is under its More. */
     private fun infoActions(ch: Xtream.Channel, p: Xtream.Program?): List<LivePlayerInfo.Item> {
         val items: MutableList<LivePlayerInfo.Item> = ArrayList()
+        if (p != null) {
+            LiveTmdb.of(live, p, null)      // looked up now, so its page is known by the time it's asked for
+            items.add(LivePlayerInfo.Item(Ui.tr("Mais informações", "More info"), "info", Runnable {
+                hide()
+                view.showMenus.moreInfoPlaying()
+            }))
+        }
         if (view.recordable() != null) {
             val on = view.recordingNow()
             items.add(LivePlayerInfo.Item(if (on) Ui.tr("Parar de gravar", "Stop recording") else Ui.tr("Gravar", "Record"), if (on) "stop" else "record",
@@ -2113,7 +2120,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             hide()
             view.guidePage.openGuide()
         }))
-        if (p != null) rows.add(more(Ui.tr("Sobre o programa", "About the show"), Runnable {
+        // (Without a title page, Info's own More info is this already.)
+        if (p != null && view.showMenus.hasTitlePage(p.title)) rows.add(more(Ui.tr("Sobre o programa", "About the show"), Runnable {
             hide()
             view.showMenus.aboutPlaying()
         }))

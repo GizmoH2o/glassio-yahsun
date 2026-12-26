@@ -185,6 +185,30 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             .show()
     }
 
+    /** Whether the show called `title` is known to have a title page (More info) in Glassio. */
+    fun hasTitlePage(title: String?): Boolean = (LiveTmdb.known(context, title)?.id ?: 0) != 0
+
+    /** More info on what's playing: its title page, or About the show where it has none (news, sport). */
+    fun moreInfoPlaying() {
+        val p = view.playingShow()
+        if (p == null || !openTitlePage(p)) aboutPlaying()
+    }
+
+    /** The home screen's page for the show; false when it isn't known to have one. */
+    private fun openTitlePage(p: Xtream.Program): Boolean {
+        val info = LiveTmdb.known(context, p.title)
+        if (info == null || info.id == 0) return false
+        try {
+            context.startActivity(android.content.Intent(context, com.glasslauncher.tv.MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("open_tmdb", info.id).putExtra("open_tmdb_tv", info.tv)
+                .putExtra("open_tmdb_name", p.title).putExtra("open_tmdb_year", info.year).putExtra("open_tmdb_back", "live"))
+        } catch (e: RuntimeException) {
+            AppLog.w("live: couldn't open the title page: " + e.message)
+        }
+        return true
+    }
+
     fun aboutPlaying() {
         val channel = live.playing()
         val p = view.playingShow()
@@ -270,28 +294,20 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             icons.add(at, "demand")
             actions.add(at, Runnable { VodOpen.play(context, v) })
         }
-        labels.add(Ui.tr("Mais informações", "More info"))
-        icons.add("info")
+        // (No title page known, nor being looked for: the button says what it does, a search for the name.)
+        val titled = hasTitlePage(p.title) || LiveTmdb.asking(p.title)
+        labels.add(if (titled) Ui.tr("Mais informações", "More info") else Ui.tr("Buscar", "Search"))
+        icons.add(if (titled) "info" else "search")
         actions.add(Runnable {
-            val info = LiveTmdb.known(context, p.title)
-            if (info == null || info.id == 0) {
+            if (!openTitlePage(p)) {
                 // No title page of its own: Glassio's Search for its name (Titles), where it may be found all the same.
                 val name = searchName(p.title)
                 try {
                     context.startActivity(android.content.Intent(context, com.glasslauncher.tv.MainActivity::class.java)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("open_search", name))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("open_search", name).putExtra("open_search_back", "live"))
                 } catch (e: RuntimeException) {
                     notices.flash(Ui.tr("Sem página para este programa", "No title page for this programme"))
                 }
-                return@Runnable
-            }
-            try {
-                context.startActivity(android.content.Intent(context, com.glasslauncher.tv.MainActivity::class.java)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    .putExtra("open_tmdb", info.id).putExtra("open_tmdb_tv", info.tv)
-                    .putExtra("open_tmdb_name", p.title).putExtra("open_tmdb_year", info.year))
-            } catch (e: RuntimeException) {
-                AppLog.w("live: couldn't open the title page: " + e.message)
             }
         })
         val names = object : LiveShowPage.Names {
