@@ -242,8 +242,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
     private fun drawChips(c: Canvas) {
         var x = edge() * k
         for (i in names.indices) {
-            val t = ellipsize(names[i], chip, 340 * k)
-            val tw = chip.measureText(t)
+            val tw = Math.min(340 * k, chip.measureText(names[i]))
             r.set(x, (CHIP_Y - 24) * k, x + tw + 44 * k, (CHIP_Y + 24) * k)
             // Under the player with the keys above: the see-through pill of where you are, not of what's selected.
             val here = i == filter
@@ -251,7 +250,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             fill.color = if (on) LiveTheme.tile else if (here) 0x52FFFFFF else LiveTheme.chip()
             c.drawRoundRect(r, LiveTheme.button(r.height(), 24 * k * Math.min(1f, LiveTheme.round)), LiveTheme.button(r.height(), 24 * k * Math.min(1f, LiveTheme.round)), fill)
             chip.color = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
-            c.drawText(t, x + 22 * k, CHIP_Y * k + Ui.halfCap(chip), chip)
+            Marquee.line(c, names[i], x + 22 * k, CHIP_Y * k + Ui.halfCap(chip), tw, chip, k, on)
             x = r.right + 12 * k
         }
     }
@@ -365,13 +364,13 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
         val now = System.currentTimeMillis()
         val p = onNow(ch, now)
         show.color = ink
-        c.drawText(ellipsize(if (p == null) ch.name else p.title, show, inner), left + pad, top + 122 * k, show)
+        Marquee.line(c, if (p == null) ch.name else p.title, left + pad, top + 122 * k, inner, show, k, on)
         if (p != null) {
             note.color = ink
             note.alpha = 240
             val here = live.playing() != null && live.playing()!!.id == ch.id
             val left2 = LiveView.minutesLeft(Math.max(1L, Math.round((p.end - now) / 60_000.0)).toInt())
-            c.drawText(ellipsize(if (here) Ui.tr("Assistindo", "Watching") + "  ·  " + left2 else left2, note, inner), left + pad, top + 158 * k, note)
+            Marquee.line(c, if (here) Ui.tr("Assistindo", "Watching") + "  ·  " + left2 else left2, left + pad, top + 158 * k, inner, note, k, on)
             val y = top + 182 * k
             val end = left + pad + inner * Ui.clamp((now - p.start) / Math.max(1L, p.end - p.start).toFloat())
             fill.color = if (on) (LiveTheme.ink and 0x00FFFFFF) or 0x33000000 else LiveTheme.pg(0x40FFFFFF)

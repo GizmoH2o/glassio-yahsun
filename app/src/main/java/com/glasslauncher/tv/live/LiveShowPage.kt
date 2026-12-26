@@ -538,21 +538,17 @@ internal class LiveShowPage(
             if (onNow) {
                 // On now: a grey pill, the red LIVE one when it's a live broadcast; the channel after it in white.
                 val px = drawPillG3(c, if (shownTag == LiveTags.LIVE_TAG) LiveTags.text(shownTag)!! else whenText, if (shownTag == LiveTags.LIVE_TAG) LiveTheme.accent else LiveTheme.pg(0x59FFFFFF), x, 72 * k, k) + 12 * k
-                val line = ellipsize(where, g3Where, tw - (px - x) - LiveCountry.tagWidth(tag, g3Ch, tagPaint, k) - LiveBadge.width(badge, g3Ch, k))
-                c.drawText(line, px, 72 * k, g3Where)
-                kx = px + g3Where.measureText(line)
+                kx = px + Marquee.line(c, where, px, 72 * k, tw - (px - x) - LiveCountry.tagWidth(tag, g3Ch, tagPaint, k) - LiveBadge.width(badge, g3Ch, k), g3Where, k, true, this)
             } else {
-                val kickerLine = ellipsize(whenText + "  ·  " + where.uppercase(Ui.locale()), g3Kicker,
-                    tw - LiveCountry.tagWidth(tag, g3Ch, tagPaint, k) - LiveBadge.width(badge, g3Ch, k))
-                c.drawText(kickerLine, x, 72 * k, g3Kicker)
-                kx = x + g3Kicker.measureText(kickerLine)
+                kx = x + Marquee.line(c, whenText + "  ·  " + where.uppercase(Ui.locale()), x, 72 * k,
+                    tw - LiveCountry.tagWidth(tag, g3Ch, tagPaint, k) - LiveBadge.width(badge, g3Ch, k), g3Kicker, k, true, this)
             }
             if (!tag.isEmpty()) kx = LiveCountry.drawTag(c, tag, kx + 12 * k, 72 * k, g3Ch, tagPaint, k)
             LiveBadge.drawInline(c, badge, kx + 12 * k, 72 * k, g3Ch, k)
             if (shownTag != 0 && !(onNow && shownTag == LiveTags.LIVE_TAG)) {       // NEW, REPEAT, PREMIERE…
                 val after = drawPillG3(c, LiveTags.text(shownTag)!!, if (shownTag == LiveTags.REPEAT_TAG) LiveTheme.pg(0x59FFFFFF) else if (shownTag >= LiveTags.PREMIERE_TAG) 0xFF9A6A00.toInt() else LiveTheme.accent,
                     kx + 12 * k + LiveBadge.width(badge, g3Ch, k) + (if (badge!!.isEmpty()) 0f else 12 * k), 72 * k, k)
-                if (shownTag == LiveTags.REPEAT_TAG && !firstOn.isEmpty()) c.drawText(ellipsize(firstOn, g3Meta, 620 * k), after + 14 * k, 72 * k, g3Meta)
+                if (shownTag == LiveTags.REPEAT_TAG && !firstOn.isEmpty()) Marquee.line(c, firstOn, after + 14 * k, 72 * k, 620 * k, g3Meta, k, true, this)
             }
             val name = if (show.title.isEmpty()) channel.name else show.title
             // The lines below the top one spaced by the text size (Live TV's, or Glassio's it follows), so none overlap.
@@ -570,7 +566,7 @@ internal class LiveShowPage(
                 box.set(x, bottom - lh, x + lw, bottom)
                 image.alpha = Math.round(255 * a)
                 c.drawBitmap(logo, null, box, image)
-            } else c.drawText(ellipsize(name!!, g3Title, 1500 * k), x, titleBase, g3Title)
+            } else Marquee.line(c, name!!, x, titleBase, 1500 * k, g3Title, k, true, this)
             // Year, genres, the episode, how long, the age, the score.
             val ep = LiveEpisode.of(context, show, true, Runnable { postInvalidate() })
             val m = StringBuilder()
@@ -588,7 +584,7 @@ internal class LiveShowPage(
             var y = titleBase + 50 * k * ts
             // IMDb's rating first, as Glassio's pages have it (its yellow badge, the figure after).
             val mx = if (imdb) drawImdb(c, info!!.imdb, x, y, g3Meta.textSize, k) + 16 * k else x
-            if (m.length > 0) c.drawText(ellipsize(m.toString(), g3Meta, tw - (mx - x)), mx, y, g3Meta)
+            if (m.length > 0) Marquee.line(c, m.toString(), mx, y, tw - (mx - x), g3Meta, k, true, this)
             y += 21 * k
             val own = LiveNames.about(context, show.title, if (ep == null) show.about else LiveEpisode.aboutWithout(show.about, show.sub))!!
             val text = if (!own.isEmpty()) own else if (info != null) info.overview else ""
@@ -678,9 +674,9 @@ internal class LiveShowPage(
                         box.inset(2.25f * k, 2.25f * k)
                         c.drawRoundRect(box, 16 * k, 16 * k, ring)
                     }
-                    c.drawText(ellipsize(episodeLine(p), g3Ep, pw), px, py + ph + 36 * k, g3Ep)
+                    Marquee.line(c, episodeLine(p), px, py + ph + 36 * k, pw, g3Ep, k, on, this)
                     val how = if (pastRecs[i] != null) Ui.tr("Gravado", "Recorded") else Ui.tr("Reprise", "Catch-up")
-                    c.drawText(ellipsize(day(p.start) + "  " + Ui.time(p.start) + "  ·  " + how, g3Ch, pw), px, py + ph + 63 * k, g3Ch)
+                    Marquee.line(c, day(p.start) + "  " + Ui.time(p.start) + "  ·  " + how, px, py + ph + 63 * k, pw, g3Ch, k, on, this)
                 }
             }
             c.restore()
@@ -708,9 +704,9 @@ internal class LiveShowPage(
                 val tx = cx + 21 * k
                 val room = cw3 - 42 * k
                 val top = if (running) Ui.time(p.start) + " – " + Ui.time(p.end) else whenLine(p)
-                c.drawText(ellipsize(top, if (on) g3WhenOn else g3When, room), tx, y + 36 * k, if (on) g3WhenOn else g3When)
-                c.drawText(ellipsize(episodeLine(p), if (on) g3EpOn else g3Ep, room), tx, y + 68 * k, if (on) g3EpOn else g3Ep)
-                textAndTag(c, (if (ac.num > 0) ac.num.toString() + " " else "") + names.name(ac), names.tag(ac), LiveBadge.of(context, ac), tx, y + 97 * k, if (on) g3ChOn else g3Ch, room)
+                Marquee.line(c, top, tx, y + 36 * k, room, if (on) g3WhenOn else g3When, k, on, this)
+                Marquee.line(c, episodeLine(p), tx, y + 68 * k, room, if (on) g3EpOn else g3Ep, k, on, this)
+                textAndTag(c, (if (ac.num > 0) ac.num.toString() + " " else "") + names.name(ac), names.tag(ac), LiveBadge.of(context, ac), tx, y + 97 * k, if (on) g3ChOn else g3Ch, room, on)
             }
         }
 
@@ -774,10 +770,10 @@ internal class LiveShowPage(
             val rest = "  ·  $whenText"
             val lineEnd = textAndTag(c, (if (channel.num > 0) channel.num.toString() + "  " else "") + names.name(channel), names.tag(channel), LiveBadge.of(context, channel), x, y, kicker,
                 PAGE_TEXT_W * k - kicker.measureText(rest))
-            c.drawText(ellipsize(rest, kicker, x + PAGE_TEXT_W * k - lineEnd), lineEnd, y, kicker)
+            Marquee.line(c, rest, lineEnd, y, x + PAGE_TEXT_W * k - lineEnd, kicker, k, true, this)
             y += 92 * k
             val name = if (show.title.isEmpty()) channel.name else show.title
-            c.drawText(ellipsize(name!!, title, 1500 * k), x, y, title)
+            Marquee.line(c, name!!, x, y, 1500 * k, title, k, true, this)
 
             // Pills and facts: LIVE / LATER / CATCH-UP, year, genres, rating, TMDB score.
             y += 62 * k
@@ -794,7 +790,7 @@ internal class LiveShowPage(
             if (info != null && !info.genres.isEmpty()) facts.append(if (facts.length > 0) "  ·  " else "").append(info.genres)
             if (facts.length > 0) {
                 val f = facts.toString()
-                c.drawText(ellipsize(f, meta, 760 * k), px + 4 * k, y + 15 * k + Ui.halfCap(meta), meta)
+                Marquee.line(c, f, px + 4 * k, y + 15 * k + Ui.halfCap(meta), 760 * k, meta, k, true, this)
                 px += Math.min(760 * k, meta.measureText(f)) + 28 * k
             }
             if (info != null && !info.imdb.isEmpty()) {
@@ -811,7 +807,7 @@ internal class LiveShowPage(
             y += 70 * k
             val ep = LiveEpisode.of(context, show, true, Runnable { postInvalidate() })
             if (ep != null) {
-                LiveEpisode.draw(c, ep, x, y + episode.textSize * 0.8f, episode, PAGE_TEXT_W * k, k)
+                LiveEpisode.draw(c, ep, x, y + episode.textSize * 0.8f, episode, PAGE_TEXT_W * k, k, true, this)
                 y += episode.textSize * 1.9f
             }
             val own = LiveNames.about(context, show.title, if (ep == null) show.about else LiveEpisode.aboutWithout(show.about, show.sub))!!
@@ -834,7 +830,7 @@ internal class LiveShowPage(
             }
             if (info != null && !info.cast.isEmpty()) {
                 y += 28 * k
-                c.drawText(ellipsize(Ui.tr("Elenco: ", "Starring: ") + info.cast, body, PAGE_TEXT_W * k), x, y, body)
+                Marquee.line(c, Ui.tr("Elenco: ", "Starring: ") + info.cast, x, y, PAGE_TEXT_W * k, body, k, true, this)
             }
 
             // The buttons.
@@ -879,7 +875,7 @@ internal class LiveShowPage(
                 val ty = ry + (rh - 6 * k) / 2 + Ui.halfCap(airTime)
                 c.drawText(`when`(p), x, ty, airTime)
                 val ch = airChannels[i]
-                textAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + names.name(ch), names.tag(ch), LiveBadge.of(context, ch), x + 360 * k, ty, airName, 560 * k)
+                textAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + names.name(ch), names.tag(ch), LiveBadge.of(context, ch), x + 360 * k, ty, airName, 560 * k, row == i + 1)
                 i++
             }
             c.restore()
@@ -902,20 +898,14 @@ internal class LiveShowPage(
          * `text` at `x`, then its country tag, then the channel's resolution badge ("" none); all within `room` (the text
          * cut short, never the tag or the badge). Returns where they end.
          */
-        private fun textAndTag(c: Canvas, text: String, tag: String, badge: String?, x: Float, base: Float, p: Paint, room: Float): Float {
+        private fun textAndTag(c: Canvas, text: String, tag: String, badge: String?, x: Float, base: Float, p: Paint, room: Float, on: Boolean = true): Float {
             LiveCountry.label(p, tagPaint)
             val tagW = LiveCountry.tagWidth(tag, p, tagPaint, k) + LiveBadge.width(badge, p, k)
-            val t = ellipsize(text, p, Math.max(1f, room - tagW))
-            c.drawText(t, x, base, p)
-            var end = x + p.measureText(t)
+            var end = x + Marquee.line(c, text, x, base, Math.max(1f, room - tagW), p, k, on, this)
             if (!tag.isEmpty()) end = LiveCountry.drawTag(c, tag, end + 12 * k, base, p, tagPaint, k)
             return if (badge!!.isEmpty()) end else LiveBadge.drawInline(c, badge, end + 12 * k, base, p, k)
         }
 
-        private fun ellipsize(s: String, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

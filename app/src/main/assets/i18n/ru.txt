@@ -692,7 +692,6 @@ weather:Snow	Снег
 weather:Thunderstorm	Гроза
 Also on	Также на
 CONTINUE WATCHING	ПРОДОЛЖИТЬ ПРОСМОТР
-Choose a team or a show: every match shows here, with the live score, and a reminder before it starts.	Выберите команду или передачу: каждый матч появится здесь, со счётом и напоминанием перед началом.
 Coming up	Скоро
 Every match and episode in the guide shows here, with reminders when it starts.	Каждый матч и серия из программы появляются здесь, с напоминаниями о начале.
 Favorites on now	Избранное сейчас
@@ -708,15 +707,14 @@ OK watches · in the guide, hold OK for a channel's menu	OK смотреть · 
 Open Live TV	Открыть ТВ-каналы
 Recently watched	Недавно просмотренные
 Replays and shows	Повторы и передачи
-Search in Live TV	Поиск в ТВ-каналах
 Set up Live TV	Настроить ТВ-каналы
-Sign in to Live TV to see when your teams and shows are on	Войдите в ТВ-каналы, чтобы видеть, когда идут ваши команды и передачи
 Sign in with your provider's details: Xtream Codes, an M3U link or a MAG portal. They stay on the TV.	Войдите с данными провайдера: Xtream Codes, ссылка M3U или портал MAG. Они остаются на ТВ.
 Sports live now	Спорт в эфире
 Starting soon	Скоро начало
+Following %s	Вы следите: %s
+Stopped following %s	Вы больше не следите: %s
 Stop following	Перестать следить
 TV guide	Телепрограмма
-The next 7 days in the guide · Remind and Record at the right	Ближайшие 7 дней в программе · Напомнить и Записать справа
 The teams and shows you follow, from the TV guide	Команды и передачи, за которыми вы следите, из телепрограммы
 Upcoming matches and episodes show here as soon as they're in the guide.	Ближайшие матчи и серии появятся здесь, как только будут в программе.
 Watch your TV channels with a full guide	Смотрите каналы с полной программой
@@ -748,16 +746,12 @@ Favorite channels	Любимые каналы
 OK adds or removes a channel · Back when you're done · %d chosen	OK добавляет или убирает канал · Назад, когда закончите · выбрано: %d
 Nothing to choose from yet: open Live TV once so it can load your channels.	Пока выбирать не из чего: откройте ТВ один раз, чтобы загрузить каналы.
 Favorite	Избранное
-Today in sport	Спорт сегодня
-Live matches in the guide for the rest of today	Прямые матчи в телегиде до конца дня
-Nothing live in the guide for the rest of today.	До конца дня в телегиде нет прямых трансляций.
 Record every match	Записывать каждый матч
 Recording every match	Записываются все матчи
 Recording every match · %s	Записываются все матчи · %s
 Reminders only · %s	Только напоминания · %s
 Match stats	Статистика матча
 Lineups	Составы
-League table	Турнирная таблица
 Results	Результаты
 Fixtures	Ближайшие матчи
 Home rows	Ряды на главной
@@ -821,7 +815,6 @@ other channels' shows	передачи других каналов
 Live TV: hold OK	ТВ: удерживать OK
 the menu	меню
 +  Follow a team or show	+  Подписаться на команду или передачу
-‹  Following	‹  Отслеживаемое
 This trailer won't play on the TV	Этот трейлер не воспроизводится на телевизоре
 Colour from the picture	Цвет из изображения
 Home's dark background picks up a little colour from the selected title	Тёмный фон главного экрана принимает оттенок выбранного тайтла
@@ -1040,6 +1033,8 @@ A small badge while Live TV's small window or music plays	Небольшой з�
 Mic opens Glassio's search	Микрофон открывает поиск Glassio
 Hold Back for Home	Удерживайте «Назад» для главной
 Holding Back goes to Home from anywhere, Live TV included	Удержание «Назад» ведёт на главную отовсюду, включая ТВ
+Scroll long text	Прокрутка длинного текста
+A title or channel too long for its place scrolls across it when it's selected, in Live TV too. Off: it ends in …	Название или канал, которые не помещаются, прокручиваются при выборе, в том числе в Live TV. Выкл.: заканчивается на …
 Bounce at a row's end	Отскок в конце ряда
 The card nudges and springs back when there's nothing further, as on Apple TV	Карточка сдвигается и пружинит назад, когда дальше ничего нет, как на Apple TV
 Poster tilt	Наклон постера
@@ -1136,7 +1131,6 @@ People's pages	Страницы людей
 OK on someone in a title's cast or in Search opens their page (who they are, what they're known for). Off: their titles in a row	OK на человеке из актёров или поиска открывает его страницу (кто это, чем известен). Выкл.: его фильмы рядом
 A row of genres in Search, each opening its own page of popular films and series and yours	Ряд жанров в поиске, у каждого своя страница популярного и вашего
 Sport page	Страница спорта
-Following shows what's live now and today's matches on the page itself, as a sport page	«Подписки» показывают прямые эфиры и сегодняшние матчи прямо на странице
 Sport tab	Вкладка «Спорт»
 The Sport page in the top bar while you follow a team or a show	Спорт в верхней панели, пока вы подписаны на команду или передачу
 Kids Home	Детская главная
@@ -1164,13 +1158,6 @@ Live TV's Search key and its menu's Search open this Search, on Live TV's channe
 Teams	Команды
 Leagues & sports	Лиги и виды спорта
 Shows	Передачи
-Popular leagues	Популярные лиги
-Popular teams	Популярные команды
-+  Follow by name	+  Подписаться по названию
-Following by kind	Подписки по типу
-Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.	Ваши команды, лиги и передачи — каждые в своём ряду. Выкл.: всё в одном ряду.
-Popular teams and leagues	Популярные команды и лиги
-Following offers them to follow with one press: OK follows, OK again stops	Подписка одним нажатием: OK — подписаться, ещё раз OK — отписаться
 Motorsport	Автоспорт
 Football	Футбол
 Rugby	Регби
@@ -1178,7 +1165,6 @@ American football	Американский футбол
 Basketball	Баскетбол
 Hockey	Хоккей
 Baseball	Бейсбол
-Your teams	Ваши команды
 Record every episode	Записывать каждую серию
 Recording every episode	Запись каждой серии
 Repeats	Повторы
@@ -1214,7 +1200,6 @@ The page takes the picture's colour	Страница берёт цвет кар�
 Titles above your apps	Тайтлы над приложениями
 Sport and Following tabs in the top bar	Вкладки «Спорт» и «Отслеживаемое» в верхней панели
 Matches and scores on Home	Матчи и счёт на главной
-Popular teams and leagues to follow	Популярные команды и лиги для отслеживания
 Your next match on the screensaver	Ваш следующий матч на заставке
 Lighter pictures and glass	Облегчённые картинки и стекло
 Posters don't open up	Постеры не раскрываются
@@ -1238,3 +1223,81 @@ The selected card lifts and leans, with no outline	Выбранная карто
 Use the Apple TV look	Включить вид Apple TV
 Who's watching	Кто смотрит
 Quick panel	Быстрая панель
+Record	Записать
+Recording set	Запись назначена
+Remind me	Напомнить
+Cancel the reminder	Отменить напоминание
+Cancel the recording	Отменить запись
+Remind me on:	Напомнить на канале:
+Later today	Позже сегодня
+Schedule	Расписание
+Follow a team	Следить за командой
+Live	Прямой эфир
+about to start	вот-вот начнётся
+Scores hidden	Счёт скрыт
+Watch the replay	Смотреть повтор
+OK to set a reminder	OK, чтобы напомнить
+OK to watch the replay	OK, чтобы смотреть повтор
+This channel keeps no replays	Этот канал не хранит повторы
+No live sport for the next two days	Нет прямых трансляций в ближайшие два дня
+Games show here as soon as they're in your channels' guide.	Матчи появятся здесь, как только будут в программе ваших каналов.
+Live sport from your channels' guide shows here.	Здесь показан спорт в прямом эфире из программы ваших каналов.
+Tennis	Теннис
+Golf	Гольф
+Cricket	Крикет
+Boxing	Бокс
+Formula 1	Формула-1
+MotoGP	MotoGP
+UFC	UFC
+More sport	Другой спорт
+%s and %d more	%s и ещё %d
+until %s	до %s
+On %d channels	Каналов: %d
+Matches	Матчи
+Table	Таблица
+Replays	Повторы
+Sessions	Сессии
+More	Ещё
+Recording every episode · %s	Записываются все серии · %s
+You'll get a reminder once its channel is listed	Напоминание появится, когда станет известен канал
+Team	Команда
+at home	дома
+away	в гостях
+against	против
+table:Played	И
+Won	Победа
+table:Won	В
+Drawn	Ничья
+table:Drawn	Н
+Lost	Поражение
+table:Lost	П
+table:GD	Р
+table:Pts	О
+Nothing listed yet	Пока ничего нет
+Next	Далее
+Then	Затем
+Channel not listed yet	Канал пока неизвестен
+Follow more	Добавить
+Any team, league or show	Команда, лига или шоу
+Following it all	Вы следите за всем
+Follow it all	Следить за всем
+Follow it all: everything of it in the guide shows on Following, with a reminder before it starts.	Следить за всем: всё из программы появится в «Отслеживаемом», с напоминанием перед началом.
+Its teams can't be read right now. Follow it all, or type a team's name.	Сейчас не удаётся загрузить команды. Следите за всем или введите название команды.
+Who do you support?	За кого вы болеете?
+Their games come first on Sport, and you get a reminder before each one.	Их матчи будут первыми в разделе «Спорт», с напоминанием перед каждым.
+Follow %d	Следить: %d
+See them all	Показать все
+Games show here as soon as they're in the guide.	Матчи появятся здесь, как только будут в программе.
+%d live	%d в эфире
+%d more today	Ещё %d сегодня
+Team page	О команде
+All sessions	Все сессии
+All matches	Все матчи
+On now first on Following	Сначала идущие в «Отслеживаемом»
+Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.	Сначала команды и лиги, которые играют сейчас, затем ближайшие. Выкл.: в порядке добавления.
+Who's playing now first on Following	Кто играет сейчас — первым в «Отслеживаемом»
+The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.	Главный матч на весь экран, под ним день и расписание. Выкл.: вкладка открывает «Отслеживаемое».
+No sessions in the next 7 days. They show here as soon as they're in the guide.	Нет сессий в ближайшие 7 дней. Они появятся здесь, как только будут в программе.
+Record every session	Записывать каждую сессию
+Recording every session	Записываются все сессии
+Recording every session · %s	Записываются все сессии · %s

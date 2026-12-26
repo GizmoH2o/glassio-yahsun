@@ -51,6 +51,12 @@ internal class LiveScores private constructor(private val c: Context) {
         /** Told it's a close game (only once a match). */
         @JvmField var toldClose = false
 
+        /** Football and hockey score goals; the others points or runs. */
+        fun goals(): Boolean = board.startsWith("soccer/") || board.startsWith("hockey/")
+
+        /** Whether each score is news: not in basketball, with one every half a minute. */
+        fun news(): Boolean = !board.startsWith("basketball/")
+
         /** MUN 1–0 BOU · 63' */
         fun line(): String {
             return home + " " + homeScore + "–" + awayScore + " " + away + (if (clock.isEmpty()) "" else "  ·  $clock")
@@ -285,7 +291,7 @@ internal class LiveScores private constructor(private val c: Context) {
         } else {
             s.clock = if (s.start > 0) Ui.time(s.start) else ""
         }
-        if (tell && wasLive && LiveOptions.goalAlerts(c)) {
+        if (tell && wasLive && s.news() && LiveOptions.goalAlerts(c)) {
             if (s.homeScore > oldHome) goal(s, true)
             else if (s.awayScore > oldAway) goal(s, false)
         }

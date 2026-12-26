@@ -80,7 +80,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
             val size = cg.channels.size.toString()
             c.drawText(size, r.right - 24 * k - listPage.lNum.measureText(size), r.centerY() + Ui.halfCap(listPage.lNum), listPage.lNum)
             view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(listPage.lGroup), listPage.lGroup,
-                r.width() - 80 * k - listPage.lNum.measureText(size))
+                r.width() - 80 * k - listPage.lNum.measureText(size), onTile)
         }
         listPage.lGroup.color = LiveTheme.pg(0xE6FFFFFF.toInt())
         listPage.lNum.color = LiveTheme.pg(0x80FFFFFF.toInt())
@@ -122,7 +122,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
                 val was = listPage.lGroup.color
                 listPage.lGroup.color = if (on) LiveTheme.ink else was      // on the focus: its ink (dark on a white one)
                 listPage.lGroup.alpha = Math.round(255 * open * (if (on) 1f else 0.75f))
-                c.drawText(view.ellipsize(names[i], listPage.lGroup, wide - (GP_RAIL + 30) * k), x0 + (GP_RAIL - 4) * k, cy + Ui.halfCap(listPage.lGroup), listPage.lGroup)
+                Marquee.line(c, names[i], x0 + (GP_RAIL - 4) * k, cy + Ui.halfCap(listPage.lGroup), wide - (GP_RAIL + 30) * k, listPage.lGroup, k, on)
                 listPage.lGroup.color = was
             }
         }

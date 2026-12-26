@@ -21,6 +21,7 @@ internal object Prefs {
         app = a
         Ui.applyLanguage()
         Spring.still = File(a.filesDir, "ui_still").exists()
+        Marquee.off = File(a.filesDir, Marquee.OFF_FILE).exists()
     }
 
     /** Prime Video's selected card: a white outline 3 thick, 2 outside the card ([r], its corners [round]); it doesn't grow. */

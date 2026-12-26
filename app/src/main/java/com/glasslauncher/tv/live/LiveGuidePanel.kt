@@ -306,10 +306,9 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             c.drawText(Ui.tr("Guia de", "Guide for"), tx, y + 30 * k, small)
             val head = (if (spec.number.isEmpty()) "" else spec.number + "  ") + spec.name
             val room = x2 - tx - (if (spec.country.isEmpty()) 0f else 90 * k)
-            val shown = ellipsize(head, title, room)
-            c.drawText(shown, tx, y + 78 * k, title)
+            val headW = Marquee.line(c, head, tx, y + 78 * k, room, title, k, true, this)
             if (!spec.country.isEmpty()) {      // the country, as a pill
-                val px = tx + title.measureText(shown) + 16 * k
+                val px = tx + headW + 16 * k
                 val pw = small.measureText(spec.country) + 24 * k
                 r.set(px, y + 50 * k, px + pw, y + 84 * k)
                 fill.style = Paint.Style.STROKE
@@ -336,13 +335,12 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             }
             Symbols.draw(context, c, "check", tx + 12 * k, y + 36 * k, 22 * k, 0xB3FFFFFF.toInt())
             c.drawText(Ui.tr("Em uso", "In use") + (if (spec.how.isEmpty()) "" else " · " + spec.how), tx + 34 * k, y + 36 * k + Ui.halfCap(small), small)
-            val n = ellipsize(spec.nowName ?: spec.nowId, cardTitle, (x2 - tx) * 0.6f)
-            c.drawText(n, tx, y + 92 * k, cardTitle)
+            val nowW = Marquee.line(c, spec.nowName ?: spec.nowId, tx, y + 92 * k, (x2 - tx) * 0.6f, cardTitle, k, true, this)
             if (spec.nowName != null) {
                 idPaint.color = 0x8CFFFFFF.toInt()
-                c.drawText(ellipsize(spec.nowId, idPaint, x2 - 28 * k - tx - cardTitle.measureText(n) - 16 * k), tx + cardTitle.measureText(n) + 16 * k, y + 92 * k, idPaint)
+                Marquee.line(c, spec.nowId, tx + nowW + 16 * k, y + 92 * k, x2 - 28 * k - tx - nowW - 16 * k, idPaint, k, true, this)
             }
-            c.drawText(ellipsize(if (nowNext!!.isEmpty()) "…" else nowNext, cardSub, x2 - 28 * k - tx), tx, y + 138 * k, cardSub)
+            Marquee.line(c, if (nowNext!!.isEmpty()) "…" else nowNext, tx, y + 138 * k, x2 - 28 * k - tx, cardSub, k, true, this)
             return y + h
         }
 
@@ -372,18 +370,14 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                 val end = r.right - 24 * k
                 name.color = ink
                 name.typeface = if (on) Ui.semibold else Ui.medium
-                val n = ellipsize(g[1], name, (end - tx) * 0.5f)
-                c.drawText(n, tx, cy + Ui.halfCap(name), name)
-                tx += name.measureText(n) + 16 * k
+                tx += Marquee.line(c, g[1], tx, cy + Ui.halfCap(name), (end - tx) * 0.5f, name, k, on, this) + 16 * k
                 idPaint.color = soft
-                val idText = ellipsize(g[0], idPaint, Math.min(240 * k, end - tx))
-                c.drawText(idText, tx, cy + Ui.halfCap(idPaint), idPaint)
-                tx += idPaint.measureText(idText) + 24 * k
+                tx += Marquee.line(c, g[0], tx, cy + Ui.halfCap(idPaint), Math.min(240 * k, end - tx), idPaint, k, on, this) + 24 * k
                 val now = onNow[g[0]]
                 val right = if (on && now != null && !now.isEmpty()) Ui.tr("Agora: ", "On now: ") + now
                     else if (LiveGuideSources.isProvider(g[2])) Ui.tr("Provedor", "Provider") else g[2]
                 side.color = soft
-                if (end - tx > 60 * k) c.drawText(ellipsize(right, side, end - tx), end, cy + Ui.halfCap(side), side)
+                if (end - tx > 60 * k) Marquee.line(c, right, end, cy + Ui.halfCap(side), end - tx, side, k, on, this)
             }
         }
 
@@ -415,10 +409,6 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             return if (key.isEmpty()) "?" else key.substring(0, 1).uppercase(Ui.locale())
         }
 
-        private fun ellipsize(s: String?, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

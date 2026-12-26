@@ -278,13 +278,13 @@ open class RecordOffActivity : Activity() {
             var x = cardLeft + 48 * k
             val w = r.width() - 96 * k
             val y = r.top
-            c.drawText(cut(line(), titleP, w), x, y + 76 * k, titleP)
+            Marquee.line(c, line(), x, y + 76 * k, w, titleP, k, true, this)
             val recNow = rec
             val on = if (recNow == null) "" else LiveCountry.named(context, recNow.ch)
             val show = if (recNow == null || recNow.title.isEmpty()) on else recNow.title + "  ·  " + on
-            c.drawText(cut(show, meta, w), x, y + 122 * k, meta)
-            c.drawText(cut(Ui.tr("A TV fica ligada com a tela preta para terminar, depois desliga.",
-                "The TV stays on with a black screen to finish it, then turns off."), meta, w), x, y + 162 * k, meta)
+            Marquee.line(c, show, x, y + 122 * k, w, meta, k, true, this)
+            Marquee.line(c, Ui.tr("A TV fica ligada com a tela preta para terminar, depois desliga.",
+                "The TV stays on with a black screen to finish it, then turns off."), x, y + 162 * k, w, meta, k, true, this)
             val s = Math.max(1L, (askUntil - SystemClock.uptimeMillis() + 999) / 1000)
             for (i in 0 until 3) {
                 val t = if (i == 0) name(0) + "  ·  " + s else name(i)
@@ -298,10 +298,6 @@ open class RecordOffActivity : Activity() {
             }
         }
 
-        private fun cut(s: String?, p: Paint, w: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, Math.max(1f, w), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

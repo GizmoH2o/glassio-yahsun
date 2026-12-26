@@ -68,9 +68,13 @@ internal object LiveMatchDay {
     @JvmStatic
     fun headline(m: Match, s: LiveScores.Score?): String? = if (s != null) s.line() else teams(m.title!!)
 
+    private val SLASHED = Regex("^([^/:]+) / ([^/:]+?)(?: - | ?: )[^-:]+?\\. .+$")
+
     /** The match without its competition ("Premier League : Man United v Bournemouth" → the teams). */
     @JvmStatic
     fun teams(title: String): String {
+        // As French guides have it: "Newcastle / Manchester City - Football. Premier League. 17e journée".
+        SLASHED.find(title)?.let { return it.groupValues[1].jtrim() + " v " + it.groupValues[2].jtrim() }
         val at = title.lastIndexOf(':')
         val t = if (at > 0) title.substring(at + 1).jtrim() else title
         return if (t.isEmpty()) title else t

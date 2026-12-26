@@ -747,7 +747,7 @@ internal class Live : Activity() {
         }
 
         override fun goal(s: LiveScores.Score, forHome: Boolean) {
-            alert(s, Ui.tr("GOL!  ", "GOAL!  ") + (if (forHome) s.home else s.away))
+            alert(s, (if (s.goals()) Ui.tr("GOL!  ", "GOAL!  ") else Ui.tr("PONTOS!  ", "SCORE!  ")) + (if (forHome) s.home else s.away))
         }
 
         override fun news(s: LiveScores.Score, line: String) {

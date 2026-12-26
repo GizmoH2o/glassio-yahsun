@@ -1580,6 +1580,7 @@ internal object Russian {
             "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following." -> "Счёт и минута матча команд, за которыми вы следите, — на инфопанели и в панели матча. Чтобы скрыть счёт команды, удерживайте на ней OK в разделе «Отслеживаемое»."
             "A card when there's a goal in a followed team's match, while Live TV is open." -> "Уведомление, когда в матче вашей команды забит гол, пока открыто ТВ в прямом эфире."
             "GOAL!  " -> "ГОЛ!  "
+            "SCORE!  " -> "ОЧКИ!  "
             "Goal! " -> "Гол! "
             "Watch: " -> "Смотреть: "
             "Reminders, the teams and shows you follow, match alerts and live scores." -> "Напоминания, команды и передачи, за которыми вы следите, оповещения о матчах и счёт в прямом эфире."

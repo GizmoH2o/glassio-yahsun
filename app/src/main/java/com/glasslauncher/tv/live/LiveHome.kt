@@ -129,6 +129,19 @@ object LiveHome {
         if (also.isNotBlank() && LiveFollow.alsoCalled(c, term).isBlank()) LiveFollow.setAlsoCalled(c, term, also)
     }
 
+    /** What's followed, its colour (ARGB, white words read on it): a team's own, a league's; a show's from its name. */
+    @JvmStatic
+    fun color(c: Context, term: String?): Int = when (kind(c, term)) {
+        LivePopular.Kind.TEAM -> LiveTeamInfo.saved(c, Xtream.fold(term))?.color?.takeIf { it != 0 } ?: SportDay.sportColor("")
+        LivePopular.Kind.LEAGUE -> LivePopular.color(term)
+        LivePopular.Kind.SHOW -> FollowDay.showColor(term)
+    }
+
+    /** All a league's teams (ESPN's), as saved on the TV; [ask]: asked for when they aren't (background thread). */
+    @JvmStatic
+    fun leagueTeams(c: Context, league: LivePopular.League, ask: Boolean): List<LiveTeamInfo.Listed> =
+        if (league.espn.isEmpty()) emptyList() else if (ask) LiveTeamInfo.listed(c, league.espn) else LiveTeamInfo.listedSaved(c, league.espn)
+
     /** Looks the followed teams up, for their crests. Background thread. */
     @JvmStatic
     fun findTeams(c: Context) {
@@ -138,6 +151,7 @@ object LiveHome {
     /** A team's table, results, fixtures and match stats. Background thread: the network. */
     @JvmStatic
     fun teamInfo(c: Context, term: String?): LiveTeamInfo.Info? {
+        if (kind(c, term) == LivePopular.Kind.LEAGUE) return LiveTeamInfo.table(LivePopular.league(term)?.espn.orEmpty())
         return LiveTeamInfo.info(c, Xtream.fold(term))
     }
 
@@ -151,58 +165,24 @@ object LiveHome {
         LiveFollow.setRecordsMatches(c, term, on)
     }
 
-    // What Today in sport also looks for, besides the sports rows' words.
-    private val TODAY = arrayOf("football", "soccer", "ligue 1", "motogp", "f1", "basketball", "hockey", "baseball")
-
-    /** Today's matches and events across the guide, one per match, soonest first. Background thread. */
-    @JvmStatic
-    fun todayInSport(c: Context): MutableList<Airing> {
-        val out: MutableList<Airing> = ArrayList()
-        val byEpg = if (LiveOptions.fullGuide(c)) byEpg(c) else HashMap()
-        if (byEpg.isEmpty()) return out
-        val phrases: MutableList<Array<String>> = ArrayList()
-        for (w in SPORTS) phrases.add(arrayOf(w))
-        for (w in TODAY) phrases.add(arrayOf(w))
-        val now = System.currentTimeMillis()
-        val end = Calendar.getInstance()
-        end.set(Calendar.HOUR_OF_DAY, 23)
-        end.set(Calendar.MINUTE, 59)
-        val seen: MutableSet<String> = HashSet()
-        val marks = marks(c)
-        for (f in XmltvStore.findAny(c, phrases, now, end.timeInMillis, 1500)) {
-            val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
-            if (ch == null || filler(f.title)) continue
-            val p = Xtream.Program()
-            p.title = f.title!!
-            p.start = f.start
-            p.end = f.end
-            p.icon = f.icon ?: ""
-            Xtream.mark(p)
-            LiveTags.apply(c, p, f.tags)
-            if (!p.live) continue
-            val k = teamsKey(p.title)
-            if (k == null || !seen.add(k)) continue
-            out.add(airing(c, arrayOf(ch, p, ""), marks))
-            if (out.size >= 60) break
-        }
-        return out
-    }
-
     /**
      * The Sport page's board: live broadcasts (the guide's mark) from now to two days ahead, on the list's channels, one
-     * per match, each with its sport, by start. Background thread.
+     * per match (its other channels in [Airing.others]), each with its sport and, for a followed team's, its term; by
+     * start. `back`: how long ago ones already over still count (Matchday's schedule: earlier today). Background thread.
      */
     @JvmStatic
-    fun sportBoard(c: Context): MutableList<Airing> {
+    @JvmOverloads
+    fun sportBoard(c: Context, back: Long = 0): MutableList<Airing> {
         val out: MutableList<Airing> = ArrayList()
         val byEpg = if (LiveOptions.fullGuide(c)) byEpg(c) else HashMap()
         if (byEpg.isEmpty()) return out
         val phrases: MutableList<Array<String>> = ArrayList()
         for (s in LiveSport.SPORTS) for (i in 1 until s.size) phrases.add(s[i].jsplit(" "))
         val now = System.currentTimeMillis()
-        val seen: MutableSet<String> = HashSet()
+        val seen: MutableMap<String, MutableList<Airing>> = HashMap()
         val marks = marks(c)
-        for (f in XmltvStore.findAny(c, phrases, now, now + 48 * 3600_000L, 6000)) {
+        val mine = LiveFollow.all(c).map { Xtream.fold(it) }.map { it to LiveNames.of(c, it) }
+        for (f in XmltvStore.findAny(c, phrases, now - back, now + 48 * 3600_000L, 6000)) {
             val ch = if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]
             if (ch == null || filler(f.title) || aboutMatch(f.title)) continue
             val sport = LiveSport.of(f.title)
@@ -215,16 +195,67 @@ object LiveHome {
             Xtream.mark(p)
             LiveTags.apply(c, p, f.tags)
             if (!p.live) continue
-            var k = teamsKey(p.title)
-            if (k == null) k = Xtream.fold(p.title) + "|" + p.start
-            if (!seen.add(k)) continue
-            val a = airing(c, arrayOf(ch, p, ""), marks)
+            val same = seen.getOrPut(teamsKey(p.title) ?: Xtream.fold(p.title)) { ArrayList() }
+            val at = sameBroadcast(same, p.start, p.end, teamsKey(p.title) != null)
+            if (at >= 0) {
+                val a = same[at]
+                if (a.start < p.end && a.end > p.start && a.others.size < MORE_CHANNELS && a.channel != ch.id && a.others.none { it.channel == ch.id } &&
+                    (listOf(a) + a.others).count { station(it.ch?.name) == station(ch.name) } < SAME_STATION)
+                    a.others.add(airing(c, arrayOf(ch, p, a.term), marks))
+                continue
+            }
+            if (out.size >= 400) continue
+            val folded = Xtream.fold(p.title)
+            val a = airing(c, arrayOf(ch, p, mine.firstOrNull { it.second.`in`(folded) }?.first ?: ""), marks)
             a.sport = sport
             out.add(a)
-            if (out.size >= 400) break
+            same.add(a)
         }
         return out
     }
+
+    /** A match's other channels kept, at most (the Sport page's Channels). */
+    private const val MORE_CHANNELS = 11
+    /** Of one station's regional channels (CTV Calgary, CTV Halifax…) at most: others would be left out for them. */
+    private const val SAME_STATION = 3
+
+    /** A channel's station: its name's first word after its country ("CA: CTV Calgary" → "ctv"). Pure. */
+    @JvmStatic
+    internal fun station(name: String?): String {
+        val words = Xtream.fold(LiveCountry.splitCached(name ?: "", false).name.ifEmpty { name ?: "" }).jsplit(" ").filter { it.isNotEmpty() }
+        return words.firstOrNull().orEmpty()
+    }
+
+    /**
+     * Which of `had` (the same teams', or the same title's) a listing from `start` to `end` is again, or -1: a match's on
+     * another channel or shown again within the day; anything else's only while they overlap. The same two teams the
+     * next night (the NBA, baseball) are another game. Pure.
+     */
+    @JvmStatic
+    internal fun sameBroadcast(had: List<Airing>, start: Long, end: Long, match: Boolean): Int =
+        had.indexOfFirst { if (match) start < it.start + 16 * 3600_000L else start < it.end && end > it.start }
+
+    /** The two sides of a match as its title has them ("Arsenal", "Chelsea"), or null for anything else. Pure. */
+    @JvmStatic
+    fun sideNames(title: String?): Pair<String, String>? {
+        if (title == null || teamsKey(title) == null) return null
+        val t = LiveMatchDay.teams(title)
+        val low = t.lowercase(Locale.ROOT)
+        for (v in VERSUS) {
+            val at = low.indexOf(v)
+            if (at <= 0 || at + v.length >= t.length) continue
+            return t.substring(0, at).jtrim() to t.substring(at + v.length).jtrim()
+        }
+        return null
+    }
+
+    /** A game that's over, from its start where the channel keeps catch-up; null where it doesn't. */
+    @JvmStatic
+    fun openPast(c: Context, a: Airing): Intent? = if (keepsPast(a)) LiveResume.intent(c, a.ch!!, a.p!!, 0) else null
+
+    /** Whether the channel keeps catch-up as far back as this listing. */
+    @JvmStatic
+    fun keepsPast(a: Airing): Boolean = a.ch != null && a.p != null && a.ch!!.archive > 0
 
     /**
      * Signs in to Live TV from the phone page. Refused when it's set up already: another provider is a playlist of its
@@ -273,6 +304,7 @@ object LiveHome {
     @JvmStatic
     fun setSpoilerFree(c: Context, term: String?, on: Boolean, hours: Int) {
         LiveOptions.setSpoilerFree(c, LiveNames.key(term), on, if (hours <= 0) 0 else System.currentTimeMillis() + hours * 3600_000L)
+        LiveMatchCards.hush(c)
     }
 
     /** Reduce motion, for Live TV's process too: a file, as it can't see the preferences change. */
@@ -325,6 +357,13 @@ object LiveHome {
         Spring.still = on
     }
 
+    /** Long lines scroll in Live TV (its own process: it reads the file as it opens). */
+    @JvmStatic
+    fun setScrollText(c: Context, on: Boolean) {
+        flag(c, Marquee.OFF_FILE, !on)
+        Marquee.off = !on
+    }
+
     /** One program on one channel, as a page shows it. */
     class Airing {
         @JvmField var channel = 0
@@ -357,6 +396,10 @@ object LiveHome {
         @JvmField var match: LiveMatchCards.Match? = null
         /** Its sport on the Sport page ("Football", LiveSport.of), "" elsewhere. */
         @JvmField var sport = ""
+        /** The episode's own title, "" without one. */
+        val episode: String get() = p?.sub.orEmpty()
+        /** On the Sport page: the same broadcast on the other channels showing it. */
+        @JvmField val others: MutableList<Airing> = ArrayList()
         @JvmField internal var ch: Xtream.Channel? = null
         @JvmField internal var p: Xtream.Program? = null
 
@@ -568,7 +611,7 @@ object LiveHome {
             }
 
             override fun goal(s: LiveScores.Score, forHome: Boolean) {
-                tell(s, if (forHome) s.home else s.away, "GOAL")
+                tell(s, if (forHome) s.home else s.away, if (s.goals()) "GOAL" else "SCORE")
             }
 
             override fun close(s: LiveScores.Score) {
@@ -816,6 +859,86 @@ object LiveHome {
         return out
     }
 
+    /** What one of those followed has on in the next 7 days, from the guide. */
+    class Followed(@JvmField val term: String, @JvmField val kind: LivePopular.Kind) {
+        /** Its games (a show's episodes), each once with its other channels, by start. */
+        @JvmField val games: MutableList<Airing> = ArrayList()
+        /** Replays and shows about them (a show's repeats). */
+        @JvmField val more: MutableList<Airing> = ArrayList()
+        /** A team's next matches as its league has them, further ahead than the guide. */
+        @JvmField var fixtures: List<LiveTeamInfo.Game> = emptyList()
+    }
+
+    /** The Following page: each one followed. Background thread. */
+    @JvmStatic
+    fun followedAll(c: Context): List<Followed> {
+        val terms = LiveFollow.all(c)
+        // The guide gone through once for all of them (each on its own took seconds).
+        val now = System.currentTimeMillis()
+        val found = if (terms.isEmpty() || !LiveOptions.fullGuide(c)) null
+            else XmltvStore.findAny(c, terms.flatMap { LiveNames.of(c, Xtream.fold(it)).search() }, now - 12 * 3600_000L, now + 7 * 24 * 3600_000L, 9000)
+        return terms.map { followedOne(c, it, found, now) }
+    }
+
+    private fun followedOne(c: Context, term: String, found: List<XmltvStore.Found>?, now: Long): Followed {
+        val kind = kind(c, term)
+        val out = Followed(term, kind)
+        val marks = marks(c)
+        val list = airings(c, listOf(term), now - 2 * 3600_000L, 7 * 24 * 3600_000L, 4000, true, found)       // (one running over its listing too)
+        Collections.sort(list) { a, b -> java.lang.Long.compare((a[1] as Xtream.Program).start, (b[1] as Xtream.Program).start) }
+        val first = firstAirings(list, earlier(c, listOf(term), now, found))
+        val seen: MutableMap<String, MutableList<Airing>> = HashMap()
+        val episodes: MutableSet<String> = HashSet()
+        val again: MutableSet<String> = HashSet()
+        for (o in list) {
+            val p = o[1] as Xtream.Program
+            val ch = o[0] as Xtream.Channel
+            val key = teamsKey(p.title)
+            val name = key ?: Xtream.fold(p.title)
+            val same = seen.getOrPut(name) { ArrayList() }
+            val at = sameBroadcast(same, p.start, p.end, key != null && kind != LivePopular.Kind.SHOW)
+            val into = when {
+                // An episode shown before, or named and shown again later: a repeat.
+                kind == LivePopular.Kind.SHOW -> !p.repeat && (at >= 0 || p.sub.isEmpty() || episodes.add(name + "|" + Xtream.fold(p.sub)))
+                firstAiring(o, first) -> true
+                // A league's races and rounds have no two sides.
+                else -> kind == LivePopular.Kind.LEAGUE && key == null && p.live && !aboutMatch(p.title)
+            }
+            if (p.end <= now && (!into || kind == LivePopular.Kind.SHOW)) continue
+            if (!into) {
+                if (out.more.size < 20 && again.add(name + "|" + p.start)) out.more.add(airing(c, o, marks))
+                continue
+            }
+            if (at >= 0) {
+                val a = same[at]
+                if (a.start < p.end && a.end > p.start && a.others.size < MORE_CHANNELS && a.channel != ch.id && a.others.none { it.channel == ch.id } &&
+                    (listOf(a) + a.others).count { station(it.ch?.name) == station(ch.name) } < SAME_STATION)
+                    a.others.add(airing(c, o, marks))
+                continue
+            }
+            if (out.games.size >= 60) continue
+            val a = airing(c, o, marks)
+            a.sport = LiveSport.of(p.title).let { if (it == LiveSport.OTHER) LiveSport.of(term).replace(LiveSport.OTHER, "") else it }
+            out.games.add(a)
+            same.add(a)
+        }
+        // The channel its reminder or recording is on goes first: that's where it will be watched.
+        for (i in out.games.indices) {
+            val a = out.games[i]
+            if (a.remind || a.record) continue
+            val b = a.others.firstOrNull { it.remind || it.record } ?: continue
+            b.sport = a.sport
+            b.others.add(a)
+            for (x in a.others) if (x !== b) b.others.add(x)
+            out.games[i] = b
+        }
+        return out
+    }
+
+    /** A followed team's next matches as its league has them (an hour kept); empty for anything else. Background thread. */
+    @JvmStatic
+    fun fixtures(c: Context, f: Followed): List<LiveTeamInfo.Game> = if (f.kind == LivePopular.Kind.TEAM) LiveTeamInfo.fixtures(c, Xtream.fold(f.term)) else emptyList()
+
     /** Airings of the same match within this of each other: the same airing on other channels. */
     private const val SAME_AIRING = 30 * 60_000L
 
@@ -894,25 +1017,41 @@ object LiveHome {
     private fun firstAiring(airing: Array<Any?>, first: Map<String, Long>): Boolean {
         val p = airing[1] as Xtream.Program
         val k = teamsKey(p.title)
-        return k != null && first.containsKey(k) && p.start <= first[k]!! + SAME_AIRING
+        return k != null && first.containsKey(k) && Math.abs(p.start - first[k]!!) <= SAME_AIRING
     }
 
     /**
      * Each match's first airing (its teams' key → start), counting those earlier today; later ones are replays. The
      * first live broadcast of it when there's one (a classic or a preview of the same two teams before it isn't the game).
      */
-    private fun firstAirings(list: List<Array<Any?>>, earlier: Map<String, Long>): MutableMap<String, Long> {
-        val out: MutableMap<String, Long> = HashMap(earlier)
+    private fun firstAirings(list: List<Array<Any?>>, earlier: Map<String, List<Pair<Long, Int>>>): Map<String, Long> {
+        val live: MutableMap<String, MutableList<Pair<Long, Int>>> = HashMap()
+        for ((k, l) in earlier) live[k] = ArrayList(l)
         val any: MutableMap<String, Long> = HashMap()
         for (a in list) {
             val p = a[1] as Xtream.Program
             val k = teamsKey(p.title) ?: continue
-            val into = if (p.live) out else any
-            val had = into[k]
-            if (had == null || p.start < had) into[k] = p.start
+            if (p.live) live.getOrPut(k) { ArrayList() }.add(p.start to (a[0] as Xtream.Channel).epg.orEmpty().lowercase(Locale.ROOT).hashCode())
+            else any[k] = minOf(any[k] ?: p.start, p.start)
         }
-        for ((key, value) in any) if (!out.containsKey(key)) out[key] = value
-        return out
+        return any + live.mapValues { firstStart(it.value) }
+    }
+
+    /**
+     * When a match is really on, of its live listings (start, channel): the first time, unless many more channels have it
+     * at a later one (a channel whose guide is a day out has it a day early, and made the real one a replay). Pure.
+     */
+    @JvmStatic
+    internal fun firstStart(shown: List<Pair<Long, Int>>): Long {
+        val times: MutableList<MutableList<Pair<Long, Int>>> = ArrayList()
+        for (s in shown.sortedBy { it.first }) {
+            if (times.isEmpty() || s.first > times.last().first().first + SAME_AIRING) times.add(ArrayList())
+            times.last().add(s)
+        }
+        fun channels(t: List<Pair<Long, Int>>) = t.distinctBy { it.second }.size
+        val first = times.first()
+        val real = times.firstOrNull { channels(it) >= 4 && channels(it) >= 4 * channels(first) } ?: first
+        return real.first().first
     }
 
     private fun marks(c: Context): MutableSet<String> {
@@ -924,10 +1063,11 @@ object LiveHome {
     /**
      * The airings of `terms` from now to `ahead`: from the full guide (on now too), else the follow reminders. As the
      * reminders count them: live events only, unless Match alerts is All airings. One channel per airing; on now
-     * first, a match (X v Y) before the shows about it; at most `max`.
+     * first, a match (X v Y) before the shows about it; at most `max`. `every`: every channel of an airing, not one.
      */
     @JvmStatic
-    fun airings(c: Context, terms: List<String>, now: Long, ahead: Long, max: Int): MutableList<Array<Any?>> {
+    internal fun airings(c: Context, terms: List<String>, now: Long, ahead: Long, max: Int, every: Boolean = false,
+        /** The guide already gone through for them, from 12 hours back (else it is here). */ found: List<XmltvStore.Found>? = null): MutableList<Array<Any?>> {
         val out: MutableList<Array<Any?>> = ArrayList()
         val seen: MutableSet<String> = HashSet()
         val folded: MutableSet<String> = HashSet()
@@ -940,18 +1080,19 @@ object LiveHome {
             val names = LiveNames.of(c, k)
             // A show followed: its every episode (live or not). Its reminders still follow Match alerts (live only, unless all).
             val anyAiring = all || kind(c, term) == LivePopular.Kind.SHOW
-            for (f in LiveNames.find(c, names, now, now + ahead, max * 2)) {
+            for (f in found?.filter { it.end > now && names.`in`(it.key) } ?: LiveNames.find(c, names, now, now + ahead, max * 2)) {
                 val ch = (if (f.epg == null) null else byEpg[f.epg!!.lowercase(Locale.ROOT)]) ?: continue
                 val p = Xtream.Program()
                 p.title = f.title!!
                 p.start = f.start
                 p.end = f.end
                 p.icon = f.icon ?: ""
+                p.sub = f.sub
                 Xtream.mark(p)
                 LiveTags.apply(c, p, f.tags)
                 if (!p.live && !anyAiring) continue
                 if (!names.`in`(Xtream.fold(p.title))) continue
-                if (!seen.add(Xtream.fold(p.title) + "|" + p.start)) continue
+                if (!seen.add(Xtream.fold(p.title) + "|" + p.start) && !every) continue
                 out.add(arrayOf(ch, p, k))
             }
         }
@@ -981,13 +1122,14 @@ object LiveHome {
         return out
     }
 
-    /** The matches of `terms` that started in the last 12 hours, each one's earliest start (from the full guide). */
-    private fun earlier(c: Context, terms: List<String>, now: Long): MutableMap<String, Long> {
-        val out: MutableMap<String, Long> = HashMap()
+    /** The matches of `terms` that started in the last 12 hours: each one's live listings, start and channel (from the full guide). */
+    private fun earlier(c: Context, terms: List<String>, now: Long, found: List<XmltvStore.Found>? = null): Map<String, List<Pair<Long, Int>>> {
+        val out: MutableMap<String, MutableList<Pair<Long, Int>>> = HashMap()
         if (!LiveOptions.fullGuide(c)) return out
         for (term in terms) {
             val k = Xtream.fold(term)
-            for (f in LiveNames.find(c, LiveNames.of(c, k), now - 12 * 3600_000L, now, 80)) {
+            val names = LiveNames.of(c, k)
+            for (f in found?.filter { it.start < now && names.`in`(it.key) } ?: LiveNames.find(c, names, now - 12 * 3600_000L, now, 80)) {
                 if (f.start >= now) continue
                 val key = teamsKey(f.title) ?: continue
                 // Only a live broadcast was the game: a classic of the same two teams earlier made the coming game a "replay".
@@ -998,8 +1140,7 @@ object LiveHome {
                 Xtream.mark(p)
                 LiveTags.apply(c, p, f.tags)
                 if (!p.live) continue
-                val had = out[key]
-                if (had == null || f.start < had) out[key] = f.start
+                out.getOrPut(key) { ArrayList() }.add(f.start to f.epg.orEmpty().lowercase(Locale.ROOT).hashCode())
             }
         }
         return out
@@ -1018,7 +1159,7 @@ object LiveHome {
         "prepartita", "post partita", "avant match", "pregame", "pre game", "postgame", "post game", "gameday", "game day",
         "soccer saturday", "episode", "classics", "greatest", "archive", "memorable")
     // Between the two sides of a match, in the title as it's written (fold drops the "@" and "-").
-    private val VERSUS = arrayOf(" v ", " vs ", " vs. ", " x ", " - ", " – ", " @ ", " at ")
+    private val VERSUS = arrayOf(" v ", " vs ", " vs. ", " x ", " - ", " – ", " @ ", " at ", " c. ", " contre ")
     // Left out of a side's name, so "AFC Bournemouth" and "Bournemouth" are the same team.
     // "(F)" and "(W)": the women's side, as the guide marks it on some channels and not others.
     // "(Z)", "MD4": marks some channels add after a team's name.

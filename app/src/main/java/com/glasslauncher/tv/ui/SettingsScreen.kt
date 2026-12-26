@@ -731,14 +731,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("City in the menu", "", { st.menuCity }, { st.menuCity = it }),
                 Toggle("Live TV tab and Following", "Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)", { st.menuLive }, { st.menuLive = it }),
                 Toggle("Following tab", "The teams and shows you follow, in the top bar. Off, it's in the menu.", { st.menuFollowing }, { st.menuFollowing = it }),
-                Toggle("Sport page", "Following shows what's live now and today's matches on the page itself, as a sport page", { st.sportPage }, { st.sportPage = it }),
-                Adjust("Sport page design", "New: a sports column, Jump to, the next big match and a row per sport, two days ahead. Classic: today's list.",
-                    { if (st.sportLook == "classic") "Classic" else "New" },
-                    { st.sportLook = cycle(listOf("new", "classic"), st.sportLook, it) }),
+                Toggle("Sport page", "The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.", { st.sportPage }, { st.sportPage = it }),
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
-                Toggle("Sport's Jump to", "Chips above the Sport page's rows that go straight to one (the sports column at the left lists the same)", { st.sportJump }, { st.sportJump = it }),
-                Toggle("Following by kind", "Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.", { st.followKinds }, { st.followKinds = it }),
-                Toggle("Popular teams and leagues", "Following offers them to follow with one press: OK follows, OK again stops", { st.followPopular }, { st.followPopular = it }),
+                Toggle("On now first on Following", "Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.", { st.followSoonest }, { st.followSoonest = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
                 Toggle("News tab", "A News page in the top bar: the day's headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
                 Adjust("News source", "Where the News page's headlines come from",
@@ -1799,6 +1794,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("What's new as a pop-up", "After an update. Off: a line in the Inbox for a week, the bell showing a dot", { st.whatsNewPopup }, { st.whatsNewPopup = it }))
                 add(Toggle("Alert chime", "A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)", { st.alertChime }, { st.alertChime = it }))
                 add(Toggle("Poster tilt", "The selected poster leans toward where you came from and settles, as on Apple TV", { st.posterTilt }, { st.posterTilt = it }))
+                add(Toggle("Scroll long text", "A title or channel too long for its place scrolls across it when it's selected, in Live TV too. Off: it ends in …", { st.scrollText }, { st.scrollText = it; ScrollText.on.value = it; com.glasslauncher.tv.live.LiveHome.setScrollText(ctx, it) }))
                 add(Toggle("Bounce at a row's end", "The card nudges and springs back when there's nothing further, as on Apple TV", { st.rowBounce }, { st.rowBounce = it }))
                 add(Toggle("Hold Back for Home", "Holding Back goes to Home from anywhere, Live TV included", { st.holdBackHome }, { st.holdBackHome = it }))
                 add(Toggle("No connection banner", "One banner at the top while the TV is offline, in Glassio and Live TV, instead of each page failing on its own", { st.offlineBanner }, { st.offlineBanner = it }))

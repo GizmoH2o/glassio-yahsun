@@ -381,7 +381,7 @@ internal class LiveGuideSearch(
         private fun drawHead(c: Canvas) {
             val lead = Ui.tr("Guia para ", "Guide for ")
             c.drawText(lead, PAGE_X * k, PAGE_HEAD_Y * k, headP)
-            c.drawText(ellipsize(header, headName, (PAGE_R - PAGE_X) * k - headP.measureText(lead)), PAGE_X * k + headP.measureText(lead), PAGE_HEAD_Y * k, headName)
+            Marquee.line(c, header, PAGE_X * k + headP.measureText(lead), PAGE_HEAD_Y * k, (PAGE_R - PAGE_X) * k - headP.measureText(lead), headName, k, true, this)
         }
 
         private fun drawBar(c: Canvas, now: Long) {
@@ -513,15 +513,11 @@ internal class LiveGuideSearch(
                 val end = r.right - 28 * k
                 name.color = ink
                 name.typeface = if (focused) Ui.semibold else Ui.medium
-                val n = ellipsize(g[1], name, (end - x) * 0.55f)
-                c.drawText(n, x, cy + Ui.halfCap(name), name)
-                x += name.measureText(n) + 18 * k
+                x += Marquee.line(c, g[1], x, cy + Ui.halfCap(name), (end - x) * 0.55f, name, k, focused, this) + 18 * k
                 idPaint.color = soft
-                val idText = ellipsize(g[0], idPaint, Math.min(320 * k, end - x))
-                c.drawText(idText, x, cy + Ui.halfCap(idPaint), idPaint)
-                x += idPaint.measureText(idText) + 32 * k
+                x += Marquee.line(c, g[0], x, cy + Ui.halfCap(idPaint), Math.min(320 * k, end - x), idPaint, k, focused, this) + 32 * k
                 side.color = soft
-                if (end - x > 60 * k) c.drawText(ellipsize(right1, side, end - x), end, cy + Ui.halfCap(side), side)
+                if (end - x > 60 * k) Marquee.line(c, right1, end, cy + Ui.halfCap(side), end - x, side, k, focused, this)
             }
             c.restore()
         }
@@ -554,10 +550,6 @@ internal class LiveGuideSearch(
             c.drawLine(x + s * 0.7f, y - s * 0.4f, x - s * 0.1f, y + s * 0.4f, stroke)
         }
 
-        private fun ellipsize(s: String?, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
 
         private fun ellipsizeStart(s: String, p: Paint, width: Float): String {
             fit.set(p)

@@ -2,6 +2,34 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## Unreleased
+
+**A new Sport page: Matchday**
+- The game that matters fills the screen in its teams' colours, with the score, the clock, and Watch, Channels, Remind me or Record on it. The day's games are in a row below: move along it and the big game changes.
+- **Schedule**: today and tomorrow against the clock, a row for each sport, with a line at the time now. OK watches, sets a reminder, or opens the replay where the channel keeps one.
+- A game on several channels is one card. **Channels** lists them all, also when they give it another title or language.
+- Pick one sport, or only what you follow, from the words above the row. Further down: later today, your teams, tomorrow, replays and shows.
+- Races, golf, fights and games without crests get a drawing of their sport.
+- While the guide is read, the page's shapes show in place of a loading message.
+- Scores you've hidden stay hidden, with **Show scores** on the game.
+- Matchday replaces the two earlier Sport designs, so Sport page design and Sport's Jump to are gone from Settings.
+
+**Following, redesigned**
+- Each team and league you follow is a card in its own colours. The one you're on opens with its next game, how long until it starts, and Remind me, Watch or its page.
+- A team's page has its next games, its results and its table. A league's page has all its matches.
+- **Follow more** shows every league with its teams' crests: OK follows or stops. You can still type any team or show.
+- What's on now comes first. Turn it off with **On now first on Following** in Settings.
+
+**Long text scrolls**
+- A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look & motion › Advanced).
+
+**Also**
+- The country tag shows beside the channel's name on Sport and Following too.
+- Fixed: a channel listing a match a day early hid the real one, so a team could show no channel and no Remind me.
+- Fixed: hiding a team's scores works at once.
+- Fixed: team crests appear sooner, and no longer stay as letters.
+- Score alerts say SCORE, not GOAL, in games played for points, and no longer come for every basket in basketball.
+
 ## 5.1.0 — 2026-12-24
 
 Ideas and fixes from the original Glassio (6.3.1), fitted to this one. Everything new has its own switch in Settings.

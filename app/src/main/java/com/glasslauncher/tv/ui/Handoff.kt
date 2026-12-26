@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -212,8 +213,8 @@ fun UpNextHost(app: com.glasslauncher.tv.GlassApp, s: Float, restore: androidx.c
             Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                 val still = c.upNext && Handoff.inARow >= 2 && System.currentTimeMillis() - Handoff.inARowAt < 3 * 3_600_000L
                 Text(if (still) Lang.tr("STILL WATCHING?") else if (c.upNext) Lang.tr("UP NEXT") else Lang.tr("CONTINUE"), color = Color(0xFFFF6B5E), fontSize = (6.5f * s).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (0.6f * s).sp)
-                RawText(c.name, color = LocalTheme.current.ink, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                if (c.sub.isNotBlank()) RawText(c.sub, color = Text2, fontSize = (7.5f * s).sp, maxLines = 1)
+                RawText(c.name, color = LocalTheme.current.ink, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (c.sub.isNotBlank()) RawText(c.sub, color = Text2, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = (3 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
                     DsButton(if (still) "Keep watching" else if (c.upNext) "Play" else "Resume", s, Modifier.focusRequester(play), primary = true) {
                         val now = System.currentTimeMillis()

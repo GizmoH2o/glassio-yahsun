@@ -792,8 +792,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val x = WIN_X * k
         val y = (WIN_Y + WIN_H + 62) * k
         val width = WIN_W * k
-        val name = if (n == 0) "" else ellipsize(label(focus), panelTitle, width)
-        c.drawText(name, x, y, panelTitle)
+        if (n > 0) Marquee.line(c, label(focus), x, y, width, panelTitle, k)
         val text = if (n == 0) Ui.tr("Nada aqui ainda.", "Nothing here yet.") else hint()
         if (panelLayout == null || text != panelShown) {
             panelShown = text
@@ -831,7 +830,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 c.drawRoundRect(r, rr, rr, fill)
             }
             railLabel.color = if (on) (if (onRail) LiveTheme.ink else LiveTheme.pg(WHITE)) else LiveTheme.pg(0xCCFFFFFF.toInt())
-            c.drawText(ellipsize(sectionName(i), railLabel, r.width() - 44 * k), r.left + 22 * k, r.centerY() + Ui.halfCap(railLabel), railLabel)
+            Marquee.line(c, sectionName(i), r.left + 22 * k, r.centerY() + Ui.halfCap(railLabel), r.width() - 44 * k, railLabel, k, on && onRail)
         }
     }
 
@@ -877,11 +876,9 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             if (sw != null) {
                 valueW = drawSwitch(c, r.right - 22 * k, r.centerY(), sw, switchUsable(shown()[i]), ink, 1f)
             } else {
-                val v0 = ellipsize(value(i), v, r.width() * 0.6f)
-                c.drawText(v0, r.right - 22 * k, base, v)
-                valueW = v.measureText(v0)
+                valueW = Marquee.line(c, value(i), r.right - 22 * k, base, r.width() * 0.6f, v, k, ink && i == focus)
             }
-            c.drawText(ellipsize(label(i), p, r.width() - 80 * k - valueW), r.left + 22 * k, base, p)
+            Marquee.line(c, label(i), r.left + 22 * k, base, r.width() - 80 * k - valueW, p, k, ink && i == focus)
             p.alpha = if (ink) 255 else 0xCC
         }
     }
@@ -934,10 +931,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         out.set(X * k, y, R * k, y + ROW_H * k)
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     // MARK: - Keys
 

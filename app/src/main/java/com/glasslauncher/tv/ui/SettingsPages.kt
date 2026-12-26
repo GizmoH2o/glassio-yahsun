@@ -77,8 +77,8 @@ object Presets {
             s.homeExpand = true; s.backdropTint = true; s.heroGallery = true; s.titleRich = true; s.topShelf = true; s.posterTilt = true
         },
         Preset("Sport fan", "Your teams first, everywhere",
-            listOf("Sport and Following tabs in the top bar", "Matches and scores on Home", "Popular teams and leagues to follow", "Your next match on the screensaver")) { s ->
-            s.sportTab = true; s.sportPage = true; s.menuFollowing = true; s.followPopular = true
+            listOf("Sport and Following tabs in the top bar", "Matches and scores on Home", "Who's playing now first on Following", "Your next match on the screensaver")) { s ->
+            s.sportTab = true; s.sportPage = true; s.menuFollowing = true; s.followSoonest = true
             s.homeTicker = true; s.homeLive = true; s.widgetsRow = true; s.saverMatch = true
         },
         Preset("Fast", "For a slower TV: the smoothest it can be",

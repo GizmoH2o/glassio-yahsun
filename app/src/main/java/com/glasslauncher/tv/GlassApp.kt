@@ -280,6 +280,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         updater = com.glasslauncher.tv.data.Updater(this, scope).also { it.start() }
         com.glasslauncher.tv.ui.Lang.load(this)
         com.glasslauncher.tv.live.LiveHome.setReduceMotion(this, settings.reduceMotion)
+        com.glasslauncher.tv.ui.ScrollText.on.value = settings.scrollText
+        com.glasslauncher.tv.live.LiveHome.setScrollText(this, settings.scrollText)
         com.glasslauncher.tv.live.LiveHome.setMotion(this, settings.primeMotion, settings.appleMotion)
         recs = com.glasslauncher.tv.data.Recs(settings, http).also { r -> r.start(scope) { library.nuvio.connected || library.stremio.connected } }
         // If Glass was closed while the TV screensaver was being started, put the screen timeout back.

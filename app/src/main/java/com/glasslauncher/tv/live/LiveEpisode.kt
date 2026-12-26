@@ -124,11 +124,11 @@ internal class LiveEpisode private constructor(
         private var box: RectF? = null
 
         /**
-         * The chip and the title on the line at `baseline` from `x`, within `room` (the title cut short, never the chip),
+         * The chip and the title on the line at `baseline` from `x`, within `room` (a long title scrolls when `on`, never the chip),
          * in `text`'s size and color (on a light focus, the chip goes dark as the lettering does). Returns where it ends.
          */
         @JvmStatic
-        fun draw(c: Canvas, e: LiveEpisode, x: Float, baseline: Float, text: Paint, room: Float, k: Float): Float {
+        fun draw(c: Canvas, e: LiveEpisode, x: Float, baseline: Float, text: Paint, room: Float, k: Float, on: Boolean = true, host: android.view.View? = null): Float {
             var end = x
             val label = e.label()
             if (!label.isEmpty()) {
@@ -139,9 +139,7 @@ internal class LiveEpisode private constructor(
             if (!e.title.isEmpty()) {
                 val left = room - (end - x)
                 if (left < 20 * k) return end
-                val t = ellipsize(e.title, text, left)
-                c.drawText(t, end, baseline, text)
-                end += text.measureText(t)
+                end += Marquee.line(c, e.title, end, baseline, left, text, k, on, host)
             }
             return end
         }
@@ -188,12 +186,6 @@ internal class LiveEpisode private constructor(
             chipText.typeface = Ui.semibold
             chipText.textSize = text.textSize * 0.74f
             chipText.letterSpacing = 0.06f
-        }
-
-        private fun ellipsize(s: String, p: Paint, room: Float): String {
-            if (p.measureText(s) <= room) return s
-            val n = p.breakText(s, true, max(0f, room - p.measureText("…")), null)
-            return if (n <= 0) "" else s.substring(0, n).jtrim() + "…"
         }
     }
 }

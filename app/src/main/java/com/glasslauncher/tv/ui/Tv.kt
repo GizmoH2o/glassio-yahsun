@@ -37,6 +37,7 @@ fun Modifier.tvPress(
 ): Modifier {
     var longFired by remember { mutableStateOf(false) }
     var downSeen by remember { mutableStateOf(false) }
+    val selected = remember { mutableStateOf(false) }      // the long lines in it scroll (ScrollText)
     // A mouse's click selects it and is OK, held it's a hold; with Pointer selects, moving onto it selects it.
     val mouse = if (!Mouse.here.value) Modifier else {
         val req = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -55,7 +56,7 @@ fun Modifier.tvPress(
             }
         }
     }
-    return this.then(mouse).onFocusChanged { if (!it.isFocused) { downSeen = false; longFired = false } }.onKeyEvent { ev ->
+    return this.then(mouse).scrollWhen(selected).onFocusChanged { selected.value = it.isFocused; if (!it.isFocused) { downSeen = false; longFired = false } }.onKeyEvent { ev ->
         if (onKey != null && onKey(ev)) return@onKeyEvent true
         when {
             ev.isSelect -> when (ev.type) {

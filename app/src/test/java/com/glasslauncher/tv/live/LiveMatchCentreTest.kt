@@ -86,6 +86,8 @@ class LiveMatchCentreTest {
         assertEquals(0.75f, LiveMatchCentre.share("3", "1"), 0.001f)
         assertEquals(0.5f, LiveMatchCentre.share("0", "0"), 0.001f)
         assertEquals(0.6f, LiveMatchCentre.share("60%", "40%"), 0.001f)
+        assertEquals(8f / 13, LiveMatchCentre.share("8-13", "5-13"), 0.001f)
+        assertEquals(0.75f, LiveMatchCentre.share("45:00", "15:00"), 0.001f)
     }
 
     @Test fun `a stat neither side has is told apart from a level one`() {

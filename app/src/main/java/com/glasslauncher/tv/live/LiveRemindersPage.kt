@@ -292,9 +292,9 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 val x = r.left + 210 * k
                 val w = r.right - 30 * k - tw - 40 * k - x
                 c.drawText(early, r.right - 30 * k - tw, mid + Ui.halfCap(sub), sub)
-                c.drawText(cut(if (it.title.isEmpty()) it.ch!!.name else it.title, name, w), x, mid - 6 * k, name)
+                Marquee.line(c, if (it.title.isEmpty()) it.ch!!.name else it.title, x, mid - 6 * k, w, name, k, on, this)
                 val source = from(it)
-                c.drawText(cut((if (it.ch!!.num > 0) it.ch!!.num.toString() + "  " else "") + view.nameWithCountry(it.ch) + (if (source.isEmpty()) "" else "  ·  $source"), sub, w), x, mid + 26 * k, sub)
+                Marquee.line(c, (if (it.ch!!.num > 0) it.ch!!.num.toString() + "  " else "") + view.nameWithCountry(it.ch) + (if (source.isEmpty()) "" else "  ·  $source"), x, mid + 26 * k, w, sub, k, on, this)
             }
             c.restore()
             val undone = undo

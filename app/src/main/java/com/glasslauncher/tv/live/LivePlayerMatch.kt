@@ -194,7 +194,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         val line = if (d.state == "pre") d.home + " v " + d.away else d.home + "  " + d.homeScore + "–" + d.awayScore + "  " + d.away
         c.drawText(line, x, y, score)
         x += score.measureText(line) + 32 * k
-        c.drawText(ellipsize(d.clock + (if (d.league.isEmpty()) "" else "  ·  " + d.league), small, (R - PAD) * k - x), x, y, small)
+        Marquee.line(c, d.clock + (if (d.league.isEmpty()) "" else "  ·  " + d.league), x, y, (R - PAD) * k - x, small, k, true)
     }
 
     private fun drawPills(c: Canvas) {
@@ -241,7 +241,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
             rowSoft.textAlign = Paint.Align.LEFT
             val who = (if (e.kind == LiveMatchCentre.GOAL) Ui.tr("Gol: ", "Goal: ") else if (e.kind == LiveMatchCentre.CHANGE) "" else if (e.kind == LiveMatchCentre.RED) Ui.tr("Vermelho: ", "Red: ") else "") + e.who
             row.textAlign = if (e.home) Paint.Align.RIGHT else Paint.Align.LEFT
-            c.drawText(ellipsize(who, row, half + 180 * k), if (e.home) mid - 84 * k else mid + 84 * k, line, row)
+            Marquee.line(c, who, if (e.home) mid - 84 * k else mid + 84 * k, line, half + 180 * k, row, k, true)
             row.textAlign = Paint.Align.LEFT
         }
     }
@@ -295,7 +295,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         val y = bodyTop() + 22 * k
         val step = 40 * k
         val title = team + (if (line.formation.isEmpty()) "" else "  ·  " + line.formation)
-        c.drawText(ellipsize(title, head, right - left), left, y, head)
+        Marquee.line(c, title, left, y, right - left, head, k, true)
         // Two columns of six and five: all eleven fit under the title.
         val half = (line.starters.size + 1) / 2
         val width = (right - left) / 2
@@ -308,7 +308,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
             rowSoft.textAlign = Paint.Align.RIGHT
             c.drawText(p.number, x + 44 * k, ly, rowSoft)
             rowSoft.textAlign = Paint.Align.LEFT
-            c.drawText(ellipsize(p.name, row, width - 70 * k), x + 60 * k, ly, row)
+            Marquee.line(c, p.name, x + 60 * k, ly, width - 70 * k, row, k, true)
         }
     }
 
@@ -334,7 +334,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
             rowSoft.textAlign = Paint.Align.RIGHT
             c.drawText(t.rank, left + 34 * k, line, rowSoft)
             rowSoft.textAlign = Paint.Align.LEFT
-            c.drawText(ellipsize(t.team, row, cols[0] - left - 150 * k), left + 56 * k, line, row)
+            Marquee.line(c, t.team, left + 56 * k, line, cols[0] - left - 150 * k, row, k, true)
             val vals = arrayOf(t.played, t.won, t.drawn, t.lost, t.difference, t.points)
             row.textAlign = Paint.Align.RIGHT
             for (j in vals.indices) c.drawText(vals[j], cols[j], line, row)
@@ -358,10 +358,6 @@ internal class LivePlayerMatch(private val view: LiveView) {
         c.drawText(words, r.left + 32 * k, r.centerY() + Ui.halfCap(button), button)
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         private val X: Float get() = LiveTheme.edge()

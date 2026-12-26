@@ -698,8 +698,8 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                     drawPill(c, if (start - nowMs < 24 * 3600_000L) Ui.time(start) else Ui.tr("MARCADA", "SET"), r.left + 16 * k, r.top + 16 * k, 0xCC3A3A3C.toInt())
                 }
                 val np = if (on) nameOn else name
-                c.drawText(ellipsize(t1, np, PAGE_TILE_W * k), tx, top + (PAGE_TILE_H + 42) * k, np)
-                c.drawText(ellipsize(t2, sub, PAGE_TILE_W * k), tx, top + (PAGE_TILE_H + 74) * k, sub)
+                Marquee.line(c, t1, tx, top + (PAGE_TILE_H + 42) * k, PAGE_TILE_W * k, np, k, on, this)
+                Marquee.line(c, t2, tx, top + (PAGE_TILE_H + 74) * k, PAGE_TILE_W * k, sub, k, on, this)
             }
         }
 
@@ -733,10 +733,6 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             c.drawText(text, x + 11 * k, y + h / 2 + Ui.halfCap(pill), pill)
         }
 
-        private fun ellipsize(s: String, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

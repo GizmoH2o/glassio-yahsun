@@ -281,7 +281,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
     private fun drawShow(c: Canvas) {
         val left = X * k
         val room = (MID - X) * k
-        c.drawText(ellipsize(show, heading, room), left, (642 - raise()) * k, heading)
+        Marquee.line(c, show, left, (642 - raise()) * k, room, heading, k, true)
         val pillW = tag.measureText(tagText) + 28 * k
         val top = (668 - raise()) * k
         r.set(left, top, left + pillW, top + 38 * k)
@@ -289,7 +289,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
         val round = LiveTheme.panelRound(8 * k)
         c.drawRoundRect(r, round, round, fill)
         c.drawText(tagText!!, left + 14 * k, r.centerY() + Ui.halfCap(tag), tag)
-        c.drawText(ellipsize(metaText, meta, room - pillW - 14 * k), r.right + 14 * k, r.centerY() + Ui.halfCap(meta), meta)
+        Marquee.line(c, metaText, r.right + 14 * k, r.centerY() + Ui.halfCap(meta), room - pillW - 14 * k, meta, k, true)
         if (body.isEmpty()) return
         val maxLines = if (lineCount > 2) 2 else 3
         var about = about
@@ -325,7 +325,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
         if (later.isEmpty()) return
         val left = RIGHT_X * k
         val right = R * k
-        c.drawText(ellipsize(laterHead, head, right - left), left, 642 * k, head)
+        Marquee.line(c, laterHead, left, 642 * k, right - left, head, k, true)
         val label = Ui.tr("Lembrar", "Remind me")
         val buttonW = remind.measureText(label) + 36 * k
         val round = LiveTheme.panelRound(18 * k)
@@ -337,7 +337,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
             val mid = r.centerY()
             c.drawText(one.time!!, left + 24 * k, mid + Ui.halfCap(time), time)
             val textX = left + 24 * k + time.measureText("00:00 PM") + 18 * k
-            c.drawText(ellipsize(one.title, title, right - 24 * k - buttonW - 18 * k - textX), textX, mid + Ui.halfCap(title), title)
+            Marquee.line(c, one.title, textX, mid + Ui.halfCap(title), right - 24 * k - buttonW - 18 * k - textX, title, k, area == LATER && i == laterFocus)
             val on = area == LATER && i == laterFocus
             r.set(right - 24 * k - buttonW, mid - 24 * k, right - 24 * k, mid + 24 * k)
             val small = LiveTheme.button(48 * k, LiveTheme.panelRound(12 * k))
@@ -352,10 +352,6 @@ internal class LivePlayerInfo(private val view: LiveView) {
         }
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         private const val TABS = 0

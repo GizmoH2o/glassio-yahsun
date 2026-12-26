@@ -433,8 +433,8 @@ internal open class ReminderActivity : Activity() {
                 val line = score.line()
                 c.drawText(line, right - 36 * k - small.measureText(line), top + 62 * k, small)
             }
-            c.drawText(ellipsize(team, title, tw), x, top + 118 * k, title)
-            c.drawText(ellipsize(if (team!! == item!!.title) "" else item!!.title, meta, tw), x, top + 158 * k, meta)
+            Marquee.line(c, team, x, top + 118 * k, tw, title, k, true, this)
+            Marquee.line(c, if (team!! == item!!.title) "" else item!!.title, x, top + 158 * k, tw, meta, k, true, this)
             // The channels, the focused one kept in view.
             val rowsTop = top + 196 * k
             val rowsBottom = bottom - 76 * k
@@ -471,14 +471,14 @@ internal open class ReminderActivity : Activity() {
                 val rw = b.right - 20 * k - tx
                 rowName.color = if (on) LiveTheme.ink else 0xFFF5F5F7.toInt()
                 rowMeta.color = if (on) Ui.alpha(LiveTheme.ink, 0.75f) else 0xB3FFFFFF.toInt()
-                c.drawText(ellipsize((if (ch.num > 0) ch.num.toString() + "  " else "") + LiveCountry.named(context, ch), rowName, rw), tx, b.top + 44 * k, rowName)
-                c.drawText(ellipsize(p.title, rowMeta, rw), tx, b.top + 78 * k, rowMeta)
+                Marquee.line(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + LiveCountry.named(context, ch), tx, b.top + 44 * k, rw, rowName, k, on, this)
+                Marquee.line(c, p.title, tx, b.top + 78 * k, rw, rowMeta, k, on, this)
                 i++
             }
             val foot = if (loading) Ui.tr("Procurando outros canais…", "Looking for other channels…")
                 else if (rows.size == 1) Ui.tr("OK para assistir · Voltar fecha", "OK to watch · Back to close")
                 else rows.size.toString() + Ui.tr(" canais · OK para assistir · Voltar fecha", " channels · OK to watch · Back to close")
-            c.drawText(ellipsize(foot, hint, tw), x, bottom - 34 * k, hint)
+            Marquee.line(c, foot, x, bottom - 34 * k, tw, hint, k, true, this)
             if (moving) postInvalidateOnAnimation()
         }
 
@@ -590,10 +590,10 @@ internal open class ReminderActivity : Activity() {
             // In the accent (the profile's colour), as Glassio's Up next card has its line, the same over Home or anywhere.
             val was = small.color
             small.color = LiveTheme.accent
-            c.drawText(ellipsize(`when`.uppercase(Ui.locale()), small, tw), x, r.top + 58 * k, small)
+            Marquee.line(c, `when`.uppercase(Ui.locale()), x, r.top + 58 * k, tw, small, k, true, this)
             small.color = was
-            c.drawText(ellipsize(if (item.title.isEmpty()) item.ch!!.name else item.title, title, tw), x, r.top + 106 * k, title)
-            c.drawText(ellipsize((if (item.ch!!.num > 0) item.ch!!.num.toString() + "  " else "") + LiveCountry.named(context, item.ch), meta, tw), x, r.top + 142 * k, meta)
+            Marquee.line(c, if (item.title.isEmpty()) item.ch!!.name else item.title, x, r.top + 106 * k, tw, title, k, true, this)
+            Marquee.line(c, (if (item.ch!!.num > 0) item.ch!!.num.toString() + "  " else "") + LiveCountry.named(context, item.ch), x, r.top + 142 * k, tw, meta, k, true, this)
             // Watch, then Dismiss.
             val bh = 60 * k
             val by = r.bottom - 32 * k - bh

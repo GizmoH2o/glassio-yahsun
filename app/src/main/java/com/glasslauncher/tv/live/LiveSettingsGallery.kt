@@ -268,7 +268,7 @@ internal class LiveSettingsGallery(private val view: LiveView, private val cards
     private fun drawColumn(c: Canvas, style: Int, times: Array<String?>) {
         val x = COLUMN_X * k
         val width = (R - COLUMN_X) * k
-        c.drawText(ellipsize(if (onMore()) Ui.tr("Mais designs", "More designs") else LiveTheme.styleName(style), name, width), x, 170 * k, name)
+        Marquee.line(c, if (onMore()) Ui.tr("Mais designs", "More designs") else LiveTheme.styleName(style), x, 170 * k, width, name, k, true)
         val text = if (onMore()) moreDesigns() else LiveTheme.styleAbout(style)
         if (about == null || !text.equals(aboutShown)) {
             aboutShown = text

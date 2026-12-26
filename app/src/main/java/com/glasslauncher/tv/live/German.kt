@@ -1583,6 +1583,7 @@ internal object German {
             "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following." -> "Spielstand und Spielminute der Teams, denen du folgst, in der Infoleiste und im Spielfenster. Um den Spielstand eines Teams auszublenden, halte OK darauf unter „Folge ich“."
             "A card when there's a goal in a followed team's match, while Live TV is open." -> "Ein Hinweis bei einem Tor im Spiel eines Teams, dem du folgst, solange Live-TV offen ist."
             "GOAL!  " -> "TOR!  "
+            "SCORE!  " -> "PUNKTE!  "
             "Goal! " -> "Tor! "
             "Watch: " -> "Ansehen: "
             "Reminders, the teams and shows you follow, match alerts and live scores." -> "Erinnerungen, die Teams und Sendungen, denen du folgst, Spiel-Hinweise und Live-Ergebnisse."

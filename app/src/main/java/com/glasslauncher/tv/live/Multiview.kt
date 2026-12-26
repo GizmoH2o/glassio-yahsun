@@ -1254,8 +1254,8 @@ internal class Multiview : Activity() {
                     val line2 = (if (channel.num > 0) channel.num.toString() + "  " else "") + LiveCountry.named(this@Multiview, channel)
                     val line1 = if (!b.status.isEmpty() && b.status != "…") b.status
                         else if (b.onNow == null) channel.name else b.onNow!!.title
-                    c.drawText(ellipsize(line1!!, name, room), x, r.bottom - 48 * k, name)
-                    c.drawText(ellipsize(line2, meta, room), x, r.bottom - 20 * k, meta)
+                    Marquee.line(c, line1!!, x, r.bottom - 48 * k, room, name, k, true, this)
+                    Marquee.line(c, line2, x, r.bottom - 20 * k, room, meta, k, true, this)
                     if (!b.score.isEmpty()) {
                         val pw = pill.measureText(b.score) + 30 * k
                         logo.set(r.right - 21 * k - pw, r.top + 21 * k, r.right - 21 * k, r.top + 63 * k)

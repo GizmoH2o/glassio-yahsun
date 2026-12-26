@@ -22,6 +22,9 @@ object LiveMatchCards {
         @JvmField var awayName = ""
         @JvmField var home = ""
         @JvmField var away = ""
+        /** The names in short ("Lakers", "Man United"), for a small card. */
+        @JvmField var homeShort = ""
+        @JvmField var awayShort = ""
         @JvmField var homeLogo = ""
         @JvmField var awayLogo = ""
         /** The colours to draw each half in (ARGB), told apart from each other (distinct()). */
@@ -147,21 +150,28 @@ object LiveMatchCards {
             }
             days.keys.retainAll(wanted)
             if (!read) return false
-            val quiet = LiveOptions.spoilerFree(c)
             val out = ArrayList<Match>()
             for (got in days.values) {
                 @Suppress("UNCHECKED_CAST") val list = got[1] as List<Match>
-                for (m in list) {
-                    m.quiet = quiet.contains(LiveNames.key(m.homeName)) || quiet.contains(LiveNames.key(m.awayName))
-                    out.add(m)
-                }
+                out.addAll(list)
             }
+            hush(out, LiveOptions.spoilerFree(c))
             matches = out
             synchronized(FOUND) {
                 FOUND.clear()
             }
             return true
         }
+    }
+
+    /** A team's scores were hidden or shown again: on the matches already read too, at once. */
+    @JvmStatic
+    fun hush(c: Context) = hush(matches, LiveOptions.spoilerFree(c))
+
+    /** Marks the matches of the teams kept spoiler-free ([quiet], their folded names). Pure. */
+    @JvmStatic
+    internal fun hush(list: List<Match>, quiet: Collection<String>) {
+        for (m in list) m.quiet = quiet.contains(LiveNames.key(m.homeName)) || quiet.contains(LiveNames.key(m.awayName))
     }
 
     /** A day as ESPN's boards take it (yyyyMMdd, their own time zone, US Eastern). */
@@ -257,6 +267,7 @@ object LiveMatchCards {
             if (home) {
                 m.homeName = name
                 m.home = abbr
+                m.homeShort = team.optString("shortDisplayName", name)
                 m.homeLogo = logo
                 m.homeColor = color
                 homeAlt = alt
@@ -264,6 +275,7 @@ object LiveMatchCards {
             } else {
                 m.awayName = name
                 m.away = abbr
+                m.awayShort = team.optString("shortDisplayName", name)
                 m.awayLogo = logo
                 m.awayColor = color
                 awayAlt = alt

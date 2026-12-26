@@ -899,7 +899,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (past != null && !lit) LiveTheme.ink else 0xFFFFFFFF.toInt(), true) + 16 * k
         if (past != null) {        // when it was, and where
             val `when` = LiveCatchup.dayName(past.start, now) + (if (newBar()) " " + Ui.time(past.start) else "") + "  ·  " + view.nameWithCountry(ch)
-            c.drawText(ellipsize(`when`, small, 760 * k), x, y, small)
+            Marquee.line(c, `when`, x, y, 760 * k, small, k)
             x += Math.min(760 * k, small.measureText(`when`)) + 16 * k
         }
         if (past == null) {     // the channel, its logo first, on the same line
@@ -1074,7 +1074,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
         var subX = X * k
         if (known != null && !known.imdb.isEmpty()) subX = LiveShowPage.drawImdb(c, known.imdb, subX, (SUB_Y - raise) * k, meta.textSize * 0.9f, k) + 18 * k
-        c.drawText(ellipsize(sub.toString(), meta, textR * k - subX), subX, (SUB_Y - raise) * k, meta)
+        Marquee.line(c, sub.toString(), subX, (SUB_Y - raise) * k, textR * k - subX, meta, k, true)
 
         // The bar, its marks, the place in it, and where stacked skips will land.
         var target = if (peek == null) live.skipTarget() else -1L
@@ -1237,7 +1237,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         if (titleKicker.isEmpty()) return
         val was = small.color
         small.color = 0xD9FFFFFF.toInt()
-        c.drawText(ellipsize(titleKicker, small, (R - X) * k), X * k, top + tl.getLineTop(0) + 4 * k, small)
+        Marquee.line(c, titleKicker, X * k, top + tl.getLineTop(0) + 4 * k, (R - X) * k, small, k, true)
         small.color = was
     }
 
@@ -1353,8 +1353,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return
         }
         drawNameAndTag(c, name, briefTag, briefBadge, textX, top + 42 * k, textW)
-        c.drawText(ellipsize(show, meta, textW), textX, top + 80 * k, meta)
-        c.drawText(ellipsize(note, small, textW), textX, top + 112 * k, small)
+        Marquee.line(c, show, textX, top + 80 * k, textW, meta, k, true)
+        Marquee.line(c, note, textX, top + 112 * k, textW, small, k, true)
     }
 
     /**
@@ -1551,13 +1551,13 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val `in` = Ui.tr("em ", "in ") + seconds / 60 + ":" + (if (seconds % 60 < 10) "0" else "") + seconds % 60
         val metaColor = cardMeta.color
         cardMeta.color = LiveTheme.liveText()        // its line in the profile's colour, as Glassio's Up next card
-        c.drawText(ellipsize((Ui.tr("A seguir em ", "Next on ") + view.nameWithCountry(ch)).uppercase(Ui.locale()), cardMeta, room - cardMeta.measureText(`in`) - 20 * k), x, y, cardMeta)
+        Marquee.line(c, (Ui.tr("A seguir em ", "Next on ") + view.nameWithCountry(ch)).uppercase(Ui.locale()), x, y, room - cardMeta.measureText(`in`) - 20 * k, cardMeta, k, true)
         cardMeta.color = metaColor
         cardMeta.textAlign = Paint.Align.RIGHT
         c.drawText(`in`, right - pad, y, cardMeta)
         cardMeta.textAlign = Paint.Align.LEFT
         y += 60 * k
-        c.drawText(ellipsize(next.title, cardTitle, room), x, y, cardTitle)
+        Marquee.line(c, next.title, x, y, room, cardTitle, k, true)
         y += 44 * k
         c.drawText(Ui.time(next.start) + " – " + Ui.time(next.end), x, y, cardMeta)
         // How near it is.
@@ -1622,8 +1622,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             alsoTitle.color = ink
             val x = left + 20 * k
             val room = width - 40 * k
-            c.drawText(ellipsize(view.nameWithCountry(a.channel) + " · " + a.why, alsoWhy, room), x, top + 44 * k, alsoWhy)
-            c.drawText(ellipsize(a.title, alsoTitle, room), x, top + 86 * k, alsoTitle)
+            Marquee.line(c, view.nameWithCountry(a.channel) + " · " + a.why, x, top + 44 * k, room, alsoWhy, k, on)
+            Marquee.line(c, a.title, x, top + 86 * k, room, alsoTitle, k, on)
             if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
             c.restoreToCount(save)
         }
@@ -1647,9 +1647,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     private fun drawNameAndTag(c: Canvas, line: String, tag: String, badge: String?, x: Float, y: Float, room: Float): Float {
         LiveCountry.label(meta, tagLabel)
         val tagW = LiveCountry.tagWidth(tag, meta, tagLabel, k) + view.badgeWidth(badge, meta)
-        val t = ellipsize(line, meta, Math.max(1f, room - tagW))
-        c.drawText(t, x, y, meta)
-        var end = x + meta.measureText(t)
+        var end = x + Marquee.line(c, line, x, y, Math.max(1f, room - tagW), meta, k)
         if (!tag.isEmpty()) end = LiveCountry.drawTag(c, tag, end + 12 * k, y, meta, tagLabel, k)
         return if (badge == null || badge.isEmpty()) end else view.drawBadgeInline(c, badge, end + 12 * k, y, meta)
     }
@@ -1815,8 +1813,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         left += small.measureText(word) + 20 * k
         val on = armed && onNext
         val bell = if (upNextBell) 42 * k else 0f
-        val text = ellipsize(Ui.time(un.start) + "  ·  " + un.title, upTitle, Math.min(R * k - left - 52 * k - bell, 1100 * k))
-        r.set(left, cy - half, left + upTitle.measureText(text) + 52 * k + bell, cy + half)
+        val text = Ui.time(un.start) + "  ·  " + un.title
+        val textW = Math.min(Math.min(R * k - left - 52 * k - bell, 1100 * k), upTitle.measureText(text))
+        r.set(left, cy - half, left + textW + 52 * k + bell, cy + half)
         if (on) {
             glow.color = LiveTheme.tile
             c.drawRoundRect(r, rr, rr, glow)
@@ -1830,7 +1829,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val ink = if (on) LiveTheme.ink else WHITE
         if (upNextBell) Symbols.draw(view.context, c, "bell", left + 42 * k, cy, 26 * k, ink)
         upTitle.color = ink
-        c.drawText(text, left + 26 * k + bell, cy + Ui.halfCap(upTitle), upTitle)
+        Marquee.line(c, text, left + 26 * k + bell, cy + Ui.halfCap(upTitle), textW, upTitle, k, on)
         upTitle.color = 0xFFFFFFFF.toInt()
         upTitle.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
     }

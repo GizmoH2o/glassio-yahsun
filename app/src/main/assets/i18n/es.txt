@@ -691,7 +691,6 @@ weather:Snow	Nieve
 weather:Thunderstorm	Tormenta
 Also on	También en
 CONTINUE WATCHING	SEGUIR VIENDO
-Choose a team or a show: every match shows here, with the live score, and a reminder before it starts.	Elige un equipo o un programa: cada partido aparece aquí, con el marcador en directo y un aviso antes de empezar.
 Coming up	Próximamente
 Every match and episode in the guide shows here, with reminders when it starts.	Cada partido y episodio de la guía aparece aquí, con avisos cuando empiezan.
 Favorites on now	Favoritos en emisión
@@ -707,15 +706,14 @@ OK watches · in the guide, hold OK for a channel's menu	OK para ver · en la gu
 Open Live TV	Abrir TV en vivo
 Recently watched	Vistos recientemente
 Replays and shows	Repeticiones y programas
-Search in Live TV	Buscar en TV en vivo
 Set up Live TV	Configurar TV en vivo
-Sign in to Live TV to see when your teams and shows are on	Inicia sesión en TV en vivo para ver cuándo juegan tus equipos y se emiten tus programas
 Sign in with your provider's details: Xtream Codes, an M3U link or a MAG portal. They stay on the TV.	Inicia sesión con los datos de tu proveedor: Xtream Codes, un enlace M3U o un portal MAG. Se quedan en el TV.
 Sports live now	Deportes en vivo
 Starting soon	A punto de empezar
+Following %s	Sigues a %s
+Stopped following %s	Has dejado de seguir a %s
 Stop following	Dejar de seguir
 TV guide	Guía de TV
-The next 7 days in the guide · Remind and Record at the right	Los próximos 7 días en la guía · Recordar y Grabar a la derecha
 The teams and shows you follow, from the TV guide	Los equipos y programas que sigues, de la guía de TV
 Upcoming matches and episodes show here as soon as they're in the guide.	Los próximos partidos y episodios aparecerán aquí en cuanto estén en la guía.
 Watch your TV channels with a full guide	Mira tus canales con una guía completa
@@ -747,16 +745,12 @@ Favorite channels	Canales favoritos
 OK adds or removes a channel · Back when you're done · %d chosen	OK añade o quita un canal · Atrás al terminar · %d elegidos
 Nothing to choose from yet: open Live TV once so it can load your channels.	Aún no hay nada que elegir: abre TV en vivo una vez para que cargue tus canales.
 Favorite	Favorito
-Today in sport	Hoy en deportes
-Live matches in the guide for the rest of today	Partidos en vivo en la guía durante el resto del día
-Nothing live in the guide for the rest of today.	Nada en vivo en la guía durante el resto del día.
 Record every match	Grabar cada partido
 Recording every match	Grabando cada partido
 Recording every match · %s	Grabando cada partido · %s
 Reminders only · %s	Solo recordatorios · %s
 Match stats	Estadísticas del partido
 Lineups	Alineaciones
-League table	Clasificación
 Results	Resultados
 Fixtures	Próximos partidos
 Home rows	Filas de Inicio
@@ -820,7 +814,6 @@ other channels' shows	programas de otros canales
 Live TV: hold OK	TV en vivo: mantener OK
 the menu	el menú
 +  Follow a team or show	+  Seguir un equipo o programa
-‹  Following	‹  Siguiendo
 This trailer won't play on the TV	Este tráiler no se reproduce en la TV
 Colour from the picture	Color de la imagen
 Home's dark background picks up a little colour from the selected title	El fondo oscuro de Inicio toma un poco del color del título seleccionado
@@ -1039,6 +1032,8 @@ A small badge while Live TV's small window or music plays	Una pequeña etiqueta 
 Mic opens Glassio's search	El micrófono abre la búsqueda de Glassio
 Hold Back for Home	Mantén Atrás para ir al inicio
 Holding Back goes to Home from anywhere, Live TV included	Mantener Atrás lleva al inicio desde cualquier sitio, también desde TV en directo
+Scroll long text	Desplazar textos largos
+A title or channel too long for its place scrolls across it when it's selected, in Live TV too. Off: it ends in …	Un título o canal que no cabe en su sitio se desplaza al seleccionarlo, también en Live TV. Desactivado: termina en …
 Bounce at a row's end	Rebote al final de una fila
 The card nudges and springs back when there's nothing further, as on Apple TV	La tarjeta se mueve y vuelve cuando no hay nada más, como en Apple TV
 Poster tilt	Inclinación del póster
@@ -1135,7 +1130,6 @@ People's pages	Páginas de personas
 OK on someone in a title's cast or in Search opens their page (who they are, what they're known for). Off: their titles in a row	OK sobre alguien del reparto o de la búsqueda abre su página (quién es, por qué se le conoce). Desactivado: sus títulos en una fila
 A row of genres in Search, each opening its own page of popular films and series and yours	Una fila de géneros en Buscar, cada uno con su página de películas y series populares y las tuyas
 Sport page	Página de deporte
-Following shows what's live now and today's matches on the page itself, as a sport page	Siguiendo muestra lo que está en directo y los partidos de hoy en la propia página
 Sport tab	Pestaña Deporte
 The Sport page in the top bar while you follow a team or a show	La página de deporte en la barra superior mientras sigas un equipo o un programa
 Kids Home	Inicio infantil
@@ -1163,13 +1157,6 @@ Live TV's Search key and its menu's Search open this Search, on Live TV's channe
 Teams	Equipos
 Leagues & sports	Ligas y deportes
 Shows	Programas
-Popular leagues	Ligas populares
-Popular teams	Equipos populares
-+  Follow by name	+  Seguir por nombre
-Following by kind	Siguiendo por tipo
-Your teams, leagues and shows in rows of their own on Following. Off: one row of everything.	Tus equipos, ligas y programas, cada uno en su propia fila. Desactivado: todo en una fila.
-Popular teams and leagues	Equipos y ligas populares
-Following offers them to follow with one press: OK follows, OK again stops	Para seguirlos con una pulsación: OK sigue, OK otra vez deja de seguir
 Motorsport	Motor
 Football	Fútbol
 Rugby	Rugby
@@ -1177,7 +1164,6 @@ American football	Fútbol americano
 Basketball	Baloncesto
 Hockey	Hockey
 Baseball	Béisbol
-Your teams	Tus equipos
 Record every episode	Grabar cada episodio
 Recording every episode	Grabando cada episodio
 Repeats	Repeticiones
@@ -1213,7 +1199,6 @@ The page takes the picture's colour	La página toma el color de la imagen
 Titles above your apps	Títulos encima de tus apps
 Sport and Following tabs in the top bar	Pestañas Deporte y Siguiendo en la barra superior
 Matches and scores on Home	Partidos y resultados en Inicio
-Popular teams and leagues to follow	Equipos y ligas populares para seguir
 Your next match on the screensaver	Tu próximo partido en el salvapantallas
 Lighter pictures and glass	Imágenes y cristal más ligeros
 Posters don't open up	Los pósteres no se abren
@@ -1237,3 +1222,81 @@ The selected card lifts and leans, with no outline	La tarjeta elegida se eleva y
 Use the Apple TV look	Usar el aspecto Apple TV
 Who's watching	Quién está viendo
 Quick panel	Panel rápido
+Record	Grabar
+Recording set	Grabación programada
+Remind me	Recordármelo
+Cancel the reminder	Cancelar el recordatorio
+Cancel the recording	Cancelar la grabación
+Remind me on:	Recordármelo en:
+Later today	Más tarde hoy
+Schedule	Programación
+Follow a team	Seguir a un equipo
+Live	En directo
+about to start	a punto de empezar
+Scores hidden	Marcador oculto
+Watch the replay	Ver la repetición
+OK to set a reminder	OK para crear un recordatorio
+OK to watch the replay	OK para ver la repetición
+This channel keeps no replays	Este canal no guarda repeticiones
+No live sport for the next two days	Sin deporte en directo en los próximos dos días
+Games show here as soon as they're in your channels' guide.	Los partidos aparecen aquí en cuanto estén en la guía de tus canales.
+Live sport from your channels' guide shows here.	El deporte en directo de la guía de tus canales aparece aquí.
+Tennis	Tenis
+Golf	Golf
+Cricket	Críquet
+Boxing	Boxeo
+Formula 1	Fórmula 1
+MotoGP	MotoGP
+UFC	UFC
+More sport	Más deportes
+%s and %d more	%s y %d más
+until %s	hasta las %s
+On %d channels	En %d canales
+Matches	Partidos
+Table	Clasificación
+Replays	Repeticiones
+Sessions	Sesiones
+More	Más
+Recording every episode · %s	Grabando todos los episodios · %s
+You'll get a reminder once its channel is listed	Recibirás un aviso cuando se sepa el canal
+Team	Equipo
+at home	en casa
+away	fuera
+against	contra
+table:Played	PJ
+Won	Ganado
+table:Won	PG
+Drawn	Empate
+table:Drawn	PE
+Lost	Perdido
+table:Lost	PP
+table:GD	DG
+table:Pts	Pts
+Nothing listed yet	Aún sin programar
+Next	Próximo
+Then	Después
+Channel not listed yet	Canal por confirmar
+Follow more	Seguir más
+Any team, league or show	Equipo, liga o programa
+Following it all	Siguiendo todo
+Follow it all	Seguir todo
+Follow it all: everything of it in the guide shows on Following, with a reminder before it starts.	Seguir todo: lo que haya en la guía aparece en Siguiendo, con un aviso antes de empezar.
+Its teams can't be read right now. Follow it all, or type a team's name.	Ahora no se pueden cargar los equipos. Sigue todo o escribe el nombre de un equipo.
+Who do you support?	¿De qué equipo eres?
+Their games come first on Sport, and you get a reminder before each one.	Sus partidos salen primero en Deporte y recibes un aviso antes de cada uno.
+Follow %d	Seguir %d
+See them all	Ver todos
+Games show here as soon as they're in the guide.	Los partidos aparecen aquí en cuanto están en la guía.
+%d live	%d en vivo
+%d more today	%d más hoy
+Team page	Página del equipo
+All sessions	Todas las sesiones
+All matches	Todos los partidos
+On now first on Following	En vivo primero en Siguiendo
+Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.	Primero los equipos y ligas que juegan ahora y luego los que juegan antes. Desactivado: el orden en que los seguiste.
+Who's playing now first on Following	Quién juega ahora, primero en Siguiendo
+The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.	El partido que importa llena la pantalla, con el día debajo y un horario. Desactivado: la pestaña abre Siguiendo.
+No sessions in the next 7 days. They show here as soon as they're in the guide.	No hay sesiones en los próximos 7 días. Aparecerán aquí en cuanto estén en la guía.
+Record every session	Grabar cada sesión
+Recording every session	Grabando cada sesión
+Recording every session · %s	Grabando cada sesión · %s

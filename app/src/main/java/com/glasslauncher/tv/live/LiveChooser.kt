@@ -220,10 +220,8 @@ internal class LiveChooser private constructor(
                     picture.draw(c, r, i)
                 } else {        // words: the name in the tile, in the focus' ink on it
                     word.color = if (on) ink else 0xF2FFFFFF.toInt()
-                    fit.set(word)
-                    val w = TextUtils.ellipsize(labels[i], fit, r.width() - 24 * k, TextUtils.TruncateAt.END).toString()
                     val said = details != null && i < details.size && details[i] != null && !details[i]!!.isEmpty()
-                    c.drawText(w, r.centerX(), r.centerY() + Ui.halfCap(word) - (if (said) 22 * k else 0f), word)
+                    Marquee.line(c, labels[i], r.centerX(), r.centerY() + Ui.halfCap(word) - (if (said) 22 * k else 0f), r.width() - 24 * k, word, k, on, this)
                     if (said) {     // what it does, under its name (two lines at most)
                         detail.color = if (on) Ui.alpha(ink, 0.75f) else 0x99FFFFFF.toInt()
                         drawDetail(c, details!![i]!!, r.centerX(), r.centerY() + 26 * k, r.width() - 36 * k)
@@ -249,9 +247,7 @@ internal class LiveChooser private constructor(
                 }
                 if (picture == null) continue      // the name is in the tile
                 val p = if (on) labelOn else label
-                fit.set(p)
-                val text = TextUtils.ellipsize(labels[i], fit, tw * k, TextUtils.TruncateAt.END).toString()
-                c.drawText(text, (x + tw / 2) * k, (y + th + 42) * k, p)
+                Marquee.line(c, labels[i], (x + tw / 2) * k, (y + th + 42) * k, tw * k, p, k, on, this)
                 if (details != null && i < details.size && details[i] != null) {     // two lines at most
                     detail.color = 0x99FFFFFF.toInt()
                     drawDetail(c, details[i]!!, (x + tw / 2) * k, (y + th + 70) * k, tw * k)

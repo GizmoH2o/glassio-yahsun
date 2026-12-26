@@ -192,11 +192,9 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             room -= 24 * k
         }
         p.color = gStatusColor
-        val s = view.ellipsize(gStatus, p, room)
-        c.drawText(s, x, y, p)
-        val sw = if (gStatus!!.isEmpty()) 0f else p.measureText(s)
+        val sw = Marquee.line(c, gStatus, x, y, room, p, k)
         p.color = LiveTheme.pg(0xFFB3B3B8.toInt())
-        if (!gStatusDim.isEmpty() && room - sw > 160 * k) c.drawText(view.ellipsize((if (sw > 0) "  ·  " else "") + gStatusDim, p, room - sw), x + sw, y, p)
+        if (!gStatusDim.isEmpty() && room - sw > 160 * k) Marquee.line(c, (if (sw > 0) "  ·  " else "") + gStatusDim, x + sw, y, room - sw, p, k, true)
         p.color = was
     }
 
@@ -943,7 +941,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         if (!extra.isEmpty()) {
             guideCells.gLeft.color = pastColor()
             val kw = if (kick.isEmpty()) 0f else guideCells.gLeft.measureText(kick) + 16 * k
-            c.drawText(view.ellipsize(extra, guideCells.gLeft, room - cw - kw - 30 * k), x + kw, 63 * k, guideCells.gLeft)
+            Marquee.line(c, extra, x + kw, 63 * k, room - cw - kw - 30 * k, guideCells.gLeft, k, true)
             guideCells.gLeft.color = LiveTheme.liveText()
         }
         val titleRoom = room - (if (badged) 140 * k else 0f) - gShift() * k

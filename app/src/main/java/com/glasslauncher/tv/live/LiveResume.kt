@@ -253,7 +253,7 @@ internal object LiveResume {
     private fun id(ch: Xtream.Channel, p: Xtream.Program): String = "zero-live:" + ch.id + ":" + p.start
 
     /** Opens Live TV on the program, at `position`. */
-    private fun intent(c: Context, ch: Xtream.Channel, p: Xtream.Program, position: Long): Intent {
+    internal fun intent(c: Context, ch: Xtream.Channel, p: Xtream.Program, position: Long): Intent {
         return Intent().setComponent(ComponentName(c, Live::class.java))
             .setData(Uri.parse("zero-live://resume/" + ch.id + "/" + p.start))     // a distinct intent per program
             .putExtra(Live.EXTRA_RESUME_CHANNEL, ch.id)

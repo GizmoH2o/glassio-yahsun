@@ -330,7 +330,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             val x0 = (SHEET_LEFT + SHEET_PAD) * k
             var y = top + SHEET_PAD * k
             if (title.length > 0) {
-                c.drawText(ellipsize(title.toString(), titlePaint, inner), x0, y + 36 * k, titlePaint)
+                Marquee.line(c, title.toString(), x0, y + 36 * k, inner, titlePaint, k, true, this)
                 y += 56 * k
             }
             if (layout != null) {
@@ -375,15 +375,15 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
                         val lw = tw + 40 * k
                         val cut = if (p.measureText(text) > lw) splitAt(text) else -1
                         if (cut > 0) {      // too long for one line: two, split at the space nearest the middle
-                            c.drawText(ellipsize(text.substring(0, cut), p, lw), tile.centerX(), y + tileH + 42 * k, p)
-                            c.drawText(ellipsize(text.substring(cut + 1), p, lw), tile.centerX(), y + tileH + 76 * k, p)
+                            Marquee.line(c, text.substring(0, cut), tile.centerX(), y + tileH + 42 * k, lw, p, k, i == focus, this)
+                            Marquee.line(c, text.substring(cut + 1), tile.centerX(), y + tileH + 76 * k, lw, p, k, i == focus, this)
                         } else {
-                            c.drawText(ellipsize(text, p, lw), tile.centerX(), y + tileH + 42 * k, p)
+                            Marquee.line(c, text, tile.centerX(), y + tileH + 42 * k, lw, p, k, i == focus, this)
                         }
                     } else {
                         val p = if (i == focus) insideOn else inside
                         insideOn.color = LiveTheme.ink      // on the focus
-                        c.drawText(ellipsize(text, p, tw - 40 * k), tile.centerX(), tile.centerY() + Ui.halfCap(p), p)
+                        Marquee.line(c, text, tile.centerX(), tile.centerY() + Ui.halfCap(p), tw - 40 * k, p, k, i == focus, this)
                     }
                 }
                 c.restore()
@@ -425,10 +425,6 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             return false
         }
 
-        private fun ellipsize(s: String, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

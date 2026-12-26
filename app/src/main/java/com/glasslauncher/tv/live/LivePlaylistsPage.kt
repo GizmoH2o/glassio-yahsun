@@ -197,8 +197,8 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 val n = infos[i]
                 val tx = r.left + 34 * k
                 val w = r.width() - 68 * k
-                c.drawText(cut(p.name(), name, w), tx, r.top + 64 * k, name)
-                c.drawText(cut(if (p.label.isEmpty()) "" else p.host(), sub, w), tx, r.top + 100 * k, sub)
+                Marquee.line(c, p.name(), tx, r.top + 64 * k, w, name, k, on, this)
+                Marquee.line(c, if (p.label.isEmpty()) "" else p.host(), tx, r.top + 100 * k, w, sub, k, on, this)
                 val used = p.id.equals(active)
                 val soon = n.daysLeft >= 0 && n.daysLeft <= 14
                 val dot = if (n.daysLeft >= 0 && n.daysLeft <= 3) LiveTheme.REC else if (soon) 0xFFFFB340.toInt()
@@ -210,26 +210,22 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 else if (used) Ui.tr("Em uso", "In use")
                 else if (p.id.equals(pending)) Ui.tr("Muda quando a gravação terminar", "Switches when the recording ends")
                 else Ui.tr("Guardada", "Put aside")
-                c.drawText(cut(st, state, w - 30 * k), tx + 30 * k, r.top + 160 * k, state)
+                Marquee.line(c, st, tx + 30 * k, r.top + 160 * k, w - 30 * k, state, k, on, this)
                 val a = StringBuilder()
                 if (n.channels > 0) a.append(NumberFormat.getInstance(Ui.locale()).format(n.channels.toLong())).append(Ui.tr(" canais", " channels"))
                 if (n.daysLeft >= 0 && !soon) a.append(if (a.length > 0) "  ·  " else "").append(n.daysLeft).append(Ui.tr(" dias restantes", " days left"))
-                c.drawText(cut(a.toString(), sub, w), tx, r.top + 208 * k, sub)
+                Marquee.line(c, a.toString(), tx, r.top + 208 * k, w, sub, k, on, this)
                 val b = StringBuilder()
                 if (n.max > 0) b.append(n.max).append(if (n.max == 1) Ui.tr(" canal por vez", " stream at once") else Ui.tr(" canais ao mesmo tempo", " streams at once"))
                 if (n.guideAt > 0) b.append(if (b.length > 0) "  ·  " else "").append(Ui.tr("guia ", "guide ")).append(Ui.time(n.guideAt))
-                c.drawText(cut(b.toString(), sub, w), tx, r.top + 240 * k, sub)
+                Marquee.line(c, b.toString(), tx, r.top + 240 * k, w, sub, k, on, this)
                 val d = StringBuilder()
                 if (n.recordings > 0) d.append(n.recordings).append(if (n.recordings == 1) Ui.tr(" gravação", " recording") else Ui.tr(" gravações", " recordings"))
                 if (n.reminders > 0) d.append(if (d.length > 0) ", " else "").append(n.reminders).append(if (n.reminders == 1) Ui.tr(" lembrete", " reminder") else Ui.tr(" lembretes", " reminders"))
-                if (d.length > 0) c.drawText(cut(d.toString() + Ui.tr(" marcados", " set"), sub, w), tx, r.top + 272 * k, sub)
+                if (d.length > 0) Marquee.line(c, d.toString() + Ui.tr(" marcados", " set"), tx, r.top + 272 * k, w, sub, k, on, this)
             }
         }
 
-        private fun cut(s: String?, p: Paint, w: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, max(1f, w), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

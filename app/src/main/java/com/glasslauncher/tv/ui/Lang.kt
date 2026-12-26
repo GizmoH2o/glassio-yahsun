@@ -146,7 +146,7 @@ fun Text(
     Lang.code.value
     val unit = screenUnit()
     MaterialText(
-        Lang.tr(text), modifier = modifier, color = color, fontSize = legibleSize(fontSize, unit), fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        Lang.tr(text), modifier = if (maxLines == 1 && overflow == TextOverflow.Ellipsis) modifier.scrollLong() else modifier, color = color, fontSize = legibleSize(fontSize, unit), fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
         letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = legibleLine(lineHeight, fontSize, unit), overflow = overflow,
         softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
     )
@@ -165,10 +165,11 @@ fun RawText(
     lineHeight: TextUnit = TextUnit.Unspecified,
     overflow: TextOverflow = TextOverflow.Clip,
     maxLines: Int = Int.MAX_VALUE,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val unit = screenUnit()
-    MaterialText(text, modifier = modifier, color = color, fontSize = legibleSize(fontSize, unit), fontWeight = fontWeight, letterSpacing = letterSpacing, textAlign = textAlign,
-        lineHeight = legibleLine(lineHeight, fontSize, unit), overflow = overflow, maxLines = maxLines)
+    MaterialText(text, modifier = if (maxLines == 1 && overflow == TextOverflow.Ellipsis) modifier.scrollLong() else modifier, color = color, fontSize = legibleSize(fontSize, unit), fontWeight = fontWeight, letterSpacing = letterSpacing, textAlign = textAlign,
+        lineHeight = legibleLine(lineHeight, fontSize, unit), overflow = overflow, maxLines = maxLines, onTextLayout = onTextLayout)
 }
 
 /** The screens' unit [s] (their width over 960 dp), which every size is written in. */

@@ -133,7 +133,7 @@ internal class LiveNextCard(private val view: LiveView) {
         LiveTheme.rim(c, r, rr, 1.5f * k)
         c.drawText(if (headline == null) Ui.tr("A seguir em ", "Up next in ") + left else headline + left + " s", x + pad, y + 50 * k, head)
         fit.set(name)
-        c.drawText(TextUtils.ellipsize(title, fit, W * k - 2 * pad, TextUtils.TruncateAt.END).toString(), x + pad, y + 98 * k, name)
+        Marquee.line(c, title, x + pad, y + 98 * k, W * k - 2 * pad, name, k, true)
         var bx = x + pad
         for (i in 0 until 2) {
             val t = (if (i == 0) label else refusal())!!

@@ -162,7 +162,7 @@ private fun KidsHeading(text: String, s: Float) {
 private fun BigKidsCard(h: HeroItem, s: Float, modifier: Modifier, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width((172 * s).dp)) {
+    Column(Modifier.width((172 * s).dp).scrollInside()) {
         Box(modifier.fillMaxWidth().height((97 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused, 14f, 1.06f).clip(RoundedCornerShape((14 * s).dp)).background(Color.White.copy(alpha = 0.1f))) {
             val pic = h.background.ifBlank { h.poster }

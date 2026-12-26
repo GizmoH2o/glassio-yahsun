@@ -1574,6 +1574,7 @@ internal object Spanish {
             "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following." -> "El marcador y el minuto de juego de los equipos que sigues, en la barra del canal y en el panel del partido. Para ocultar el marcador de un equipo, mantén OK sobre él en Siguiendo."
             "A card when there's a goal in a followed team's match, while Live TV is open." -> "Un aviso cuando hay un gol en un partido de un equipo que sigues, mientras la TV en vivo está abierta."
             "GOAL!  " -> "¡GOL!  "
+            "SCORE!  " -> "¡PUNTOS!  "
             "Goal! " -> "¡Gol! "
             "Watch: " -> "Ver: "
             "Reminders, the teams and shows you follow, match alerts and live scores." -> "Recordatorios, los equipos y programas que sigues, avisos de partidos y marcadores en vivo."

@@ -35,13 +35,15 @@ object LiveTeamInfo {
         @JvmField var league = ""
         @JvmField var id = ""
         @JvmField var crest = ""
+        /** Its colour, dark enough for white words (ARGB); 0 not known. */
+        @JvmField var color = 0
 
         fun none(): Boolean {
             return id.isEmpty()
         }
     }
 
-    /** One row of a table. */
+    /** One row of a table; [rank] 0: a heading, a conference's name in [team]. */
     class TableRow {
         @JvmField var rank = 0
         @JvmField var team = ""
@@ -52,8 +54,17 @@ object LiveTeamInfo {
     /** One match. */
     class Game {
         @JvmField var start = 0L
+        /** Its time is set; else only its day is (the service gives midnight there). */
+        @JvmField var timed = true
         @JvmField var title = ""
         @JvmField var score = ""
+        /** The team it's played against, in short; "" when not known. */
+        @JvmField var other = ""
+        /** At their own ground. */
+        @JvmField var home = false
+        /** Their own goals (or points) then the others' ("3–0"), and how it went: 1 won, 0 drawn, -1 lost. */
+        @JvmField var own = ""
+        @JvmField var won = 0
     }
 
     /** One line of a match's stats, each team's. */
@@ -88,6 +99,7 @@ object LiveTeamInfo {
         f.league = e.optString("league")
         f.id = e.optString("id")
         f.crest = e.optString("crest")
+        f.color = e.optInt("color")
         return f
     }
 
@@ -100,39 +112,26 @@ object LiveTeamInfo {
             if (e != null) {
                 val f = saved(c, term)
                 val age = System.currentTimeMillis() - e.optLong("at")
-                if (age < (if (f!!.none()) 7 else 30) * DAY) return f
+                if (age < (if (f!!.none()) 7 else 30) * DAY && (f.none() || f.color != 0)) return f
             }
             val names = LiveNames.of(c, term)
             val out = Found()
             var answered = false
             for (league in LEAGUES) {
-                try {
-                    val page = JSONObject(text(SITE + league + "/teams"))
-                    answered = true
-                    val teams = page.optJSONArray("sports").optJSONObject(0).optJSONArray("leagues").optJSONObject(0).optJSONArray("teams")
-                    var i = 0
-                    while (teams != null && i < teams.length() && out.none()) {
-                        val t = if (teams.optJSONObject(i) == null) null else teams.optJSONObject(i).optJSONObject("team")
-                        if (t != null && matches(names, t)) {
-                            out.league = league
-                            out.id = t.optString("id")
-                            val logos = t.optJSONArray("logos")
-                            out.crest = if (logos == null || logos.length() == 0 || logos.optJSONObject(0) == null) "" else logos.optJSONObject(0).optString("href")
-                        }
-                        i++
-                    }
-                } catch (e2: IOException) {
-                    AppLog.w("team info: " + league + ": " + e2.message)
-                } catch (e2: JSONException) {
-                    AppLog.w("team info: " + league + ": " + e2.message)
-                } catch (e2: RuntimeException) {
-                    AppLog.w("team info: " + league + ": " + e2.message)
-                }
-                if (!out.none()) break
+                val teams = listed(c, league)
+                if (teams.isEmpty()) continue
+                answered = true
+                val at = teams.firstOrNull { matches(names, it) } ?: continue
+                out.league = league
+                out.id = at.id
+                out.crest = at.crest
+                out.color = at.color
+                break
             }
-            if (!answered) return out      // no connection: looked for again next time
+            // No connection: looked for again next time, what's known kept till then.
+            if (!answered) return if (e != null) saved(c, term)!! else out
             try {
-                all.put(term, JSONObject().put("league", out.league).put("id", out.id).put("crest", out.crest).put("at", System.currentTimeMillis()))
+                all.put(term, JSONObject().put("league", out.league).put("id", out.id).put("crest", out.crest).put("color", out.color).put("at", System.currentTimeMillis()))
                 Xtream.write(file(c), all.toString())
             } catch (e3: IOException) {
                 AppLog.w("team info: couldn't save")
@@ -143,14 +142,112 @@ object LiveTeamInfo {
         }
     }
 
-    private fun matches(names: LiveNames.Names, team: JSONObject): Boolean {
-        val full = Xtream.fold(team.optString("displayName"))
-        for (key in arrayOf("displayName", "shortDisplayName", "name")) {
-            val n = Xtream.fold(team.optString(key))
-            if (n.length >= 3 && names.isTeam(n, full)) return true
-        }
+    private fun matches(names: LiveNames.Names, team: Listed): Boolean {
+        val full = Xtream.fold(team.name)
+        for (n in arrayOf(full, Xtream.fold(team.short), Xtream.fold(team.nick))) if (n.length >= 3 && names.isTeam(n, full)) return true
         return false
     }
+
+    // MARK: - A league's teams
+
+    /** A team of a league, as listed: its names, its colour (ARGB, dark enough for white words) and its crest. */
+    class Listed {
+        @JvmField var id = ""
+        @JvmField var name = ""
+        @JvmField var short = ""
+        @JvmField var nick = ""
+        @JvmField var color = 0
+        @JvmField var crest = ""
+    }
+
+    private val lists: MutableMap<String, List<Listed>> = HashMap()
+
+    /** A league's teams as saved on the TV ("soccer/eng.1"), without asking for them; empty when they never were. */
+    @JvmStatic
+    fun listedSaved(c: Context, league: String): List<Listed> {
+        synchronized(lists) {
+            lists[league]?.let { return it }
+            val e = read(teamsFile(c)).optJSONObject(league) ?: return emptyList()
+            return try { teams(e) } catch (x: JSONException) { emptyList() }
+        }
+    }
+
+    /** A league's teams: as saved (a month kept), else asked for. Empty with no connection. Background thread. */
+    @JvmStatic
+    fun listed(c: Context, league: String): List<Listed> {
+        if (league.isEmpty()) return emptyList()
+        synchronized(lists) {
+            val had = listedSaved(c, league)
+            val at = read(teamsFile(c)).optJSONObject(league)?.optLong("at") ?: 0
+            if (had.isNotEmpty() && System.currentTimeMillis() - at < 30 * DAY) { lists[league] = had; return had }
+            try {
+                val page = JSONObject(text(SITE + league + "/teams"))
+                val got = teams(page)
+                if (got.isEmpty()) return had
+                val all = read(teamsFile(c))
+                all.put(league, slim(page).put("at", System.currentTimeMillis()))
+                Xtream.write(teamsFile(c), all.toString())
+                lists[league] = got
+                return got
+            } catch (e: IOException) {
+                AppLog.w("team info: " + league + ": " + e.message)
+            } catch (e: JSONException) {
+                AppLog.w("team info: " + league + ": " + e.message)
+            } catch (e: RuntimeException) {
+                AppLog.w("team info: " + league + ": " + e.message)
+            }
+            return had
+        }
+    }
+
+    /** The teams of a league's page (ESPN's own, or as [slim] keeps it). Pure. */
+    @JvmStatic
+    internal fun teams(page: JSONObject): List<Listed> {
+        val list = page.optJSONArray("teams") ?: first(first(page.optJSONArray("sports"))?.optJSONArray("leagues"))?.optJSONArray("teams") ?: return emptyList()
+        val out = ArrayList<Listed>()
+        for (i in 0 until list.length()) {
+            val t = list.optJSONObject(i)?.let { it.optJSONObject("team") ?: it } ?: continue
+            val o = Listed()
+            o.id = t.optString("id")
+            o.name = t.optString("displayName")
+            o.short = t.optString("shortDisplayName", o.name)
+            o.nick = t.optString("name")
+            o.color = color(t.optString("color"), t.optString("alternateColor"))
+            o.crest = first(t.optJSONArray("logos"))?.optString("href") ?: ""
+            if (o.id.isNotEmpty() && o.name.isNotEmpty()) out.add(o)
+        }
+        return out
+    }
+
+    /** What of a league's page is kept on the TV: its teams' names, colours and crests. */
+    private fun slim(page: JSONObject): JSONObject {
+        val out = JSONArray()
+        val list = first(first(page.optJSONArray("sports"))?.optJSONArray("leagues"))?.optJSONArray("teams") ?: JSONArray()
+        for (i in 0 until list.length()) {
+            val t = list.optJSONObject(i)?.optJSONObject("team") ?: continue
+            val o = JSONObject()
+            for (k in arrayOf("id", "displayName", "shortDisplayName", "name", "color", "alternateColor")) o.put(k, t.optString(k))
+            o.put("logos", JSONArray().put(JSONObject().put("href", first(t.optJSONArray("logos"))?.optString("href") ?: "")))
+            out.put(o)
+        }
+        return JSONObject().put("teams", out)
+    }
+
+    /** A team's colour as a card's ground: its own, its second one when the first is near black, else slate. Pure. */
+    @JvmStatic
+    internal fun color(main: String, other: String): Int {
+        for (hex in arrayOf(main, other)) {
+            val v = LiveMatchCards.colour(hex)
+            if (v == 0 || LiveMatchCards.dark(v)) continue
+            val g = SportDay.ground(v)
+            if (!LiveMatchCards.dark(g)) return g
+        }
+        return SLATE
+    }
+
+    private val SLATE = 0xFF343842.toInt()
+
+    private fun teamsFile(c: Context): File = File(c.applicationContext.filesDir, "live-league-teams.json")
 
     // MARK: - Its page
 
@@ -164,8 +261,8 @@ object LiveTeamInfo {
         val spoilerFree = LiveOptions.spoilerFree(c).contains(LiveNames.key(term))
         var live: String? = null
         try {
-            schedule(JSONObject(text(SITE + f.league + "/teams/" + f.id + "/schedule?fixture=true")), out.fixtures, null)
-            if (!spoilerFree) live = schedule(JSONObject(text(SITE + f.league + "/teams/" + f.id + "/schedule")), null, out.results)
+            schedule(JSONObject(text(SITE + f.league + "/teams/" + f.id + "/schedule?fixture=true")), f.id, out.fixtures, null)
+            if (!spoilerFree) live = schedule(JSONObject(text(SITE + f.league + "/teams/" + f.id + "/schedule")), f.id, null, out.results)
         } catch (e: IOException) {
             AppLog.w("team info: schedule: " + e.message)
         } catch (e: JSONException) {
@@ -175,7 +272,7 @@ object LiveTeamInfo {
         }
         if (spoilerFree) return out
         try {
-            standings(JSONObject(text(V2 + f.league + "/standings")), f.id, f.league.startsWith("soccer/"), out)
+            standings(JSONObject(text(V2 + f.league + "/standings")), f.id, f.league, out)
         } catch (e: IOException) {
             AppLog.w("team info: standings: " + e.message)
         } catch (e: JSONException) {
@@ -197,11 +294,11 @@ object LiveTeamInfo {
         return out
     }
 
-    private const val MAX_GAMES = 5
+    private const val MAX_GAMES = 10
 
     /** A schedule's matches into fixtures (the next, soonest first) and results (the last, newest first); the id of one in play. Pure. */
     @JvmStatic
-    internal fun schedule(page: JSONObject, fixtures: MutableList<Game>?, results: MutableList<Game>?): String? {
+    internal fun schedule(page: JSONObject, id: String, fixtures: MutableList<Game>?, results: MutableList<Game>?): String? {
         val events = page.optJSONArray("events")
         var live: String? = null
         val past = ArrayList<Game>()
@@ -215,7 +312,9 @@ object LiveTeamInfo {
             if ("in" == state) live = ev!!.optString("id")
             val g = Game()
             g.start = `when`(ev!!.optString("date"))
+            g.timed = ev.optBoolean("timeValid", comp.optBoolean("timeValid", true))
             g.title = ev.optString("name")
+            sides(comp.optJSONArray("competitors"), id, g)
             if ("pre" == state) {
                 ahead.add(g)
             } else if ("post" == state) {
@@ -228,6 +327,31 @@ object LiveTeamInfo {
         fixtures?.addAll(ahead.subList(0, Math.min(MAX_GAMES, ahead.size)))
         results?.addAll(past.subList(0, Math.min(MAX_GAMES, past.size)))
         return live
+    }
+
+    /** Who it's against, where, and how it went for the team [id]. */
+    private fun sides(teams: JSONArray?, id: String, g: Game) {
+        var mine: JSONObject? = null
+        var them: JSONObject? = null
+        for (i in 0 until (teams?.length() ?: 0)) {
+            val t = teams!!.optJSONObject(i) ?: continue
+            if (id == t.optJSONObject("team")?.optString("id")) mine = t else them = t
+        }
+        if (mine == null || them == null) return
+        g.other = name(them)
+        g.home = "home" == mine.optString("homeAway")
+        val a = points(mine)
+        val b = points(them)
+        if (a.isEmpty() || b.isEmpty()) return
+        g.own = "$a–$b"
+        val x = a.toDoubleOrNull() ?: 0.0
+        val y = b.toDoubleOrNull() ?: 0.0
+        g.won = if (mine.optBoolean("winner")) 1 else if (them.optBoolean("winner")) -1 else x.compareTo(y)
+    }
+
+    private fun points(t: JSONObject): String {
+        val sc = t.opt("score")
+        return if (sc is JSONObject) sc.optString("displayValue") else sc?.toString() ?: ""
     }
 
     /** ARS 2–1 CHE, home first. */
@@ -254,48 +378,84 @@ object LiveTeamInfo {
         return "$home $hs–$aws $away"
     }
 
-    /** The table the team is in, the rows around it. Pure. */
+    /** What a table's columns are called, and ESPN's name for each. */
+    private fun columns(league: String): Array<Pair<String, String>> = when {
+        league.startsWith("soccer/") -> arrayOf("Played" to "gamesPlayed", "Won" to "wins", "Drawn" to "ties", "Lost" to "losses", "GD" to "pointDifferential", "Pts" to "points")
+        league.startsWith("hockey/") -> arrayOf("Played" to "gamesPlayed", "Won" to "wins", "Lost" to "losses", "OT" to "otLosses", "Pts" to "points")
+        else -> arrayOf("Won" to "wins", "Lost" to "losses", "Pct" to "winPercent")
+    }
+
+    /** The whole table the team [id] is in; every table of the league, each under its name, for no team ("" [id]). Pure. */
     @JvmStatic
-    internal fun standings(page: JSONObject, id: String, football: Boolean, out: Info) {
-        val groups = page.optJSONArray("children")
-        var own: JSONObject? = null
-        var g = 0
-        while (groups != null && g < groups.length() && own == null) {
-            val group = groups.optJSONObject(g++)
-            val st = group?.optJSONObject("standings")
-            val entries = st?.optJSONArray("entries")
-            var i = 0
-            while (entries != null && i < entries.length()) {
-                val team = entries.optJSONObject(i++).optJSONObject("team")
-                if (team != null && id == team.optString("id")) own = group
+    internal fun standings(page: JSONObject, id: String, league: String, out: Info) {
+        val groups = page.optJSONArray("children") ?: return
+        val cols = columns(league)
+        val all = ArrayList<Pair<String, List<TableRow>>>()
+        for (g in 0 until groups.length()) {
+            val group = groups.optJSONObject(g) ?: continue
+            val entries = group.optJSONObject("standings")?.optJSONArray("entries") ?: continue
+            val rows = ArrayList<TableRow>()
+            for (i in 0 until entries.length()) {
+                val e = entries.optJSONObject(i) ?: continue
+                val r = TableRow()
+                r.team = name(e)
+                r.mine = id.isNotEmpty() && id == e.optJSONObject("team")?.optString("id")
+                val stats = e.optJSONArray("stats")
+                r.rank = (stat(stats, "rank").ifEmpty { stat(stats, "playoffSeed") }).toIntOrNull()?.takeIf { it > 0 } ?: (i + 1)
+                r.numbers = Array(cols.size) { k -> stat(stats, cols[k].second) }
+                rows.add(r)
             }
+            rows.sortBy { it.rank }
+            if (rows.isNotEmpty()) all.add(group.optString("name") to rows)
         }
-        if (own == null) return
-        out.league = own.optString("name")
-        out.columns = if (football) arrayOf("P", "GD", "Pts") else arrayOf("W", "L", "Pct")
-        val keys = if (football) arrayOf("gamesPlayed", "pointDifferential", "points") else arrayOf("wins", "losses", "winPercent")
-        val entries = own.optJSONObject("standings").optJSONArray("entries")
-        val rows = ArrayList<TableRow>()
-        var mine = -1
-        for (i in 0 until entries.length()) {
-            val e = entries.optJSONObject(i)
-            val r = TableRow()
-            val team = e.optJSONObject("team")
-            r.team = if (team == null) "" else team.optString("shortDisplayName", team.optString("displayName"))
-            r.mine = team != null && id == team.optString("id")
-            if (r.mine) mine = i
-            r.rank = i + 1
-            r.numbers = Array(keys.size) { k -> stat(e.optJSONArray("stats"), keys[k]) }
-            val rank = stat(e.optJSONArray("stats"), "rank")
-            try {
-                if (!rank.isEmpty()) r.rank = Integer.parseInt(rank)
-            } catch (ignored: NumberFormatException) {
-            }
-            rows.add(r)
+        val shown = if (id.isEmpty()) all else all.filter { g -> g.second.any { it.mine } }.take(1)
+        if (shown.isEmpty()) return
+        out.league = shown[0].first
+        out.columns = Array(cols.size) { cols[it].first }
+        for ((name, rows) in shown) {
+            if (shown.size > 1) out.table.add(TableRow().also { it.team = name })
+            out.table.addAll(rows)
         }
-        val from = Math.max(0, Math.min(mine - 2, rows.size - 5))
-        val to = Math.min(rows.size, from + 5)
-        out.table.addAll(rows.subList(from, to))
+    }
+
+    /** A league's table ("soccer/eng.1"); nothing for one without. Background thread. */
+    @JvmStatic
+    fun table(league: String): Info {
+        val out = Info()
+        if (league.isEmpty()) return out
+        try {
+            standings(JSONObject(text(V2 + league + "/standings")), "", league, out)
+        } catch (e: IOException) {
+            AppLog.w("team info: standings: " + e.message)
+        } catch (e: JSONException) {
+            AppLog.w("team info: standings: " + e.message)
+        } catch (e: RuntimeException) {
+            AppLog.w("team info: standings: " + e.message)
+        }
+        return out
+    }
+
+    private val ahead: MutableMap<String, Pair<Long, List<Game>>> = HashMap()
+
+    /** A team's next matches, beyond what the guide has yet; an hour kept. Empty for anything else. Background thread. */
+    @JvmStatic
+    fun fixtures(c: Context, term: String): List<Game> {
+        val f = saved(c, term) ?: return emptyList()
+        if (f.none()) return emptyList()
+        val now = System.currentTimeMillis()
+        synchronized(ahead) { ahead[term]?.let { if (now - it.first < 3600_000L) return it.second } }
+        val out = ArrayList<Game>()
+        try {
+            schedule(JSONObject(text(SITE + f.league + "/teams/" + f.id + "/schedule?fixture=true")), f.id, out, null)
+        } catch (e: IOException) {
+            return emptyList()
+        } catch (e: JSONException) {
+            AppLog.w("team info: fixtures: " + e.message)
+        } catch (e: RuntimeException) {
+            AppLog.w("team info: fixtures: " + e.message)
+        }
+        synchronized(ahead) { ahead[term] = now to out }
+        return out
     }
 
     private fun stat(stats: JSONArray?, key: String): String {
@@ -315,8 +475,10 @@ object LiveTeamInfo {
         val box = page.optJSONObject("boxscore")
         val teams = box?.optJSONArray("teams")
         if (teams != null && teams.length() == 2) {
-            val a = teams.optJSONObject(0)
-            val b = teams.optJSONObject(1)
+            // American sports list the away side first: each says where it plays.
+            val swap = away(teams.optJSONObject(0))
+            val a = teams.optJSONObject(if (swap) 1 else 0)
+            val b = teams.optJSONObject(if (swap) 0 else 1)
             out.homeName = name(a)
             out.awayName = name(b)
             val sa = a.optJSONArray("statistics")
@@ -335,7 +497,9 @@ object LiveTeamInfo {
         val rosters = page.optJSONArray("rosters")
         var i = 0
         while (rosters != null && i < rosters.length() && i < 2) {
-            val players = rosters.optJSONObject(i).optJSONArray("roster")
+            val side = rosters.optJSONObject(i)
+            val home = if (side?.optString("homeAway").isNullOrEmpty()) i == 0 else !away(side)
+            val players = side?.optJSONArray("roster")
             val line = StringBuilder()
             var p = 0
             while (players != null && p < players.length()) {
@@ -347,11 +511,13 @@ object LiveTeamInfo {
                 if (line.length > 0) line.append(", ")
                 line.append(n)
             }
-            if (i == 0) out.homeLineup = line.toString()
+            if (home) out.homeLineup = line.toString()
             else out.awayLineup = line.toString()
             i++
         }
     }
+
+    private fun away(side: JSONObject?): Boolean = side?.optString("homeAway") == "away"
 
     private fun name(t: JSONObject?): String {
         val team = t?.optJSONObject("team")
@@ -399,8 +565,9 @@ object LiveTeamInfo {
         }
     }
 
-    private fun read(c: Context): JSONObject {
-        val f = file(c)
+    private fun read(c: Context): JSONObject = read(file(c))
+
+    private fun read(f: File): JSONObject {
         if (!f.exists()) return JSONObject()
         try {
             FileInputStream(f).use { input -> return JSONObject(Xtream.read(input)) }

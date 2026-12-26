@@ -129,6 +129,7 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
             .clip(RoundedCornerShape(50))
             .background(if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.08f))
             .onFocusChanged { focused = it.isFocused }
+            .scrollWhen(focused)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

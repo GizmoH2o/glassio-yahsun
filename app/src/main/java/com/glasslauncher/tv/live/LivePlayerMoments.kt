@@ -190,8 +190,8 @@ internal class LivePlayerMoments(private val view: LiveView) {
         kind.color = ink
         who.color = soft
         c.drawText(m.minute.toString() + " min", x, r.top + 48 * k, minute)
-        c.drawText(ellipsize(kindOf(m), kind, room), x, r.top + 92 * k, kind)
-        c.drawText(ellipsize(m.who, who, room), x, r.top + 130 * k, who)
+        Marquee.line(c, kindOf(m), x, r.top + 92 * k, room, kind, k, on)
+        Marquee.line(c, m.who, x, r.top + 130 * k, room, who, k, on)
         if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
         c.restoreToCount(save)
     }
@@ -206,11 +206,9 @@ internal class LivePlayerMoments(private val view: LiveView) {
         val words = Ui.tr("Mostrar momentos", "Show moments")
         val width = button.measureText(words) + 64 * k
         val room = right - 38 * k - width - 32 * k - (X + 38) * k
-        c.drawText(ellipsize(Ui.tr("Os momentos podem estragar a partida", "Moments can spoil the match"), ask, room),
-            (X + 38) * k, top + 66 * k, ask)
-        c.drawText(ellipsize(Ui.tr("Gols e cartões ficam escondidos até você pedir. Você pode mudar isso nos Ajustes.",
-            "Goals and cards stay hidden until you say so. You can change this in Settings."), say, room),
-            (X + 38) * k, top + 112 * k, say)
+        Marquee.line(c, Ui.tr("Os momentos podem estragar a partida", "Moments can spoil the match"), (X + 38) * k, top + 66 * k, room, ask, k)
+        Marquee.line(c, Ui.tr("Gols e cartões ficam escondidos até você pedir. Você pode mudar isso nos Ajustes.",
+            "Goals and cards stay hidden until you say so. You can change this in Settings."), (X + 38) * k, top + 112 * k, room, say, k)
         r.set(right - 38 * k - width, mid - 40 * k, right - 38 * k, mid + 40 * k)
         lift.color = LiveTheme.tile
         val round = LiveTheme.button(80 * k, LiveTheme.panelRound(16 * k))
@@ -219,10 +217,6 @@ internal class LivePlayerMoments(private val view: LiveView) {
         c.drawText(words, r.left + 32 * k, mid + Ui.halfCap(button), button)
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         /** Tiles on screen; more slide along with the focus. */

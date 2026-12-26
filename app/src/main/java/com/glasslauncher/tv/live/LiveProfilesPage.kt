@@ -250,7 +250,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                 }
                 val np = if (i == focus) nameOn else nameP
                 val label = if (add) Ui.tr("Adicionar perfil", "Add profile") else p!!.name
-                c.drawText(ellipsize(label, np, (D + GAP - 10) * k), cx, cy + r + 56 * k, np)
+                Marquee.line(c, label, cx, cy + r + 56 * k, (D + GAP - 10) * k, np, k, i == focus, this)
                 var tagY = cy + r + 76 * k
                 if (!add && p!!.kids) tagY = drawPill(c, Ui.tr("INFANTIL", "KIDS"), cx, tagY, 0xFFF2A100.toInt(), fill)
                 if (!add && p!!.id.equals(active)) drawPill(c, Ui.tr("ASSISTINDO", "WATCHING"), cx, tagY, LiveTheme.pg(0x33FFFFFF), fill)
@@ -272,10 +272,6 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
             return y + ph + 10 * k
         }
 
-        private fun ellipsize(s: String?, p: Paint, width: Float): String {
-            fit.set(p)
-            return TextUtils.ellipsize(s, fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-        }
     }
 
     companion object {

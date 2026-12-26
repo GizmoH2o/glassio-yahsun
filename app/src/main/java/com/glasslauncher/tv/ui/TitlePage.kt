@@ -786,9 +786,9 @@ private fun PersonCard(p: TitlePeople.Person, s: Float, modifier: Modifier, onCl
         }
         Spacer(Modifier.height((5 * s).dp))
         // Two lines: at a readable size a whole name ("Tomokazu Sugita") rarely fits one under the photo.
-        RawText(p.name, color = th.ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        CardTitle(p.name, color = th.ink, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        RawText(p.role.ifBlank { " " }, color = Text2, fontSize = (7.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        CardTitle(p.role.ifBlank { " " }, color = Text2, fontSize = (7.5f * s).sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
@@ -834,7 +834,7 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
             if (watched) Text("✓", color = Text2, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = (5 * s).dp))
             RawText(name, color = if (watched || progress >= 0.99f) Text2 else th.ink, fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (upcoming) Text(Lang.tr("Out") + " " + java.text.SimpleDateFormat("d MMM", Lang.locale()).format(java.util.Date(e.released)), color = Text2, fontSize = (8 * s).sp)
-            else if (onTv.isNotEmpty()) RawText(onTv, color = LocalAccent.current, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            else if (onTv.isNotEmpty()) RawText(onTv, color = LocalAccent.current, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else if (date.isNotEmpty()) Text(date, color = Text2, fontSize = (8 * s).sp)
         } else Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
             RawText("${e.number}", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width((14 * s).dp))
@@ -871,7 +871,7 @@ private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, no
     val date = if (e.released > 0) java.text.SimpleDateFormat("d MMM yyyy", Lang.locale()).format(java.util.Date(e.released)) else ""
     val upcoming = e.released > now
     val th = LocalTheme.current
-    Column(Modifier.width((176 * s).dp)) {
+    Column(Modifier.width((176 * s).dp).scrollInside()) {
         Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused, Ds.R_ROW, 1.06f).background(th.surfaceHi), contentAlignment = Alignment.Center) {
             // An episode picture that won't load (some add-ons' links don't): the show's own picture instead, not grey.
@@ -986,7 +986,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
         }
         // The same line under it as every card has (rating · year · genre); a styled poster has it on itself.
         val detail = if (art != null) "" else cardDetail(h)
-        if (detail.isNotEmpty()) RawText(detail, color = if (focused) LocalTheme.current.ink.copy(alpha = 0.85f) else Text2, fontSize = (6.5f * s).sp, maxLines = 1,
+        if (detail.isNotEmpty()) RawText(detail, color = if (focused) LocalTheme.current.ink.copy(alpha = 0.85f) else Text2, fontSize = (6.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = (4 * s).dp))
     }
 }
@@ -1078,7 +1078,7 @@ private class PinAt(private val at: Float) : androidx.compose.foundation.gesture
 @Composable
 private fun VideoCard(name: String, key: String, s: Float, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width((150 * s).dp), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
+    Column(Modifier.width((150 * s).dp).scrollInside(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
         Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused).background(LocalTheme.current.surfaceHi), contentAlignment = Alignment.Center) {
             AsyncImage("https://img.youtube.com/vi/$key/hqdefault.jpg", name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -455,8 +456,8 @@ private fun ThumbDialogView(d: ThumbDialog, onDismiss: () -> Unit) {
                         }
                         Spacer(Modifier.width(if (pictures || !modern) 12.dp else 8.dp))
                         Column(Modifier.weight(1f).padding(vertical = if (pictures || !modern) 0.dp else 6.dp)) {
-                            Text(it.label, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                            if (it.sub.isNotBlank()) Text(it.sub, color = (if (focused) LocalTheme.current.selInk else LocalTheme.current.ink).copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1)
+                            Text(it.label, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (it.sub.isNotBlank()) Text(it.sub, color = (if (focused) LocalTheme.current.selInk else LocalTheme.current.ink).copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (it.checked) Text("✓", color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = 15.sp, modifier = Modifier.padding(end = 8.dp))
                     }

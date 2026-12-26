@@ -1472,7 +1472,7 @@ private fun sourceTag(source: String): Pair<String, Color>? = when (source) {
 @Composable
 private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, onFocused: () -> Unit, onOpen: () -> Unit, onHold: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.width((WATCH_W * s).dp)) {
+    Column(Modifier.width((WATCH_W * s).dp).scrollInside()) {
         WatchPicture(item, newer, s, focused, modifier.onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen))
         // The Apple TV look: what it is under the selected card only, faded in (its room kept, so the row never moves;
@@ -1778,7 +1778,7 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
                         Spacer(Modifier.width((4 * s).dp))
                     }
                     val facts = listOfNotNull(item.year.takeIf { it.isNotBlank() }, item.runtime.takeIf { it.isNotBlank() })
-                    Text(facts.joinToString("  "), color = Color.White.copy(alpha = 0.8f), fontSize = (6.5f * s).sp, maxLines = 1)
+                    Text(facts.joinToString("  "), color = Color.White.copy(alpha = 0.8f), fontSize = (6.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (item.genres.isNotEmpty()) {
                     Spacer(Modifier.height((3 * s).dp))
@@ -1812,7 +1812,7 @@ private fun WideDetails(item: HeroItem?, shown: Boolean, s: Float) {
     Box(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
         if (shown && item != null) Column(Modifier.padding(start = (EDGE * s + 3 * s).dp, top = (8 * s).dp).fillMaxWidth(0.62f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RawText(wideFacts(item).joinToString("  •  "), color = Color.White.copy(alpha = 0.92f), fontSize = (8.5f * s).sp, maxLines = 1)
+                RawText(wideFacts(item).joinToString("  •  "), color = Color.White.copy(alpha = 0.92f), fontSize = (8.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (item.rating.isNotBlank() && item.rating != "0" && item.rating != "0.0") {
                     RawText("  •  ", color = Color.White.copy(alpha = 0.92f), fontSize = (8.5f * s).sp)
                     ImdbBadge(item.rating, s)
@@ -1938,7 +1938,7 @@ private fun AppTile(
     // Only while it's on screen: Home is one long page, and every glass tile below the rows redrew its piece of the
     // picture with each frame the page moved (half of Home's frames late on the TV with Still Glass).
     var onScreen by remember { mutableStateOf(false) }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier.width(width).height(width / 1.6f)
                 .onGloballyPositioned { c -> val b = c.boundsInWindow(); val seen = b.width > 0f && b.height > 0f; if (seen != onScreen) onScreen = seen }

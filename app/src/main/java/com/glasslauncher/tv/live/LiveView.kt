@@ -890,7 +890,7 @@ internal class LiveView(a: Live) : View(a) {
         val x = if (digitsChannel != null) box.right + 28 * k else r.left + 34 * k
         c.drawText(digits, x, r.top + 84 * k, typed)
         val name = if (digitsChannel != null) digitsChannel!!.name else Ui.tr("Nenhum canal", "No channel")
-        c.drawText(ellipsize(name, small, r.right - 30 * k - x), x, r.top + 122 * k, small)
+        Marquee.line(c, name, x, r.top + 122 * k, r.right - 30 * k - x, small, k, true)
         val f = 1 - Ui.clamp((up - digitsAt) / DIGITS_MS.toFloat())
         fill.color = 0x33FFFFFF
         c.drawRect(r.left + 28 * k, r.bottom - 6 * k, r.right - 28 * k, r.bottom - 3 * k, fill)
@@ -1013,12 +1013,10 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** `text` at `x`, then its tag; both within `room` (the text cut short, never the tag). Returns where they end. */
-    fun textAndTag(c: Canvas, text: String?, tag: String, x: Float, base: Float, p: Paint, room: Float): Float {
+    fun textAndTag(c: Canvas, text: String?, tag: String, x: Float, base: Float, p: Paint, room: Float, on: Boolean = true): Float {
         LiveCountry.label(p, tagPaint)
         val tagW = LiveCountry.tagWidth(tag, p, tagPaint, k)
-        val t = ellipsize(text, p, Math.max(1f, room - tagW))
-        c.drawText(t, x, base, p)
-        val end = x + p.measureText(t)
+        val end = x + Marquee.line(c, text, x, base, Math.max(1f, room - tagW), p, k, on)
         if (tag.isEmpty()) return end
         return LiveCountry.drawTag(c, tag, end + 12 * k, base, p, tagPaint, k)
     }
@@ -1027,9 +1025,9 @@ internal class LiveView(a: Live) : View(a) {
      * As textAndTag, then the channel's resolution badge after the tag ("" none): the name cut short first, never the
      * tag or the badge. Returns where they end.
      */
-    fun textTagBadge(c: Canvas, text: String?, tag: String, badge: String?, x: Float, base: Float, p: Paint, room: Float): Float {
+    fun textTagBadge(c: Canvas, text: String?, tag: String, badge: String?, x: Float, base: Float, p: Paint, room: Float, on: Boolean = true): Float {
         val bw = LiveBadge.width(badge, p, k)
-        val end = textAndTag(c, text, tag, x, base, p, room - bw)
+        val end = textAndTag(c, text, tag, x, base, p, room - bw, on)
         return if (badge!!.isEmpty()) end else LiveBadge.drawInline(c, badge, end + 12 * k, base, p, k)
     }
 
@@ -1202,7 +1200,7 @@ internal class LiveView(a: Live) : View(a) {
 
     fun drawStatusAt(c: Canvas, x: Float, y: Float) {
         if (status.isEmpty()) return
-        c.drawText(ellipsize(status, warn, 790 * k), x, y, warn)
+        Marquee.line(c, status, x, y, 790 * k, warn, k, true)
     }
 
     // MARK: - Keys

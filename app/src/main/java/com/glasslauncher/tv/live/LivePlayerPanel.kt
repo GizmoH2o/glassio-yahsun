@@ -287,7 +287,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         var y = box.top + (PAD + 34) * k
         val backWord = Ui.tr("Voltar", "Back")
         val tabs = tabs
-        if (tabs == null) c.drawText(ellipsize(title, heading, right - left - back.measureText(backWord) - 20 * k), left, y, heading)
+        if (tabs == null) Marquee.line(c, title, left, y, right - left - back.measureText(backWord) - 20 * k, heading, k, true)
         else {      // the tabs: the one shown lit on the focus' plate, the others in the page's quieter white
             var tx = left
             val ph = 52 * k
@@ -313,7 +313,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
             val top = base + rowTop(i) * k
             if (top + ROW * k < y - 10 * k || top > box.bottom) continue
             if (one.header) {
-                c.drawText(ellipsize(one.text, header, right - left), left, top + ((if (i > 0) GROUP else 0f) + 30) * k, header)
+                Marquee.line(c, one.text, left, top + ((if (i > 0) GROUP else 0f) + 30) * k, right - left, header, k, true)
             } else if (one.sizes != null) {
                 drawSizes(c, one, i == focus, left, right, top)
             } else {
@@ -369,7 +369,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
             end -= tw + 20 * k
         }
         line.color = ink
-        c.drawText(ellipsize(one.text, line, end - left - 22 * k), left + 22 * k, mid + Ui.halfCap(line), line)
+        Marquee.line(c, one.text, left + 22 * k, mid + Ui.halfCap(line), end - left - 22 * k, line, k, on)
     }
 
     private fun drawSizes(c: Canvas, one: Row, on: Boolean, left: Float, right: Float, top: Float) {
@@ -377,7 +377,7 @@ internal class LivePlayerPanel(private val view: LiveView) {
         val mid = top + (GROUP + ROW / 2) * k
         line.color = TEXT
         var x = right - (sizes.size * CHIP_W + (sizes.size - 1) * CHIP_GAP) * k
-        c.drawText(ellipsize(one.text, line, x - left - 12 * k), left, mid + Ui.halfCap(line), line)
+        Marquee.line(c, one.text, left, mid + Ui.halfCap(line), x - left - 12 * k, line, k, on)
         val round = LiveTheme.button(CHIP_H * k, LiveTheme.panelRound(12 * k))
         for (i in sizes.indices) {
             val chosen = i == one.size
@@ -398,10 +398,6 @@ internal class LivePlayerPanel(private val view: LiveView) {
         }
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         private const val W = 720f

@@ -304,18 +304,12 @@ class Settings(private val ctx: Context) {
     /** Live TV and Following in the menu. */
     var menuLive: Boolean get() = b("menuLive", true); set(v) = putB("menuLive", v)
     var menuFollowing: Boolean get() = b("menuFollowing", true); set(v) = putB("menuFollowing", v)
-    /** Following as the Sport page: live matches and today's on the page itself. */
+    /** Following as the Sport page (Matchday): the big game, the day, a schedule. */
     var sportPage: Boolean get() = b("sportPage", true); set(v) = putB("sportPage", v)
-    /** The Sport page's design: "new" (a sports column, Jump to, a big next match, a row per sport) or "classic". */
-    var sportLook: String get() = s("sportLook", "new"); set(v) = putS("sportLook", v)
     /** The Sport page as a tab in the top bar (while you follow a team or a show). */
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
-    /** The Sport page's Jump to chips above its rows (off: the sports column at the left does the same). */
-    var sportJump: Boolean get() = b("sportJump", false); set(v) = putB("sportJump", v)
-    /** Following's teams, leagues and shows in rows of their own (off: one row of everything followed). */
-    var followKinds: Boolean get() = b("followKinds", true); set(v) = putB("followKinds", v)
-    /** Following offers popular leagues and teams to follow with one press. */
-    var followPopular: Boolean get() = b("followPopular", true); set(v) = putB("followPopular", v)
+    /** Following's cards: what's on now first, then the soonest (off: in the order they were followed). */
+    var followSoonest: Boolean get() = b("followSoonest", true); set(v) = putB("followSoonest", v)
     /** The News page in the top bar: BBC News headlines and your Live TV news channels. */
     var newsTab: Boolean get() = b("newsTab", true); set(v) = putB("newsTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)
@@ -563,6 +557,8 @@ class Settings(private val ctx: Context) {
     var whatsNewAt: Long get() = sp.getLong("whatsNewAt", 0L); set(v) { sp.edit().putLong("whatsNewAt", v).apply() }
     var alertChime: Boolean get() = b("alertChime", true); set(v) = putB("alertChime", v)
     var posterTilt: Boolean get() = b("posterTilt", false); set(v) = putB("posterTilt", v)
+    /** A line too long for its room scrolls across it once selected, in Glassio and Live TV; off: it ends in "…". */
+    var scrollText: Boolean get() = b("scrollText", true); set(v) = putB("scrollText", v)
     var rowBounce: Boolean get() = b("rowBounce", true); set(v) = putB("rowBounce", v)
     var holdBackHome: Boolean get() = b("holdBackHome", true); set(v) = putB("holdBackHome", v)
     var nowBadge: Boolean get() = b("nowBadge", true); set(v) = putB("nowBadge", v)

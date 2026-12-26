@@ -57,7 +57,7 @@ internal class LiveSettingsHome {
             val tx = r.left + 30 * k
             val room = r.width() - 60 * k
             head.color = if (on) onFocus() else LiveTheme.pg(0xE6FFFFFF.toInt())
-            c.drawText(ellipsize(status[i][0], head, room), tx, r.top + 52 * k, head)
+            Marquee.line(c, status[i][0], tx, r.top + 52 * k, room, head, k, on)
             big.color = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
             var bx = tx
             if (dots[i] != NONE) {
@@ -65,9 +65,9 @@ internal class LiveSettingsHome {
                 c.drawCircle(tx + 10 * k, r.top + 100 * k, 10 * k, fill)
                 bx += 34 * k
             }
-            c.drawText(ellipsize(status[i][1], big, room - (bx - tx)), bx, r.top + 112 * k, big)
+            Marquee.line(c, status[i][1], bx, r.top + 112 * k, room - (bx - tx), big, k, on)
             note.color = if (on) onFocus() else LiveTheme.pg(0xE6FFFFFF.toInt())
-            c.drawText(ellipsize(status[i][2], note, room), tx, r.top + 154 * k, note)
+            Marquee.line(c, status[i][2], tx, r.top + 154 * k, room, note, k, on)
         }
         for (i in names.indices) {
             val x = X + i % 3 * (COLUMN + GAP)
@@ -78,8 +78,8 @@ internal class LiveSettingsHome {
             name.color = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
             note.color = if (on) onFocus() else LiveTheme.pg(0xE6FFFFFF.toInt())
             val room = r.width() - 60 * k
-            c.drawText(ellipsize(names[i], name, room), r.left + 30 * k, r.centerY() - 6 * k, name)
-            c.drawText(ellipsize(notes[i], note, room), r.left + 30 * k, r.centerY() + 38 * k, note)
+            Marquee.line(c, names[i], r.left + 30 * k, r.centerY() - 6 * k, room, name, k, on)
+            Marquee.line(c, notes[i], r.left + 30 * k, r.centerY() + 38 * k, room, note, k, on)
         }
     }
 
@@ -104,7 +104,7 @@ internal class LiveSettingsHome {
         val width = (R_LIST - LIST_R - 48) * k
         val head = if (focus < 0) "" else if (focus < FIRST_SECTION) status[focus][0] else names[focus - FIRST_SECTION]
         name.color = LiveTheme.pg(0xFFFFFFFF.toInt())
-        c.drawText(ellipsize(head, name, width), x, (listY(0) + 40) * k, name)
+        Marquee.line(c, head, x, (listY(0) + 40) * k, width, name, k, true)
         val text = if (focus < 0) "" else if (focus < FIRST_SECTION) status[focus][2] ?: "" else inside
         if (about == null || aboutShown != text) {
             aboutShown = text
@@ -132,12 +132,12 @@ internal class LiveSettingsHome {
         val left = r.left + 26 * k
         val right = r.right - 26 * k
         val lw = kotlin.math.min(name.measureText(label ?: ""), r.width() * 0.45f)
-        c.drawText(ellipsize(label, name, lw + 1), left, r.centerY() + Ui.halfCap(name), name)
+        Marquee.line(c, label, left, r.centerY() + Ui.halfCap(name), lw + 1, name, k, on)
         note.color = if (on) onFocus() else LiveTheme.pg(0xB3FFFFFF.toInt())
         val dot = if (i < FIRST_SECTION && dots[i] != NONE) 34 * k else 0f
-        val v = ellipsize(value, note, right - left - lw - 30 * k - dot)
-        val vx = right - note.measureText(v)
-        c.drawText(v, vx, r.centerY() + Ui.halfCap(note), note)
+        val valueRoom = right - left - lw - 30 * k - dot
+        val vx = right - kotlin.math.min(valueRoom, note.measureText(value ?: ""))
+        Marquee.line(c, value, vx, r.centerY() + Ui.halfCap(note), valueRoom, note, k, on)
         if (dot > 0) {
             fill.color = dots[i]
             c.drawCircle(vx - 20 * k, r.centerY(), 9 * k, fill)
@@ -188,10 +188,6 @@ internal class LiveSettingsHome {
         }
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         const val SEARCH = -1

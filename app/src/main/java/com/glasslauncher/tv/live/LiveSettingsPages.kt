@@ -119,7 +119,7 @@ internal class LiveSettingsPages(
         val under = if (on == null) Ui.tr("Comece um canal primeiro: a verificação usa o que está passando.", "Start a channel first: the check uses what's playing.")
             else if (check.running()) Ui.tr("Testando em ", "Testing on ") + view.nameWithCountry(on) + "…  " + check.secondsDone() + " / " + LiveCheck.SECONDS + " s"
             else Ui.tr("Testado em ", "Tested on ") + view.nameWithCountry(on) + Ui.tr(" por 20 segundos. O canal continuou passando.", " for 20 seconds. The channel kept playing.")
-        c.drawText(ellipsize(under, small, 1720 * k), 96 * k, 184 * k, small)
+        Marquee.line(c, under, 96 * k, 184 * k, 1720 * k, small, k, true)
         if (on == null) return
         val rows = arrayOf(
             arrayOf(Ui.tr("Velocidade do canal", "Stream speed"), if (check.mbps() > 0) String.format(Locale.ROOT, "%.1f Mbps", check.mbps()) else "—"),
@@ -268,7 +268,7 @@ internal class LiveSettingsPages(
         r.set(96 * k, 780 * k, 700 * k, 1000 * k)
         cards.card(c, r, false, 24f)
         c.drawText(Ui.tr("O guia está na hora certa?", "Is the guide on time?"), r.left + 32 * k, r.top + 60 * k, label)
-        c.drawText(ellipsize(Ui.tr("Passando agora: ", "On now: ") + now, small, r.width() - 64 * k), r.left + 32 * k, r.top + 112 * k, small)
+        Marquee.line(c, Ui.tr("Passando agora: ", "On now: ") + now, r.left + 32 * k, r.top + 112 * k, r.width() - 64 * k, small, k, true)
         c.drawText(Ui.tr("Se não for isso, ajuste abaixo.", "If that's wrong, move the guide."), r.left + 32 * k, r.top + 160 * k, small)
         val names = arrayOf(if (XmltvStore.running()) Ui.tr("Atualizando…", "Updating…") else Ui.tr("Atualizar agora", "Update now"),
             Ui.tr("Ajustar o horário do guia", "Guide time offset"),
@@ -337,10 +337,6 @@ internal class LiveSettingsPages(
         }
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         private const val UPDATE = 0

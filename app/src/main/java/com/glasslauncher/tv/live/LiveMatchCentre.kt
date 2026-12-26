@@ -181,9 +181,15 @@ internal object LiveMatchCentre {
     @JvmStatic
     fun none(s: Stat): Boolean = value(s.home) + value(s.away) <= 0
 
+    private val PAIR = Regex("(\\d+)([-/:])(\\d+)")
+
     private fun value(v: String): Float {
         return try {
-            java.lang.Float.parseFloat(v.replace("%", "").jtrim())
+            val clean = v.replace("%", "").jtrim()
+            val two = PAIR.matchEntire(clean) ?: return java.lang.Float.parseFloat(clean)
+            // "28:34" is a time; of "8-13" (made and tried, or penalties and their yards) the first is what counts.
+            val first = two.groupValues[1].toFloat()
+            if (two.groupValues[2] == ":") first + two.groupValues[3].toFloat() / 60 else first
         } catch (e: NumberFormatException) {
             0f
         }

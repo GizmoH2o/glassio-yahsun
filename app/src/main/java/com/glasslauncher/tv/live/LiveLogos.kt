@@ -25,9 +25,13 @@ internal object LiveLogos {
     private val MEMORY: MutableMap<String, Bitmap> = object : LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 160
     }
-    private val PENDING = HashSet<String>()
+    /** Those on their way, each with everyone to tell (a crest can be on a card, a tile and a row at once). */
+    private val PENDING = HashMap<String, MutableSet<Runnable>>()
+    private const val MAX_TOLD = 64
     private val FAILED = HashSet<String>()
     private val IO: ExecutorService = Executors.newFixedThreadPool(2)
+    /** Teams' crests on their own: they'd wait behind every channel's logo, some on servers that never answer. */
+    private val CRESTS: ExecutorService = Executors.newFixedThreadPool(2)
 
     /** The logo, ready to draw, or null (loading: `loaded` runs on a background thread when it's there; or none). */
     @JvmStatic
@@ -35,10 +39,16 @@ internal object LiveLogos {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return null
         synchronized(MEMORY) {
             val b = MEMORY[url]
-            if (b != null || FAILED.contains(url) || !PENDING.add(url)) return b
+            if (b != null || FAILED.contains(url)) return b
+            val asked = PENDING[url]
+            if (asked != null) {
+                if (loaded != null && asked.size < MAX_TOLD) asked.add(loaded)
+                return null
+            }
+            PENDING[url] = LinkedHashSet<Runnable>().also { if (loaded != null) it.add(loaded) }
         }
         val app = c.applicationContext
-        IO.execute {
+        (if (url.contains("espncdn.com/")) CRESTS else IO).execute {
             var b: Bitmap? = null
             try {
                 b = load(app, url)
@@ -48,12 +58,12 @@ internal object LiveLogos {
             }
             val got = b
             val dark = got != null && dark(got)
-            synchronized(MEMORY) {
-                PENDING.remove(url)
+            val tell = synchronized(MEMORY) {
                 if (got != null) MEMORY[url] = got else FAILED.add(url)
                 if (dark) DARK.add(got!!)
+                PENDING.remove(url)
             }
-            if (got != null && loaded != null) loaded.run()
+            if (got != null) tell?.forEach { it.run() }
         }
         return null
     }

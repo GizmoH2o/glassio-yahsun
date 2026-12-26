@@ -145,13 +145,32 @@ object LiveMatchArt {
         return out
     }
 
-    private fun crest(c: Canvas, b: Bitmap, half: Int, cx: Float, size: Float, p: Paint) {
+    private fun crest(c: Canvas, b: Bitmap, half: Int, cx: Float, size: Float, p: Paint) = crest(c, b, half, cx, H * 0.55f, size, H.toFloat(), p)
+
+    /** A crest alone, `px` square, with its glow or shadow for the colour it goes on (Matchday); null while it loads or without one. */
+    @JvmStatic
+    fun crestOn(c: Context, url: String, on: Int, px: Int, loaded: Runnable?): Bitmap? {
+        if (url.isEmpty() || px <= 0) return null
+        val b = LiveLogos.get(c, url, loaded) ?: return null
+        val key = "$url|$on|$px"
+        synchronized(CRESTS) { CRESTS[key]?.let { return it } }
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        crest(Canvas(out), b, on, px / 2f, px / 2f, px * 0.84f, px * 1.6f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        synchronized(CRESTS) { CRESTS[key] = out }
+        return out
+    }
+
+    private val CRESTS: MutableMap<String, Bitmap> = object : LinkedHashMap<String, Bitmap>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 32
+    }
+
+    /** `unit`: the picture's height its glow is measured by. */
+    private fun crest(c: Canvas, b: Bitmap, half: Int, cx: Float, cy: Float, size: Float, unit: Float, p: Paint) {
         // A halo under it: the crest's own shape blurred, in white (a crest in its half's colour) or black. Drawn by hand:
         // a paint's shadow layer isn't drawn for a picture, so neither showed (Buffalo's blue bull on blue was lost).
         val glow = needsGlow(colourOf(b), half)
-        val cy = H * 0.55f
         val k = min(size / b.width, size / b.height)
-        val radius = H * (if (glow) 0.045f else 0.03f) / k      // in the crest's own pixels
+        val radius = unit * (if (glow) 0.045f else 0.03f) / k      // in the crest's own pixels
         val blur = Paint()
         blur.maskFilter = BlurMaskFilter(max(1f, radius), BlurMaskFilter.Blur.NORMAL)
         val off = IntArray(2)
@@ -159,7 +178,7 @@ object LiveMatchArt {
         val w = b.width * k
         val h = b.height * k
         val left = cx - w / 2 + off[0] * k
-        val top = cy - h / 2 + off[1] * k + (if (glow) 0f else H * 0.008f)
+        val top = cy - h / 2 + off[1] * k + (if (glow) 0f else unit * 0.008f)
         val dst = RectF(left, top, left + halo.width * k, top + halo.height * k)
         val hp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         hp.color = if (glow) 0xF0FFFFFF.toInt() else 0xB0000000.toInt()

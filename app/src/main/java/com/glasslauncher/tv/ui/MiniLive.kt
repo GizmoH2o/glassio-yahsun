@@ -347,7 +347,7 @@ private fun MiniWindow(m: LiveHome.Mini) {
                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width((8 * s).dp))     // a long name stops short of the keys
                 Text(if (selected) (if (MiniLive.low.value) "OK" else "OK full screen  ·  ▲▼") else if (MiniLive.low.value) "Back" else "Back to select", color = AppleSecondary,
-                    fontSize = (8 * s).sp, maxLines = 1)
+                    fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

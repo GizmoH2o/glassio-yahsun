@@ -687,7 +687,7 @@ private fun SideLine(text: String, s: Float, modifier: Modifier, dim: Boolean = 
 @Composable
 private fun PersonCard(p: com.glasslauncher.tv.data.TitlePeople.Person, picked: Boolean, s: Float, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Column(modifier.width((64 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.width((64 * s).dp).scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((56 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused, 28f, 1.08f, apple = appleLook()).clip(androidx.compose.foundation.shape.CircleShape).background(LocalTheme.current.surfaceHi)
             .border((2 * s).dp, if (picked) LocalAccent.current else Color.Transparent, androidx.compose.foundation.shape.CircleShape)) {
@@ -695,7 +695,7 @@ private fun PersonCard(p: com.glasslauncher.tv.data.TitlePeople.Person, picked: 
         }
         Spacer(Modifier.height((4 * s).dp))
         RawText(p.name, color = if (focused) LocalTheme.current.ink else LocalTheme.current.ink.copy(alpha = 0.85f), fontSize = (7.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (p.role.isNotBlank()) Text(p.role, color = Text2, fontSize = (6.5f * s).sp, maxLines = 1)
+        if (p.role.isNotBlank()) Text(p.role, color = Text2, fontSize = (6.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

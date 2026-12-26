@@ -1572,6 +1572,7 @@ internal object French {
             "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following." -> "Le score et la minute du match des équipes suivies, sur la barre d'infos et le panneau du match. Pour masquer le score d'une équipe, maintenez OK dessus dans Suivis."
             "A card when there's a goal in a followed team's match, while Live TV is open." -> "Une carte en cas de but dans un match d'une équipe suivie, quand la TV en direct est ouverte."
             "GOAL!  " -> "BUT !  "
+            "SCORE!  " -> "POINTS !  "
             "Goal! " -> "But ! "
             "Watch: " -> "Regarder : "
             "Reminders, the teams and shows you follow, match alerts and live scores." -> "Rappels, équipes et émissions suivies, alertes de match et scores en direct."

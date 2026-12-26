@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.focusGroup
@@ -185,8 +186,8 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
                     Column(Modifier.weight(1f)) {
                         Text(e.kind, color = if (e.red) (if (onLightPlate(LocalTheme.current, focused)) Ds.BadOnWhite else Color(0xFFFF6B5E)) else if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2,
                             fontSize = (6 * s).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (0.5f * s).sp)
-                        RawText(e.title, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        RawText(e.sub, color = if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2, fontSize = (7 * s).sp, maxLines = 1)
+                        RawText(e.title, color = if (focused) LocalTheme.current.selInk else LocalTheme.current.ink, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        RawText(e.sub, color = if (focused) LocalTheme.current.selInk.copy(alpha = 0.7f) else Text2, fontSize = (7 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

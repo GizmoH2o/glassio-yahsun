@@ -72,7 +72,7 @@ internal fun WeatherWidget(city: String, nowTemp: String, days: List<WeatherDay>
             days.drop(1).take(4).forEach { d ->
                 Column(Modifier.width((22 * s).dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((2 * s).dp)) {
                     val name = runCatching { LocalDate.parse(d.date).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) }.getOrDefault("")
-                    Text(name, color = Color.White.copy(alpha = 0.65f), fontSize = (6 * s).sp, maxLines = 1)
+                    Text(name, color = Color.White.copy(alpha = 0.65f), fontSize = (6 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     WeatherIcon(d.icon, Modifier.size((10 * s).dp))
                     Text(deg(d.hiC, fahrenheit), color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text(deg(d.loC, fahrenheit), color = Color.White.copy(alpha = 0.55f), fontSize = (6 * s).sp, maxLines = 1)
@@ -95,8 +95,8 @@ internal fun TodayWidget(counts: List<String>?, temp: String, s: Float, modifier
             when {
                 counts == null -> Text("Getting your day…", color = Color.White.copy(alpha = 0.6f), fontSize = (7 * s).sp)
                 counts.isEmpty() -> Text("Nothing planned yet", color = Color.White.copy(alpha = 0.7f), fontSize = (7 * s).sp)
-                else -> RawText(counts.joinToString("  ·  ") { Lang.tr(it) }, color = Color.White.copy(alpha = 0.8f), fontSize = (7 * s).sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                else -> CardTitle(counts.joinToString("  ·  ") { Lang.tr(it) }, color = Color.White.copy(alpha = 0.8f), fontSize = (7 * s).sp,
+                    maxLines = 2)
             }
             Text("OK for Today", color = Color.White.copy(alpha = 0.45f), fontSize = (5.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.6f * s).sp)
         }
@@ -133,7 +133,7 @@ internal fun CalendarWidget(agenda: HomeWidgets.Agenda?, now: Instant, s: Float,
 internal fun HaWidget(r: HomeWidgets.Reading, s: Float, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
     WidgetCard(s, SMALL, modifier, onClick, onHold) {
         Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-            RawText(r.name, color = Color.White.copy(alpha = 0.7f), fontSize = (6.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = (8 * s).sp)
+            CardTitle(r.name, color = Color.White.copy(alpha = 0.7f), fontSize = (6.5f * s).sp, lineHeight = (8 * s).sp)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(r.value, color = Color.White, fontSize = (if (r.value.length > 8) 9f else 13f).times(s).sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

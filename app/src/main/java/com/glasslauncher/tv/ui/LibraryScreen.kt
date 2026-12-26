@@ -218,7 +218,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (following) Box(Modifier.fillMaxSize().paneEnter(FOLLOWING)) { FollowingScreen(app, downAsk = downAsk + followDown, toTabs = selPill, embedded = true, top = 20f) { onClose() } }
+            if (following) Box(Modifier.fillMaxSize().paneEnter(FOLLOWING)) { FollowingScreen(app, downAsk = downAsk + followDown, toTabs = selPill, embedded = true) { onClose() } }
             else Box(Modifier.fillMaxSize()) {
         // TV scrolling: the selected row always sits at the same height. Moving left / right inside a row never
         // scrolls (the default "just bring it into view" nudged the page up and down with every poster).
@@ -340,7 +340,7 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
     val req = remember(item.poster) {
         ImageRequest.Builder(ctx).data(sharpPoster(item.poster).ifBlank { item.background }).size((180 * s * 2f).toInt(), (270 * s * 2f).toInt()).build()
     }
-    Column(modifier.markCardOrigin(focused).posterTilt(focused).graphicsLayer { scaleX = k; scaleY = k }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.scrollInside().markCardOrigin(focused).posterTilt(focused).graphicsLayer { scaleX = k; scaleY = k }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                 .drawBehind {

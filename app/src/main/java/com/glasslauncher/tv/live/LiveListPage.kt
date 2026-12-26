@@ -146,7 +146,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         else list.size.toString() + Ui.tr(" canais", " channels")
         if (searchingShows && list === search.channels) count = Ui.tr("buscando…", "searching…")
         val countW = lSmall.measureText(count)
-        c.drawText(view.ellipsize(heading, lHead, (CH_W - 90) * k - countW), cx + 32 * k, C_TOP / 2 * k + Ui.halfCap(lHead), lHead)
+        Marquee.line(c, heading, cx + 32 * k, C_TOP / 2 * k + Ui.halfCap(lHead), (CH_W - 90) * k - countW, lHead, k, true)
         c.drawText(count, cx + (CH_W - 28) * k - countW, C_TOP / 2 * k + Ui.halfCap(lSmall), lSmall)
         c.save()
         c.clipRect(cx, C_TOP * k, cx + CH_W * k, h.toFloat())
@@ -159,7 +159,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             else if (lineup!!.categories[cat] !== search) Ui.tr("Nenhum canal aqui.", "No channels here.")
             else if (query.jtrim().isEmpty()) Ui.tr("Aperte OK e digite o nome ou o número de um canal.", "Press OK and type a channel's name or number.")
             else Ui.tr("Nenhum canal com esse nome.", "No channels match.")
-            c.drawText(view.ellipsize(empty, lSmall, (CH_W - 64) * k), cx + 32 * k, (C_TOP + 60) * k, lSmall)
+            Marquee.line(c, empty, cx + 32 * k, (C_TOP + 60) * k, (CH_W - 64) * k, lSmall, k, true)
         }
         // The focused channel's schedule and its show (with the channels in front).
         if (col > 0.01f && ch < list.size && list !== view.recordings.channels) {
@@ -230,7 +230,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             else if (lineup!!.categories[cat] !== search) Ui.tr("Nenhum canal aqui.", "No channels here.")
             else if (query.jtrim().isEmpty()) Ui.tr("Aperte OK e digite o nome ou o número de um canal.", "Press OK and type a channel's name or number.")
             else Ui.tr("Nenhum canal com esse nome.", "No channels match.")
-            c.drawText(view.ellipsize(empty, c3Sub, (C3_PANEL - C3_CATS - 72) * k), cx + 30 * k, (C3_CH_TOP + 30) * k, c3Sub)
+            Marquee.line(c, empty, cx + 30 * k, (C3_CH_TOP + 30) * k, (C3_PANEL - C3_CATS - 72) * k, c3Sub, k, true)
         }
         if (column == 2 && ch < list.size) drawSchedule(c, list[ch], C3_PANEL * k)       // Right: the channel's schedule
         else drawPlayingGlassio3(c, list)
@@ -265,7 +265,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
                 drawMagnifier(c, tx + 8 * k, r.centerY(), 9 * k, p.color)
                 tx += 28 * k
             }
-            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), tx, r.centerY() + Ui.halfCap(p), p, r.right - 12 * k - tx)
+            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), tx, r.centerY() + Ui.halfCap(p), p, r.right - 12 * k - tx, column == 0 && i == cat)
         }
     }
 
@@ -348,7 +348,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
                 c.drawText(num, x, nameY, c3Num)
                 nameX += c3Num.measureText(num) + 12 * k
             }
-            view.textTagBadge(c, view.nameOf(channel), view.tagOf(channel), view.badgeOf(channel), nameX, nameY, c3Name, mx - nameX)
+            view.textTagBadge(c, view.nameOf(channel), view.tagOf(channel), view.badgeOf(channel), nameX, nameY, c3Name, mx - nameX, i == ch)
             if (two && i == ch) listMarquee.draw(c, second!!, x, r.centerY() + 24 * k, mx - x, c3Sub, k)
             else if (two) c.drawText(view.ellipsize(second, c3Sub, mx - x), x, r.centerY() + 24 * k, c3Sub)
         }
@@ -384,13 +384,13 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
                 hint = if (p == null || p.title.isEmpty()) Ui.tr("OK muda para ", "OK switches to ") + where + hold
                 else Ui.tr("OK muda para ", "OK switches to ") + p.title + Ui.tr(" em ", " on ") + where + hold
             }
-            c.drawText(view.ellipsize(hint, c3Hint, room), x, y, c3Hint)
+            Marquee.line(c, hint, x, y, room, c3Hint, k, true)
             y -= 48 * k
         }
         if (playing == null) return
         val show = view.playingShow()
         val title = if (show == null || show.title.isEmpty()) view.nameWithCountry(playing) else show.title
-        c.drawText(view.ellipsize(title, c3Title, room), x, y, c3Title)
+        Marquee.line(c, title, x, y, room, c3Title, k, true)
         y -= 66 * k
         val pill = Ui.tr("TOCANDO", "PLAYING")
         val pw = c3Pill.measureText(pill) + 21 * k
@@ -510,7 +510,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
                 drawMagnifier(c, tx + 12 * k, r.centerY(), 13 * k, LiveTheme.pg(0xE6FFFFFF.toInt()))
                 tx += 40 * k
             }
-            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), tx, base, lGroup, r.right - 24 * k - tx - 20 * k - lNum.measureText(size))
+            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), tx, base, lGroup, r.right - 24 * k - tx - 20 * k - lNum.measureText(size), onTile)
         }
         lGroup.color = LiveTheme.pg(0xE6FFFFFF.toInt())
         lNum.color = LiveTheme.pg(0x80FFFFFF.toInt())
@@ -584,7 +584,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             val nameY = if (two) r.top + 46 * rs * k else r.centerY() + Ui.halfCap(lName!!)     // alone: in the middle
             c.drawText(num, x, nameY, lNum)
             val nx = x + lNum.measureText(num)
-            view.textTagBadge(c, view.nameOf(channel), view.tagOf(channel), view.badgeOf(channel), nx, nameY, lName!!, mx + 14 * k - nx - 10 * k)
+            view.textTagBadge(c, view.nameOf(channel), view.tagOf(channel), view.badgeOf(channel), nx, nameY, lName!!, mx + 14 * k - nx - 10 * k, i == ch)
             if (two && i == ch) listMarquee.draw(c, second!!, x, r.top + 86 * rs * k, right - x, lShow, k)
             else if (two) c.drawText(view.ellipsize(second, lShow, right - x), x, r.top + 86 * rs * k, lShow)
             if (f >= 0) {
@@ -611,7 +611,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         val tx = box.right + 22 * k
         view.textTagBadge(c, view.nameOf(channel), view.tagOf(channel), view.badgeOf(channel), tx, 56 * k, lHead, x0 + sw - 24 * k - tx)
         val where = if (channel.category == null) "" else view.nameOfCategory(view.categoryName(channel.category!!))
-        c.drawText(view.ellipsize(where, lSmall, x0 + sw - 24 * k - tx), tx, 92 * k, lSmall)
+        Marquee.line(c, where, tx, 92 * k, x0 + sw - 24 * k - tx, lSmall, k, true)
         if (channel.id <= 0) return
         val now = System.currentTimeMillis()
         val list = guideShows.programs(channel)
@@ -661,7 +661,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
                 end -= 40 * k
             }
             c.drawText(Ui.time(p.start), x0 + 28 * k, y, tp)
-            c.drawText(view.ellipsize(p.title, np, end - (x0 + 28 * k + timeW)), x0 + 28 * k + timeW, y, np)
+            Marquee.line(c, p.title, x0 + 28 * k + timeW, y, end - (x0 + 28 * k + timeW), np, k, focusHere)
             y += step
             i++
         }

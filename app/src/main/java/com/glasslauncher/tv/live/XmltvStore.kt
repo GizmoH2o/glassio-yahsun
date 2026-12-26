@@ -303,7 +303,7 @@ internal object XmltvStore {
         synchronized(this) {
             val d = read(c) ?: return out
             try {
-                d.rawQuery("SELECT epg, title, start, stop, icon, key" + (if (dbSub) ", rep" else "") + " FROM p WHERE " + where + " ORDER BY start LIMIT " + limit,
+                d.rawQuery("SELECT epg, title, start, stop, icon, key" + (if (dbSub) ", rep, sub" else "") + " FROM p WHERE " + where + " ORDER BY start LIMIT " + limit,
                     args.toTypedArray()).use { q ->
                     while (q.moveToNext()) {
                         val f = Found()
@@ -314,6 +314,7 @@ internal object XmltvStore {
                         f.icon = if (q.isNull(4)) "" else q.getString(4)
                         f.key = if (q.isNull(5)) "" else q.getString(5)
                         if (dbSub) f.tags = q.getInt(6)
+                        if (dbSub) f.sub = if (q.isNull(7)) "" else q.getString(7)
                         out.add(f)
                     }
                 }

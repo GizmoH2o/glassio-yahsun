@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -243,8 +244,8 @@ private fun CcTile(title: String, state: String, on: Boolean, modifier: Modifier
             Spacer(Modifier.width(12.dp))
         }
         Column {
-            Text(title, color = if (focused) th.selInk else th.ink, fontSize = if (glyph) 20.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (state.isNotEmpty()) Text(state, color = if (focused) th.selInk.copy(alpha = 0.7f) else if (on) LocalAccent.current else th.text2, fontSize = 11.sp, maxLines = 1)
+            Text(title, color = if (focused) th.selInk else th.ink, fontSize = if (glyph) 20.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (state.isNotEmpty()) Text(state, color = if (focused) th.selInk.copy(alpha = 0.7f) else if (on) LocalAccent.current else th.text2, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

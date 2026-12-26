@@ -129,10 +129,8 @@ internal class LiveTroubleCard(private val view: LiveView) {
         var buttons = -gap
         // Long names (a copy's, the match's channel) give way so all the buttons are there.
         val each = (most - (choices.size - 1) * gap) / choices.size - 56 * k
-        val texts = Array(choices.size) { "" }
-        for (i in texts.indices) {
-            texts[i] = ellipsize(choices[i].text, button, each)
-            buttons += button.measureText(texts[i]) + 56 * k + gap
+        for (one in choices) {
+            buttons += min(each, button.measureText(one.text)) + 56 * k + gap
         }
         val room = min(most, max(buttons, head.measureText(title)))
         val wd = room + 2 * pad
@@ -144,26 +142,22 @@ internal class LiveTroubleCard(private val view: LiveView) {
         fill.color = LiveTheme.cardOverVideo()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
-        c.drawText(ellipsize(title, head, room), x + pad, y + 58 * k, head)
-        c.drawText(ellipsize(note, line, room), x + pad, y + 98 * k, line)
+        Marquee.line(c, title, x + pad, y + 58 * k, room, head, k, true)
+        Marquee.line(c, note, x + pad, y + 98 * k, room, line, k, true)
         var bx = x + pad
         val round = LiveTheme.button(62 * k, LiveTheme.panelRound(14 * k))
-        for (i in texts.indices) {
-            val bw = button.measureText(texts[i]) + 56 * k
+        for (i in choices.indices) {
+            val bw = min(each, button.measureText(choices[i].text)) + 56 * k
             r.set(bx, y + 128 * k, bx + bw, y + 190 * k)
             val on = i == focus
             fill.color = if (on) LiveTheme.tile else 0x2EFFFFFF
             c.drawRoundRect(r, round, round, fill)
             button.color = if (on) LiveTheme.ink else 0xFFFFFFFF.toInt()
-            c.drawText(texts[i], bx + 28 * k, r.centerY() + Ui.halfCap(button), button)
+            Marquee.line(c, choices[i].text, bx + 28 * k, r.centerY() + Ui.halfCap(button), bw - 56 * k, button, k, on)
             bx += bw + gap
         }
     }
 
-    private fun ellipsize(s: String?, p: Paint, width: Float): String {
-        fit.set(p)
-        return TextUtils.ellipsize(s, fit, max(1f, width), TextUtils.TruncateAt.END).toString()
-    }
 
     companion object {
         /** This many stops within this long brings it. */

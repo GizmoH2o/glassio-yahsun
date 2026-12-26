@@ -226,7 +226,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         c.drawText(num, x, base, gSub)
         val nx = if (num.isEmpty()) x else x + gSub.measureText(num) + 12 * k
         gName.color = ink
-        c.drawText(view.ellipsize(view.nameOf(channel), gName, right - nx), nx, base, gName)
+        Marquee.line(c, view.nameOf(channel), nx, base, right - nx, gName, k, on)
         gSub.color = LiveTheme.pg(0xFFB3B3B8.toInt())
         if (!second) return
         val my = cy + 21 * k
@@ -352,7 +352,8 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         val fits = tp.breakText(title!!, true, titleRoom, null)
         if (fits < Math.min(title.length, 3)) return
         val tw: Float
-        if (over && fits < title.length && view.guidePage.cell.contains(view.focusRect.centerX(), view.focusRect.centerY())) {
+        val picked = over && view.guidePage.cell.contains(view.focusRect.centerX(), view.focusRect.centerY())
+        if (picked && fits < title.length) {
             cellMarquee.draw(c, title, x, base, titleRoom, tp, k)
             tw = titleRoom
         } else {
@@ -374,7 +375,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         if (alone) return
         val line = view.guidePage.cell.centerY() + 22 * k * Ui.grown()     // larger text: further apart, not into each other
         if (kind == null) {
-            c.drawText(view.ellipsize(times, sp, room), x, line, sp)
+            Marquee.line(c, times, x, line, room, sp, k, picked)
             return
         }
         // Its badge after the times; on a narrow tile first, with the start beside it: it's what would be cut off.
@@ -395,7 +396,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             c.drawText(kind, bx + 7 * k, mid + Ui.halfCap(gBadge), gBadge)
             gBadge.color = LiveTheme.pg(WHITE)
         }
-        if (!fits2 && room - bw - 10 * k >= 40 * k) c.drawText(view.ellipsize(times, sp, room - bw - 10 * k), x + bw + 10 * k, line, sp)
+        if (!fits2 && room - bw - 10 * k >= 40 * k) Marquee.line(c, times, x + bw + 10 * k, line, room - bw - 10 * k, sp, k, picked)
     }
 
     /** A row whose guide is on its way: its half hours, with bars where the titles will be. */
@@ -556,7 +557,8 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         val fits = tp.breakText(title!!, true, titleRoom, null)
         if (fits < Math.min(title.length, 3)) return     // too narrow for a name: blank, not a lone "…"
         val tw: Float
-        if (ink && fits < title.length && view.guidePage.cell.contains(view.focusRect.centerX(), view.focusRect.centerY())) {
+        val picked = ink && view.guidePage.cell.contains(view.focusRect.centerX(), view.focusRect.centerY())
+        if (picked && fits < title.length) {
             cellMarquee.draw(c, title, x, base, titleRoom, tp, k)
             tw = titleRoom
         } else {
@@ -588,8 +590,8 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             val ep = LiveEpisode.of(context, p, false, null)      // TMDB's numbers only when known
             val sx = view.guidePage.cell.left + 16 * k
             val sy = view.guidePage.cell.centerY() + 25 * k * rs
-            if (ep != null) LiveEpisode.draw(c, ep, sx, sy, sp, room + indent, k)
-            else c.drawText(view.ellipsize(sub, sp, room + indent), sx, sy, sp)
+            if (ep != null) LiveEpisode.draw(c, ep, sx, sy, sp, room + indent, k, picked)
+            else Marquee.line(c, sub, sx, sy, room + indent, sp, k, picked)
         }
     }
 

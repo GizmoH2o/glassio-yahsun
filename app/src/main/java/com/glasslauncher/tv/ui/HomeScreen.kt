@@ -962,7 +962,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
             @Composable fun androidx.compose.foundation.layout.BoxScope.pageBar(tabPage: Screen) {
                 Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).topBarReveal(pageBarShown, s).drawBehind {
-                    drawRect(if (tabPage == Screen.LiveTv || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
+                    drawRect(if (tabPage == Screen.LiveTv || tabPage == Screen.Following && MatchdayTop.shown.value || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
                         else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
                 })
                 TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
@@ -971,7 +971,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (isTab) lastTab.value = tabPageNow
             PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
-                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title },
+                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
             ) {
                 val onTop = screen != Screen.Title
                 // Live TV's picture runs up behind the tabs; the others start under them.
@@ -980,7 +980,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 @Composable fun tabBody(page: Screen, content: @Composable (Screen) -> Unit) =
                     if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
                 tabBody(tabPage) { tabPage ->
-                Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv) 0.dp else (48 * s).dp)) {
+                Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv || tabPage == Screen.Following && settings.sportPage) 0.dp else (48 * s).dp)) {
                     if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
@@ -994,7 +994,10 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 if (onTop && !primeNav) pageBar(tabPage)
             } }
             // Prime Video's motion: the bar over the tabs' pages, not fading with them (there at once, from Home and back).
-            if (primeNav && isTab && screen != Screen.Title) Box(Modifier.fillMaxSize()) { pageBar(lastTab.value) }
+            if (primeNav && isTab && screen != Screen.Title) Box(Modifier.fillMaxSize().focusProperties { canFocus = FollowHere.pages.isEmpty() }) { pageBar(lastTab.value) }
+            // Following's pages (a team's, choosing who to follow) over the tab they were opened on; they go with it.
+            LaunchedEffect(screen) { FollowHere.leave() }
+            FollowHost(app, motionOff)
             // A row opened as a page (the card sheet's See all), over Home; a title opens over it, and Back from that comes back here.
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
                 RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } }
@@ -1098,7 +1101,7 @@ private fun WhoAvatar(letter: String, name: String, tag: String, color: Color, s
             Text(letter, color = Color.White, fontSize = (38 * s).sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height((14 * s).dp))
-        Text(name, color = if (focused) th.ink else th.ink.copy(alpha = 0.6f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(name, color = if (focused) th.ink else th.ink.copy(alpha = 0.6f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (tag.isNotEmpty()) Text(tag, color = th.text2, fontSize = (9 * s).sp)
     }
 }
