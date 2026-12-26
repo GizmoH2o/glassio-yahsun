@@ -13,6 +13,15 @@ internal object LiveTmdbMatch {
     private val COMMON: Set<String> = HashSet(listOf("about", "after", "their", "there", "these", "those",
         "which", "while", "where", "would", "could", "other", "with", "from", "that", "when", "into"))
 
+    /** The same name but for how it's written: guides leave out the colon of "Pacific Rim: Uprising", and write "and" for "&". */
+    @JvmStatic
+    fun same(a: String?, b: String?): Boolean {
+        val x = bare(a)
+        return x.isNotEmpty() && x == bare(b)
+    }
+
+    private fun bare(s: String?): String = (s ?: "").lowercase().replace("&", " and ").filter { it.isLetterOrDigit() }
+
     /** Well known, or it says what the guide says: two words in common besides the title's. */
     @JvmStatic
     fun plausible(title: String?, votes: Int, overview: String?, about: String?): Boolean {

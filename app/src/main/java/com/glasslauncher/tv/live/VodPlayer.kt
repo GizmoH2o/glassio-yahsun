@@ -735,7 +735,8 @@ internal class VodPlayer : Activity() {
         if (ending) over = true
         if (nx != null && (ending || length - at <= NEAR_END)) {
             view.skip(null)
-            if (card == Card.NONE && !refused && p.isPlaying) offer(nx, ending, length - at, ending && VodSkips.mode(this, VodSkip.Kind.CREDITS, true) == VodSkips.AUTO)
+            // ("Are you still watching?" stops it: only once the story's over, at the credits or the very end.)
+            if (card == Card.NONE && !refused && p.isPlaying && (ending || !autoplay || !still.ask())) offer(nx, ending, length - at, ending && VodSkips.mode(this, VodSkip.Kind.CREDITS, true) == VodSkips.AUTO)
             return
         }
         if (s == null || !p.isPlaying && !view.up()) {
@@ -823,7 +824,10 @@ internal class VodPlayer : Activity() {
             if (card == Card.NEXT && cardUntil > 0) goNext(true)
             return
         }
-        if (next() == null || !autoplay || endHere) finish() else goNext(true)
+        val nx = next()
+        if (nx == null || !autoplay || endHere) finish()
+        else if (still.ask()) offer(nx, true, 0, false)
+        else goNext(true)
     }
 
     // MARK: - Where it is, kept
@@ -939,7 +943,10 @@ internal class VodPlayer : Activity() {
         }
     }
 
-    fun pickEpisode() = VodPicker.show(this, play, episodes, play.season, true) { if (it.season != play.season || it.number != play.episode) go(it) }
+    fun pickEpisode() {
+        view.hideBar()      // (it would show through)
+        VodPicker.show(this, play, episodes, play.season, true) { if (it.season != play.season || it.number != play.episode) go(it) }
+    }
 
     private fun choose(title: String, names: List<String>, now: Int, icon: String, picked: (Int) -> Unit) {
         LiveSheet.menu(this).setTitle(title).setIcons(*Array(names.size) { icon })

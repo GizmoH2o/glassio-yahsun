@@ -9,6 +9,15 @@ import org.junit.Test
 class LiveTmdbMatchTest {
     private val bbc = "The BBC's Breakfast programme features the latest news, sport, business, weather and other items on a daily basis."
 
+    @Test fun theSameNameWrittenOtherwise() {
+        assertTrue(LiveTmdbMatch.same("Pacific Rim: Uprising", "Pacific Rim Uprising"))
+        assertTrue(LiveTmdbMatch.same("Fast & Furious", "Fast and Furious"))
+        assertTrue(LiveTmdbMatch.same("Spider-Man: No Way Home", "Spider-Man - No Way Home"))
+        assertFalse(LiveTmdbMatch.same("Pacific Rim", "Pacific Rim Uprising"))
+        assertFalse(LiveTmdbMatch.same("?!", "..."))
+        assertFalse(LiveTmdbMatch.same("", null))
+    }
+
     @Test fun aLittleKnownEntryMustSayWhatTheGuideSays() {
         val horror = "A family's breakfast turns to terror when something stirs beneath the old farmhouse."
         assertFalse(LiveTmdbMatch.plausible("Breakfast", 3, horror, bbc))

@@ -52,6 +52,13 @@ object VodOpen {
         }
     }
 
+    /** The same for one nothing is known about yet: TMDB is asked what it is first. */
+    internal fun look(c: Context, p: Xtream.Program?) {
+        if (p == null || p.title.isEmpty() || !VodCatalog.on(c) || !VodCatalog.has(c)) return
+        val app = c.applicationContext
+        if (LiveTmdb.of(app, p) { prepare(app, p) } != null) prepare(app, p)
+    }
+
     /** What to play of it, when it's found (at most a blink's wait: a look in a file). */
     internal fun of(c: Context, p: Xtream.Program?): VodPlay? = try {
         prepare(c, p)?.get(400, TimeUnit.MILLISECONDS)

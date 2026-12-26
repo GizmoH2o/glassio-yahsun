@@ -56,6 +56,7 @@ import java.util.Collections
 internal class LiveGuidePage(view: LiveView) : LivePart(view) {
     companion object {
         private const val PAST = 0xFF64D2FF.toInt()
+        private const val REST_MS = 350L
 
         private val CLEARS = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
         private const val HALF_HOUR = 30 * 60_000L
@@ -526,7 +527,13 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         val focus = if (gRow < rows.size) rows[gRow] else null
         val fp = if (focus == null) null else guideShows.programs(focus)
         val fi = programAt(fp, if (gCol == 1) gTime else now)
-        drawGuideInfo(c, focus, if (fi >= 0) fp!![fi] else null, fp == null, now)
+        val lit = if (fi >= 0) fp!![fi] else null
+        drawGuideInfo(c, focus, lit, fp == null, now)
+        if (lit !== rested) {
+            rested = lit
+            view.removeCallbacks(lookUp)
+            if (lit != null && gCol == 1) view.postDelayed(lookUp, REST_MS)
+        }
         drawGuideStatus(c)
         drawPreviewFrame(c, now)
         c.translate(0f, rise)
@@ -743,6 +750,10 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
     }
 
     /** A round button in the guide's header: the theme's tile when focused, faint glass otherwise. */
+    /** The show the highlight is on; after a moment there, whether it's on demand is looked up, for the menu OK opens. */
+    private var rested: Xtream.Program? = null
+    private val lookUp = Runnable { VodOpen.look(view.context, rested) }
+
     private fun drawHeadButton(c: Canvas, symbol: String, cx: Float, cy: Float, focused: Boolean) {
         fill.shader = null
         fill.color = if (focused) LiveTheme.tile else LiveTheme.pg(0x1FFFFFFF)

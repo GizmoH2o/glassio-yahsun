@@ -174,7 +174,7 @@ internal object LiveTmdb {
                 val o = results.optJSONObject(r++) ?: continue
                 val a = o.optString(if (tv) "name" else "title")
                 val b = o.optString(if (tv) "original_name" else "original_title")
-                if (!a.equals(name, ignoreCase = true) && !b.equals(name, ignoreCase = true)) continue
+                if (!LiveTmdbMatch.same(a, name) && !LiveTmdbMatch.same(b, name)) continue
                 if (!LiveTmdbMatch.plausible(name, o.optInt("vote_count"), o.optString("overview"), about)) continue
                 val d = LiveArt.get(key, "/" + kind + "/" + o.optInt("id") + "?append_to_response=" +
                         (if (tv) "content_ratings,aggregate_credits,external_ids,images" else "release_dates,credits,external_ids,images") + lang +

@@ -267,7 +267,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         VodOpen.of(context, p)?.let { v ->
             val at = if (icons.firstOrNull() == "play") 1 else 0      // beside watching it
             labels.add(at, Ui.tr("Assistir sob demanda", "Watch on demand"))
-            icons.add(at, "tv")
+            icons.add(at, "demand")
             actions.add(at, Runnable { VodOpen.play(context, v) })
         }
         labels.add(Ui.tr("Mais informações", "More info"))
@@ -545,7 +545,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             })
             VodOpen.of(c, p)?.let { v ->
                 labels.add(1, Ui.tr("Assistir sob demanda", "Watch on demand"))
-                icons.add(1, "tv")
+                icons.add(1, "demand")
                 actions.add(1, Runnable { VodOpen.play(c, v) })
             }
         }
