@@ -1067,6 +1067,10 @@ internal class Live : Activity() {
                 if (lineup != null) TestHook.countries(this@Live, lineup!!)
                 return
             }
+            if (i.hasExtra("vodcheck")) {       // what the provider offers on demand, counted (VodCheck)
+                Thread({ VodCheck.run(applicationContext) }, "vod-check").start()
+                return
+            }
             if (i.hasExtra("stream")) {         // that address in place of the channel on's stream (its tracks), until it's tuned again
                 player?.let {
                     it.setMediaItem(MediaItem.fromUri(i.getStringExtra("stream")!!))
