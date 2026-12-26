@@ -765,10 +765,16 @@ internal class LiveView(a: Live) : View(a) {
         return moving
     }
 
-    /** The test broadcast's plain picture behind everything (the video can't be captured): null when off. */
+    /**
+     * The test broadcast's plain picture behind everything (the video can't be captured): null when off. It covers the
+     * video, so it never outlasts a test: off by itself after two minutes, and as Live TV is left.
+     */
     private var standIn: android.graphics.Paint? = null
+    private val standInOver = Runnable { testStandIn(false) }
 
     fun testStandIn(on: Boolean) {
+        removeCallbacks(standInOver)
+        if (on) postDelayed(standInOver, 120_000L)
         standIn = if (on) android.graphics.Paint() else null
         if (on) standIn!!.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), 0xFF1A2238.toInt(), 0xFF0C0F1A.toInt(), android.graphics.Shader.TileMode.CLAMP)
         invalidate()

@@ -43,6 +43,7 @@ import java.util.TreeMap
  *                                                                    layout; off: ESPN's)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez standin true       Live TV (open):
  *                                                                    a plain picture behind everything, for captures
+ *                                                                    (off by itself after 2 min, or on leaving)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez badsource true     Live TV (open):
  *                                                                    the source playing as if it kept failing (false: all forgotten)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ei familyused 59      Live TV (open):

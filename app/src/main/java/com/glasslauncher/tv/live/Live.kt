@@ -898,6 +898,7 @@ internal class Live : Activity() {
 
     override fun onStop() {
         away = true
+        view.testStandIn(false)
         startId++      // one waiting to open: not any more
         wantedId++
         favoritesLeft = Xtream.favoritesStamp(this)
