@@ -29,7 +29,7 @@ class Http(ctx: Context) {
             try {
                 if (c.responseCode !in 200..299) throw IllegalStateException("HTTP ${c.responseCode}")
                 val body = c.inputStream.bufferedReader().use { it.readText() }
-                runCatching { f.writeText(body) }
+                keep(f, body)
                 return body
             } finally { c.disconnect() }
         } catch (e: Exception) {
@@ -38,8 +38,30 @@ class Http(ctx: Context) {
         }
     }
 
-    fun json(url: String, ttlMs: Long, bearer: String? = null) = JSONObject(text(url, ttlMs, bearer))
-    fun jsonArray(url: String, ttlMs: Long = 0) = JSONArray(text(url, ttlMs))
+    /** Written beside and put in place whole (two threads can ask for the same page), then the oldest answers go, once. */
+    private fun keep(f: File, body: String) {
+        val part = runCatching { File.createTempFile("new", ".part", dir) }.getOrNull() ?: return
+        if (runCatching { part.writeText(body); part.renameTo(f) }.getOrDefault(false) != true) part.delete()
+        if (trimmed.compareAndSet(false, true)) runCatching {
+            val old = System.currentTimeMillis() - OLDEST_MS
+            dir.listFiles()?.forEach { if (it.lastModified() < old) it.delete() }
+        }
+    }
+
+    /** The page read by [parse]; what isn't JSON (a sign-in page, half an answer) isn't kept for the next time. */
+    private fun <T> parsed(url: String, ttlMs: Long, bearer: String?, parse: (String) -> T): T {
+        val t = text(url, ttlMs, bearer)
+        try { return parse(t) } catch (e: org.json.JSONException) { File(dir, key(url) + ".json").delete(); throw e }
+    }
+
+    fun json(url: String, ttlMs: Long, bearer: String? = null) = parsed(url, ttlMs, bearer) { JSONObject(it) }
+    fun jsonArray(url: String, ttlMs: Long = 0) = parsed(url, ttlMs, null) { JSONArray(it) }
+
+    private companion object {
+        /** Longer than anything is asked to be kept (a month). */
+        const val OLDEST_MS = 45L * 24 * 3600_000
+        val trimmed = java.util.concurrent.atomic.AtomicBoolean(false)
+    }
 
     /** Never cached and never falls back: used for the local Nuvio add-on server. */
     fun liveArray(url: String, timeoutMs: Int = 2500): JSONArray {

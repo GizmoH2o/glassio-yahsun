@@ -66,6 +66,39 @@ class LanSyncTest {
         assertEquals(mapOf("fav:main" to "[1,2]", "remind:x" to null, "edits" to "{e}"), w)
     }
 
+    // ── playlists told apart
+
+    @Test fun `another playlist's things aren't this TV's to tell, to write or to delete`() {
+        val prev = mapOf("@one|fav:main" to it("[1]", 100), "@one|remind:x" to it("r", 100), "follow" to it("{}", 100))
+        val here = { k: String -> LanSync.hereAs(k, "two") != null }
+        val current = mapOf("@two|fav:main" to "[900]", "follow" to "{}")
+        val seen = LanSync.observe(prev, current, 500, "A", here)
+        assertEquals(it("[1]", 100), seen["@one|fav:main"])         // switched away from: not deleted
+        assertEquals(it("r", 100), seen["@one|remind:x"])
+        assertEquals(it("[900]", 500), seen["@two|fav:main"])
+        val merged = LanSync.merge(seen, mapOf("@one|fav:main" to it("[1,2]", 900, "B")))
+        assertTrue(LanSync.writes(current, merged.filterKeys(here)).isEmpty())       // the other TV's playlist: kept, not written here
+        assertEquals("[1,2]", merged["@one|fav:main"]!!.v)
+    }
+
+    @Test fun `what goes by playlist, and what doesn't`() {
+        assertEquals("@one|fav:main", LanSync.tagged("fav:main", "one"))
+        assertEquals("follow", LanSync.tagged("follow", "one"))
+        assertNull(LanSync.tagged("edits", null))                   // signing in: none in use
+        assertEquals("remind:a|b", LanSync.hereAs("@one|remind:a|b", "one"))
+        assertNull(LanSync.hereAs("@one|fav:main", null))
+        assertNull(LanSync.hereAs("fav:main", "one"))               // from before: not written
+        assertNull(LanSync.hereAs("@one|../x", "one"))
+        assertEquals("profiles", LanSync.hereAs("profiles", null))
+    }
+
+    @Test fun `a snapshot from before keeps its times where nothing changed`() {
+        val prev = mapOf("fav:main" to it("[1]", 100, "B"), "edits" to it("{old}", 100), "remind:x" to it("", 100, "A", true), "follow" to it("{}", 50))
+        val c = LanSync.carry(prev, mapOf("@one|fav:main" to "[1]", "@one|edits" to "{new}", "follow" to "{}"), "one")
+        assertEquals(mapOf("@one|fav:main" to it("[1]", 100, "B"), "follow" to it("{}", 50)), c)
+        assertEquals(prev, LanSync.carry(prev, emptyMap(), null))
+    }
+
     // ── signing and pairing
 
     @Test fun `a message signed with the pair's secret, and nothing else, passes`() {

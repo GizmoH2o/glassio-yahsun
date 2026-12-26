@@ -87,8 +87,11 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
         return false
     }
 
+    private val installing = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun install() {
         val r = available.value ?: return
+        if (!installing.compareAndSet(false, true)) return      // pressed twice: one download, not two into the same file
         scope.launch(Dispatchers.IO) {
             try {
                 val f = download(r)
@@ -102,7 +105,7 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
                 installWithPackageInstaller(f)
             } catch (e: Exception) {
                 status.value = "Update failed: ${e.message}"
-            }
+            } finally { installing.set(false) }
         }
     }
 

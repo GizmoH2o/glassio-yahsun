@@ -260,6 +260,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
             }
             val per = settings.perCatalog
             val results = java.util.concurrent.ConcurrentHashMap<String, List<HeroItem>>()
+            val answers = java.util.concurrent.atomic.AtomicInteger()
             fun merge(shuffle: Boolean): List<HeroItem> {
                 val merged = mutableListOf<HeroItem>()
                 val seen = HashSet<String>()
@@ -279,7 +280,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
                 chosen.map { c ->
                     async {
                         gate.withPermit {
-                            results[c.key] = runCatching { fetchCatalog(c, per) }.getOrDefault(emptyList())
+                            results[c.key] = runCatching { fetchCatalog(c, per).also { answers.incrementAndGet() } }.getOrDefault(emptyList())
                             // Show the first results early instead of waiting for every catalog (not over the
                             // titles from last time: those stay till the new list is whole; nor over the titles on
                             // screen on a reload, which rebuilt the home screen each time).
@@ -290,7 +291,8 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
                 }.awaitAll()
             }
             val merged = merge(settings.shuffle)
-            // Every add-on failing (no connection) leaves last time's titles in place.
+            // Every add-on failing (no connection) leaves the titles there are in place.
+            if (answers.get() == 0 && items.value.isNotEmpty()) { status.value = "Couldn't reach the add-ons"; return@withContext }
             if (merged.isNotEmpty() || !fromSnapshot) {
                 // The same titles as now (in the same order, unless shuffled on purpose): nothing changes on screen.
                 // Titles from the saved snapshot are always replaced: it keeps only some of each title's details.
@@ -362,16 +364,20 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
     suspend fun enrich(item: HeroItem) {
         val token = settings.tmdbToken
         if (token.isBlank() || enriched.value.containsKey(item.key)) return
+        if (System.currentTimeMillis() - (unanswered[item.key] ?: 0L) < 60_000L) return
         withContext(Dispatchers.IO) {
             tmdbLock.withLock {
                 if (enriched.value.containsKey(item.key)) return@withLock
-                val r = runCatching { tmdb.enrich(item, token, settings.descLang) }.getOrNull()
+                // (No answer: asked again in a minute, not taken for "TMDB doesn't know it" until Glassio starts again.)
+                val r = runCatching { tmdb.enrich(item, token, settings.descLang) }.getOrElse { unanswered[item.key] = System.currentTimeMillis(); return@withLock }
                 enriched.value = enriched.value + (item.key to (r ?: item))
             }
         }
     }
 
-    fun clearEnrichment() { enriched.value = emptyMap() }
+    private val unanswered = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    fun clearEnrichment() { enriched.value = emptyMap(); unanswered.clear() }
 
     // ---- Management
     fun toggleCatalog(key: String) {

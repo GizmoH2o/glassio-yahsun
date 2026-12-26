@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideBars()
         val app = application as GlassApp
-        handleExtras(intent)
+        if (savedInstanceState == null) handleExtras(intent)     // (made again by Android: what it was opened for is done)
         com.glasslauncher.tv.ui.Mouse.watch(this)
         setContent {
             // A launcher never exits on Back; it just returns to its home view.

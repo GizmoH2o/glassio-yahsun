@@ -50,6 +50,9 @@ class StremioAccount(ctx: Context) {
         val (code, text) = try {
             c.doOutput = true; c.outputStream.use { it.write(body.toString().toByteArray()) }
             read(c)
+        } catch (e: java.io.IOException) {
+            // No connection: said like any other failure (it used to reach whoever asked, and closed Glassio).
+            lastError = "Stremio: " + (e.why ?: "no answer"); Glog.w("Stremio $method", e); return null
         } finally { c.disconnect() }
         if (code !in 200..299) { lastError = "Stremio answered HTTP $code"; Glog.w("Stremio $method: HTTP $code"); return null }
         val o = runCatching { JSONObject(text) }.getOrNull() ?: run { lastError = "Stremio sent something unexpected"; return null }

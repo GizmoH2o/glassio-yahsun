@@ -18,6 +18,11 @@ class NewsFeedTest {
 <item><title>Same story again</title><link>https://www.bbc.co.uk/news/articles/abc123</link></item>
 </channel></rss>"""
 
+    @Test fun numberedLetters() {
+        val l = NewsFeed.parse(rss.replace("No picture here", "Britain&#8217;s caf&#xE9;s &amp;#8211;&nbsp;open &#99999999;"), "x")
+        assertEquals("Britain\u2019s caf\u00e9s \u2013 open &#99999999;", l[1].title)
+    }
+
     @Test fun readsStories() {
         val l = NewsFeed.parse(rss, "BBC News")
         assertEquals(2, l.size)

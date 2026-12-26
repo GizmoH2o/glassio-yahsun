@@ -70,7 +70,8 @@ class Simkl(ctx: Context) {
         c.setRequestProperty("User-Agent", "Glassio/" + BuildConfig.VERSION_NAME)
         c.setRequestProperty("Content-Type", "application/json")
         c.setRequestProperty("simkl-api-key", clientId)
-        if (token.isNotBlank()) c.setRequestProperty("Authorization", "Bearer $token")
+        val used = token
+        if (used.isNotBlank()) c.setRequestProperty("Authorization", "Bearer $used")
         try {
             if (body != null) { c.doOutput = true; c.outputStream.use { it.write(body.toString().toByteArray()) } }
             val code = c.responseCode
@@ -86,8 +87,9 @@ class Simkl(ctx: Context) {
             }
             if (code == 401 && token.isNotBlank()) {
                 // Expired: try the refresh token once before signing out.
-                if (!retried && refresh()) return call(method, path, body, true)
-                signOut()
+                val renewed = if (retried) false else refresh(used)
+                if (renewed == true) return call(method, path, body, true)
+                if (renewed == false) signOut()      // (Couldn't be asked, no connection: still signed in.)
             }
             return code to runCatching { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty()
         } finally { c.disconnect() }
@@ -116,18 +118,23 @@ class Simkl(ctx: Context) {
     /** OAuth 2.0 tokens last 7 days: renewed a day before they run out (the refresh token lasts 180 days). */
     private fun refreshIfDue() {
         val exp = sp.getLong("expires", 0L)
-        if (exp > 0 && System.currentTimeMillis() > exp - 24 * 3600_000L) refresh()
+        if (exp > 0 && System.currentTimeMillis() > exp - 24 * 3600_000L) refresh(token)
     }
 
-    @Synchronized private fun refresh(): Boolean = runCatching {
+    /**
+     * A new token in place of [old]: true, or false when Simkl refused, or null when it couldn't be asked. One at a time: a
+     * refresh token is good for one use, so whoever waited here takes the one just made.
+     */
+    @Synchronized private fun refresh(old: String): Boolean? = runCatching {
+        if (token.isNotBlank() && token != old) return true
         val r = sp.getString("refresh", "").orEmpty()
         if (r.isBlank()) return false
         val (c, t) = form("/oauth2/token", mapOf("grant_type" to "refresh_token", "refresh_token" to r, "client_id" to clientId))
-        if (c !in 200..299) return false
+        if (c !in 200..299) return if (c in 400..499 && c != 408 && c != 429) false else null
         keepTokens(JSONObject(t)); true
-    }.getOrDefault(false)
+    }.getOrNull()
 
-    fun signOut() { val id = sp.getString("client", ""); sp.edit().clear().putString("client", id).apply() }
+    fun signOut() { val id = sp.getString("client", ""); sp.edit().clear().putString("client", id).apply(); changedHere(); actAll = null; playbackCache = null; planCache = null }
 
     /** [qr] is the page to open on the phone (with the code filled in); [device] is set for the OAuth 2.0 flow. */
     data class Pin(val code: String, val url: String, val interval: Int, val expiresIn: Int, val device: String? = null, val qr: String = url)

@@ -59,7 +59,12 @@ object NewsFeed {
     }
 
     private fun unescape(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
-        .replace("&apos;", "'").replace("&amp;", "&")
+        .replace("&apos;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+        .replace(NUMBERED) { m ->
+            val n = m.groupValues[1].let { if (it[0] == 'x' || it[0] == 'X') it.drop(1).toIntOrNull(16) else it.toIntOrNull() }
+            if (n != null && n > 0 && Character.isValidCodePoint(n)) String(Character.toChars(n)) else m.value
+        }
+    private val NUMBERED = Regex("&#([xX][0-9a-fA-F]{1,6}|[0-9]{1,7});")
 
     /** The stories in a feed, in its order, each once (by its link). */
     fun parse(xml: String, source: String): List<Story> {

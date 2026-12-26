@@ -86,7 +86,7 @@ class ContinueWatching(
             while (true) {
                 // Can wait a long time: the TV's adb waits for "Allow USB debugging" to be answered. The accounts
                 // below have their own loop, so they never wait for it.
-                if (settings.cwLegacy && settings.continueMode != "off") poll()
+                if (settings.cwLegacy && settings.continueMode != "off") runCatching { poll() }.onFailure { Glog.w("Continue Watching: Nuvio's log", it) }
                 // Every 20 s, or right away when Glass comes back to the front (pollNow).
                 runCatching { wake.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS) }
                 wake.drainPermits()
@@ -94,31 +94,36 @@ class ContinueWatching(
         }
         thread(name = "glass-cw-accounts", isDaemon = true) {
             while (true) {
-                // Trakt: every 3 minutes on screen (15 away), or right away (at most every 45 s) when Glass comes back.
-                val now = System.currentTimeMillis()
-                if (settings.cwTrakt && settings.continueMode != "off" && trakt.connected &&
-                    now - traktAt > every()) { traktAt = now; syncTrakt() }
-                // The official Nuvio app, through the account: as often as Trakt.
-                val nu = nuvio
-                if (settings.cwNuvio && settings.continueMode != "off" && nu != null && nu.connected &&
-                    now - nuvioAt > every()) { nuvioAt = now; syncNuvio(nu) }
-                // Stremio, through the account: as often too.
-                val sa = stremio
-                if (settings.cwStremio && settings.continueMode != "off" && sa != null && sa.connected &&
-                    now - stremioAt > every()) { stremioAt = now; syncStremio(sa) }
-                // Simkl (from upstream Glassio): it counts every request against a daily limit, so at most every 10 minutes.
-                if (settings.cwSimkl && settings.continueMode != "off" && simkl.connected && !simkl.limited &&
-                    now - (syncedAt["Simkl"] ?: 0L) > maxOf(every(), 600_000L)) { syncedAt["Simkl"] = now; syncSimkl() }
-                // A Jellyfin server, usually in the house: as often as Trakt.
-                if (settings.cwJellyfin && settings.continueMode != "off" && jellyfin.connected &&
-                    now - (syncedAt["Jellyfin"] ?: 0L) > every()) { syncedAt["Jellyfin"] = now; syncJellyfin() }
-                // A new episode of a series you finished comes out with nothing here changing.
-                if (now - builtAt > 6 * 3600_000L) rebuildItems()
+                runCatching { syncAccounts() }.onFailure { Glog.w("Continue Watching: accounts", it) }
                 woke = false
                 runCatching { accountsWake.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS) }
                 accountsWake.drainPermits()
             }
         }
+    }
+
+    /** One round of the accounts: each that's due is read. */
+    private fun syncAccounts() {
+        // Trakt: every 3 minutes on screen (15 away), or right away (at most every 45 s) when Glass comes back.
+        val now = System.currentTimeMillis()
+        if (settings.cwTrakt && settings.continueMode != "off" && trakt.connected &&
+            now - traktAt > every()) { traktAt = now; syncTrakt() }
+        // The official Nuvio app, through the account: as often as Trakt.
+        val nu = nuvio
+        if (settings.cwNuvio && settings.continueMode != "off" && nu != null && nu.connected &&
+            now - nuvioAt > every()) { nuvioAt = now; syncNuvio(nu) }
+        // Stremio, through the account: as often too.
+        val sa = stremio
+        if (settings.cwStremio && settings.continueMode != "off" && sa != null && sa.connected &&
+            now - stremioAt > every()) { stremioAt = now; syncStremio(sa) }
+        // Simkl (from upstream Glassio): it counts every request against a daily limit, so at most every 10 minutes.
+        if (settings.cwSimkl && settings.continueMode != "off" && simkl.connected && !simkl.limited &&
+            now - (syncedAt["Simkl"] ?: 0L) > maxOf(every(), 600_000L)) { syncedAt["Simkl"] = now; syncSimkl() }
+        // A Jellyfin server, usually in the house: as often as Trakt.
+        if (settings.cwJellyfin && settings.continueMode != "off" && jellyfin.connected &&
+            now - (syncedAt["Jellyfin"] ?: 0L) > every()) { syncedAt["Jellyfin"] = now; syncJellyfin() }
+        // A new episode of a series you finished comes out with nothing here changing.
+        if (now - builtAt > 6 * 3600_000L) rebuildItems()
     }
 
     /** Wakes the accounts' loop (Trakt, Nuvio, Stremio) early. */
@@ -288,12 +293,14 @@ class ContinueWatching(
 
     /** [app]'s list replaces its titles here; a title another source saw more recently keeps that one's place. */
     private fun mirror(app: String, remote: List<Remote>) {
+        var changed: Boolean
+        var noted = false
         synchronized(this) {
             val ids = JSONObject()
             val list = entries.value.filterNot { it.app == app }.toMutableList()
             for (r in remote) {
                 // Finished: Up Next learns of it, as it does from Trakt and Nuvio.
-                if (r.e.percent >= 92) { if (r.e.season > 0) finish(r.e.imdb, r.e.season, r.e.episode, r.e.at, app); continue }
+                if (r.e.percent >= 92) { if (r.e.season > 0 && finish(r.e.imdb, r.e.season, r.e.episode, r.e.at, app)) noted = true; continue }
                 if (r.e.percent < 1) continue
                 val other = list.firstOrNull { it.imdb == r.e.imdb }
                 if (other != null && other.at >= r.e.at) continue
@@ -301,12 +308,13 @@ class ContinueWatching(
                 list.add(r.e)
                 ids.put(r.e.key, r.ref)
             }
-            val trimmed = list.sortedByDescending { it.at }.take(40)
-            entries.value = trimmed; save(trimmed)
+            val trimmed = list.sortedByDescending { it.at }.take(30)
+            changed = trimmed != entries.value
+            if (changed) { entries.value = trimmed; save(trimmed) }
             sp.edit().putString("refs_$app", ids.toString()).apply()
         }
         status.value = status.value + (app to "${remote.size} titles")
-        rebuildItems()
+        if (changed || noted) rebuildItems()     // the same list as before: the cards stay (no details read again)
     }
 
     /** What a title in progress is called on the Jellyfin server (the film or the episode), by its key here. */
@@ -412,6 +420,7 @@ class ContinueWatching(
     fun clear() {
         entries.value = emptyList(); save(emptyList()); items.value = emptyList()
         finished = finished.map { it.copy(hidden = true) }; saveFinished(finished)
+        refreshItems()
     }
 
     /**
@@ -469,31 +478,38 @@ class ContinueWatching(
         if (e?.app == "Jellyfin") jellyfinRef(key)?.let { id -> scope.launch(Dispatchers.IO) { jellyfin.hideFromResume(id) } }
         synchronized(this) {
             if (finished.any { it.key == key }) { finished = UpNext.hide(finished, key.substringAfter(':')); saveFinished(finished) }
+            val l = entries.value.filterNot { it.key == key }
+            entries.value = l; save(l)
         }
-        val l = entries.value.filterNot { it.key == key }
-        entries.value = l; save(l)
         scope.launch(Dispatchers.IO) { rebuildItems() }
     }
 
-    /** Turns entries into carousel items using Cinemeta (name, art, logo, synopsis, rating). */
     /** Builds the list again (after a setting that changes what shows). */
     fun refreshItems() { scope.launch(Dispatchers.IO) { rebuildItems() } }
 
-    private fun rebuildItems() {
+    private val building = Any()
+
+    /** One at a time, and never from a list that changed meanwhile: an older one could take the newer one's place. */
+    private fun rebuildItems() = synchronized(building) { repeat(5) { if (buildItems()) return@synchronized } }
+
+    /** Turns entries into cards using Cinemeta (name, art, logo, synopsis, rating); false when they changed on the way. */
+    private fun buildItems(): Boolean {
         // Settings › Continue Watching › Keep: only what was watched within that many days (0: everything).
         val days = settings.cwDays
         val since = if (days > 0) System.currentTimeMillis() - days * 24L * 3600 * 1000 else 0L
         val on = settings.cwUpNext
         val all = entries.value
-        val going = (if (on) UpNext.inProgress(all, finished) else all).filter { it.percent >= 2 && it.at >= since }.mapNotNull { e ->
+        val done = finished
+        var missed = false      // details that didn't come (no connection)
+        val going = (if (on) UpNext.inProgress(all, done) else all).filter { it.percent >= 2 && it.at >= since }.mapNotNull { e ->
             runCatching {
                 val meta = http.json("https://v3-cinemeta.strem.io/meta/${e.type}/${e.imdb}.json", 7L * 24 * 3600 * 1000).optJSONObject("meta")
                     ?: return@runCatching null
                 card(meta, e.key, e.imdb, e.type, e.season, e.episode, e.app, e.at).copy(progress = e.percent / 100f)
-            }.getOrNull()
+            }.onFailure { missed = true }.getOrNull()
         }
         val now = System.currentTimeMillis()
-        val next = if (!on) emptyList() else UpNext.waiting(finished, all).filter { it.at >= since }.mapNotNull { f ->
+        val next = if (!on) emptyList() else UpNext.waiting(done, all).filter { it.at >= since }.mapNotNull { f ->
             runCatching {
                 // Hours, not a week: this is what tells a new episode is out.
                 val meta = http.json("https://v3-cinemeta.strem.io/meta/series/${f.imdb}.json", 6 * 3600_000L).optJSONObject("meta")
@@ -501,12 +517,16 @@ class ContinueWatching(
                 val ep = UpNext.next(HomeShelf.parse(meta).episodes, f.season, f.episode, now) ?: return@runCatching null
                 if (!UpNext.fresh(f, ep, now)) return@runCatching null
                 card(meta, f.key, f.imdb, "series", ep.season, ep.episode, f.app, f.at).copy(upNext = true)
-            }.getOrNull()
+            }.onFailure { missed = true }.getOrNull()
         }
         val out = (going + next).sortedByDescending { it.watchedAt }
-        builtAt = now
-        items.value = out
+        synchronized(this) {
+            if (entries.value !== all || finished !== done) return false
+            builtAt = if (missed) now - 6 * 3600_000L + 180_000L else now      // tried again in three minutes
+            items.value = out
+        }
         HeroSnapshot.save(ctx, "cw", out)
+        return true
     }
 
     @Volatile private var builtAt = 0L

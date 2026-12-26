@@ -42,14 +42,42 @@ object LanSync {
     /** A signed message older (or newer) than this is refused: one sent again later isn't taken. */
     const val FRESH_MS = 10 * 60_000L
 
-    /** The snapshot after looking at what's here now (`current`): the changed and the new marked now, the gone marked gone. */
-    fun observe(prev: Map<String, Item>, current: Map<String, String>, now: Long, me: String): Map<String, Item> {
+    /** Goes by the channels of the playlist in use: another playlist's (another TV's, or this one's own before a switch) isn't it. */
+    fun byPlaylist(key: String) = key == "edits" || key.startsWith("fav:") || key.startsWith("resume:") || key.startsWith("remind:")
+
+    /** [key] as playlist [tag]'s: "@<tag>|<key>" (null: no playlist in use, so it isn't shared now). What isn't by playlist stays as it is. */
+    fun tagged(key: String, tag: String?): String? = if (!byPlaylist(key)) key else if (tag == null) null else "@$tag|$key"
+
+    /** What [key] is here while playlist [tag] is in use, or null when it's another playlist's (or something a newer Glassio shares). */
+    fun hereAs(key: String, tag: String?): String? = when {
+        key.startsWith("@") -> if (tag != null && key.startsWith("@$tag|")) key.substringAfter('|').takeIf(::byPlaylist) else null
+        key == "profiles" || key == "follow" -> key
+        else -> null
+    }
+
+    /** A snapshot from before playlists were told apart: what's still the same here keeps when it changed, as [tag]'s; the rest is let go. */
+    fun carry(prev: Map<String, Item>, current: Map<String, String>, tag: String?): Map<String, Item> {
+        if (tag == null || prev.keys.none(::byPlaylist)) return prev
+        val out = HashMap<String, Item>()
+        for ((k, p) in prev) {
+            if (!byPlaylist(k)) { out[k] = p; continue }
+            val t = tagged(k, tag)!!
+            if (t !in prev && !p.del && current[t] == p.v) out[t] = p
+        }
+        return out
+    }
+
+    /**
+     * The snapshot after looking at what's here now (`current`): the changed and the new marked now, the gone marked gone.
+     * What [here] says isn't this TV's to tell now (another playlist's) stays as it was.
+     */
+    fun observe(prev: Map<String, Item>, current: Map<String, String>, now: Long, me: String, here: (String) -> Boolean = { true }): Map<String, Item> {
         val out = HashMap<String, Item>()
         for ((k, v) in current) {
             val p = prev[k]
             out[k] = if (p != null && !p.del && p.v == v) p else Item(v, now, me)
         }
-        for ((k, p) in prev) if (k !in current) out[k] = if (p.del) p else Item("", now, me, true)
+        for ((k, p) in prev) if (k !in current) out[k] = if (p.del || !here(k)) p else Item("", now, me, true)
         return out
     }
 
@@ -143,7 +171,7 @@ object LanSync {
         o.getJSONObject(k).let { Item(it.optString("v"), it.optLong("at"), it.optString("by"), it.optBoolean("del")) }
     }
 
-    private fun saveState(ctx: Context, m: Map<String, Item>) { runCatching { stateFile(ctx).writeText(json(m).toString()) } }
+    private fun saveState(ctx: Context, m: Map<String, Item>) { runCatching { put(stateFile(ctx), json(m).toString()) } }
 
     // MARK: - What syncs, read and written where Live TV keeps it
 
@@ -156,8 +184,11 @@ object LanSync {
 
     private fun text(f: File): String? = runCatching { if (f.isFile) f.readText().trim() else null }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-    /** Everything that syncs as it is here now, by key: profiles, fav:<profile>, resume:<profile>, follow, edits, remind:<key>. */
-    fun read(ctx: Context): Map<String, String> {
+    /** Everything that syncs as it is here now, by key: profiles, follow, and playlist [tag]'s fav:<profile>, resume:<profile>, edits, remind:<key>. */
+    private fun read(ctx: Context, tag: String?): Map<String, String> =
+        readAll(ctx).mapNotNull { (k, v) -> tagged(k, tag)?.let { it to v } }.toMap()
+
+    private fun readAll(ctx: Context): Map<String, String> {
         val out = HashMap<String, String>()
         val reg = runCatching { JSONObject(File(files(ctx), "live-profiles.json").readText()) }.getOrNull()
         val list = reg?.optJSONArray("list")
@@ -206,14 +237,20 @@ object LanSync {
 
     /** This TV's snapshot brought up to date, merged with another TV's, written back here; the result (to send back). */
     @Synchronized
-    private fun mergeIn(ctx: Context, remote: Map<String, Item>): Map<String, Item> {
+    private fun mergeIn(ctx: Context, remote: Map<String, Item>): Map<String, Item> =
+        com.glasslauncher.tv.live.LiveSyncStores.whole(ctx) { mergeNow(ctx, remote) }
+
+    private fun mergeNow(ctx: Context, remote: Map<String, Item>): Map<String, Item> {
         val now = System.currentTimeMillis()
-        val local = observe(loadState(ctx), read(ctx), now, me(ctx))
+        val tag = com.glasslauncher.tv.live.LiveSyncStores.playlistTag(ctx)
+        val here = { k: String -> hereAs(k, tag) != null }
+        val current = read(ctx, tag)
+        val local = observe(carry(loadState(ctx), current, tag), current, now, me(ctx), here)
         val merged = prune(merge(local, remote), now)
-        val w = writes(read(ctx), merged)
-        w.forEach { (k, v) -> runCatching { write(ctx, k, v) }.onFailure { Glog.w("Sync: couldn't write $k", it) } }
+        val w = writes(current, merged.filterKeys(here))
+        w.forEach { (k, v) -> runCatching { write(ctx, hereAs(k, tag)!!, v) }.onFailure { Glog.w("Sync: couldn't write $k", it) } }
         // What was written is read back as it is now (a reminder already over doesn't come back).
-        val settled = if (w.isEmpty()) merged else prune(merge(merged, observe(merged, read(ctx), now, me(ctx))), now)
+        val settled = if (w.isEmpty()) merged else prune(merge(merged, observe(merged, read(ctx, tag), now, me(ctx), here)), now)
         saveState(ctx, settled)
         if (w.isNotEmpty()) {
             Glog.i("Sync: ${w.size} change(s) from another TV")
@@ -224,16 +261,18 @@ object LanSync {
 
     /** This TV's own changes noticed (no other TV); true when anything changed since last time. */
     @Synchronized
-    fun look(ctx: Context): Boolean {
+    fun look(ctx: Context): Boolean = com.glasslauncher.tv.live.LiveSyncStores.whole(ctx) {
         val before = loadState(ctx)
-        val now = observe(before, read(ctx), System.currentTimeMillis(), me(ctx))
-        if (now == before) return false
-        saveState(ctx, now)
-        return true
+        val tag = com.glasslauncher.tv.live.LiveSyncStores.playlistTag(ctx)
+        val current = read(ctx, tag)
+        val now = observe(carry(before, current, tag), current, System.currentTimeMillis(), me(ctx)) { hereAs(it, tag) != null }
+        (now != before).also { if (it) saveState(ctx, now) }
     }
 
     // MARK: - Talking to the other TVs
 
+    /** The snapshots' trade, since playlists are told apart. */
+    private const val SYNC = "/sync2"
     private const val PORTS_FROM = 9097
     @Volatile private var server: ServerSocket? = null
     @Volatile private var port = 0
@@ -306,7 +345,9 @@ object LanSync {
                 Glog.i("Sync: paired with ${pe.optString("name")}")
                 answer(c, 200, "{\"ok\":true}")
             }
-            "/sync" -> {
+            // An older Glassio takes what it doesn't know for deleted here, and would say so: not traded with until it's updated.
+            "/sync" -> answer(c, 403, "{\"error\":\"Update Glassio on this TV to sync\"}")
+            SYNC -> {
                 val peer = peers(ctx).firstOrNull { it.id == j.optString("from") } ?: return answer(c, 403, "{\"error\":\"Not paired\"}")
                 if (!verify(peer.secret, body, sig) || Math.abs(System.currentTimeMillis() - j.optLong("sent")) > FRESH_MS) return answer(c, 403, "{\"error\":\"Not signed\"}")
                 val merged = mergeIn(ctx, items(j.optJSONObject("items") ?: JSONObject()))
@@ -361,7 +402,7 @@ object LanSync {
             runCatching {
                 val local = mergeIn(ctx, emptyMap())
                 val body = JSONObject().put("from", me(ctx)).put("sent", System.currentTimeMillis()).put("items", json(local)).toString()
-                val (text, sig) = post(host, port, "/sync", body, sign(p.secret, body))
+                val (text, sig) = post(host, port, SYNC, body, sign(p.secret, body))
                 check(verify(p.secret, text, sig)) { "The answer wasn't signed" }
                 val r = JSONObject(text)
                 check(Math.abs(System.currentTimeMillis() - r.optLong("sent")) <= FRESH_MS) { "The answer was old" }

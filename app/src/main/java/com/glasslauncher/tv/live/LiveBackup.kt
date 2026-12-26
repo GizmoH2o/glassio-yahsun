@@ -256,15 +256,32 @@ internal object LiveBackup {
         if (Build.VERSION.SDK_INT < 29) throw IOException("Downloads needs Android 10")     // available() says so first
         val r = c.contentResolver
         val old = find(c, name)
+        val was = try { if (old == null) null else r.openInputStream(old)?.use { it.readBytes() } } catch (e: Exception) { null }
         if (old != null) r.delete(old, null, null)
+        try {
+            insert(c, name, text.toByteArray(StandardCharsets.UTF_8))
+        } catch (e: Exception) {      // couldn't be written (the TV full): the last one goes back
+            if (was != null) try { insert(c, name, was) } catch (ignored: Exception) { }
+            throw if (e is IOException) e else IOException(e.message, e)
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun insert(c: Context, name: String, bytes: ByteArray) {
+        val r = c.contentResolver
         val v = ContentValues()
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
         v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/")
         val uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw IOException("no Downloads")
-        r.openOutputStream(uri).use { out ->
-            if (out == null) throw IOException("can't write")
-            out.write(text.toByteArray(StandardCharsets.UTF_8))
+        try {
+            r.openOutputStream(uri).use { out ->
+                if (out == null) throw IOException("can't write")
+                out.write(bytes)
+            }
+        } catch (e: Exception) {
+            try { r.delete(uri, null, null) } catch (ignored: Exception) { }
+            throw e
         }
     }
 

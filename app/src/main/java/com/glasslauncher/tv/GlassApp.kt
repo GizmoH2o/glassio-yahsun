@@ -21,8 +21,15 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
             .components {
                 add(coil3.video.VideoFrameDecoder.Factory())
                 // More downloads at once from one picture site (OkHttp allows 5): logos no longer wait behind backdrops.
+                // Glassio's name to the picture hosts: Wikimedia (most public channel logos) refuses OkHttp's own (403).
+                // (One components block: a second one takes the first one's place.)
                 add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = {
-                    okhttp3.OkHttpClient.Builder().dispatcher(okhttp3.Dispatcher().apply { maxRequests = 32; maxRequestsPerHost = 12 }).build()
+                    okhttp3.OkHttpClient.Builder().dispatcher(okhttp3.Dispatcher().apply { maxRequests = 32; maxRequestsPerHost = 12 })
+                        .addInterceptor { chain ->
+                            chain.proceed(chain.request().newBuilder()
+                                .header("User-Agent", com.glasslauncher.tv.live.LiveHome.userAgent()).build())
+                        }
+                        .build()
                 }))
             }
             // Pictures decoded two at a time: decoding on every core at once (the titles around, their glass copies,
@@ -37,17 +44,6 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
                     .directory(java.io.File(cacheDir, "images").absolutePath.let { okio.Path.Companion.run { it.toPath() } })
                     .maxSizeBytes(com.glasslauncher.tv.data.Storage.pictureCacheLimit(java.io.File(cacheDir, "images"), settings.cacheMb.toLong() * 1024 * 1024))
                     .build()
-            }
-            // Glassio's name to the picture hosts: Wikimedia (most public channel logos) refuses OkHttp's own (403).
-            .components {
-                add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = {
-                    okhttp3.OkHttpClient.Builder()
-                        .addInterceptor { chain ->
-                            chain.proceed(chain.request().newBuilder()
-                                .header("User-Agent", com.glasslauncher.tv.live.LiveHome.userAgent()).build())
-                        }
-                        .build()
-                }))
             }
             .build()
 

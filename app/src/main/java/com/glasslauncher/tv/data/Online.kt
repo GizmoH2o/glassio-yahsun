@@ -15,7 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 object Online {
     val up = mutableStateOf(true)
     private var watching = false
-    private val listeners = ArrayList<(Boolean) -> Unit>()
+    private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
 
     /** Starts watching (once per process); [onChange] hears each change from then on (on the main thread). */

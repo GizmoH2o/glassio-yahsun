@@ -147,11 +147,15 @@ class MultiCamOverlay(private val ctx: Context, private val cams: List<Cam>, pri
         val line = row
         root = null; row = null
         open.value = false
+        // Its own cameras: opened again while this one still fades, the new ones aren't its to stop.
+        val cams = players.toList(); players.clear()
         // The blur goes with the cameras (the window stays until both are done).
         val lp = params
+        params = null
+        veilAnim?.cancel(); veilAnim = null
+        var away: android.animation.ValueAnimator? = null
         if (lp != null) {
-            veilAnim?.cancel()
-            veilAnim = android.animation.ValueAnimator.ofFloat(lp.dimAmount / 0.45f, 0f).apply {
+            away = android.animation.ValueAnimator.ofFloat(lp.dimAmount / 0.45f, 0f).apply {
                 duration = 160
                 addUpdateListener { a ->
                     val v = a.animatedValue as Float
@@ -163,8 +167,8 @@ class MultiCamOverlay(private val ctx: Context, private val cams: List<Cam>, pri
             }
         }
         val done = Runnable {
-            veilAnim?.cancel(); params = null
-            players.forEach { runCatching { it.release() } }; players.clear()
+            away?.cancel()
+            cams.forEach { runCatching { it.release() } }
             runCatching { wm.removeView(box) }
         }
         if (line != null && bottom) line.animate().translationY(line.height * 0.5f).alpha(0f).setDuration(180).withEndAction(done).start()

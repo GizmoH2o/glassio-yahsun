@@ -11,6 +11,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.security.MessageDigest
+import kotlin.concurrent.withLock
 
 /**
  * Tiny LAN-only web page ("Manage from phone"). It only runs while the settings page is open and every
@@ -35,10 +36,20 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
 
     fun stop() { running = false; runCatching { socket?.close() }; socket = null }
 
+    private val room = java.util.concurrent.Semaphore(16)
+    /** What changes something, one at a time and in the order it came (the remote's buttons too). */
+    private val changes = java.util.concurrent.locks.ReentrantLock(true)
+    private val uploads = java.util.concurrent.locks.ReentrantLock(true)
+
     private fun loop(s: ServerSocket) {
         while (running) {
             val c = try { s.accept() } catch (_: Exception) { break }
-            try { c.soTimeout = 15000; handle(c) } catch (_: Exception) { } finally { runCatching { c.close() } }
+            // Each on its own: a browser opens connections ahead and says nothing on them, and a video can take minutes to
+            // come up; the remote's buttons waited behind both.
+            if (!room.tryAcquire()) { runCatching { c.close() }; continue }
+            Thread({
+                try { c.soTimeout = 15000; handle(c) } catch (_: Exception) { } finally { runCatching { c.close() }; room.release() }
+            }, "glass-phone-req").apply { isDaemon = true }.start()
         }
     }
 
@@ -117,7 +128,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         if (method != "POST") { respond(c, 404, "text/plain", "Not found"); return }
         if (path == "/api/bg/upload") {
             // Straight to the backgrounds folder, never held in memory (videos can be hundreds of MB).
-            val msg = runCatching { bgUpload(query(q, "name"), query(q, "use") == "1", input, len) }
+            val msg = runCatching { uploads.withLock { bgUpload(query(q, "name"), query(q, "use") == "1", input, len) } }
             respond(c, 200, "application/json", msg.fold({ JSONObject().put("ok", true).put("message", it).toString() }, { err(it.message ?: "Upload failed") }))
             return
         }
@@ -129,10 +140,10 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         while (read < len) { val n = input.read(body, read, len - read); if (n < 0) break; read += n }
         try {
             val msg = if (path == "/api/icon/upload") {
-                icon(query(q, "pkg"), body.copyOf(read))
+                changes.withLock { icon(query(q, "pkg"), body.copyOf(read)) }
             } else {
                 val j = runCatching { JSONObject(String(body, 0, read, Charsets.UTF_8)) }.getOrDefault(JSONObject())
-                post(path, j)
+                changes.withLock { post(path, j) }
             }
             respond(c, 200, "application/json", JSONObject().put("ok", true).put("message", msg).toString())
         } catch (e: Exception) {
@@ -161,7 +172,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
             } else {
                 val file = j.optString("file").toByteArray(Charsets.UTF_8)
                 require(b.madeAt(file) > 0) { "That file isn't a Glassio Yahsun backup" }
-                val r = b.restore(app, file, code)
+                val r = changes.withLock { b.restore(app, file, code) }
                 runCatching { b.incomingFile(app).apply { parentFile?.mkdirs() }.writeBytes(file) }
                 respond(c, 200, "application/json", JSONObject().put("ok", true)
                     .put("message", "Restored ${r.settings} settings and ${r.files} files. Glassio restarts on the TV").toString())

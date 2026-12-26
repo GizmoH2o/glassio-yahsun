@@ -117,7 +117,9 @@ class Jellyfin(private val ctx: Context) {
         val s = URLEncoder.encode(secret, "UTF-8")
         while (System.currentTimeMillis() < until) {
             if (cancelled()) error("Cancelled")
-            val (c, t) = req(base, "/QuickConnect/Connect?secret=$s", withToken = false)
+            // (One answer that didn't come isn't the end of it.)
+            val (c, t) = runCatching { req(base, "/QuickConnect/Connect?secret=$s", withToken = false) }.getOrNull()
+                ?.takeIf { it.first < 500 } ?: run { Thread.sleep(2500); null } ?: continue
             if (c in 200..299 && JSONObject(t).optBoolean("Authenticated")) {
                 val (c2, t2) = req(base, "/Users/AuthenticateWithQuickConnect", JSONObject().put("Secret", secret), withToken = false)
                 check(c2 in 200..299) { "Jellyfin answered HTTP $c2" }
@@ -225,7 +227,7 @@ class Jellyfin(private val ctx: Context) {
     /** In progress (films and episodes), most recent first. Blocking. (Glassio's own Next up follows the episodes.) */
     fun continueWatching(limit: Int = 30): List<Item> = if (!connected) emptyList() else cached("cw", 60_000L) {
         val resume = runCatching { items("/UserItems/Resume?userId=$userId&Limit=$limit&MediaTypes=Video&$fields") }
-            .recoverCatching { items("/Users/$userId/Items/Resume?Limit=$limit&MediaTypes=Video&$fields") }.getOrDefault(emptyList())
+            .recoverCatching { items("/Users/$userId/Items/Resume?Limit=$limit&MediaTypes=Video&$fields") }.getOrThrow()     // (No answer isn't "nothing in progress".)
         withSeriesIds(resume)
     }
 
@@ -263,10 +265,17 @@ class Jellyfin(private val ctx: Context) {
         return m
     }
     fun find(imdb: String): Item? = if (imdb.isBlank()) null else byImdb()[imdb]
+    private val indexing = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** What is known now, without asking the server (Play must not wait): the index is renewed in the background. */
     fun peek(imdb: String): Item? {
         val i = index
-        if (i == null || System.currentTimeMillis() - i.first > 30 * 60_000L) kotlin.concurrent.thread(name = "glass-jf-index", isDaemon = true) { runCatching { byImdb() } }
+        if (i == null || System.currentTimeMillis() - i.first > 30 * 60_000L) {
+            // (One at a time: every card on screen asks.)
+            if (indexing.compareAndSet(false, true)) kotlin.concurrent.thread(name = "glass-jf-index", isDaemon = true) {
+                try { runCatching { byImdb() } } finally { indexing.set(false) }
+            }
+        }
         return i?.second?.get(imdb)
     }
 

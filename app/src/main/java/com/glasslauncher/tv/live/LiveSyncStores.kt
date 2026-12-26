@@ -17,6 +17,28 @@ object LiveSyncStores {
     @JvmStatic
     fun activeProfile(c: Context): String? = LiveProfiles.active(c).id
 
+    /** Which playlist is in use, the same on every TV with that account, without saying which; null with none (signing in). */
+    fun playlistTag(c: Context): String? {
+        if (LivePlaylists.active(c) == null || !Xtream.signedIn(c)) return null
+        return tag(Xtream.server(c), Xtream.user(c))
+    }
+
+    /** By the provider's host and the user (http or https, whatever the port), or a list's whole link. Pure. */
+    fun tag(server: String, user: String): String {
+        val p = LivePlaylists.Playlist()
+        p.server = server
+        val what = if (user == "M3U") server.trim() else p.host().lowercase(java.util.Locale.ROOT) + "|" + user
+        return java.security.MessageDigest.getInstance("SHA-256").digest(what.toByteArray()).take(6)
+            .joinToString("") { String.format(java.util.Locale.ROOT, "%02x", it.toInt() and 0xff) }
+    }
+
+    /** [work] with Live TV's files still: no playlist switched halfway through reading them. */
+    fun <T> whole(c: Context, work: () -> T): T {
+        var out: Result<T>? = null
+        LiveLock.run(c) { out = runCatching(work) }
+        return (out ?: runCatching(work)).getOrThrow()
+    }
+
     @JvmStatic
     fun reminders(c: Context): MutableMap<String, String> {
         val out = HashMap<String, String>()

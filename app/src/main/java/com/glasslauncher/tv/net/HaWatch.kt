@@ -101,6 +101,8 @@ object HaWatch {
                     }
                 }
             }
+            // Home Assistant going (it restarts after an update): answered, or the watch hung on until the next ping failed.
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); done.countDown() }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { done.countDown() }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (result == "ok") Glog.w("Home Assistant: connection dropped (${t.message})")

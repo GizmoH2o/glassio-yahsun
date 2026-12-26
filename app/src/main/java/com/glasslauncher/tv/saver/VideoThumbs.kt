@@ -18,11 +18,17 @@ object VideoThumbs {
 
     fun file(ctx: Context, url: String): File = File(dir(ctx), key(url) + ".jpg")
 
+    private val failed = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     /** The picture's path if it's made; otherwise starts making it and returns null. */
     fun pathOrMake(ctx: Context, url: String): String? {
         val f = file(ctx, url)
         if (f.isFile && f.length() > 0) return f.absolutePath
-        if (working.add(url)) Thread({ try { make(ctx, url, f) } finally { working.remove(url) } }, "glass-thumb").apply { isDaemon = true }.start()
+        // (One that can't be read is tried again after ten minutes, not every time a list asks.)
+        if (System.currentTimeMillis() - (failed[url] ?: 0L) < 600_000L) return null
+        if (working.add(url)) Thread({
+            try { make(ctx, url, f); if (f.length() > 0) failed.remove(url) else failed[url] = System.currentTimeMillis() } finally { working.remove(url) }
+        }, "glass-thumb").apply { isDaemon = true }.start()
         return null
     }
 

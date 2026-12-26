@@ -124,10 +124,11 @@ class NuvioAccount(ctx: Context) {
     // One refresh at a time: the Library and Continue Watching ask from their own threads, and a refresh token is
     // good for one use.
     @Synchronized
-    private fun access(force: Boolean = false): String? {
+    private fun access(refused: String? = null): String? {
         if (!connected) return null
         val a = sp.getString("access", "").orEmpty()
-        if (!force && a.isNotBlank() && System.currentTimeMillis() < sp.getLong("exp", 0) - 60_000) return a
+        // ([refused]: the one the server just turned down. Another thread may have changed it already.)
+        if (a.isNotBlank() && a != refused && System.currentTimeMillis() < sp.getLong("exp", 0) - 60_000) return a
         val (c, t) = call("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", sp.getString("refresh", "")), null)
         if (c in 200..299 && keep(t)) return sp.getString("access", null)
         Glog.w("Nuvio refresh: HTTP $c")
@@ -179,7 +180,7 @@ class NuvioAccount(ctx: Context) {
         var tok = tok0
         val body = JSONObject().put("p_profile_id", profile).put("p_limit", 500).put("p_offset", offset)
         var (c, t) = call("/rest/v1/rpc/sync_pull_library", body, tok)
-        if (c == 401) { tok = access(force = true) ?: error("signed out"); val r = call("/rest/v1/rpc/sync_pull_library", body, tok); c = r.first; t = r.second }
+        if (c == 401) { tok = access(tok) ?: error("signed out"); val r = call("/rest/v1/rpc/sync_pull_library", body, tok); c = r.first; t = r.second }
         check(c in 200..299) { "Nuvio answered HTTP $c" }
         return JSONArray(t) to tok
     }
@@ -247,7 +248,7 @@ class NuvioAccount(ctx: Context) {
         val uid = userId(tok).ifBlank { return null }
         val q = "/rest/v1/addons?user_id=eq.$uid&profile_id=eq.$profile&select=*&order=sort_order.asc"
         var (c, t) = get(q, tok)
-        if (c == 401) { tok = access(force = true) ?: return null; val r = get(q, tok); c = r.first; t = r.second }
+        if (c == 401) { tok = access(tok) ?: return null; val r = get(q, tok); c = r.first; t = r.second }
         if (c !in 200..299) { Glog.w("Nuvio add-ons: HTTP $c"); lastError = "Nuvio answered HTTP $c"; return null }
         val a = JSONArray(t)
         (0 until a.length()).mapNotNull { a.optJSONObject(it) }
@@ -267,7 +268,7 @@ class NuvioAccount(ctx: Context) {
         var tok = access() ?: return null
         val body = JSONObject().put("p_profile_id", profile)
         var (c, t) = call("/rest/v1/rpc/sync_pull_watch_progress", body, tok)
-        if (c == 401) { tok = access(force = true) ?: return null; val r = call("/rest/v1/rpc/sync_pull_watch_progress", body, tok); c = r.first; t = r.second }
+        if (c == 401) { tok = access(tok) ?: return null; val r = call("/rest/v1/rpc/sync_pull_watch_progress", body, tok); c = r.first; t = r.second }
         if (c !in 200..299) { Glog.w("Nuvio watch progress: HTTP $c"); lastError = "Nuvio answered HTTP $c"; return null }
         val a = JSONArray(t)
         (0 until a.length()).mapNotNull { i ->
@@ -294,7 +295,7 @@ class NuvioAccount(ctx: Context) {
             .put("watched_at", System.currentTimeMillis())
         val body = JSONObject().put("p_items", JSONArray().put(item)).put("p_profile_id", profile).put("p_origin_client_id", clientId)
         var c = call("/rest/v1/rpc/sync_push_watched_items", body, tok).first
-        if (c == 401) { tok = access(force = true) ?: return false; c = call("/rest/v1/rpc/sync_push_watched_items", body, tok).first }
+        if (c == 401) { tok = access(tok) ?: return false; c = call("/rest/v1/rpc/sync_push_watched_items", body, tok).first }
         if (c !in 200..299) { Glog.w("Nuvio mark watched: HTTP $c"); lastError = "Nuvio answered HTTP $c" }
         c in 200..299
     }.getOrElse { Glog.w("Nuvio mark watched", it); false }
@@ -305,7 +306,7 @@ class NuvioAccount(ctx: Context) {
         var tok = access() ?: return false
         val body = JSONObject().put("p_keys", JSONArray(keys)).put("p_profile_id", profile).put("p_origin_client_id", clientId)
         var c = call("/rest/v1/rpc/sync_delete_watch_progress", body, tok).first
-        if (c == 401) { tok = access(force = true) ?: return false; c = call("/rest/v1/rpc/sync_delete_watch_progress", body, tok).first }
+        if (c == 401) { tok = access(tok) ?: return false; c = call("/rest/v1/rpc/sync_delete_watch_progress", body, tok).first }
         if (c !in 200..299) Glog.w("Nuvio remove progress: HTTP $c")
         c in 200..299
     }.getOrElse { Glog.w("Nuvio remove progress", it); false }
@@ -324,7 +325,7 @@ class NuvioAccount(ctx: Context) {
         while (page <= maxPages) {
             val body = JSONObject().put("p_profile_id", profile).put("p_page", page).put("p_page_size", 900)
             var (c, t) = call("/rest/v1/rpc/sync_pull_watched_items", body, tok)
-            if (c == 401) { tok = access(force = true) ?: return null; val r = call("/rest/v1/rpc/sync_pull_watched_items", body, tok); c = r.first; t = r.second }
+            if (c == 401) { tok = access(tok) ?: return null; val r = call("/rest/v1/rpc/sync_pull_watched_items", body, tok); c = r.first; t = r.second }
             check(c in 200..299) { "Nuvio answered HTTP $c" }
             val a = JSONArray(t)
             for (i in 0 until a.length()) {

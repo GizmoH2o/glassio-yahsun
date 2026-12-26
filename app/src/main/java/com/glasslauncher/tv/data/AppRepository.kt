@@ -34,7 +34,18 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
     )
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) { reload() }
+        override fun onReceive(c: Context?, i: Intent?) {
+            // (Off the main thread: every app's name is read again.)
+            val pkg = i?.data?.schemeSpecificPart
+            Thread({
+                // Updated: its icon may be another one now.
+                if (pkg != null) {
+                    cache.snapshot().keys.filter { it.endsWith("|$pkg") }.forEach { cache.remove(it) }
+                    alive.keys.removeAll { it.endsWith("|$pkg") }
+                }
+                runCatching { reload() }.onFailure { Glog.w("The apps' list", it) }
+            }, "apps-reload").apply { isDaemon = true }.start()
+        }
     }
 
     fun start() {
@@ -46,6 +57,7 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
         runCatching { ctx.registerReceiver(receiver, f) }
     }
 
+    @Synchronized
     fun reload() {
         val found = linkedMapOf<String, AppEntry>()
         fun scan(category: String, leanback: Boolean) {

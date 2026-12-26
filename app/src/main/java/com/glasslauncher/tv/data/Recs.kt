@@ -46,7 +46,9 @@ class Recs(private val settings: Settings, private val http: Http) {
 
     suspend fun refresh() {
         val r = if (token.isNotBlank()) runCatching { fromTmdb() }.onFailure { Glog.w("TMDB recommendations", it) }.getOrNull() else null
-        rows.value = r?.takeIf { it.trending.isNotEmpty() } ?: fromCinemeta()
+        val got = r?.takeIf { it.trending.isNotEmpty() } ?: fromCinemeta()
+        // No connection: the rows there are stay.
+        if (got.trending.isNotEmpty() || got.films.isNotEmpty() || got.series.isNotEmpty() || rows.value.trending.isEmpty()) rows.value = got
     }
 
     /** Home's Collections rows: a studio's best-known films, in the same order every time. Empty without a token. */
@@ -200,7 +202,7 @@ class Recs(private val settings: Settings, private val http: Http) {
                 .optJSONArray("tv_results")?.optJSONObject(0)?.optInt("id") ?: return@runCatching ""
             val path = http.json("https://api.themoviedb.org/3/tv/$tv/season/$season/episode/$episode", month, token).optString("still_path")
             if (path.startsWith("/")) "https://image.tmdb.org/t/p/w780$path" else ""
-        }.getOrDefault("")
+        }.getOrElse { return "" }      // no answer: asked again next time
         stills[key] = url
         return url
     }

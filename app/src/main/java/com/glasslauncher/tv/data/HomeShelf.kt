@@ -7,7 +7,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -73,6 +75,7 @@ class HomeShelf(
     }
 
     /** The rows again (the source changed in Settings, or a list did). */
+    @Synchronized
     fun rebuild() {
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
@@ -85,10 +88,12 @@ class HomeShelf(
             val cwSeries = cw.items.value.filter { it.type == "series" && it.id.startsWith("tt") }
             val todo = (s.take(MAX) + cwSeries + m.take(MAX)).distinctBy { it.key }.filter { it.id.startsWith("tt") }
             val gate = Semaphore(4)
+            if (todo.isEmpty()) { airing.value = emptyList(); newEpisodes.value = emptyMap() }     // the last one taken out
             todo.chunked(12).forEach { chunk ->
                 val got = chunk.map { item -> async { gate.withPermit { item.key to fetch(item) } } }.awaitAll()
                 val add = got.mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
-                if (add.isNotEmpty()) info.value = info.value + add
+                ensureActive()
+                if (add.isNotEmpty()) info.update { it + add }
                 movies.value = m.map(::filled)
                 series.value = s.map(::filled)
                 airing.value = airingOf(s)
@@ -124,7 +129,7 @@ class HomeShelf(
         items.filter { it.key !in info.value }.chunked(12).forEach { chunk ->
             val got = chunk.map { item -> async(Dispatchers.IO) { gate.withPermit { item.key to fetch(item) } } }.awaitAll()
             val add = got.mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
-            if (add.isNotEmpty()) info.value = info.value + add
+            if (add.isNotEmpty()) info.update { it + add }
         }
     }
 

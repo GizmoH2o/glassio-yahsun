@@ -78,7 +78,7 @@ class RecentsActivity : ComponentActivity() {
         /** The recent apps on screen now: their remote button pressed again closes them. */
         @Volatile var showing: RecentsActivity? = null
         private val SKIP = setOf(
-            "com.glasslauncher.tv", "nl.rogro82.pipup", "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher",
+            "com.glassioyahsun.tv", "com.glasslauncher.tv", "nl.rogro82.pipup", "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher",
             "com.android.tv.settings", "com.google.android.tv.settings", "com.android.systemui", "com.google.android.apps.tv.dreamx",
             "com.google.android.katniss", "com.google.android.tvrecommendations", "com.android.vending", "com.google.android.permissioncontroller",
         )

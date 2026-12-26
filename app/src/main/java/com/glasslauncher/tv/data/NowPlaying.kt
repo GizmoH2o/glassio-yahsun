@@ -49,7 +49,7 @@ object NowPlaying {
     private val VIDEO_APPS = setOf(
         "space.nuvio.nativelegacy", "com.nuvio.tv", "com.nuvio.app", "com.nuvio.tv.test", "com.nuvioreshaped.tv", "app.onetube.tv", "com.nuvio.livetv", "com.stremio.one", "com.netflix.ninja",
         "com.apple.atve.androidtv.appletv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus",
-        "org.videolan.vlc", "org.xbmc.kodi", "net.mbc.shahidTV", "com.glasslauncher.tv",
+        "org.videolan.vlc", "org.xbmc.kodi", "net.mbc.shahidTV", "com.glasslauncher.tv", "com.glassioyahsun.tv",
     )
 
     private fun listener(ctx: Context) = ComponentName(ctx, MusicListener::class.java)

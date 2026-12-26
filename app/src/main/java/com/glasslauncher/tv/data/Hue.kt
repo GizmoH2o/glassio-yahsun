@@ -366,6 +366,7 @@ object HueSync {
     }
 
     private fun work(st: Settings, small: Bitmap, ip: String, user: String, briPct: Int? = null) {
+        if (!active) return      // left while this one waited: the lights are being given back
         run {
             val groups = groupCache ?: Hue.groups(ip, user).also { groupCache = it }
             val lights = lightCache ?: Hue.lights(ip, user).associateBy { it.id }.also { lightCache = it }
@@ -374,11 +375,12 @@ object HueSync {
             // Where each light stands, from the chosen entertainment areas.
             val places = groups.filter { it.id in st.hueGroups }.flatMap { it.places.entries }.associate { it.key to it.value }
             // Their own state first (once, until it is given back).
-            if (saved == null) saved = Hue.states(ip, user, ids)
+            if (saved == null) { val now = Hue.states(ip, user, ids); if (!active) return; saved = now }
             startSender(st)
             val palette = runCatching { Hue.palette(small, 5) }.getOrNull() ?: return
             val zones = zones(st); val methods = methods(st)
             val tt = (st.hueSpeedMs / 100).coerceIn(0, 100)
+            if (!active) return
             fun briOf(region: Bitmap?): Int {
                 val lum = if (st.hueFollowBri && region != null) luminance(region) else 1f
                 if (briPct != null) return (briPct / 100f * 254).toInt().coerceIn(1, 254)

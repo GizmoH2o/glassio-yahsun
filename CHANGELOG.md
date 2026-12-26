@@ -68,6 +68,18 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: a recording made right after a long one could stop as the TV slept.
 - Fixed: "Tomorrow" and "Yesterday" over New Year.
 - Fixed: channel logos missing after the network was down come back by themselves.
+- Fixed: each person's favorites, History and Continue watching in Live TV stay with their playlist. After changing playlist, and then who's watching, you could get someone else's, or another playlist's.
+- Fixed: Sync with other TVs could delete or swap favorites, channel names and reminders when the TVs were on different playlists. Update Glassio on every paired TV: they sync again once all have this version.
+- Fixed: Home could close by itself with a Stremio account and no internet.
+- Fixed: a moment without internet, or two requests at once, could sign you out of Simkl or Nuvio.
+- Fixed: a Jellyfin server that didn't answer emptied its titles from Continue Watching. A title you take out no longer comes back for a moment.
+- Fixed: with no internet, the big pictures and the rows of films kept from before no longer disappear.
+- Fixed: on the phone remote, a button could wait while the phone sent a video or picture.
+- Fixed: an updated app shows its new icon in the dock straight away.
+- Fixed: Home Assistant's alerts come back at once after it restarts.
+- Fixed: opening the cameras again right after closing them could leave them black.
+- A backup in Downloads is no longer lost when the new one can't be written.
+- News: headlines with ’ and – no longer show codes such as &#8217;.
 
 ## 5.1.0 — 2026-12-24
 

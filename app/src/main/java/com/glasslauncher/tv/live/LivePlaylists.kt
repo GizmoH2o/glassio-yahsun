@@ -59,6 +59,8 @@ internal object LivePlaylists {
     /** Its own too, by its channels' ids, but one set for all the playlists until 5.2 (see [unstash]). */
     private val SHARED_BEFORE = arrayOf("live-channel-edits.json", "live-groups.json", "live-kids-channels.json", "live-logo-picks.json",
         "live-logo-shown.json", "live-health.json", "live-source-trouble.json")
+    /** Of [FILES], each profile's own: put aside by profile, so nobody gets another's favorites, or another playlist's. */
+    private val PERSONAL = arrayOf("live-favorites.json", "live-recent.json", "live-resume.json", LiveWatchTime.FILE)
     private val OPTION_SETS = arrayOf("hidden", "locked", "separate")
     private const val GUIDE_DB = "live-guide.db"
 
@@ -455,6 +457,7 @@ internal object LivePlaylists {
             // What it kept goes with it (what an older version kept for them all stays for one put aside then).
             for (name in FILES) File(c.filesDir, name).delete()
             if (list.isEmpty() || ownFiles(c, list[0].id!!)) for (name in SHARED_BEFORE) File(c.filesDir, name).delete()
+            if (!list.isEmpty()) File(c.filesDir, "profiles").listFiles()?.forEach { p -> for (name in PERSONAL) File(p, name).delete() }
             forget()
             if (list.isEmpty()) {
                 save(c, list, null, null)
@@ -482,9 +485,7 @@ internal object LivePlaylists {
             if (id == pending(c)) setPending(c, "")
             for (i in list.size - 1 downTo 0) if (list[i].id!! == id) list.removeAt(i)
             val dir = dir(c, id)
-            val files = dir.listFiles()
-            if (files != null) for (f in files) f.delete()
-            dir.delete()
+            deleteTree(dir)
             deleteTree(File(c.cacheDir, "live-epg-$id"))
             c.getDatabasePath("live-guide-$id.db").delete()
             save(c, list, active(c), returnTo(c))
@@ -503,7 +504,8 @@ internal object LivePlaylists {
         XmltvStore.release()
         val dir = dir(c, id)
         dir.mkdirs()
-        for (name in FILES + SHARED_BEFORE) putAside(File(c.filesDir, name), File(dir, name), again)
+        for (name in FILES + SHARED_BEFORE) if (name !in PERSONAL) putAside(File(c.filesDir, name), File(dir, name), again)
+        peopleAside(c.filesDir, dir, LiveProfiles.active(c).id!!, again)
         putAside(File(c.cacheDir, "live-epg"), File(c.cacheDir, "live-epg-$id"), again)
         putAside(c.getDatabasePath(GUIDE_DB), c.getDatabasePath("live-guide-$id.db"), again)
         File(c.getDatabasePath(GUIDE_DB).path + "-journal").delete()
@@ -573,6 +575,9 @@ internal object LivePlaylists {
             }
         }
         for (name in FILES + SHARED_BEFORE) move(File(dir, name), File(c.filesDir, name))
+        val people = HashSet<String>()
+        for (p in LiveProfiles.all(c)) people.add(p.id!!)
+        peopleBack(c.filesDir, dir, LiveProfiles.active(c).id!!, people)
         move(File(c.cacheDir, "live-epg-$id"), File(c.cacheDir, "live-epg"))
         move(c.getDatabasePath("live-guide-$id.db"), c.getDatabasePath(GUIDE_DB))
         val sf = File(dir, "settings.json")
@@ -625,6 +630,22 @@ internal object LivePlaylists {
     fun putAside(from: File, to: File, again: Boolean) {
         if (again && to.exists()) deleteTree(from)
         else move(from, to)
+    }
+
+    /** Each profile's own files (`who` watching: Live TV's folder, `files`; the others': files/profiles) put aside in `dir`, by profile. */
+    fun peopleAside(files: File, dir: File, who: String, again: Boolean) {
+        for (name in PERSONAL) putAside(File(files, name), File(dir, "profiles/$who/$name"), again)
+        val others = File(files, "profiles").listFiles() ?: return
+        for (p in others) if (p.name != who) for (name in PERSONAL) putAside(File(p, name), File(dir, "profiles/${p.name}/$name"), again)
+    }
+
+    /** They come back, `who` watching now; those of a profile taken out meanwhile (not in `people`) go. */
+    fun peopleBack(files: File, dir: File, who: String, people: Set<String>) {
+        val aside = File(dir, "profiles")
+        val kept = aside.listFiles() ?: return
+        for (p in kept) if (p.name in people) for (name in PERSONAL)
+            move(File(p, name), if (p.name == who) File(files, name) else File(files, "profiles/${p.name}/$name"))
+        deleteTree(aside)
     }
 
     private fun move(from: File, to: File) {

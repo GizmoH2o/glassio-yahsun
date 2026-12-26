@@ -111,14 +111,15 @@ object WebDav {
 
     /**
      * The test intent's (--ez dav_test true): a small stand-in file through the same path as a backup (the folder made,
-     * the file put, the listing read, the old ones beyond [KEEP] taken out), none of the TV's settings in it. Returns
-     * what's in the folder after.
+     * the file put, the listing read, the file taken out), none of the TV's settings in it, and the backups there left
+     * alone. Returns what's in the folder after.
      */
     fun test(ctx: Context): List<String> {
         val c = conf(ctx)
         check(c.ready) { "No WebDAV folder set" }
-        upload(c, fileName(System.currentTimeMillis()), """{"test":"Glassio WebDAV check, no settings in it"}""".toByteArray())
-        toDelete(list(c), KEEP).forEach { delete(c, it) }
+        val name = PREFIX + "test.json"
+        upload(c, name, """{"test":"Glassio WebDAV check, no settings in it"}""".toByteArray())
+        try { check(name in list(c)) { "The folder doesn't list what was put in it" } } finally { delete(c, name) }
         return list(c)
     }
 

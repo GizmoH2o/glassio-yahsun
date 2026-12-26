@@ -151,14 +151,22 @@ object Backup {
     fun saveToDownloads(ctx: Context, bytes: ByteArray) {
         val r = ctx.contentResolver
         if (Build.VERSION.SDK_INT >= 29) {
-            ownInDownloads(ctx)?.let { r.delete(it, null, null) }
+            val old = ownInDownloads(ctx)?.let { u ->
+                val was = runCatching { r.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
+                r.delete(u, null, null); was
+            }
+            fun put(b: ByteArray) {
             val v = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, NAME)
                 put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/")
             }
             val uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: error("No Downloads folder")
-            (r.openOutputStream(uri) ?: error("Couldn't write to Downloads")).use { it.write(bytes) }
+            try { (r.openOutputStream(uri) ?: error("Couldn't write to Downloads")).use { it.write(b) } }
+            catch (e: Exception) { runCatching { r.delete(uri, null, null) }; throw e }
+            }
+            // Couldn't be written (the TV full): the last one goes back.
+            try { put(bytes) } catch (e: Exception) { if (old != null) runCatching { put(old) }; throw e }
         } else {
             @Suppress("DEPRECATION")
             File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), NAME).writeBytes(bytes)

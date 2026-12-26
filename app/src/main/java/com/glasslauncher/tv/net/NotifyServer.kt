@@ -35,6 +35,7 @@ object NotifyServer {
                 Glog.i("Doorbell: listening on $PORT")
                 while (running && app.settings.doorbellOn) {
                     val c = runCatching { s.accept() }.getOrNull() ?: break
+                    if (!app.settings.doorbellOn) { runCatching { c.close() }; break }     // turned off while waiting for one
                     Thread({ handle(app, c) }, "glass-notify-req").apply { isDaemon = true }.start()
                 }
                 runCatching { s.close() }

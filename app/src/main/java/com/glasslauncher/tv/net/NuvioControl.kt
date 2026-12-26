@@ -39,6 +39,7 @@ object NuvioControl {
                 Glog.i("Nuvio control: listening on $PORT")
                 while (running && st.nuvioPush && st.nuvioToken.isNotBlank()) {
                     val c = runCatching { s.accept() }.getOrNull() ?: break
+                    if (!st.nuvioPush) { runCatching { c.close() }; break }     // turned off while waiting for one
                     Thread({ handle(app, c) }, "glass-nuvio-req").apply { isDaemon = true }.start()
                 }
                 runCatching { s.close() }
