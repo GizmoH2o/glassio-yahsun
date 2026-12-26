@@ -150,11 +150,17 @@ object NuvioLaunch {
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
 
+    /**
+     * How [target] is started. A running app is brought forward and opens the title at once, without restarting (no splash).
+     * The official Nuvio and Stremio don't follow a link that way while on a title's page: they stay on that title (seen
+     * with Nuvio 1.2.0-beta.10 and Stremio 1.14.1), and nothing says which page they're on. So their screen is started
+     * afresh, in the app still running. Pure.
+     */
+    internal fun flagsFor(target: String): Int = Intent.FLAG_ACTIVITY_NEW_TASK or
+        if (target == "official" || target == "stremio") Intent.FLAG_ACTIVITY_CLEAR_TASK else Intent.FLAG_ACTIVITY_SINGLE_TOP
+
     private fun intentFor(target: String, type: String, id: String, ctx: Context? = null): Intent {
         if (target == "legacy") NuvioWatch.opened(type, id.trim())
-        // No CLEAR_TASK: a running Nuvio is brought forward and opens the title at once, without
-        // restarting (no splash). If Nuvio is not running it starts normally.
-        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         val pkg = ctx?.let { pkgOf(it, target) } ?: TARGETS.getValue(target)     // the official app's Play build too
         val t = if (type.equals("movie", true)) "movie" else "series"
         val uri = if (target == "legacy") {
@@ -167,7 +173,7 @@ object NuvioLaunch {
             Uri.Builder().scheme("nuvio").authority("meta")
                 .appendQueryParameter("type", t).appendQueryParameter("id", id.trim()).build()
         }
-        return Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(flags)
+        return Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(flagsFor(target))
     }
 
     /** Is there an app on this TV that plays titles (a Nuvio app or Stremio)? */
@@ -188,7 +194,7 @@ object NuvioLaunch {
         val id = item.id.trim()
         val uri = Uri.parse("stremio:///detail/series/" + Uri.encode(id, ":") + "/" + Uri.encode("$id:$season:$episode", ":"))
         try {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")))
         } catch (e: Exception) {
             Glog.w("Open episode in Stremio", e)
             openNow(ctx, s, http, item, target)
@@ -217,7 +223,7 @@ object NuvioLaunch {
         if (target != "stremio") { playNow(ctx, s, http, item); return }
         val uri = Uri.parse(resumeLink(item.type, item.id, HomeShelf.episodeOf(item.sub)) ?: run { playNow(ctx, s, http, item); return })
         try {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")))
         } catch (e: Exception) {
             Glog.w("Resume in Stremio", e)
             playNow(ctx, s, http, item)
