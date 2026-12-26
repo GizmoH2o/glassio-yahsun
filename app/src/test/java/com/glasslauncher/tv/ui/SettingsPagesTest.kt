@@ -95,4 +95,9 @@ class SettingsPagesTest {
         assertEquals("The sample shows it.", LiveRowsService.plain("← → to change it; the sample shows it."))
         assertEquals("", LiveRowsService.plain(""))
     }
+
+    @Test fun `the Reset of the age lock is beside it, not under the kids limits it leaves alone`() {
+        assertEquals("Locked channels and shows", SettingsPages.livePlace(com.glasslauncher.tv.live.LiveRows.RESET_ROW, 6))
+        assertEquals("Guide", SettingsPages.livePlace(com.glasslauncher.tv.live.LiveRows.RESET_ROW, 2))
+    }
 }

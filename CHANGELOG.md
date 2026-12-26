@@ -27,6 +27,9 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - **My List no longer removes a title the moment you hold OK.** Its menu opens the title, opens it in your apps, or takes it out of each list it's in, on All, Films and Series too.
 - **My List keeps no second copy on the TV.** A title saved with + goes to your Nuvio or Stremio library, and the TV keeps one itself only when no account has it. The Saved filter is gone; everything is in All. Saved while the account can't be reached, it's sent later.
 - The ✓ on the big picture and on a title's page now shows for everything in your Nuvio and Stremio libraries. Pressing it asks before it removes.
+- When an account can't be reached, a title you remove stays in My List and Glassio says so, instead of coming back later by itself.
+- Signing out of Nuvio, Stremio or Trakt in Settings asks first.
+- Each Reset in Settings says what it puts back. Home's PIN is typed on the number pad, and can be removed from its own line.
 - Continue Watching's cards start with Resume or Watch. A recording there, and a recent search, now ask before they go too.
 - Posters in Search, on a title's page and in a row's own page have the menu, and so do channels on Home, in Search, Sport and News.
 - Moving or hiding a row, the sleep timer and the page's settings are together behind **Row and page options**, so the menu is short.

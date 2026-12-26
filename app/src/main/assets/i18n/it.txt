@@ -147,7 +147,7 @@ LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV
 Text size	Dimensione testo
 Every screen of Glassio's own (Live TV's player keeps its own)	Tutte le schermate di Glassio (il lettore TV in diretta tiene la sua)
 Library on Home	Libreria nella Home
-Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both, with what you saved here	In onda questa settimana, Film e Serie: dalla tua libreria Nuvio, Stremio o entrambe, con ciò che hai salvato qui
+Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both	In onda questa settimana, Film e Serie: dalla tua libreria Nuvio, Stremio o entrambe
 Nuvio and Stremio	Nuvio e Stremio
 New episodes of the series in your library: out now, or when they come out	Nuovi episodi delle serie nella tua libreria: disponibili o in arrivo
 Posters open up when selected	Le locandine si aprono alla selezione
@@ -237,7 +237,6 @@ When Glassio starts, with more than one profile	All'avvio di Glassio, con più d
 Home PIN	PIN della Home
 None: Kids mode can be left freely	Nessuno: si esce liberamente dalla modalità Bambini
 Change	Cambia
-Asked to leave Kids mode. Left empty: no PIN	Richiesto per uscire dalla modalità Bambini. Vuoto: nessun PIN
 PIN saved	PIN salvato
 PIN removed: Kids mode can be left freely	PIN rimosso: si esce liberamente dalla modalità Bambini
 The PIN must be 4 digits	Il PIN deve avere 4 cifre
@@ -628,6 +627,7 @@ in %d days	tra %d giorni
 in 1 day	tra 1 giorno
 %d% left	%d% rimanente
 Open in %s	Apri in %s
+Couldn't remove it from %s. Try again	Impossibile rimuoverlo da %s. Riprova
 Removed from your Nuvio library · %s	Rimosso dalla tua libreria Nuvio · %s
 Removed from your Stremio library · %s	Rimosso dalla tua libreria Stremio · %s
 Removed from Continue Watching · %s	Rimosso da Continua a guardare · %s
@@ -965,7 +965,7 @@ The Apple TV look is on. To undo it: Settings › Look › More look settings	L'
 Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	Indietro nella Home avvia il salvaschermo. Premilo di nuovo o cambialo in Impostazioni › Account e sistema › Salvaschermo
 Apps folder hidden. Show it again: Settings › Home › Apps and icons	Cartella App nascosta. Per rivederla: Impostazioni › Home › App e icone
 Row hidden. Settings › Home › Rows on Home brings it back	Riga nascosta. Impostazioni › Home › Righe nella Home la ripristina
-The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	L'immagine grande: i titoli dei tuoi cataloghi (Impostazioni › Liste e cataloghi › Cataloghi). Riproduci ne apre uno; La mia lista lo salva; ◀ su Riproduci e ▶ su La mia libreria passano al titolo precedente e successivo. Tieni premuto OK su Riproduci: Non mi interessa, o un'altra immagine.
+The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My List go to the previous and next title. Hold OK on Play: Not interested, or another picture.	L'immagine grande: i titoli dei tuoi cataloghi (Impostazioni › Liste e cataloghi › Cataloghi). Riproduci ne apre uno; La mia lista lo salva; ◀ su Riproduci e ▶ su La mia lista passano al titolo precedente e successivo. Tieni premuto OK su Riproduci: Non mi interessa, o un'altra immagine.
 At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote).	A colpo d'occhio: una fila sotto le app con il meteo dei prossimi giorni, i prossimi eventi dei tuoi calendari e le letture di Home Assistant. Home Assistant si configura in Impostazioni › Tasti e dispositivi › Home Assistant. Link lunghi e token si incollano più facilmente dal telefono (Impostazioni › Tasti e dispositivi › Telecomando sul telefono).
 Today and the next four days, for the weather's city (Look › Clock and weather)	Oggi e i prossimi quattro giorni, per la città del meteo (Aspetto › Orologio e meteo)
 Set the weather's city first (Look › Clock and weather)	Imposta prima la città del meteo (Aspetto › Orologio e meteo)
@@ -1024,6 +1024,14 @@ Captions look like this	I sottotitoli appaiono così
 Search all settings	Cerca impostazioni
 Reset	Ripristina
 These settings as they first were	Queste impostazioni com'erano all'inizio
+Back to how they first were: the player, the connection, sound and captions, and when Live TV opens	Come all'inizio: il player, la connessione, audio e sottotitoli, e quando si apre la TV in diretta
+Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites	Come all'inizio: l'ordine dei canali, loghi e badge, e i preferiti suggeriti
+Back to how it first was: the guide's look, times and tags	Come all'inizio: aspetto, orari ed etichette della guida
+Back to how it first was: Live TV's design	Come all'inizio: il design della TV in diretta
+Back to how they first were: reminders, match alerts and scores	Come all'inizio: promemoria, avvisi delle partite e risultati
+Back to how they first were: recording times and what's asked. Your recordings stay	Come all'inizio: i tempi di registrazione e cosa viene chiesto. Le registrazioni restano
+Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays	Come all'inizio: il blocco per età, la domanda su chi guarda nella TV in diretta e quanta cronologia si tiene. Il PIN resta
+Remove the PIN	Rimuovi il PIN
 Live TV's PIN	PIN della TV in diretta
 New parental PIN	Nuovo PIN dei genitori
 4 to 8 digits. This setting needs one	Da 4 a 8 cifre. Questa impostazione ne richiede uno
@@ -1460,6 +1468,9 @@ Simkl connected	Simkl collegato
 Scan a QR code with your phone and approve	Scansiona un codice QR con il telefono e approva
 Simkl account	Account Simkl
 Sign out of Simkl?	Uscire da Simkl?
+Sign out of Nuvio?	Uscire da Nuvio?
+Sign out of Stremio?	Uscire da Stremio?
+Sign out of Trakt?	Uscire da Trakt?
 Signed out of Simkl	Uscito da Simkl
 Continue Watching from Simkl	Continua a guardare da Simkl
 What you paused in any app that uses Simkl	Ciò che hai messo in pausa in un'app che usa Simkl

@@ -27,4 +27,12 @@ class LibraryKeptTest {
         val nuvio = Sync.Side(emptySet(), setOf("tt1"), own = true)
         assertEquals(listOf(emptySet<String>(), emptySet()), Sync.plan(listOf(tv, nuvio), emptySet()).remove)
     }
+
+    @Test fun `a title an account couldn't let go of is back in its place, once`() {
+        val was = listOf(title("tt1"), title("tt2"), title("tt3"))
+        assertEquals(was, Library.putBackIn(listOf(title("tt1"), title("tt3")), was, title("tt2", "series")))
+        assertEquals(was, Library.putBackIn(was, was, title("tt2")))
+        assertEquals(emptyList<HeroItem>(), Library.putBackIn(emptyList(), was, title("tt9")))
+        assertEquals(listOf(title("tt3")), Library.putBackIn(emptyList(), was, title("tt3")))
+    }
 }

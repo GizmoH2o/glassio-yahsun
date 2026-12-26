@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -345,7 +346,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             app.library.nuvioUrl.value?.let { u -> dialog = QrCodeDialog("Connect Nuvio", u, nuvioShort,
                                 "Scan with your phone and approve on nuvio.tv. This closes by itself once you approve.") }
                         }
-                    } else Act("Nuvio account", "Signed in" + app.library.nuvio.email.takeIf { it.isNotBlank() }?.let { " as $it" }.orEmpty() + ": Library, add-ons and saving use it", "Sign out") { app.library.nuvio.signOut(); app.library.nuvioList.value = emptyList(); st.libraryNuvio = st.libraryNuvio; toast(ctx, "Signed out of Nuvio") }
+                    } else Act("Nuvio account", "Signed in" + app.library.nuvio.email.takeIf { it.isNotBlank() }?.let { " as $it" }.orEmpty() + ": Library, add-ons and saving use it", "Sign out") {
+                        dialog = MenuDialog("Sign out of Nuvio?", listOf("Sign out" to {
+                            app.library.nuvio.signOut(); app.library.nuvioList.value = emptyList(); st.libraryNuvio = st.libraryNuvio; toast(ctx, "Signed out of Nuvio")
+                        }, "Cancel" to { }))
+                    }
     // Connect / sign out of the Stremio account: the same row in Menu & Library, Catalogs and Nuvio, Stremio & Home Assistant.
     fun stremioAccountRow(): SRow =
         if (!app.library.stremio.connected) Act("Connect Stremio account", "Scan a QR code with your phone, sign in to Stremio there and confirm, like the Stremio TV app", if (stremioUrl != null) "Waiting…" else "") {
@@ -358,7 +363,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                                 "Scan with your phone, sign in to Stremio and confirm. This closes by itself once you do.") }
                         }
                     } else Act("Stremio account", "Signed in" + app.library.stremio.email.takeIf { it.isNotBlank() }?.let { " as $it" }.orEmpty() + ": Library, add-ons and saving use it", "Sign out") {
-                        app.library.stremio.signOut(); app.library.stremioList.value = emptyList(); st.libraryStremio = st.libraryStremio; toast(ctx, "Signed out of Stremio")
+                        dialog = MenuDialog("Sign out of Stremio?", listOf("Sign out" to {
+                            app.library.stremio.signOut(); app.library.stremioList.value = emptyList(); st.libraryStremio = st.libraryStremio; toast(ctx, "Signed out of Stremio")
+                        }, "Cancel" to { }))
                     }
 
 
@@ -407,7 +414,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Text size", "Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)", {
                     (TEXT_SIZES.firstOrNull { it.first == st.textSize } ?: TEXT_SIZES[1]).second.first
                 }, { st.textSize = cycle(TEXT_SIZES.map { it.first }, st.textSize, it) }, { TEXT_SIZES.map { it.second.first } }),
-                Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both, with what you saved here", {
+                Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both", {
                     when (st.homeSource) { "nuvio" -> "Nuvio"; "stremio" -> "Stremio"; else -> "Nuvio and Stremio" }
                 }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }, { listOf("Nuvio and Stremio", "Nuvio", "Stremio") }),
                 Toggle("Today page", "Your matches, new episodes, recordings and what's set for today, with the weather: in the menu, and at the front of At a glance in the morning", { st.todayPage }, { st.todayPage = it }),
@@ -488,7 +495,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Slow zoom", "The pictures slowly zoom in from the moment they come in: the big picture, an open card, or both",
                     { when (st.slowZoom) { "off" -> "Off"; "hero" -> "Big picture"; "cards" -> "Cards"; else -> "Both" } },
                     { st.slowZoom = cycle(listOf("off", "hero", "cards", "both"), st.slowZoom, it) }, { listOf("Off", "Big picture", "Cards", "Both") }),
-                Note("The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture."),
+                Note("The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My List go to the previous and next title. Hold OK on Play: Not interested, or another picture."),
                 Adjust("Big picture shows", "Everything: your catalogs' titles (and the recommendations when they're on). Recommendations only: trending and popular titles from TMDB",
                     { if (st.heroSource == "recs") "Recommendations only" else "Everything" },
                     { st.heroSource = cycle(listOf("all", "recs"), st.heroSource, it) }, { listOf("Everything", "Recommendations only") }),
@@ -644,11 +651,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
                 add(Toggle("Ask who's watching", "When Glassio starts, with more than one profile", { st.askProfile }, { st.askProfile = it }))
                 add(Act("Home PIN", if (st.homePin.isBlank()) "None: Kids mode can be left freely" else "Asked to leave Kids mode", if (st.homePin.isBlank()) "Set" else "Change") {
-                    dialog = TextEntry("Home PIN (4 digits)", "", if (st.homePin.isBlank()) "Asked to leave Kids mode" else "Asked to leave Kids mode. Left empty: no PIN", secret = true) { pin ->
+                    val entry = TextEntry("Home PIN (4 digits)", "", "Asked to leave Kids mode", secret = true, digits = 4) { pin ->
                         if (pin.trim().matches(Regex("\\d{4}"))) { st.homePin = pin.trim(); toast(ctx, "PIN saved") }
-                        else if (pin.isBlank() && st.homePin.isNotBlank()) { st.homePin = ""; toast(ctx, "PIN removed: Kids mode can be left freely") }
                         else toast(ctx, "The PIN must be 4 digits")
                     }
+                    dialog = if (st.homePin.isBlank()) entry else MenuDialog("Home PIN", listOf(
+                        "Change" to { scope.launch { kotlinx.coroutines.delay(80); dialog = entry }; Unit },
+                        "Remove the PIN" to { st.homePin = ""; toast(ctx, "PIN removed: Kids mode can be left freely") },
+                    ))
                 })
                 add(Toggle("Kids Home", "A kids profile's own Home: a hello, big Keep watching cards, cartoons and their apps, rounder and bigger. Off: Home with family titles only", { st.kidsHome }, { st.kidsHome = it }))
                 // In Kids mode (here after the PIN): which apps it shows.
@@ -867,7 +877,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                                 "This closes by itself once you approve. The code works for about 10 minutes.")
                         }
                     })
-                    else add(Act("Sign out of Trakt", trakt.user, "") { trakt.signOut(); st.cwTrakt = st.cwTrakt; toast(ctx, "Signed out of Trakt") })
+                    else add(Act("Sign out of Trakt", trakt.user, "") {
+                        dialog = MenuDialog("Sign out of Trakt?", listOf("Sign out" to { trakt.signOut(); st.cwTrakt = st.cwTrakt; toast(ctx, "Signed out of Trakt") }, "Cancel" to { }))
+                    })
                 }
                 add(Note("Other video apps"))
                 val seesPlaying = com.glasslauncher.tv.data.NowPlaying.hasAccess(ctx)
@@ -1776,9 +1788,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         return when {
             // Glassio's own page of them.
             r.id == com.glasslauncher.tv.live.LiveRows.FOLLOW_ROW -> Act("Teams and shows you follow", r.help, r.value) { app.requestSettings.intValue = 103; app.requestSettingsRev.intValue++ }
-            r.id == com.glasslauncher.tv.live.LiveRows.RESET_ROW -> Act(r.name, "These settings as they first were") {
-                dialog = MenuDialog(r.name, listOf("Reset" to { liveChange(r) { r.page } }, "Cancel" to { }))
-            }
+            r.id == com.glasslauncher.tv.live.LiveRows.RESET_ROW -> SettingsPages.resets(r.page).let { what -> Act(r.name, what) {
+                dialog = MenuDialog(r.name, listOf("Reset" to { liveChange(r) { r.page } }, "Cancel" to { }), sub = what)
+            } }
             r.kind == com.glasslauncher.tv.live.LiveRowsService.SWITCH -> Toggle(r.name, r.help, { now().on }, { liveChange(r) { 1 } })
             r.kind == com.glasslauncher.tv.live.LiveRowsService.CHOICE -> Adjust(r.name, r.help, { now().value }, { d -> liveChange(r) { d } },
                 if (r.choices.isEmpty()) null else ({ now().choices }), r.about) { target -> liveChange(r) { (target - it.at.coerceAtLeast(0)).takeIf { d -> d != 0 || it.at < 0 } } }
@@ -1975,7 +1987,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     ThemePage {
         Text("Settings", color = th.ink, fontSize = (28 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (EDGE * s).dp, top = (24 * s).dp))
         var searchOn by remember { mutableStateOf(false) }
-        Row(Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp, top = (28 * s).dp).width((180 * s).dp).height((32 * s).dp)
+        Row(Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp, top = (28 * s).dp).widthIn(min = (180 * s).dp, max = (300 * s).dp).height((32 * s).dp)
             .focusRequester(searchFocus).focusProperties { down = pageFocus[cat]; left = pageFocus[cat] }
             .onFocusChanged { searchOn = it.isFocused; if (it.isFocused) onRows[0] = false }
             .clip(Ds.Pill).background(if (searchOn) th.sel else th.surface)
@@ -2004,7 +2016,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         .padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                         PageIcon(p.icon, ink, s)
                         Spacer(Modifier.width((9 * s).dp))
-                        Text(p.name, color = ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // (Large text, or a long name in another language: on two lines, never cut.)
+                        Text(p.name, color = ink, fontSize = (13.5f * s).sp, lineHeight = (15.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -2031,7 +2044,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     left || right
                 }) {
                 Box(Modifier.size(1.dp).focusRequester(hold).focusProperties { canFocus = holding }.onFocusChanged { if (!it.isFocused) holding = false }.focusable())
-                if (hits != null && hits.isEmpty()) Text("No setting matches.", color = Text2, fontSize = (12.5f * s).sp, modifier = Modifier.padding((15 * s).dp))
+                if (hits != null && hits.isEmpty()) {
+                    // Nothing here to select: the remote goes back to the words, OK corrects them.
+                    LaunchedEffect(query) { kotlinx.coroutines.delay(320); runCatching { searchFocus.requestFocus() } }
+                    Text("No setting matches.", color = Text2, fontSize = (12.5f * s).sp, modifier = Modifier.padding((15 * s).dp))
+                }
                 else SettingsRows(rows, if (hits != null) Lang.tr("Results for “%s”").replace("%s", query) else open?.name.orEmpty(), open != null && hits == null, s, app, fill = open == null && hits == null,
                     list, picked, ask, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }, onOpen = { query = ""; openGroup(it.name) }, onChoices = { runCatching { choices.requestFocus() } },
                     modifier = Modifier.paneEnter(showing), held = inChoices)

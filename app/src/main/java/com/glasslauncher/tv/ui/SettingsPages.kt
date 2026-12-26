@@ -204,7 +204,7 @@ object SettingsPages {
     internal fun named(source: String): Set<String> = PLACES.getValue(source).to.keys
 
     /** Where Live TV's setting [id] goes; [section]: its section there (each has its own Reset). Pure. */
-    fun livePlace(id: Int, section: Int): String = when (id) {
+    fun livePlace(id: Int, section: Int): String = when (if (id == LiveRows.RESET_ROW && section == 6) LiveRows.AGE_ROW else id) {     // (6's Reset: the age lock's)
         LiveRows.FOLLOW_ROW, LiveRows.MATCH_ROW, LiveRows.SPOILER_GUARD_ROW, LiveRows.REMIND_LEAD_ROW -> "Sport and alerts"
         LiveRows.SCHEDULE_ROW, LiveRows.SERIES_ROW, LiveRows.REMIND_AUTO_ROW, LiveRows.SNOOZE_ROW, LiveRows.REMIND_WATCHING_ROW, LiveRows.UP_NEXT_ROW -> "Reminders"
         LiveRows.PASSTHROUGH_ROW, LiveRows.AUDIO_LANG_ROW, LiveRows.CC_ON_ROW, LiveRows.CC_SIZE_ROW, LiveRows.CC_STYLE_ROW, LiveRows.CC_COLOR_ROW -> "Sound and captions"
@@ -216,6 +216,18 @@ object SettingsPages {
         LiveRows.PROFILES_ROW, LiveRows.ASK_PROFILE_ROW -> "Profiles"
         LiveRows.EXPORT_ROW, LiveRows.IMPORT_ROW -> BACKUP
         else -> when (section) { 0 -> "Player"; 1 -> "Channels"; 2 -> "Guide"; 3 -> "Live TV design"; 4 -> "Goals and scores"; 5 -> "Recordings"; 6 -> "Kids limits"; else -> "Playlists" }
+    }
+
+    /** What Live TV's Reset of [section] puts back (LiveRows.reset). */
+    fun resets(section: Int): String = when (section) {
+        0 -> "Back to how they first were: the player, the connection, sound and captions, and when Live TV opens"
+        1 -> "Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites"
+        2 -> "Back to how it first was: the guide's look, times and tags"
+        3 -> "Back to how it first was: Live TV's design"
+        4 -> "Back to how they first were: reminders, match alerts and scores"
+        5 -> "Back to how they first were: recording times and what's asked. Your recordings stay"
+        6 -> "Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays"
+        else -> "These settings as they first were"
     }
 
     /** The sources with rows on [place] (a page or a group), in the order they're listed there. */

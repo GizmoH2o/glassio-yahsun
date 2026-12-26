@@ -147,7 +147,7 @@ LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV
 Text size	Taille du texte
 Every screen of Glassio's own (Live TV's player keeps its own)	Tous les écrans de Glassio (le lecteur TV en direct garde la sienne)
 Library on Home	Bibliothèque sur l'Accueil
-Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both, with what you saved here	À l'antenne cette semaine, Films et Séries : depuis votre bibliothèque Nuvio, Stremio ou les deux, avec ce que vous avez enregistré ici
+Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both	À l'antenne cette semaine, Films et Séries : depuis votre bibliothèque Nuvio, Stremio ou les deux
 Nuvio and Stremio	Nuvio et Stremio
 New episodes of the series in your library: out now, or when they come out	Nouveaux épisodes des séries de votre bibliothèque : disponibles ou à venir
 Posters open up when selected	Les affiches s'ouvrent à la sélection
@@ -237,7 +237,6 @@ When Glassio starts, with more than one profile	Au démarrage de Glassio, avec p
 Home PIN	Code PIN d'Accueil
 None: Kids mode can be left freely	Aucun : le mode Enfants se quitte librement
 Change	Changer
-Asked to leave Kids mode. Left empty: no PIN	Demandé pour quitter le mode Enfants. Vide : pas de code PIN
 PIN saved	Code PIN enregistré
 PIN removed: Kids mode can be left freely	Code PIN retiré : le mode Enfants se quitte librement
 The PIN must be 4 digits	Le code PIN doit avoir 4 chiffres
@@ -628,6 +627,7 @@ in %d days	dans %d jours
 in 1 day	dans 1 jour
 %d% left	%d% restant
 Open in %s	Ouvrir dans %s
+Couldn't remove it from %s. Try again	Impossible de le retirer de %s. Réessaie
 Removed from your Nuvio library · %s	Retiré de votre bibliothèque Nuvio · %s
 Removed from your Stremio library · %s	Retiré de votre bibliothèque Stremio · %s
 Removed from Continue Watching · %s	Retiré de Continuer à regarder · %s
@@ -965,7 +965,7 @@ The Apple TV look is on. To undo it: Settings › Look › More look settings	Le
 Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	Retour sur l'accueil lance l'économiseur d'écran. Appuyez à nouveau, ou changez-le dans Réglages › Comptes et système › Économiseur d'écran
 Apps folder hidden. Show it again: Settings › Home › Apps and icons	Dossier Applis masqué. Pour le réafficher : Réglages › Accueil › Applis et icônes
 Row hidden. Settings › Home › Rows on Home brings it back	Rangée masquée. Réglages › Accueil › Rangées de l'accueil la rétablit
-The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	La grande image : les titres de vos catalogues (Réglages › Listes et catalogues › Catalogues). Lecture en ouvre un ; Ma liste l'enregistre ; ◀ sur Lecture et ▶ sur Ma bibliothèque passent au titre précédent et suivant. Maintenez OK sur Lecture : Pas intéressé, ou une autre image.
+The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My List go to the previous and next title. Hold OK on Play: Not interested, or another picture.	La grande image : les titres de vos catalogues (Réglages › Listes et catalogues › Catalogues). Lecture en ouvre un ; Ma liste l'enregistre ; ◀ sur Lecture et ▶ sur Ma liste passent au titre précédent et suivant. Maintenez OK sur Lecture : Pas intéressé, ou une autre image.
 At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote).	En un coup d'œil : une rangée sous vos applis avec la météo des prochains jours, les prochains événements de vos calendriers et des relevés Home Assistant. Home Assistant se configure dans Réglages › Touches et appareils › Home Assistant. Les liens longs et les jetons se collent plus facilement depuis votre téléphone (Réglages › Touches et appareils › Télécommande sur téléphone).
 Today and the next four days, for the weather's city (Look › Clock and weather)	Aujourd'hui et les quatre jours suivants, pour la ville de la météo (Apparence › Horloge et météo)
 Set the weather's city first (Look › Clock and weather)	Choisissez d'abord la ville de la météo (Apparence › Horloge et météo)
@@ -1024,6 +1024,14 @@ Captions look like this	Voici les sous-titres
 Search all settings	Chercher un réglage
 Reset	Réinitialiser
 These settings as they first were	Ces réglages comme à l'origine
+Back to how they first were: the player, the connection, sound and captions, and when Live TV opens	Comme au début : le lecteur, la connexion, le son et les sous-titres, et quand la TV en direct s'ouvre
+Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites	Comme au début : le tri des chaînes, leurs logos et badges, et les favoris suggérés
+Back to how it first was: the guide's look, times and tags	Comme au début : l'aspect, les horaires et les étiquettes du guide
+Back to how it first was: Live TV's design	Comme au début : le design de la TV en direct
+Back to how they first were: reminders, match alerts and scores	Comme au début : les rappels, les alertes de match et les scores
+Back to how they first were: recording times and what's asked. Your recordings stay	Comme au début : les durées d'enregistrement et ce qui est demandé. Vos enregistrements restent
+Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays	Comme au début : le verrou par âge, la question « Qui regarde ? » de la TV en direct et l'historique gardé. Le PIN reste
+Remove the PIN	Retirer le PIN
 Live TV's PIN	Code PIN de la TV en direct
 New parental PIN	Nouveau code parental
 4 to 8 digits. This setting needs one	4 à 8 chiffres. Ce réglage en demande un
@@ -1460,6 +1468,9 @@ Simkl connected	Simkl connecté
 Scan a QR code with your phone and approve	Scannez un QR code avec votre téléphone et approuvez
 Simkl account	Compte Simkl
 Sign out of Simkl?	Se déconnecter de Simkl ?
+Sign out of Nuvio?	Se déconnecter de Nuvio ?
+Sign out of Stremio?	Se déconnecter de Stremio ?
+Sign out of Trakt?	Se déconnecter de Trakt ?
 Signed out of Simkl	Déconnecté de Simkl
 Continue Watching from Simkl	Continuer à regarder depuis Simkl
 What you paused in any app that uses Simkl	Ce que vous avez mis en pause dans une appli qui utilise Simkl

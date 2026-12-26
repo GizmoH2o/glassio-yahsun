@@ -88,22 +88,33 @@ internal fun listLines(app: GlassApp, ctx: Context, item: HeroItem): List<Pair<S
         (if (from == CardMenu.From.MINE && !everywhere) "Remove from this TV" else from.words) to {
             when (from) {
                 CardMenu.From.MINE -> {
-                    if (st.syncAll) lib.removeEverywhere(it) else if (!everywhere) lib.remove(it) else lib.takeOut(it)
-                    toast(ctx, (if (everywhere) "Removed from My List" else "Removed from this TV") + " · ${it.name}")
+                    if (everywhere && !st.syncAll) takeOut(app, later, it)
+                    else {
+                        if (st.syncAll) lib.removeEverywhere(it) else lib.remove(it)
+                        toast(ctx, (if (everywhere) "Removed from My List" else "Removed from this TV") + " · ${it.name}")
+                    }
                 }
-                CardMenu.From.NUVIO -> lib.removeFromNuvio(it) { ok -> toast(later, if (ok) "Removed from your Nuvio library · ${it.name}" else "Nuvio: couldn't remove ${it.name}") }
-                CardMenu.From.STREMIO -> lib.removeFromStremio(it) { ok -> toast(later, if (ok) "Removed from your Stremio library · ${it.name}" else "Stremio: couldn't remove ${it.name}") }
-                CardMenu.From.TRAKT -> { lib.removeFromWatchlist(it); toast(ctx, "Removed from the Trakt watchlist · ${it.name}") }
-                CardMenu.From.SIMKL -> { val gone = lib.removeFromSimkl(it); toast(ctx, if (gone) "Removed from Simkl's Plan to watch · ${it.name}" else "Kept on Simkl: removing it would delete your rating · ${it.name}") }
-                CardMenu.From.JELLYFIN -> lib.removeFromJellyfin(it) { ok -> toast(later, if (ok) "Removed from your Jellyfin favourites · ${it.name}" else "Jellyfin: couldn't remove ${it.name}") }
+                CardMenu.From.NUVIO -> lib.removeFromNuvio(it) { ok -> toast(later, if (ok) "Removed from your Nuvio library · ${it.name}" else notOut("Nuvio")) }
+                CardMenu.From.STREMIO -> lib.removeFromStremio(it) { ok -> toast(later, if (ok) "Removed from your Stremio library · ${it.name}" else notOut("Stremio")) }
+                CardMenu.From.TRAKT -> lib.removeFromWatchlist(it) { ok -> toast(later, if (ok) "Removed from the Trakt watchlist · ${it.name}" else notOut("Trakt")) }
+                CardMenu.From.SIMKL -> if (!lib.removeFromSimkl(it) { ok -> toast(later, if (ok) "Removed from Simkl's Plan to watch · ${it.name}" else notOut("Simkl")) })
+                    toast(ctx, "Kept on Simkl: removing it would delete your rating · ${it.name}")
+                CardMenu.From.JELLYFIN -> lib.removeFromJellyfin(it) { ok -> toast(later, if (ok) "Removed from your Jellyfin favourites · ${it.name}" else notOut("Jellyfin")) }
             }
         }
     }
 }
 
+private fun notOut(from: String) = "Couldn't remove it from $from. Try again"
+
+/** Out of My List and the accounts that have it; says which one couldn't be told (it's still in My List then). */
+private fun takeOut(app: GlassApp, ctx: Context, item: HeroItem) = app.library.takeOut(item) { failed ->
+    toast(ctx, if (failed.isEmpty()) "Removed from My List · ${item.name}" else notOut(failed.joinToString(", ")))
+}
+
 /** The ✓ of a title in My List, pressed: asks first, as a card's menu does (it leaves your Nuvio or Stremio library too). */
 internal fun leaveMyList(app: GlassApp, ctx: Context, item: HeroItem) = MenuDialog(item.name, listOf("Remove from My List" to {
-    app.library.takeOut(item); toast(ctx, "Removed from My List · ${item.name}")
+    takeOut(app, ctx.applicationContext, item)
 }), picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
 
 /**

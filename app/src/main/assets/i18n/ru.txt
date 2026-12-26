@@ -147,7 +147,7 @@ LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV
 Text size	Размер текста
 Every screen of Glassio's own (Live TV's player keeps its own)	Все экраны Glassio (у плеера ТВ-каналов свой)
 Library on Home	Библиотека на главной
-Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both, with what you saved here	В эфире, Фильмы и Сериалы: из библиотеки Nuvio, Stremio или обеих, вместе с сохранённым здесь
+Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both	В эфире, Фильмы и Сериалы: из библиотеки Nuvio, Stremio или обеих
 Nuvio and Stremio	Nuvio и Stremio
 New episodes of the series in your library: out now, or when they come out	Новые серии сериалов из библиотеки: уже вышедшие или когда выйдут
 Posters open up when selected	Постеры раскрываются при выборе
@@ -237,7 +237,6 @@ When Glassio starts, with more than one profile	При запуске Glassio, �
 Home PIN	PIN главного экрана
 None: Kids mode can be left freely	Нет: из детского режима можно выйти свободно
 Change	Изменить
-Asked to leave Kids mode. Left empty: no PIN	Запрашивается при выходе из детского режима. Пусто: без PIN
 PIN saved	PIN сохранён
 PIN removed: Kids mode can be left freely	PIN удалён: из детского режима можно выйти свободно
 The PIN must be 4 digits	PIN должен состоять из 4 цифр
@@ -629,6 +628,7 @@ in %d days	через %d дн.
 in 1 day	через 1 день
 %d% left	Осталось %d%
 Open in %s	Открыть в %s
+Couldn't remove it from %s. Try again	Не удалось убрать из %s. Попробуйте ещё раз
 Removed from your Nuvio library · %s	Удалено из библиотеки Nuvio · %s
 Removed from your Stremio library · %s	Удалено из библиотеки Stremio · %s
 Removed from Continue Watching · %s	Удалено из «Продолжить просмотр» · %s
@@ -966,7 +966,7 @@ The Apple TV look is on. To undo it: Settings › Look › More look settings	В
 Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	«Назад» на главном экране запускает заставку. Нажмите ещё раз или измените в Настройки › Аккаунты и система › Заставка
 Apps folder hidden. Show it again: Settings › Home › Apps and icons	Папка приложений скрыта. Показать: Настройки › Главная › Приложения и значки
 Row hidden. Settings › Home › Rows on Home brings it back	Ряд скрыт. Настройки › Главная › Ряды на Главной вернут его
-The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Большая картинка: титулы из ваших каталогов (Настройки › Списки и каталоги › Каталоги). «Смотреть» открывает, «Мой список» сохраняет; ◀ на «Смотреть» и ▶ на «Библиотека» — предыдущий и следующий титул. Удерживайте OK на «Смотреть»: «Не интересует» или другая картинка.
+The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My List go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Большая картинка: титулы из ваших каталогов (Настройки › Списки и каталоги › Каталоги). «Смотреть» открывает, «Мой список» сохраняет; ◀ на «Смотреть» и ▶ на «Мой список» — предыдущий и следующий титул. Удерживайте OK на «Смотреть»: «Не интересует» или другая картинка.
 At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote).	Кратко: ряд под приложениями с погодой на ближайшие дни, ближайшими событиями календарей и показаниями Home Assistant. Home Assistant настраивается в Настройки › Пульт и устройства › Home Assistant. Длинные ссылки и токены удобнее вставлять с телефона (Настройки › Пульт и устройства › Пульт на телефоне).
 Today and the next four days, for the weather's city (Look › Clock and weather)	Сегодня и следующие четыре дня для города погоды (Вид › Часы и погода)
 Set the weather's city first (Look › Clock and weather)	Сначала укажите город для погоды (Вид › Часы и погода)
@@ -1025,6 +1025,14 @@ Captions look like this	Так выглядят субтитры
 Search all settings	Поиск настроек
 Reset	Сбросить
 These settings as they first were	Эти настройки, как были вначале
+Back to how they first were: the player, the connection, sound and captions, and when Live TV opens	Как вначале: плеер, соединение, звук и субтитры, и когда открывается ТВ
+Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites	Как вначале: порядок каналов, их логотипы и значки, предложенные избранные
+Back to how it first was: the guide's look, times and tags	Как вначале: вид, время и метки программы
+Back to how it first was: Live TV's design	Как вначале: оформление ТВ
+Back to how they first were: reminders, match alerts and scores	Как вначале: напоминания, оповещения о матчах и счёт
+Back to how they first were: recording times and what's asked. Your recordings stay	Как вначале: время записи и вопросы. Ваши записи останутся
+Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays	Как вначале: возрастная блокировка, вопрос «Кто смотрит?» в ТВ и объём истории. PIN останется
+Remove the PIN	Убрать PIN
 Live TV's PIN	PIN-код ТВ
 New parental PIN	Новый родительский PIN
 4 to 8 digits. This setting needs one	От 4 до 8 цифр. Для этой настройки он нужен
@@ -1461,6 +1469,9 @@ Simkl connected	Simkl подключён
 Scan a QR code with your phone and approve	Отсканируйте QR-код телефоном и подтвердите
 Simkl account	Аккаунт Simkl
 Sign out of Simkl?	Выйти из Simkl?
+Sign out of Nuvio?	Выйти из Nuvio?
+Sign out of Stremio?	Выйти из Stremio?
+Sign out of Trakt?	Выйти из Trakt?
 Signed out of Simkl	Вы вышли из Simkl
 Continue Watching from Simkl	«Продолжить просмотр» из Simkl
 What you paused in any app that uses Simkl	То, что вы поставили на паузу в приложениях с Simkl
