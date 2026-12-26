@@ -16,11 +16,12 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 
 **The player's Info, redesigned**
 - The show's picture, its description and how far it is stand together, with one row of buttons and the next three shows on the channel side by side.
-- Only what you're on is lit. A button opens out to its name as you reach it, and what's used less is under **More**: series, picture, source, stream info, TV guide.
+- Only what you're on is lit. A button opens out to its name as you reach it, and what's used less is under **More**: series, picture, stream info, TV guide.
 - A bell or a red dot marks the later shows you've set.
 - **Source** takes the place of the Channels button, on channels with more than one: the channels are already at the foot of the player.
 - Every look has this player now, with the channels at its foot, in its own colours and corners. Custom's Info bar choice is gone from Settings.
-- **Show's picture in Info** in Settings turns the picture off.
+- The channels you look through with ▲ ▼ while watching have the same card: the picture, the description, how far it is, and the channel's shows in a row from the one on now. ◀ ▶ goes along them, OK watches, reminds or records.
+- **Show's picture in Info** in Settings turns the picture off, in both.
 
 **Following, redesigned**
 - Each team and league you follow is a card in its own colours. The one you're on opens with its next game, how long until it starts, and Remind me, Watch or its page.

@@ -815,7 +815,7 @@ internal object French {
             " waits" -> " attentes"
             "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind live." -> "Quand une chaîne manque d'images, elle attend d'en avoir autant avant de reprendre ; En direct laisse aussi cette marge. Plus : moins d'arrêts, un peu plus loin du direct."
             "Show's picture in Info" -> "Image du programme dans Infos"
-            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture." -> "À côté du titre et de la description, dans les Infos du lecteur ; le logo de la chaîne quand le programme n'a pas d'image."
+            "Beside the title and description, in the player's Info and on the channels ▲ ▼ show; the channel's logo when the show has no picture." -> "À côté du titre et de la description, dans les Infos du lecteur et sur les chaînes affichées avec ▲ ▼ ; le logo de la chaîne quand le programme n'a pas d'image."
             "Long titles" -> "Titres longs"
             "Under the title" -> "Sous le titre"
             "Badges on the line" -> "Badges sur la ligne"

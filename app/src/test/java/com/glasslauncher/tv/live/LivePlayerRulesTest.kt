@@ -225,6 +225,20 @@ class LivePlayerRulesTest {
         assertEquals(0, LivePlayerInfo.nearest(floatArrayOf(), 5f))
     }
 
+    @Test fun `another channel's row slides only once the last of its four is passed`() {
+        assertEquals(0, LivePlayerInfo.firstShown(0))
+        assertEquals(0, LivePlayerInfo.firstShown(3))
+        assertEquals(1, LivePlayerInfo.firstShown(4))
+        assertEquals(7, LivePlayerInfo.firstShown(10))
+    }
+
+    @Test fun `a description keeps to the lines that fit over the progress`() {
+        assertEquals(3, LivePlayerInfo.linesThatFit(132f, 39f))
+        assertEquals(2, LivePlayerInfo.linesThatFit(132f, 50f))
+        assertEquals(1, LivePlayerInfo.linesThatFit(30f, 50f))
+        assertEquals(3, LivePlayerInfo.linesThatFit(500f, 39f))
+    }
+
     @Test fun `how far the show is stays on the line`() {
         assertEquals(0.5f, LivePlayerInfo.part(0, 100, 50), 0f)
         assertEquals(0f, LivePlayerInfo.part(100, 200, 50), 0f)

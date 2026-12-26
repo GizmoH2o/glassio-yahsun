@@ -827,7 +827,7 @@ internal object Russian {
             " waits" -> " ожиданий"
             "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind live." -> "Когда канал исчерпан, он ждёт столько, прежде чем продолжить; «В эфир» тоже оставляет столько. Больше — меньше остановок, чуть дальше от эфира."
             "Show's picture in Info" -> "Картинка передачи в Инфо"
-            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture." -> "Рядом с названием и описанием, в Инфо плеера; логотип канала, если у передачи нет картинки."
+            "Beside the title and description, in the player's Info and on the channels ▲ ▼ show; the channel's logo when the show has no picture." -> "Рядом с названием и описанием, в Инфо плеера и у каналов, которые показывают ▲ ▼; логотип канала, если у передачи нет картинки."
             "Long titles" -> "Длинные названия"
             "Under the title" -> "Под названием"
             "Badges on the line" -> "Значки в строке"

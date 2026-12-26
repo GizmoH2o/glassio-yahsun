@@ -659,8 +659,8 @@ internal abstract class LiveRows {
             "The stream badges, and FHD and 4K, in the look's focus colour (Netflix's red), else in the badge set's own colours.")
         if (id == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
             "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
-        if (id == INFO_PICTURE_ROW) return Ui.tr("Ao lado do título e da descrição, no Info do player; o logo do canal quando o programa não tem foto.",
-            "Beside the title and description, in the player's Info; the channel's logo when the show has no picture.")
+        if (id == INFO_PICTURE_ROW) return Ui.tr("Ao lado do título e da descrição, no Info do player e nos canais que ▲ ▼ mostram; o logo do canal quando o programa não tem foto.",
+            "Beside the title and description, in the player's Info and on the channels ▲ ▼ show; the channel's logo when the show has no picture.")
         if (id == TROUBLE_ROW) return Ui.tr("Na terceira parada em 5 minutos: outra fonte, qualidade menor ou o mesmo jogo noutro canal, o que houver. Nada muda sozinho.",
             "On the third stop in 5 minutes: another source, lower quality or the same match elsewhere, whichever there is. Nothing changes by itself.")
         if (id == REWIND_INTO_ROW) return Ui.tr("No começo do que a TV guardou, ◀ de novo continua na reprise do provedor, nos canais que a têm.", "At the start of what the TV kept, ◀ again goes on into the provider's catch-up, on channels that have it.")
