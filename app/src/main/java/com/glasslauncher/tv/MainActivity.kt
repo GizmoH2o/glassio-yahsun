@@ -281,7 +281,7 @@ class MainActivity : ComponentActivity() {
         val app = application as GlassApp
         i?.getStringExtra("reset_icon")?.let { app.icons.reset(it) }
         if (i?.getBooleanExtra("now_playing", false) == true) com.glasslauncher.tv.ui.MusicUi.fullOpen.value = true     // Terminal helper: Now Playing
-        if (i?.getBooleanExtra("open_quick", false) == true) com.glasslauncher.tv.ui.QuickAsk.panel.intValue++     // Terminal helper: Quick settings
+        if (i?.getBooleanExtra("open_quick", false) == true) com.glasslauncher.tv.ui.QuickAsk.panel.intValue++     // Terminal helper: Control Center
         // Terminal helper: --es live_open guide|settings|player (Live TV's own screens; it isn't started from outside).
         i?.getStringExtra("live_open")?.let { w ->
             val li = com.glasslauncher.tv.live.LiveHome.open(this, -1, w == "guide")
@@ -345,7 +345,6 @@ class MainActivity : ComponentActivity() {
         i?.getStringExtra("ticker_test")?.let { com.glasslauncher.tv.ui.TickerTest.value = it }
         i?.getStringExtra("hero_hidden")?.let { if (it == "clear") app.settings.heroHidden = emptyList() }
         if (i?.hasExtra("season_month") == true) app.settings.seasonMonth = i.getIntExtra("season_month", 0)
-        i?.getStringExtra("menu_mode")?.let { app.settings.menuMode = it }
         // Terminal helper: --es auto_look off|sun|hours [--ei auto_light <min> --ei auto_dark <min>] (Light and dark).
         if (i?.hasExtra("auto_light") == true) app.settings.autoLightFrom = i.getIntExtra("auto_light", 420)
         if (i?.hasExtra("auto_dark") == true) app.settings.autoDarkFrom = i.getIntExtra("auto_dark", 1140)
@@ -383,7 +382,6 @@ class MainActivity : ComponentActivity() {
             app.requestSearch.value = it
         }
         i?.getStringExtra("bg_mode")?.let { if (it in setOf("carousel", "image", "video", "aerial")) app.settings.bgMode = it }
-        if (i?.hasExtra("menu_city") == true) app.settings.menuCity = i.getBooleanExtra("menu_city", true)
         if (i?.hasExtra("focus_color") == true) app.settings.focusColor = i.getBooleanExtra("focus_color", false)
         i?.getStringExtra("ha_webhook")?.let { app.settings.haWebhook = it; app.settings.haOnLaunch = it.startsWith("http") }
         i?.getStringExtra("saver_mode")?.let { if (it in setOf("aerial", "photos", "slideshow", "system")) app.settings.saverMode = it }

@@ -74,7 +74,7 @@ Scan the code on the TV and it opens in the phone's browser, with nothing to ins
 
 | ![Settings](docs/screenshots/09-settings.jpg) | ![Control Center](docs/screenshots/10-control-center.jpg) |
 |---|---|
-| **Eight pages of settings, with a live preview** of what each one does | **Control Center**: sound, picture, sleep timer and inputs from any page |
+| **Eight pages of settings, with a live preview** of what each one does | **Control Center**: volume, sleep timer, inputs and looks, one press from Home |
 
 Glass, pure black or light. Live TV can follow your theme, or take the look of a dozen well-known TV apps.
 

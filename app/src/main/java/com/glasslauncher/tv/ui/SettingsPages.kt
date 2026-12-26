@@ -47,7 +47,7 @@ object SettingsPages {
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
             Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
-            Group("Top menu", listOf("Menu", "My List tab", "News tab", "News source", "Clock in the menu")),
+            Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "News tab", "Weather in Control Center")),
             Group("Search", listOf("Search everything", "Mood and time filters", "Keyboard", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
         )),
         Page("Live TV", "M4 7h16v12H4zM8 3l4 4 4-4", Preview.PLAYER, listOf(
@@ -88,9 +88,9 @@ object SettingsPages {
             Group("Buttons", listOf("Add a button", "Hold Home", "Live TV's buttons", "Hold Back for Home", "Mouse", "Remote guide"), listOf(BUTTONS, LOOK, DEVICE)),
             Group(PHONE, listOf("Phone remote", "Live TV on the phone page", "Calendar on the phone page")),
             Group("Hue lights", listOf("Hue Sync", "Find the bridge", "Lights", "Intensity", "Brightness")),
-            Group("Cameras", listOf("Find cameras", "Camera in the menu", "Hold Home shows a camera", "Doorbell pop-up")),
+            Group("Cameras", listOf("Find cameras", "Cameras in Control Center", "Hold Home shows a camera", "Doorbell pop-up")),
             Group("Home Assistant", listOf("Home Assistant address", "Home Assistant token", "Tell Home Assistant what's on", "Pictures in alerts")),
-            Group("Music", listOf("Music", "Player in the menu", "Lyrics", "Island on the screensaver")),
+            Group("Music", listOf("Music", "Music in Control Center", "Lyrics", "Island on the screensaver")),
         )),
         Page("Accounts and system", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1", Preview.NONE, listOf(
             Group(ACCOUNTS, listOf("Nuvio", "Stremio", "Trakt", "Simkl", "Jellyfin", "TMDB token"), listOf(SIGN_INS, CONTINUE)),
@@ -145,10 +145,9 @@ object SettingsPages {
             "Apps and icons" to listOf("App tiles", "Colour on focus", "Selected icon plate", "Bounce at the edges", "Lift selected icon", "Show phone apps too", "Inputs in their own row"),
         )),
         APPS to Src("Apps and icons"),
-        MENU to Src("Top menu", to(
+        MENU to Src("Tabs and Control Center", to(
             "Look" to listOf("Theme"),
-            "Top menu" to listOf("Menu", "Menu look", "Clock in the menu", "Date in the menu", "Weather in the menu", "City in the menu", "Live TV tab and Following", "My List tab", "News tab",
-                "News source", "Android settings in the menu", "Wi-Fi in the menu", "Themes in the menu"),
+            "Tabs and Control Center" to listOf("Live TV tab and Following", "My List tab", "News tab", "News source", "Weather in Control Center"),
             "Sport page and tabs" to listOf("Following tab", "Sport page", "Sport tab", "On now first on Following"),
             "Search" to listOf("Search everything", "Mood and time filters"),
         )),

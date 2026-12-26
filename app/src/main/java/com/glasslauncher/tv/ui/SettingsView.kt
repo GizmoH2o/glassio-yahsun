@@ -107,9 +107,13 @@ internal fun choose(row: Adjust, target: Int) {
 
 /** One of the pages' pictures, in lines. */
 @Composable
-internal fun PageIcon(path: String, color: Color, s: Float) {
+internal fun PageIcon(path: String, color: Color, s: Float) = LineIcon(path, Modifier.size((16 * s).dp), color)
+
+/** An icon drawn in lines from its path, 24 by 24. */
+@Composable
+internal fun LineIcon(path: String, modifier: Modifier, color: Color) {
     val p = remember(path) { PathParser().parsePathString(path).toPath() }
-    Canvas(Modifier.size((16 * s).dp)) {
+    Canvas(modifier) {
         val k = size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawPath(p, color, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     }

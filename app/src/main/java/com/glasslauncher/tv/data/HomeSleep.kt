@@ -19,13 +19,16 @@ object HomeSleep {
     /** When the TV goes to sleep (ms since 1970), or 0: no timer. */
     fun at(ctx: Context): Long = sp(ctx).getLong("at", 0L).takeIf { it > System.currentTimeMillis() } ?: 0L
 
+    /** The time it was set to, in minutes (0: none on). */
+    fun minutes(ctx: Context): Int = if (at(ctx) == 0L) 0 else sp(ctx).getInt("minutes", 0)
+
     /** In [minutes] (0: the timer off). */
     fun set(ctx: Context, minutes: Int) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.cancel(intent(ctx))
         if (minutes <= 0) { sp(ctx).edit().remove("at").apply(); return }
         val at = System.currentTimeMillis() + minutes * 60_000L
-        sp(ctx).edit().putLong("at", at).apply()
+        sp(ctx).edit().putLong("at", at).putInt("minutes", minutes).apply()
         // On the minute: an exact alarm (a window is stretched to 10 minutes since Android 12). Without the permission
         // for it (Android 14 asks for it), within the next 10.
         if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(ctx))

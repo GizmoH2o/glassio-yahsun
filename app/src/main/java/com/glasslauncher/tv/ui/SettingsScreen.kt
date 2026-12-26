@@ -96,8 +96,10 @@ private fun <T> cycle(list: List<T>, cur: T, d: Int): T {
     val i = list.indexOf(cur).let { if (it < 0) 0 else it }
     return list[(i + d).mod(list.size)]
 }
+/** Plates behind the selected icon with "Colour on focus". */
+private val PLATES = listOf("light", "dark", "glass", "amoled")
+private val PLATE_NAMES = mapOf("light" to "White", "dark" to "Dark", "glass" to "Glass", "amoled" to "Black AMOLED")
 private fun styleName(v: String) = when (v) { "theme" -> "Follow theme"; "water" -> "Glass like glass"; "water_still" -> "Glass like glass (still)"; "clear" -> "Clear (matte)"; "amoled" -> "AMOLED black"; "bow" -> "Black on white"; else -> "Liquid glass" }
-private fun themeName(v: String) = when (v) { "bow" -> "Black on white"; "amoled" -> "Black AMOLED"; "liquid" -> "Liquid"; "clear" -> "Clear"; "water_still" -> "Glass still"; "water" -> "Glass is glass"; else -> "Custom" }
 private fun hostOf(u: String) = runCatching { java.net.URI(u).host }.getOrNull() ?: "add-on"
 private fun secName(sec: Int) = if (sec < 60) "$sec s" else "${sec / 60} min"
 private fun pct(f: Float) = "${(f * 100).roundToInt()}%"
@@ -417,7 +419,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both", {
                     when (st.homeSource) { "nuvio" -> "Nuvio"; "stremio" -> "Stremio"; else -> "Nuvio and Stremio" }
                 }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }, { listOf("Nuvio and Stremio", "Nuvio", "Stremio") }),
-                Toggle("Today page", "Your matches, new episodes, recordings and what's set for today, with the weather: in the menu, and at the front of At a glance in the morning", { st.todayPage }, { st.todayPage = it }),
+                Toggle("Today page", "Your matches, new episodes, recordings and what's set for today, with the weather: in Control Center, and at the front of At a glance in the morning", { st.todayPage }, { st.todayPage = it }),
                 Toggle("Open Today in the morning", "The first time Home shows after 5 a.m., Today opens by itself", { st.todayMorning }, { st.todayMorning = it }),
                 Toggle("Airing this week", "New episodes of the series in your library: out now, or when they come out", { st.homeAiring }, { st.homeAiring = it }),
                 Toggle("Movies in your library", "", { st.homeMovies }, { st.homeMovies = it }),
@@ -690,7 +692,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
                 Toggle("Fahrenheit", "", { st.weatherF }, { st.weatherF = it }),
                 Toggle("Hide the top bar", "As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first", { st.topAutoHide }, { st.topAutoHide = it }),
-                Toggle("Button names", "The round buttons at the top right say what they are (Inbox, Quick panel, Who's watching, Menu) while selected", { st.topNames }, { st.topNames = it }),
+                Toggle("Button names", "The round buttons at the top right say what they are (Inbox, Control Center) while selected", { st.topNames }, { st.topNames = it }),
                 Adjust("Corner radius", "The Apps folder and its tiles (0 = square)", { "${st.cornerRadius}" }, { st.cornerRadius += it * 2 }),
                 Adjust("Glass blur", "0 turns blur off", { "${st.blurRadius}" }, { st.blurRadius += it * 4 }),
                 refractionRow(st),
@@ -744,18 +746,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             val themes = listOf("bow", "amoled", "liquid", "clear", "water_still", "water")
             listOf(
                 Adjust("Theme", "Styles the whole app, Live TV included: glass, black, or Black on white (a light look)",
-                    { if (st.theme.isBlank()) "Custom" else themeName(st.theme) }, { st.applyTheme(cycle(themes, st.theme.ifBlank { "liquid" }, it)) }, { themes.map(::themeName) }),
-                Adjust("Menu", "The Apple TV-style menu at the settings button",
-                    { when (st.menuMode) { "auto" -> "Opens when you go up to it"; "manual" -> "Opens with OK"; else -> "Off (OK opens Settings)" } },
-                    { st.menuMode = cycle(listOf("auto", "manual", "off"), st.menuMode, it) }, { listOf("Opens when you go up to it", "Opens with OK", "Off (OK opens Settings)") }),
-                Adjust("Menu look", "", { styleName(st.menuStyle) },
-                    { st.menuStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.menuStyle, it); st.theme = "" }, { listOf("liquid", "water", "water_still", "clear", "amoled", "bow").map(::styleName) }),
-                Toggle("Clock in the menu", "", { st.menuClock }, { st.menuClock = it }),
-                Toggle("Date in the menu", "", { st.menuDate }, { st.menuDate = it }),
-                Toggle("Weather in the menu", "Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
-                Toggle("City in the menu", "", { st.menuCity }, { st.menuCity = it }),
-                Toggle("Live TV tab and Following", "Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)", { st.menuLive }, { st.menuLive = it }),
-                Toggle("Following tab", "The teams and shows you follow, in the top bar. Off, it's in the menu.", { st.menuFollowing }, { st.menuFollowing = it }),
+                    { if (st.theme.isBlank()) "Custom" else lookName(st.theme) }, { st.applyTheme(cycle(themes, st.theme.ifBlank { "liquid" }, it)) }, { themes.map(::lookName) }),
+                Toggle("Live TV tab and Following", "Your IPTV channels with a full guide, and the teams and shows you follow", { st.menuLive }, { st.menuLive = it }),
+                Toggle("Following tab", "The teams and shows you follow, in the top bar. Off, it's in Control Center.", { st.menuFollowing }, { st.menuFollowing = it }),
                 Toggle("Sport page", "The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.", { st.sportPage }, { st.sportPage = it }),
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
                 Toggle("On now first on Following", "Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.", { st.followSoonest }, { st.followSoonest = it }),
@@ -764,11 +757,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("News source", "Where the News page's headlines come from",
                     { com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).label },
                     { st.newsSource = cycle(com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.key }, com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).key, it) }, { com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.label } }),
+                Note("Control Center"),
+                Toggle("Weather in Control Center", "At its top. Off: the date (the weather's city is under Look › Clock and weather)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
+                // Its tiles, one by one: All settings and Who's watching always show.
+                *ControlCenterRules.CHOICES.map { (k, name) ->
+                    Toggle(name, "A tile in Control Center, the profile's button at the top right", { k !in st.ccHidden }, { on -> st.ccHidden = if (on) st.ccHidden - k else st.ccHidden + k })
+                }.toTypedArray(),
                 Toggle("Search everything", "Search also looks through the TV guide, your recordings and your library", { st.searchEverything }, { st.searchEverything = it }),
                 Toggle("Mood and time filters", "Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts", { st.moodFilters }, { st.moodFilters = it }),
-                Toggle("Android settings in the menu", "", { st.menuAndroid }, { st.menuAndroid = it }),
-                Toggle("Wi-Fi in the menu", "", { st.menuWifi }, { st.menuWifi = it }),
-                Toggle("Themes in the menu", "", { st.menuThemes }, { st.menuThemes = it }),
             )
         },
         Category("My List") {
@@ -1172,12 +1168,15 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         Unit
                     }))
                 },
-                Act("Storage", "What Glassio keeps on this TV", "") {
+                Act("Storage", "What Glassio keeps on this TV, and how full the TV is", "") {
+                    // Counting every file takes a few seconds.
+                    toast(ctx, "Loading…")
                     scope.launch {
                         val sizes = kotlinx.coroutines.withContext(Dispatchers.IO) {
                             val live = com.glasslauncher.tv.live.LiveHome.storage(app)
                             Triple(live[0], live[1], ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() })
                         }
+                        val tv = kotlinx.coroutines.withContext(Dispatchers.IO) { com.glasslauncher.tv.data.SystemInfo.read(app, false) }
                         fun size(b: Long) = android.text.format.Formatter.formatShortFileSize(ctx, b)
                         dialog = MenuDialog("Storage", listOf(
                             Lang.tr("Recordings") + "  ·  " + size(sizes.first) to { toast(ctx, "Delete them in Live TV: Settings, Recordings, Recorded shows") },
@@ -1190,7 +1189,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                                 }
                                 Unit
                             },
-                        ))
+                        ), sub = "${Lang.tr("Storage")}: ${com.glasslauncher.tv.data.SystemInfo.gb(tv.storeUsed)} / ${com.glasslauncher.tv.data.SystemInfo.gb(tv.storeTotal)}\n${Lang.tr("Memory")}: ${com.glasslauncher.tv.data.SystemInfo.gb(tv.ramUsed)} / ${com.glasslauncher.tv.data.SystemInfo.gb(tv.ramTotal)}")
                     }
                 },
                 Act("Test the connection", "Whether the problem is your internet or your provider", "") {
@@ -1366,7 +1365,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
                 if (st.cameras.isEmpty()) add(Note("No cameras yet: find them on your network or add a link above. From the phone page you can also add, rename and remove them."))
                 add(Note("Where they show"))
-                add(Toggle("Camera in the menu", "Live view in the menu, like Apple TV (◀ ▶ switches camera)", { st.menuCamera }, { st.menuCamera = it }))
+                add(Toggle("Cameras in Control Center", "A tile that opens the live view (◀ ▶ switches camera)", { st.menuCamera }, { st.menuCamera = it }))
                 add(Toggle("  · Move cameras", "Hold OK on the camera: the arrows turn it, OK switches to zoom, Back is done. For cameras that can move (ONVIF, or through Home Assistant)", { st.cameraMove }, { st.cameraMove = it }))
                 add(Toggle("Hold Home shows a camera", "In the corner, over any app (needs the Home button service: System)", { st.homeLong == "camera" },
                     { st.homeLong = if (it) "camera" else "off" }))
@@ -1503,9 +1502,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     }))
                 if (st.musicOn) {
                     add(Note("Where it shows"))
-                    add(Toggle("Player in the menu", "▶ in the menu turns it into a small player", { st.musicMenu }, { st.musicMenu = it }))
+                    add(Toggle("Music in Control Center", "The song that's on, with play and pause; OK on it opens the player", { st.musicMenu }, { st.musicMenu = it }))
                     add(Toggle("Music in the dock", "A Music icon (move, hide and change it like an app): opens the player", { st.musicDock }, { st.musicDock = it; app.apps.reload() }))
-                    add(Adjust("  · Player buttons", "In the menu's player. White or black turn the other way round when selected", {
+                    add(Adjust("  · Player buttons", "On the music page. White or black turn the other way round when selected", {
                         when (st.musicButtons) { "white" -> "White"; "black" -> "Black"; else -> "With the theme" }
                     }, { st.musicButtons = cycle(listOf("theme", "white", "black"), st.musicButtons, it) }, { listOf("With the theme", "White", "Black") }))
                     add(Toggle("Lyrics", "The song's words beside Now Playing, in time with it. Its name, artist and length are sent to lrclib.net to find them", { st.lyricsOn }, { st.lyricsOn = it }))
@@ -1585,10 +1584,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 addAll(keyRow("Corner camera button", "Anywhere: the camera in the corner (again closes it)", { st.cornerKey }, { st.cornerKey = it }))
                 add(Note("Home and Back"))
                 add(Act("Hold Home", "What holding the Home button does, in any app", when (st.homeLong) {
-                    "recents" -> "Recent apps"; "camera" -> "Corner camera"; "library" -> "My List"; "menu" -> "The menu"; else -> "Nothing" }) {
+                    "recents" -> "Recent apps"; "camera" -> "Corner camera"; "library" -> "My List"; "menu" -> "Control Center"; else -> "Nothing" }) {
                     dialog = ThumbDialog("Hold Home", listOf("recents" to ("Recent apps" to "The open apps, like the Apple TV app switcher"),
                         "camera" to ("Corner camera" to "A live camera in the corner, over any app"), "library" to ("My List" to ""),
-                        "menu" to ("The menu" to ""), "off" to ("Nothing" to "")).map { (k, v) -> ThumbItem(v.first, v.second, null, checked = st.homeLong == k) { st.homeLong = k; tvRev.intValue++ } })
+                        "menu" to ("Control Center" to ""), "off" to ("Nothing" to "")).map { (k, v) -> ThumbItem(v.first, v.second, null, checked = st.homeLong == k) { st.homeLong = k; tvRev.intValue++ } })
                 })
                 add(Toggle("Recent apps use TV access (ADB)", "On: the exact open apps, while USB debugging is on. Off, or with USB debugging off: the apps used lately, no ADB needed",
                     { st.recentsAdb }, { st.recentsAdb = it }))

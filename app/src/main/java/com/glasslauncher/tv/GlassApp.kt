@@ -264,7 +264,6 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
             else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(r, f)
         }
         // The menu's TV numbers are ready before it first opens.
-        if (settings.menuSys) Thread { runCatching { com.glasslauncher.tv.data.SystemInfo.read(this, settings.sysCpu || settings.sysGpu) } }.apply { isDaemon = true }.start()
         if (settings.perfMode == "auto") settings.applyMode("auto")
         com.glasslauncher.tv.ui.GlassCache.res = settings.glassRes
         http = Http(this)
@@ -275,7 +274,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         icons = IconStore(this)
         packs = IconPacks(this)
         // The TV's inputs known from last time, before the dock is built (so an input's icon is there at once).
-        if (settings.menuInputs || settings.inputsDock) com.glasslauncher.tv.data.Inputs.load(this)
+        if (settings.inputsDock) com.glasslauncher.tv.data.Inputs.load(this)
         apps = AppRepository(this, settings, packs, icons).also { it.start() }
         catalogs = CatalogRepository(this, settings, http).also { it.start(scope) }
         cw = com.glasslauncher.tv.data.ContinueWatching(this, settings, http, scope).also { it.start() }
@@ -300,7 +299,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         // The TV's inputs (HDMI, CEC devices): read now and every few minutes.
         scope.launch {
             while (true) {
-                if (settings.menuInputs || settings.inputsDock) {
+                if (settings.inputsDock) {
                     val before = com.glasslauncher.tv.data.Inputs.list.value
                     val now = runCatching { com.glasslauncher.tv.data.Inputs.refresh(this@GlassApp) }.getOrDefault(before)
                     if (now != before && settings.inputsDock) apps.reload()

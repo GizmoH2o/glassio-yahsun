@@ -90,10 +90,7 @@ AMOLED black	Чёрный AMOLED
 Black on white	Чёрное на белом
 Liquid glass	Жидкое стекло
 Black AMOLED	Чёрный AMOLED
-Liquid	Жидкое
 Clear	Прозрачное
-Glass still	Неподвижное стекло
-Glass is glass	Настоящее стекло
 Custom	Своё
 Google Play is not available on this device	Google Play недоступен на этом устройстве
 This screen is not available on this device	Этот экран недоступен на этом устройстве
@@ -303,21 +300,8 @@ Menu & themes	Меню и темы
 Theme	Тема
 One look for the Apps folder, its icons and the menu	Единый вид папки приложений, её значков и меню
 Menu	Меню
-The Apple TV-style menu at the settings button	Меню кнопки настроек
-Opens when you go up to it	Открывается при подъёме к нему
-Opens with OK	Открывается по OK
-Off (OK opens Settings)	Выкл (OK открывает настройки)
-Menu look	Вид меню
-Clock in the menu	Часы в меню
-Date in the menu	Дата в меню
-Weather in the menu	Погода в меню
-City in the menu	Город в меню
 Live TV tab and Following	Вкладка ТВ-каналы и «Отслеживаемое»
-Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)	Ваши IPTV-каналы с полной программой, команды и передачи, за которыми вы следите (в меню)
 Library tab	Вкладка Библиотека
-Android settings in the menu	Настройки Android в меню
-Wi-Fi in the menu	Wi-Fi в меню
-Themes in the menu	Темы в меню
 Library	Библиотека
 Trakt watchlist in the Library	Список Trakt в библиотеке
 Needs Trakt (Continue Watching)	Нужен Trakt (Продолжить просмотр)
@@ -556,26 +540,19 @@ and enter	и введите
 TV	ТВ
 Input	Вход
 TV inputs	Входы ТВ
-Quick settings	Быстрые настройки
 Sleep timer	Таймер сна
 Sleep timer off	Таймер сна выключен
-Volume · 	Громкость ·
 Unmute	Включить звук
 Mute	Без звука
 The TV's settings	Настройки ТВ
-Bluetooth & remotes	Bluetooth и пульты
 Picture	Изображение
-picture settings	настройки изображения
 Sound	Звук
-sound settings	настройки звука
 Background	Фон
 Choose a picture first: Settings › Look & motion	Сначала выберите картинку: Настройки › Вид и движение
 Choose a video first: Settings › Look & motion	Сначала выберите видео: Настройки › Вид и движение
 Following	Отслеживаемое
 Glassio settings	Настройки Glassio
 Android settings	Настройки Android
-Themes	Темы
-Focus plate	Подложка выбора
 White	Белая
 Glass	Стекло
 Title backdrops	Фоны титулов
@@ -762,7 +739,6 @@ Saves a backup in Downloads once a week, locked with your code	Раз в нед�
 Weekly backup on	Еженедельная копия включена
 Weekly backup off	Еженедельная копия выключена
 Storage	Память
-What Glassio keeps on this TV	Что Glassio хранит на этом телевизоре
 Recordings	Записи
 TV guide	Телегид
 Pictures and other temporary files	Изображения и другие временные файлы
@@ -806,7 +782,6 @@ This trailer won't play on the TV	Этот трейлер не воспроиз�
 Colour from the picture	Цвет из изображения
 Home's dark background picks up a little colour from the selected title	Тёмный фон главного экрана принимает оттенок выбранного тайтла
 Following tab	Вкладка «Подписки»
-The teams and shows you follow, in the top bar. Off, it's in the menu.	Команды и передачи, на которые вы подписаны, на верхней панели. Выкл.: в меню.
 Save a problem report	Сохранить отчёт о проблеме
 Glassio's version, settings and recent log for looking into a problem, with accounts, links and addresses taken out. Saved in Downloads	Версия, настройки и недавний журнал Glassio для изучения проблемы, без учётных записей, ссылок и адресов. Сохраняется в «Загрузки»
 Making the report…	Создание отчёта…
@@ -863,7 +838,6 @@ For You	Для вас
 Picked on this TV from what you watch	Подобрано на этом ТВ по тому, что вы смотрите
 A row picked on this TV from what you watch and save. It sends nothing anywhere	Ряд, подобранный на этом ТВ по тому, что вы смотрите и сохраняете. Ничего никуда не отправляет
 Today page	Страница «Сегодня»
-Your matches, new episodes, recordings and what's set for today, with the weather: in the menu, and at the front of At a glance in the morning	Ваши матчи, новые серии, записи и то, что запланировано на сегодня, с погодой: в меню и утром в начале «Коротко»
 Open Today in the morning	Открывать «Сегодня» утром
 The first time Home shows after 5 a.m., Today opens by itself	Когда главный экран впервые появляется после 5 утра, «Сегодня» открывается само
 Good morning	Доброе утро
@@ -974,7 +948,6 @@ Today and the next four days, for the weather's city (Look › Clock and weather
 Set the weather's city first (Look › Clock and weather)	Сначала укажите город для погоды (Вид › Часы и погода)
 Set its address and token first: Settings › Remote and devices › Home Assistant	Сначала задайте адрес и токен: Настройки › Пульт и устройства › Home Assistant
 Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching).	Профили: настройки главной для каждого. Переключайте кнопкой профиля вверху (круглая буква). Аккаунты Nuvio, Stremio и Trakt принадлежат ТВ: каждый профиль выбирает, какие читает его «Продолжить просмотр» (Настройки › Главная › Продолжить просмотр).
-Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)	Температура, условия, макс. / мин., влажность и ветер (Часы и погода)
 Sign in to your Nuvio account (Settings › Accounts and system › Accounts) to see what you're watching in the official Nuvio app	Войдите в аккаунт Nuvio (Настройки › Аккаунты и система › Аккаунты), чтобы видеть просмотр из официального приложения
 Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio	Войдите в аккаунт Stremio (Настройки › Аккаунты и система › Аккаунты), чтобы видеть просмотр из Stremio
 How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	Как это работает: Nuvio Legacy пишет просмотр в журнал ТВ (титул, серия, позиция). Glassio читает журнал через отладочное соединение самого ТВ (ADB), поэтому один раз нужен ADB: Настройки › Аккаунты и система › Кнопка «Домой» и доступ к ТВ. Ничего не покидает ТВ.
@@ -986,7 +959,6 @@ More look settings	Другие настройки вида
 Rows on Home	Ряды на Главной
 Posters and cards	Постеры и карточки
 Apps and icons	Приложения и значки
-Top menu	Верхнее меню
 Connection	Соединение
 Sound and captions	Звук и субтитры
 Guide health	Состояние программы
@@ -1376,7 +1348,6 @@ Settings in panels, in Live TV too	Настройки в панелях, и в �
 The selected card lifts and leans, with no outline	Выбранная карточка приподнимается и наклоняется, без рамки
 Use the Apple TV look	Включить вид Apple TV
 Who's watching	Кто смотрит
-Quick panel	Быстрая панель
 Record	Записать
 Recording set	Запись назначена
 Remind me	Напомнить
@@ -1573,7 +1544,6 @@ Your guest Wi-Fi's QR code	QR-код вашего гостевого Wi-Fi
 Hide the top bar	Скрывать верхнюю панель
 As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Как на Apple TV: вкладки, часы и кнопки не мешают и опускаются, когда вы поднимаетесь к ним. «Назад» на странице сначала ведёт к ним
 Button names	Названия кнопок
-The round buttons at the top right say what they are (Inbox, Quick panel, Who's watching, Menu) while selected	Круглые кнопки справа вверху подписаны, когда выбраны (Входящие, Быстрая панель, Кто смотрит, Меню)
 App tiles	Плитки приложений
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Ваши приложения на главной со стеклянной темой. Стекло: живое стекло, картинка видна сквозь каждую плитку, как в доке первого Glassio. Матовое: матовая пластина темы, как в папке приложений (легче для медленного ТВ)
 Frosted	Матовое
@@ -1683,8 +1653,6 @@ Camera name	Название камеры
 Door, Garden…	Дверь, Сад…
 No cameras yet: find them on your network or add a link above. From the phone page you can also add, rename and remove them.	Камер пока нет: найдите их в сети или добавьте ссылку выше. Со страницы на телефоне их тоже можно добавлять, переименовывать и удалять.
 Where they show	Где показывать
-Camera in the menu	Камера в меню
-Live view in the menu, like Apple TV (◀ ▶ switches camera)	Живая картинка в меню, как на Apple TV (◀ ▶ переключает камеру)
 Move cameras	Поворачивать камеры
 Hold OK on the camera: the arrows turn it, OK switches to zoom, Back is done. For cameras that can move (ONVIF, or through Home Assistant)	Удерживайте OK на камере: стрелки поворачивают, OK переключает на зум, «Назад» — готово. Для поворотных камер (ONVIF или через Home Assistant)
 Hold Home shows a camera	Удержание «Домой» показывает камеру
@@ -1762,12 +1730,9 @@ Needs TV access (ADB, System) to read the music apps: press to try again	Нуж�
 Music on	Музыка включена
 Allow TV access (ADB) first: Glassio settings → System	Сначала разрешите доступ к ТВ (ADB): настройки Glassio → Система
 Where it shows	Где показывать
-Player in the menu	Плеер в меню
-▶ in the menu turns it into a small player	▶ в меню превращает его в маленький плеер
 Music in the dock	Музыка в доке
 A Music icon (move, hide and change it like an app): opens the player	Значок «Музыка» (перемещайте, скрывайте и меняйте как приложение): открывает плеер
 Player buttons	Кнопки плеера
-In the menu's player. White or black turn the other way round when selected	В плеере меню. Белые и чёрные меняются местами при выборе
 Black	Чёрная
 With the theme	Как в теме
 Lyrics	Текст песни
@@ -1811,7 +1776,6 @@ Home and Back	«Домой» и «Назад»
 Hold Home	Удержание «Домой»
 What holding the Home button does, in any app	Что делает удержание кнопки «Домой» в любом приложении
 Corner camera	Камера в углу
-The menu	Меню
 Nothing	Ничего
 The open apps, like the Apple TV app switcher	Открытые приложения, как переключатель на Apple TV
 A live camera in the corner, over any app	Живая камера в углу, поверх любого приложения
@@ -2136,3 +2100,51 @@ Directed by	Режиссёр:
 Season	Сезон
 episodes	серий
 Out	Выйдет
+Clear Glass	Прозрачное стекло
+Bluetooth	Bluetooth
+Picture, sound	Изображение, звук
+Not connected	Не подключено
+On a cable	По кабелю
+Control Center	Пункт управления
+Pause	Пауза
+Teams and shows	Команды и шоу
+All settings	Все настройки
+Volume down	Тише
+Volume up	Громче
+The TV sleeps at	ТВ уснёт в
+Pick when the TV goes to sleep	Выберите, когда ТВ уснёт
+15 min more	Ещё 15 мин
+No inputs found	Входы не найдены
+Nothing plugged in	Ничего не подключено
+Watching now	Смотрит сейчас
+All profiles	Все профили
+Changing the profile leaves Kids mode	Смена профиля выключит детский режим
+Brightness, colour, HDR	Яркость, цвет, HDR
+Speakers, soundbar, surround	Динамики, саундбар, объёмный звук
+Apps, accounts, storage	Приложения, аккаунты, память
+OK: all cameras	OK: все камеры
+Nothing is playing. Pick a music app to start something.	Ничего не играет. Выберите музыкальное приложение.
+No music app on this TV (Spotify, YouTube Music, Apple Music…)	На этом ТВ нет музыкальных приложений (Spotify, YouTube Music, Apple Music…)
+Full screen	Во весь экран
+Music apps	Музыкальные приложения
+Tabs and Control Center	Вкладки и пункт управления
+Weather in Control Center	Погода в пункте управления
+Cameras in Control Center	Камеры в пункте управления
+Music in Control Center	Музыка в пункте управления
+Your matches, new episodes, recordings and what's set for today, with the weather: in Control Center, and at the front of At a glance in the morning	Ваши матчи, новые серии, записи и планы на сегодня, с погодой: в пункте управления, а утром — в начале ряда с краткой сводкой
+The round buttons at the top right say what they are (Inbox, Control Center) while selected	Круглые кнопки справа вверху подписаны (Входящие, Пункт управления), когда выбраны
+Your IPTV channels with a full guide, and the teams and shows you follow	Ваши каналы IPTV с полной программой, а также команды и шоу, за которыми вы следите
+The teams and shows you follow, in the top bar. Off, it's in Control Center.	Команды и шоу, за которыми вы следите, в верхней панели. Выкл.: в пункте управления.
+At its top. Off: the date (the weather's city is under Look › Clock and weather)	Вверху. Выкл.: дата (город — в разделе Вид › Часы и погода)
+A tile in Control Center, the profile's button at the top right	Плитка в пункте управления (кнопка профиля справа вверху)
+What Glassio keeps on this TV, and how full the TV is	Что Glassio хранит на этом ТВ и насколько он заполнен
+Memory	Оперативная память
+A tile that opens the live view (◀ ▶ switches camera)	Плитка с живым видео (◀ ▶ переключает камеру)
+The song that's on, with play and pause; OK on it opens the player	Играющая песня с кнопкой паузы; OK открывает плеер
+Switch apps	Смена приложения
+Remotes, audio	Пульты, звук
+What's on for you	Ваш день
+On the music page. White or black turn the other way round when selected	На странице музыки. Белые и чёрные кнопки меняются цветами при выборе
+Shuffle	Вперемешку
+Previous	Предыдущий
+Stop	Стоп

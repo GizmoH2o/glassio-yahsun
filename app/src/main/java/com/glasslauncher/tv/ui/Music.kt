@@ -169,7 +169,7 @@ object MusicUi {
     /** Whether the music page takes the home screen now. */
     fun stageOn(st: com.glasslauncher.tv.data.Settings, song: NowPlaying.Track?): Boolean =
         song != null && ((st.musicOn && st.musicMode && stageAllowed(st)) || forced.value)
-    /** The dock's Music icon: the music page if something plays, else the menu's music page (the apps). */
+    /** The dock's Music icon: the music page if something plays, else Control Center's music page (the apps). */
     fun openFromDock(app: com.glasslauncher.tv.GlassApp) {
         if (NowPlaying.track.value != null) { forced.value = true; focusRev.intValue++ }
         else { openInMenu.value = true; app.requestSettings.intValue = 100; app.requestSettingsRev.intValue++ }
@@ -631,69 +631,76 @@ fun MusicStage(app: GlassApp, s: Float, heroFocus: FocusRequester, firstTile: Fo
     }
 }
 
-/** The menu's music page (▶ from the menu, or the dock's Music icon): a small player like Apple's. */
+/**
+ * Control Center's music page: the song with its artwork large, how far it is, the buttons, then Now Playing over the
+ * whole screen and the music apps. With nothing on, or asked for ([pick]): the music apps on this TV as cards.
+ */
 @Composable
-fun MusicMenuPage(app: GlassApp, s: Float, light: Boolean, first: FocusRequester, onBack: () -> Unit, onApps: () -> Unit) {
+internal fun MusicPage(s: Float, pick: Boolean, req: (String) -> Modifier, back: () -> Unit, onApps: () -> Unit, onClose: () -> Unit) {
     val t by NowPlaying.track.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val ink = if (light) Color(0xFF111114) else Color.White
+    val th = LocalTheme.current
     val tr = t
-    Column(Modifier.fillMaxWidth().padding(horizontal = (10 * s).dp, vertical = (4 * s).dp)
-        .onKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) false else false }) {
-        Text("Music", color = ink.copy(alpha = 0.6f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (0.8f * s).sp,
-            modifier = Modifier.padding(bottom = (8 * s).dp))
-        if (tr == null) {
-            Text("Nothing is playing. Pick a music app to start something.", color = ink.copy(alpha = 0.7f), fontSize = (10 * s).sp)
-            Spacer(Modifier.height((10 * s).dp))
-            val apps = installedMusicApps(ctx)
-            if (apps.isEmpty()) Text("No music app on this TV (Spotify, YouTube Music, Apple Music…)", color = ink.copy(alpha = 0.5f), fontSize = (9 * s).sp)
-            apps.forEachIndexed { i, (pkg, name) ->
-                Box(Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(RoundedCornerShape((Ds.R_ROW * s).dp))
-                    .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
-                    .menuLit(light).tvPress(onKey = { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onBack(); true } else false },
-                        onClick = { openMusicApp(ctx, pkg) })
-                    .padding(horizontal = (10 * s).dp, vertical = (8 * s).dp)) {
-                    Text(name, color = ink, fontSize = (11 * s).sp, fontWeight = FontWeight.Medium)
+    val firstOne = if (pick) "first:apps" else "first:music"
+    if (tr == null || pick) {
+        val apps = remember { installedMusicApps(ctx) }
+        if (tr == null) Text(Lang.tr(if (apps.isEmpty()) "No music app on this TV (Spotify, YouTube Music, Apple Music…)" else "Nothing is playing. Pick a music app to start something."),
+            color = th.text2, fontSize = (12 * s).sp, modifier = Modifier.padding(horizontal = (4 * s).dp).then(if (apps.isEmpty()) req(firstOne).leftIs(back).focusable() else Modifier))
+        Column(verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+            apps.take(10).chunked(2).forEachIndexed { r, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+                    row.forEachIndexed { c, (pkg, name) ->
+                        CcPlate(Modifier.weight(1f).height((64 * s).dp).then(if (c == 0) Modifier.leftIs(back) else Modifier)
+                            .then(if (r == 0 && c == 0) req(firstOne) else Modifier), (20 * s).dp, onClick = { onClose(); openMusicApp(ctx, pkg) }) { ink, _, _ ->
+                            Row(Modifier.padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                                ServiceIcon(pkg, 2.6f * s)
+                                Spacer(Modifier.width((10 * s).dp))
+                                Text(name, color = ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            if (apps.isEmpty()) Box(Modifier.size(1.dp).focusRequester(first).focusable())
-            return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val img = remember(tr.art) { tr.art?.asImageBitmap() }
-            Box(Modifier.size((58 * s).dp).clip(RoundedCornerShape((8 * s).dp)).background(ink.copy(alpha = 0.08f))) {
-                if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-            Spacer(Modifier.width((10 * s).dp))
-            Column(Modifier.weight(1f)) {
-                Text(tr.title, color = ink, fontSize = (11.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tr.artist, color = ink.copy(alpha = 0.6f), fontSize = (9.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(NowPlaying.appLabel(tr.pkg), color = ink.copy(alpha = 0.4f), fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val img = remember(tr.art) { tr.art?.asImageBitmap() }
+        Box(Modifier.size((112 * s).dp).clip(RoundedCornerShape((20 * s).dp)).background(ccRest()), contentAlignment = Alignment.Center) {
+            if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Text("♪", color = th.text2, fontSize = (34 * s).sp)
         }
-        Spacer(Modifier.height((9 * s).dp))
-        val p = progressOf(tr)
-        Box(Modifier.fillMaxWidth().height((3 * s).dp).clip(RoundedCornerShape(50)).background(ink.copy(alpha = 0.2f))) {
-            Box(Modifier.fillMaxWidth(p).height((3 * s).dp).background(ink))
-        }
-        Spacer(Modifier.height((10 * s).dp))
-        val shuffled = NowPlaying.shuffled.value
-        val look = app.settings.musicButtons
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            val left = Modifier.onKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onBack(); true } else false }
-            MusicButton((26 * s).dp, look, light, left, active = shuffled, onOff = true, onClick = { NowPlaying.shuffle(ctx, !shuffled) }) { shuffleGlyph(it) }
-            MusicButton((26 * s).dp, look, light, onClick = { NowPlaying.previous() }) { skipGlyph(it, false) }
-            MusicButton((34 * s).dp, look, light, Modifier.focusRequester(first), onClick = { NowPlaying.playPause() }) { playGlyph(it, tr.playing) }
-            MusicButton((26 * s).dp, look, light, onClick = { NowPlaying.next() }) { skipGlyph(it, true) }
-            MusicButton((26 * s).dp, look, light, onClick = { NowPlaying.stop() }) { stopGlyph(it) }
-            MusicButton((26 * s).dp, look, light, onClick = onApps) { listGlyph(it) }
+        Spacer(Modifier.width((14 * s).dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr.title, color = th.ink, fontSize = (16 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tr.artist, color = th.text2, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(NowPlaying.appLabel(tr.pkg), color = th.text2, fontSize = (11 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-/** A light background on the focused row (the menu's own look). */
-@Composable
-private fun Modifier.menuLit(light: Boolean): Modifier {
-    var f by remember { mutableStateOf(false) }
-    return this.onFocusChanged { f = it.isFocused }.background((if (light) Color(0xFF111114) else Color.White).copy(alpha = if (f) 0.18f else 0.05f))
+    if (tr.duration > 0) {
+        val p = progressOf(tr)
+        Box(Modifier.fillMaxWidth().height((4 * s).dp).clip(CircleShape).background(th.ink.copy(alpha = 0.2f))) {
+            Box(Modifier.fillMaxWidth(p).height((4 * s).dp).background(LocalAccent.current))
+        }
+    }
+    val shuffled = NowPlaying.shuffled.value
+    @Composable fun Key(name: String, big: Boolean, modifier: Modifier, dim: Boolean = false, onClick: () -> Unit, glyph: DrawScope.(Color) -> Unit) {
+        val d = (if (big) 50 else 38) * s
+        CcPlate(modifier.size(d.dp), (d / 2).dp, rest = ccRaised(), grow = 1.1f, name = name, onClick = onClick) { ink, _, _ ->
+            Canvas(Modifier.align(Alignment.Center).size((d * 0.42f).dp)) { glyph(if (dim) ink.copy(alpha = 0.45f) else ink) }
+            if (name == "Shuffle" && !dim) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (4 * s).dp).size((3.5f * s).dp).clip(CircleShape).background(ink))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = (4 * s).dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Key("Shuffle", false, Modifier.leftIs(back), dim = !shuffled, onClick = { NowPlaying.shuffle(ctx, !shuffled) }) { shuffleGlyph(it) }
+        Key("Previous", false, Modifier, onClick = { NowPlaying.previous() }) { skipGlyph(it, false) }
+        Key(if (tr.playing) "Pause" else "Play", true, req("first:music"), onClick = { NowPlaying.playPause() }) { playGlyph(it, tr.playing) }
+        Key("Next", false, Modifier, onClick = { NowPlaying.next() }) { skipGlyph(it, true) }
+        Key("Stop", false, Modifier, onClick = { NowPlaying.stop() }) { stopGlyph(it) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+        WideButton("Full screen", s, Modifier.weight(1f).leftIs(back)) { onClose(); MusicUi.fullOpen.value = true }
+        WideButton("Music apps", s, Modifier.weight(1f)) { onApps() }
+    }
 }

@@ -266,19 +266,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             openWho()
         }
     }
+    var menuOpen by remember { mutableStateOf(false) }
+    /** Whether it was opened from its button in the top bar: closing it goes back there. */
+    var menuFromBar by remember { mutableStateOf(false) }
+    // Kids mode: Control Center only after the PIN.
+    val openCc: () -> Unit = { if (!menuOpen) askPin { menuFromBar = false; menuOpen = true } }
     LaunchedEffect(Unit) {
         var seenPanel = QuickAsk.panel.intValue
-        androidx.compose.runtime.snapshotFlow { QuickAsk.panel.intValue }.collect { n -> if (n != seenPanel) { seenPanel = n; dialog = QuickPanelState } }
-    }
-    // Control Center's Who's watching: the profiles (once its panel has gone).
-    LaunchedEffect(Unit) {
-        var seenAsk = QuickAsk.profiles.intValue
-        androidx.compose.runtime.snapshotFlow { QuickAsk.profiles.intValue }.collect { n ->
-            if (n == seenAsk) return@collect
-            seenAsk = n
-            delay(120)
-            openWho()
-        }
+        androidx.compose.runtime.snapshotFlow { QuickAsk.panel.intValue }.collect { n -> if (n != seenPanel) { seenPanel = n; onScreenAsked(Screen.Home); openCc() } }
     }
     val backdropS = remember { mutableStateOf<String?>(null) }
     var backdrop by backdropS
@@ -435,11 +430,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     val folderFocus = remember { FocusRequester() }
     var pickerFor by remember { mutableStateOf<AppEntry?>(null) }
     var folderOpen by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
     val gearReq = remember { FocusRequester() }
     val bellReq = remember { FocusRequester() }
-    // Just closed: focus can pass over the settings button on its way back, which must not open it again.
-    var menuClosedAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var folderMoving by remember { mutableStateOf<String?>(null) }
     val tileFocus = remember { HashMap<String, FocusRequester>() }
     /** How far down the home page is (0..1): the clock, weather and settings button fade out under the rows. */
@@ -649,7 +641,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     LaunchedEffect(app.requestSettingsRev.intValue) {
         val c = app.requestSettings.intValue
         when {
-            c == 100 -> { onScreen(Screen.Home); menuOpen = true; app.requestSettings.intValue = -1 }
+            c == 100 -> { onScreen(Screen.Home); openCc(); app.requestSettings.intValue = -1 }
             c == 101 -> { menuOpen = false; onScreen(Screen.Library); app.requestSettings.intValue = -1 }
             c == 102 -> { menuOpen = false; onScreen(Screen.LiveTv); app.requestSettings.intValue = -1 }
             c == 103 -> { menuOpen = false; onScreen(Screen.Following); app.requestSettings.intValue = -1 }
@@ -657,7 +649,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             c >= 0 -> { settingsCat = c; settingsTurn++; onScreen(Screen.Settings); app.requestSettings.intValue = -1 }
         }
     }
-    // The menu opened: Live TV's and Following's pages read ahead, so either opens at once.
+    // Control Center opened: Live TV's and Following's pages read ahead, so either opens at once.
     LaunchedEffect(menuOpen) { if (menuOpen && settings.menuLive) prefetchLive(app) }
     LaunchedEffect(app.requestFolder.value) { if (app.requestFolder.value) { folderOpen = true; app.requestFolder.value = false } }
     // Back on the home screen: the library rows read again (at most once a minute).
@@ -862,20 +854,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
                     CompositionLocalProvider(LocalTopNames provides settings.topNames) {
-                    TopBar(app, s, gearReq, bellReq, onSettings = { onScreen(Screen.Settings) }, onMenu = { pressed ->
-                        // Kids mode: the menu only when asked for (OK on the button), and after the PIN.
-                        if (settings.kidsMode) { if (pressed && !menuOpen) askPin { menuOpen = true } }
-                        else if (!menuOpen && (pressed || android.os.SystemClock.uptimeMillis() - menuClosedAt > 400)) menuOpen = true
-                    }, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
-                        onProfile = { openWho() },
-                        onQuick = { dialog = QuickPanelState },
-                        // Motion › Apple TV: one button for all four, Settings one press down. (Kids mode keeps its own, behind the PIN.)
-                        onMine = if (!appleMotion() || settings.kidsMode) null else ({ dialog = MenuDialog(app.profiles.current().name, buildList {
-                            add("Who's watching" to { openWho() })
-                            add("Settings" to { onScreen(Screen.Settings) })
-                            add("Quick panel" to { dialog = QuickPanelState })
-                            if (settings.menuMode != "off") add("Menu" to { menuOpen = true })
-                        }) }), keepShown = tabFocused, onInbox = { inboxOpen = true })
+                    TopBar(app, s, gearReq, bellReq, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
+                        onMine = { askPin { menuFromBar = true; menuOpen = true } }, keepShown = tabFocused, onInbox = { inboxOpen = true })
                     }
                     TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
@@ -923,23 +903,18 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                 }
             }
             if (screen == Screen.Home && !folderOpen) UpdateBanner(app, s, Modifier.align(Alignment.TopEnd).padding(end = (34 * s).dp))
-            // The menu slides in by itself; on closing it slides back out to the right as it fades.
-            val menuSlide = with(androidx.compose.ui.platform.LocalDensity.current) { (40 * s).dp.toPx() }
-            Presence(if (screen == Screen.Home && menuOpen) true else null, 0, if (motionOff) Motion.PLAIN_MS else 200, Modifier.align(Alignment.TopEnd),
-                transform = { k, leaving -> if (leaving) { alpha = k; if (!motionOff) translationX = (1f - k) * menuSlide } }) {
-            SideMenu(
-                app, s,
-                onClose = {
-                    menuClosedAt = android.os.SystemClock.uptimeMillis()
-                    menuOpen = false
-                    scope.launch { delay(30); runCatching { heroFocus.requestFocus() } }
-                },
-                onLibrary = { menuClosedAt = android.os.SystemClock.uptimeMillis(); menuOpen = false; onScreen(Screen.Library) },
-                onLiveTv = { menuClosedAt = android.os.SystemClock.uptimeMillis(); menuOpen = false; onScreen(Screen.LiveTv) },
-                onFollowing = { menuClosedAt = android.os.SystemClock.uptimeMillis(); menuOpen = false; onScreen(Screen.Following) },
-                onSettings = { menuClosedAt = android.os.SystemClock.uptimeMillis(); menuOpen = false; onScreen(Screen.Settings) },
-                onToday = { menuClosedAt = android.os.SystemClock.uptimeMillis(); menuOpen = false; onScreen(Screen.Today) },
-            )
+            Presence(if (screen == Screen.Home && menuOpen) true else null, if (motionOff) Motion.PLAIN_MS else 220, if (motionOff) Motion.PLAIN_MS else 180, Modifier.fillMaxSize(),
+                transform = { k, _ -> alpha = k }) {
+                ControlCenter(app, s, isOpen = { menuOpen },
+                    onClose = {
+                        menuOpen = false
+                        val to = if (menuFromBar) gearReq else heroFocus
+                        scope.launch { delay(30); runCatching { to.requestFocus() } }
+                    },
+                    // Open, so the PIN (Kids mode) has been given.
+                    onScreen = { to -> menuOpen = false; onScreenAsked(to) },
+                    onProfile = { to -> menuOpen = false; switchProfile(app, ctx, to) },
+                    onProfiles = { menuOpen = false; dialog = profileMenu(app, ctx, { it() }) { d -> scope.launch { delay(80); dialog = d } } })
             }
             PageLayer(if (screen == Screen.Settings) Screen.Settings else null, motionOff) {
                 // Asked for while it's open: made again on that page.
@@ -1667,30 +1642,9 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
 // ───────────────────────────── top bar ─────────────────────────────
 
 @Composable
-private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: FocusRequester, onSettings: () -> Unit, onMenu: (pressed: Boolean) -> Unit, modifier: Modifier,
-                   onProfile: () -> Unit = {}, onQuick: () -> Unit = {}, onMine: (() -> Unit)? = null, keepShown: Boolean = false, onInbox: () -> Unit = {}) {
+private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: FocusRequester, modifier: Modifier,
+                   onMine: () -> Unit, keepShown: Boolean = false, onInbox: () -> Unit = {}) {
     val settings = app.settings
-    // The settings button opens the menu (as soon as it is selected, or with OK), or Settings when the menu is off.
-    // A key pressed on it (OK, or Up again when it is already selected) always opens it: that is never by accident.
-    val gearClick = if (settings.menuMode == "off") onSettings else { { onMenu(true) } }
-    val gearUp: () -> Boolean = { if (settings.menuMode == "auto") { onMenu(true); true } else false }
-    // Only when you went up to it: focus can also land there by itself when Glassio starts or comes back.
-    val since = remember { android.os.SystemClock.uptimeMillis() }
-    // Still on the button a moment later (it was just closed, or the TV was busy): that's on purpose, open it.
-    var gearOn by remember { mutableStateOf(false) }
-    // Not in Kids mode: the menu there only with OK (and the PIN), never by staying on the button.
-    LaunchedEffect(gearOn) {
-        if (gearOn && settings.menuMode == "auto" && !settings.kidsMode) {
-            delay(450)
-            // A key brought the focus here (not the system, handing it to the first thing on screen as Glassio starts).
-            if (gearOn && android.os.SystemClock.uptimeMillis() - since > 1200 && System.currentTimeMillis() - app.interaction.longValue < 2500) onMenu(true)
-        }
-    }
-    val gearFocus: (Boolean) -> Unit = {
-        gearOn = it
-        if (it && settings.menuMode == "auto" && android.os.SystemClock.uptimeMillis() - since > 1200 &&
-            System.currentTimeMillis() - app.interaction.longValue < 2500) onMenu(false)
-    }
     val time by produceState(clockText(settings.clock24h), settings.clock24h) {
         while (true) { value = clockText(settings.clock24h); delay(10_000) }
     }
@@ -1753,12 +1707,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
                 BellButton(s, onInbox, bellReq) { barFocused = it }
-                if (onMine != null) ProfileButton(app, s, onMine, gearReq) { barFocused = it }
-                else {
-                QuickButton(s, onQuick) { barFocused = it }
-                ProfileButton(app, s, onProfile) { barFocused = it }
-                GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
-                }
+                ProfileButton(app, s, onMine, gearReq) { barFocused = it }
             }
             weatherRow()
         } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
@@ -1768,12 +1717,7 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 NowBadge(app, s)
                 UpdateDot(app, s) { barFocused = it }
                 BellButton(s, onInbox, bellReq) { barFocused = it }
-                if (onMine != null) ProfileButton(app, s, onMine, gearReq) { barFocused = it }
-                else {
-                QuickButton(s, onQuick) { barFocused = it }
-                ProfileButton(app, s, onProfile) { barFocused = it }
-                GearButton(s, if (settings.menuMode == "off") "Settings" else "Menu", gearClick, gearReq, gearUp) { barFocused = it; gearFocus(it) }
-                }
+                ProfileButton(app, s, onMine, gearReq) { barFocused = it }
             }
         }
     }
@@ -1876,35 +1820,13 @@ fun UpdateBanner(app: GlassApp, s: Float, modifier: Modifier) {
 private fun dateText(): String =
     java.text.SimpleDateFormat("d MMM ''yy", Lang.locale()).format(java.util.Date()).uppercase()
 
-@Composable
-private fun GearButton(s: Float, name: String, onClick: () -> Unit, req: FocusRequester, onUp: () -> Boolean = { false }, onFocus: (Boolean) -> Unit) {
-    // tvOS 26 top-right button: a small glass circle with the gearshape glyph; selected it turns white.
-    var focused by remember { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.16f else 1f, spring(0.8f, 900f), label = "gear")
-    val lit = animateFloatAsState(if (focused) 1f else 0f, tween(120), label = "gearLit")
-    Box(Modifier.size((20 * s).dp)) {
-    TopName(name, s, focused)
-    Box(
-        Modifier.fillMaxSize()
-            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-            .focusRequester(req)
-            .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .tvPress(onKey = { ev -> ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && onUp() }, onClick = onClick)
-            .semantics { contentDescription = Lang.tr(name) },
-        contentAlignment = Alignment.Center,
-    ) {
-        SlidersGlyph(Modifier.fillMaxSize(), Color.White) { lit.value }
-    }
-    }
-}
-
 /** A small glass circle in the top bar, white when selected ([content] gets whether it is), its [name] under it then. */
 @Composable
-private fun TopCircle(s: Float, name: String, onClick: () -> Unit, onFocus: (Boolean) -> Unit, req: FocusRequester? = null, content: @Composable (Boolean) -> Unit) {
+private fun TopCircle(s: Float, name: String, onClick: () -> Unit, onFocus: (Boolean) -> Unit, req: FocusRequester? = null, atEnd: Boolean = false, content: @Composable (Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.16f else 1f, spring(0.8f, 900f), label = "topCircle")
     Box(Modifier.size((20 * s).dp)) {
-    TopName(name, s, focused)
+    TopName(name, s, focused, atEnd)
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
@@ -1922,17 +1844,17 @@ private fun TopCircle(s: Float, name: String, onClick: () -> Unit, onFocus: (Boo
 
 /**
  * The name of a round button of the top bar, under it while it's selected (Settings › Clock & glass › Button names):
- * icons alone didn't say that the switch is the quick panel or that the sliders open the menu. Drawn past the
+ * icons alone don't say what they open. Drawn past the
  * button's own bounds, so the bar doesn't move.
  */
 @Composable
-private fun BoxScope.TopName(name: String, s: Float, shown: Boolean) {
+private fun BoxScope.TopName(name: String, s: Float, shown: Boolean, atEnd: Boolean) {
     if (!LocalTopNames.current) return
     val a by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 160 else 100), label = "topName")
     if (a <= 0.01f) return
     Text(
         name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-        modifier = Modifier.align(Alignment.TopCenter).wrapContentSize(Alignment.TopCenter, unbounded = true)
+        modifier = (if (atEnd) Alignment.TopEnd else Alignment.TopCenter).let { Modifier.align(it).wrapContentSize(it, unbounded = true) }
             .offset(y = (26 * s).dp).graphicsLayer { alpha = a }
             .clip(Ds.Pill).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = (7 * s).dp, vertical = (2.5f * s).dp),
     )
@@ -1949,21 +1871,6 @@ internal fun fittingParts(parts: List<String>, fits: (String) -> Boolean): Strin
 
 /** Settings › Clock & glass › Button names, for the top bar's buttons. */
 internal val LocalTopNames = androidx.compose.runtime.compositionLocalOf { true }
-
-/** The quick panel's button (inputs, sleep timer, volume): a switch glyph. */
-@Composable
-private fun QuickButton(s: Float, onClick: () -> Unit, onFocus: (Boolean) -> Unit) = TopCircle(s, "Quick panel", onClick, onFocus) { focused ->
-    val c = if (focused) Color.Black else Color.White
-    androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {
-        val w = size.width; val h = size.height
-        val sw = w * 0.13f
-        val track = androidx.compose.ui.geometry.Size(w, h * 0.56f)
-        val top = (h - track.height) / 2
-        drawRoundRect(c, topLeft = androidx.compose.ui.geometry.Offset(0f, top), size = track,
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(track.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-        drawCircle(c, radius = track.height / 2 - sw * 1.3f, center = androidx.compose.ui.geometry.Offset(w - track.height / 2, h / 2))
-    }
-}
 
 /** The inbox (Inbox): a bell, with a red dot while there's something not seen. */
 @Composable
@@ -1988,63 +1895,14 @@ private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFoc
     }
 }
 
-/** Who's watching: the profile on's first letter. */
+/** Control Center: the profile on's first letter. */
 @Composable
-private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, req: FocusRequester? = null, onFocus: (Boolean) -> Unit) =
-    TopCircle(s, if (req != null) "Profile" else "Who's watching", onClick, onFocus, req) { _ ->
+private fun ProfileButton(app: GlassApp, s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) =
+    TopCircle(s, "Control Center", onClick, onFocus, req, atEnd = true) { _ ->
     val name = app.profiles.current().name
     // On the profile's own colour (its accent), as a streaming app's profile picture.
     Box(Modifier.size((15 * s).dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {
         Text(name.take(1).uppercase(), color = Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** Settings glyph: three sliders in a rounded square. */
-@Composable
-private fun SlidersGlyph(modifier: Modifier, outline: Color, litOf: () -> Float = { 0f }) {
-    // The highlight is read while drawing: animating it redraws the glyph, it never recomposes.
-    androidx.compose.foundation.Canvas(modifier) {
-        val lit = litOf()
-        val w = size.minDimension
-        val sw = w * 0.085f
-        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = sw, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        val tl = androidx.compose.ui.geometry.Offset(sw / 2, sw / 2)
-        val sz = androidx.compose.ui.geometry.Size(w - sw, w - sw)
-        val cr = androidx.compose.ui.geometry.CornerRadius(w * 0.26f)
-        // Selected: the square fills white and the sliders turn dark.
-        if (lit > 0.01f) drawRoundRect(Color.White.copy(alpha = lit), topLeft = tl, size = sz, cornerRadius = cr)
-        val color = androidx.compose.ui.graphics.lerp(outline, Color(0xFF1C1C1E), lit)
-        drawRoundRect(androidx.compose.ui.graphics.lerp(outline.copy(alpha = 0.9f), Color.White, lit), topLeft = tl, size = sz, cornerRadius = cr, style = st)
-        val knobs = floatArrayOf(0.40f, 0.62f, 0.40f)
-        for (i in 0..2) {
-            val y = w * (0.30f + i * 0.20f)
-            val kx = w * knobs[i]; val kr = w * 0.075f
-            // The track stops at the knob, so the knob reads as a ring.
-            drawLine(color, androidx.compose.ui.geometry.Offset(w * 0.24f, y), androidx.compose.ui.geometry.Offset(kx - kr, y), sw * 0.9f, androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(color, androidx.compose.ui.geometry.Offset(kx + kr, y), androidx.compose.ui.geometry.Offset(w * 0.76f, y), sw * 0.9f, androidx.compose.ui.graphics.StrokeCap.Round)
-            drawCircle(color, w * 0.075f, androidx.compose.ui.geometry.Offset(kx, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = sw * 0.9f))
-        }
-    }
-}
-
-/** SF Symbols "gearshape.fill" style: a toothed wheel with a hole. */
-@Composable
-private fun GearGlyph(modifier: Modifier, color: Color) {
-    androidx.compose.foundation.Canvas(modifier) {
-        val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
-        val ro = size.minDimension / 2; val ri = ro * 0.74f; val teeth = 8
-        val p = androidx.compose.ui.graphics.Path()
-        for (i in 0 until teeth * 4) {
-            val a = (i / (teeth * 4f)) * 2 * Math.PI - Math.PI / 2
-            val r = if ((i % 4) == 1 || (i % 4) == 2) ro else ri
-            val x = c.x + (kotlin.math.cos(a) * r).toFloat(); val y = c.y + (kotlin.math.sin(a) * r).toFloat()
-            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-        }
-        p.close()
-        val hole = androidx.compose.ui.graphics.Path().apply {
-            addOval(androidx.compose.ui.geometry.Rect(c, ro * 0.30f))
-        }
-        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, p, hole), color)
     }
 }
 

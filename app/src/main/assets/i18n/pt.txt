@@ -90,10 +90,7 @@ AMOLED black	Preto AMOLED
 Black on white	Preto no branco
 Liquid glass	Vidro líquido
 Black AMOLED	Preto AMOLED
-Liquid	Líquido
 Clear	Claro
-Glass still	Vidro parado
-Glass is glass	Vidro real
 Custom	Personalizado
 Google Play is not available on this device	O Google Play não está disponível neste aparelho
 This screen is not available on this device	Esta tela não está disponível neste aparelho
@@ -303,21 +300,8 @@ Menu & themes	Menu e temas
 Theme	Tema
 One look for the Apps folder, its icons and the menu	Uma aparência para a pasta de apps, seus ícones e o menu
 Menu	Menu
-The Apple TV-style menu at the settings button	O menu do botão de ajustes
-Opens when you go up to it	Abre ao subir até ele
-Opens with OK	Abre com OK
-Off (OK opens Settings)	Desligado (OK abre Ajustes)
-Menu look	Aparência do menu
-Clock in the menu	Relógio no menu
-Date in the menu	Data no menu
-Weather in the menu	Clima no menu
-City in the menu	Cidade no menu
 Live TV tab and Following	Aba TV ao vivo e Seguindo
-Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)	Seus canais IPTV com guia completo, e os times e programas que você segue (no menu)
 Library tab	Aba Biblioteca
-Android settings in the menu	Ajustes do Android no menu
-Wi-Fi in the menu	Wi-Fi no menu
-Themes in the menu	Temas no menu
 Library	Biblioteca
 Trakt watchlist in the Library	Lista do Trakt na biblioteca
 Needs Trakt (Continue Watching)	Precisa do Trakt (Continuar assistindo)
@@ -555,26 +539,19 @@ Scan with your phone, or open	Leia com o celular, ou abra
 and enter	e digite
 Input	Entrada
 TV inputs	Entradas da TV
-Quick settings	Ajustes rápidos
 Sleep timer	Timer
 Sleep timer off	Timer desligado
-Volume · 	Volume ·
 Unmute	Ativar som
 Mute	Silenciar
 The TV's settings	Ajustes da TV
-Bluetooth & remotes	Bluetooth e controles
 Picture	Imagem
-picture settings	ajustes de imagem
 Sound	Som
-sound settings	ajustes de som
 Background	Fundo
 Choose a picture first: Settings › Look & motion	Primeiro escolha uma imagem: Ajustes › Aparência e movimento
 Choose a video first: Settings › Look & motion	Primeiro escolha um vídeo: Ajustes › Aparência e movimento
 Following	Seguindo
 Glassio settings	Ajustes do Glassio
 Android settings	Ajustes do Android
-Themes	Temas
-Focus plate	Placa de seleção
 White	Branco
 Glass	Vidro
 Title backdrops	Fundos dos títulos
@@ -761,7 +738,6 @@ Saves a backup in Downloads once a week, locked with your code	Salva um backup e
 Weekly backup on	Backup semanal ligado
 Weekly backup off	Backup semanal desligado
 Storage	Armazenamento
-What Glassio keeps on this TV	O que o Glassio guarda nesta TV
 Recordings	Gravações
 TV guide	Guia de TV
 Pictures and other temporary files	Imagens e outros arquivos temporários
@@ -805,7 +781,6 @@ This trailer won't play on the TV	Este trailer não toca na TV
 Colour from the picture	Cor da imagem
 Home's dark background picks up a little colour from the selected title	O fundo escuro do Início ganha um pouco da cor do título selecionado
 Following tab	Aba Seguindo
-The teams and shows you follow, in the top bar. Off, it's in the menu.	Os times e programas que você segue, na barra superior. Desligada: no menu.
 Save a problem report	Salvar um relatório de problema
 Glassio's version, settings and recent log for looking into a problem, with accounts, links and addresses taken out. Saved in Downloads	A versão, os ajustes e o registro recente do Glassio para investigar um problema, sem contas, links e endereços. Salvo em Downloads
 Making the report…	Criando o relatório…
@@ -862,7 +837,6 @@ For You	Para si
 Picked on this TV from what you watch	Escolhido nesta TV a partir do que vê
 A row picked on this TV from what you watch and save. It sends nothing anywhere	Uma fila escolhida nesta TV a partir do que vê e guarda. Não envia nada para lado nenhum
 Today page	Página Hoje
-Your matches, new episodes, recordings and what's set for today, with the weather: in the menu, and at the front of At a glance in the morning	Seus jogos, episódios novos, gravações e o que está marcado para hoje, com o tempo: no menu e na frente de Num relance de manhã
 Open Today in the morning	Abrir Hoje de manhã
 The first time Home shows after 5 a.m., Today opens by itself	Na primeira vez que o Início aparece depois das 5h, Hoje abre sozinho
 Good morning	Bom dia
@@ -973,7 +947,6 @@ Today and the next four days, for the weather's city (Look › Clock and weather
 Set the weather's city first (Look › Clock and weather)	Defina primeiro a cidade do clima (Aparência › Relógio e clima)
 Set its address and token first: Settings › Remote and devices › Home Assistant	Defina primeiro o endereço e o token: Ajustes › Controle e aparelhos › Home Assistant
 Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching).	Perfis: os ajustes da Início de cada pessoa. Troque pelo botão de perfil na barra superior (a letra redonda). As contas do Nuvio, Stremio e Trakt são da TV: cada perfil escolhe quais o seu Continuar assistindo lê (Ajustes › Início › Continuar assistindo).
-Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)	Temperatura, condições, máxima / mínima, umidade e vento (Relógio e clima)
 Sign in to your Nuvio account (Settings › Accounts and system › Accounts) to see what you're watching in the official Nuvio app	Entre na sua conta do Nuvio (Ajustes › Contas e sistema › Contas) para ver o que está assistindo no app oficial
 Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio	Entre na sua conta do Stremio (Ajustes › Contas e sistema › Contas) para ver o que está assistindo no Stremio
 How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	Como funciona: o Nuvio Legacy escreve o que você assiste no log da TV (título, episódio, até onde). O Glassio lê esse log pela conexão de depuração da própria TV (ADB), então precisa do ADB uma vez: Ajustes › Contas e sistema › Botão Início e acesso à TV. Nada sai da TV.
@@ -985,7 +958,6 @@ More look settings	Mais ajustes de aparência
 Rows on Home	Fileiras no Início
 Posters and cards	Pôsteres e cartões
 Apps and icons	Apps e ícones
-Top menu	Menu superior
 Connection	Conexão
 Sound and captions	Som e legendas
 Guide health	Saúde do guia
@@ -1375,7 +1347,6 @@ Settings in panels, in Live TV too	Ajustes em painéis, também na TV ao vivo
 The selected card lifts and leans, with no outline	O cartão escolhido se eleva e se inclina, sem contorno
 Use the Apple TV look	Usar o visual Apple TV
 Who's watching	Quem está assistindo
-Quick panel	Painel rápido
 Record	Gravar
 Recording set	Gravação marcada
 Remind me	Lembrar
@@ -1572,7 +1543,6 @@ Your guest Wi-Fi's QR code	O QR code do seu Wi-Fi de visitantes
 Hide the top bar	Esconder a barra superior
 As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Como na Apple TV: as abas, o relógio e os botões saem do caminho e descem quando você sobe até eles. Voltar, em uma página, leva primeiro a eles
 Button names	Nomes dos botões
-The round buttons at the top right say what they are (Inbox, Quick panel, Who's watching, Menu) while selected	Os botões redondos no canto superior direito dizem o que são (Novidades, Painel rápido, Quem está assistindo, Menu) quando selecionados
 App tiles	Blocos dos apps
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Seus apps no Início com um tema de vidro. Vidro: vidro vivo com a imagem aparecendo em cada bloco, como o dock do Glassio original. Fosco: a placa fosca do tema, como a pasta de apps (mais leve para uma TV lenta)
 Frosted	Fosco
@@ -1682,8 +1652,6 @@ Camera name	Nome da câmera
 Door, Garden…	Porta, Jardim…
 No cameras yet: find them on your network or add a link above. From the phone page you can also add, rename and remove them.	Nenhuma câmera ainda: procure na sua rede ou adicione um link acima. Pela página do celular você também pode adicionar, renomear e remover.
 Where they show	Onde aparecem
-Camera in the menu	Câmera no menu
-Live view in the menu, like Apple TV (◀ ▶ switches camera)	Imagem ao vivo no menu, como na Apple TV (◀ ▶ troca de câmera)
 Move cameras	Mover câmeras
 Hold OK on the camera: the arrows turn it, OK switches to zoom, Back is done. For cameras that can move (ONVIF, or through Home Assistant)	Segure OK na câmera: as setas a giram, OK muda para o zoom, Voltar termina. Para câmeras que se movem (ONVIF ou pelo Home Assistant)
 Hold Home shows a camera	Segurar Início mostra uma câmera
@@ -1761,12 +1729,9 @@ Needs TV access (ADB, System) to read the music apps: press to try again	Precisa
 Music on	Música ligada
 Allow TV access (ADB) first: Glassio settings → System	Permita primeiro o acesso à TV (ADB): ajustes do Glassio → Sistema
 Where it shows	Onde aparece
-Player in the menu	Player no menu
-▶ in the menu turns it into a small player	▶ no menu o transforma em um pequeno player
 Music in the dock	Música no dock
 A Music icon (move, hide and change it like an app): opens the player	Um ícone de Música (mova, esconda e mude como um app): abre o player
 Player buttons	Botões do player
-In the menu's player. White or black turn the other way round when selected	No player do menu. Branco e preto se invertem quando selecionados
 Black	Preto
 With the theme	Conforme o tema
 Lyrics	Letra
@@ -1810,7 +1775,6 @@ Home and Back	Início e Voltar
 Hold Home	Segurar Início
 What holding the Home button does, in any app	O que segurar o botão Início faz, em qualquer app
 Corner camera	Câmera do canto
-The menu	O menu
 Nothing	Nada
 The open apps, like the Apple TV app switcher	Os apps abertos, como o seletor de apps da Apple TV
 A live camera in the corner, over any app	Uma câmera ao vivo no canto, sobre qualquer app
@@ -2135,3 +2099,51 @@ Directed by	Dirigido por
 Season	Temporada
 episodes	episódios
 Out	Estreia
+Clear Glass	Vidro claro
+Bluetooth	Bluetooth
+Picture, sound	Imagem, som
+Not connected	Sem ligação
+On a cable	Por cabo
+Control Center	Centro de controlo
+Pause	Pausa
+Teams and shows	Equipas e séries
+All settings	Todas as definições
+Volume down	Baixar volume
+Volume up	Aumentar volume
+The TV sleeps at	A TV desliga às
+Pick when the TV goes to sleep	Escolhe quando a TV desliga
+15 min more	Mais 15 min
+No inputs found	Nenhuma entrada encontrada
+Nothing plugged in	Nada ligado
+Watching now	A ver agora
+All profiles	Todos os perfis
+Changing the profile leaves Kids mode	Mudar de perfil sai do modo crianças
+Brightness, colour, HDR	Brilho, cor, HDR
+Speakers, soundbar, surround	Colunas, barra de som, surround
+Apps, accounts, storage	Apps, contas, armazenamento
+OK: all cameras	OK: todas as câmaras
+Nothing is playing. Pick a music app to start something.	Nada a tocar. Escolhe uma app de música para começar.
+No music app on this TV (Spotify, YouTube Music, Apple Music…)	Nenhuma app de música nesta TV (Spotify, YouTube Music, Apple Music…)
+Full screen	Ecrã inteiro
+Music apps	Apps de música
+Tabs and Control Center	Separadores e centro de controlo
+Weather in Control Center	Tempo no centro de controlo
+Cameras in Control Center	Câmaras no centro de controlo
+Music in Control Center	Música no centro de controlo
+Your matches, new episodes, recordings and what's set for today, with the weather: in Control Center, and at the front of At a glance in the morning	Os teus jogos, episódios novos, gravações e o que está marcado para hoje, com o tempo: no centro de controlo e, de manhã, no início de Num relance
+The round buttons at the top right say what they are (Inbox, Control Center) while selected	Os botões redondos no canto superior direito dizem o que são (Caixa de entrada, Centro de controlo) quando selecionados
+Your IPTV channels with a full guide, and the teams and shows you follow	Os teus canais IPTV com guia completo, e as equipas e séries que segues
+The teams and shows you follow, in the top bar. Off, it's in Control Center.	As equipas e séries que segues, na barra superior. Desligado: no centro de controlo.
+At its top. Off: the date (the weather's city is under Look › Clock and weather)	No topo. Desligado: a data (a cidade está em Aspeto › Relógio e tempo)
+A tile in Control Center, the profile's button at the top right	Um mosaico do centro de controlo, o botão do perfil no canto superior direito
+What Glassio keeps on this TV, and how full the TV is	O que o Glassio guarda nesta TV e quão cheia está
+Memory	Memória
+A tile that opens the live view (◀ ▶ switches camera)	Um mosaico que abre a imagem em direto (◀ ▶ muda de câmara)
+The song that's on, with play and pause; OK on it opens the player	A música que está a tocar, com reproduzir e pausar; OK abre o leitor
+Switch apps	Mudar de app
+Remotes, audio	Comandos, áudio
+What's on for you	O teu dia
+On the music page. White or black turn the other way round when selected	Na página de música. Branco ou preto invertem-se quando selecionados
+Shuffle	Aleatório
+Previous	Anterior
+Stop	Parar

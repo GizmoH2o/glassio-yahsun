@@ -7,12 +7,6 @@ import androidx.compose.runtime.mutableIntStateOf
  * Every launcher option lives here. Reads touch a Compose state counter, so any composable that
  * reads a property recomposes automatically when a setter bumps it.
  */
-val MENU_KEYS = listOf("library", "sliders", "gear", "wifi", "theme", "camera", "saver", "background", "recents", "inputs", "trailer")
-/** The menu's order on a new TV. */
-val MENU_DEFAULT = listOf("inputs", "library", "camera", "sliders", "recents", "gear", "wifi", "saver", "trailer", "theme", "background")
-val MENU_NAMES = mapOf("library" to "My List", "sliders" to "Glassio settings", "gear" to "Android settings", "wifi" to "Wi-Fi",
-    "theme" to "Themes", "camera" to "Camera", "saver" to "Screensaver", "background" to "Background", "recents" to "Recent apps", "inputs" to "Inputs", "trailer" to "Trailer")
-
 class Settings(private val ctx: Context) {
     companion object {
         /** A stored value with its type, as snapshot() keeps them; null for none, or a kind that isn't kept. */
@@ -187,22 +181,11 @@ class Settings(private val ctx: Context) {
     var bgImage: String get() = s("bgImage", ""); set(v) = putS("bgImage", v)
     var bgVideo: String get() = s("bgVideo", ""); set(v) = putS("bgVideo", v)
 
-    // ---- Menu (from the settings button) and Library
-    /** auto (opens when you go up to the settings button) | manual (OK on it) | off (it opens Settings) */
-    var menuMode: String get() = s("menuMode", "auto"); set(v) = putS("menuMode", v)
-    var menuClock: Boolean get() = b("menuClock", true); set(v) = putB("menuClock", v)
-    var menuDate: Boolean get() = b("menuDate", true); set(v) = putB("menuDate", v)
+    // ---- Control Center (the profile's button in the top bar) and the tabs
+    /** Its tiles you hid (ControlCenterRules.CHOICES). */
+    var ccHidden: Set<String> get() = list("ccHidden").toSet(); set(v) = putList("ccHidden", v.toList())
     var menuWeather: Boolean get() = b("menuWeather", true); set(v) = putB("menuWeather", v)
-    var menuCity: Boolean get() = b("menuCity", true); set(v) = putB("menuCity", v)
     var menuLibrary: Boolean get() = b("menuLibrary", false); set(v) = putB("menuLibrary", v)
-    /** The menu's rows in your order (keys: library, sliders, gear, wifi, theme, camera, saver, background). */
-    var menuOrder: List<String>
-        get() = (if (sp.contains("menuOrder")) list("menuOrder") else MENU_DEFAULT).filter { it in MENU_KEYS }.let { it + MENU_KEYS.filter { k -> k !in it } }
-        set(v) = putList("menuOrder", v)
-    var menuAndroid: Boolean get() = b("menuAndroid", true); set(v) = putB("menuAndroid", v)
-    var menuWifi: Boolean get() = b("menuWifi", false); set(v) = putB("menuWifi", v)
-    /** "Recent apps" in the menu: the app switcher (like holding Home). */
-    var menuRecents: Boolean get() = b("menuRecents", true); set(v) = putB("menuRecents", v)
     /** Recent apps through ADB when the TV allows it (exact list); off: the apps Glassio saw on screen, no ADB. */
     var recentsAdb: Boolean get() = b("recentsAdb", true); set(v) = putB("recentsAdb", v)
     // ---- Music (Settings → Music)
@@ -252,7 +235,7 @@ class Settings(private val ctx: Context) {
     var hueLeave: String get() = s("hueLeave", "restore"); set(v) = putS("hueLeave", v)
     /** The TV turning off: "restore", "off", "keep". */
     var hueOff: String get() = s("hueOff", "restore"); set(v) = putS("hueOff", v)
-    /** ▶ in the menu turns it into the player. */
+    /** The song that's on, in Control Center. */
     var musicMenu: Boolean get() = b("musicMenu", true); set(v) = putB("musicMenu", v)
     /** A Music icon in the dock (opens the menu's player). */
     var musicDock: Boolean get() = b("musicDock", true); set(v) = putB("musicDock", v)
@@ -273,18 +256,10 @@ class Settings(private val ctx: Context) {
     var islandProgress: Boolean get() = b("islandProgress", true); set(v) = putB("islandProgress", v)
     /** art | white: the colour of the island's bars. */
     var islandBars: String get() = s("islandBars", "white"); set(v) = putS("islandBars", v)
-    /** "Inputs" in the menu: the TV's HDMI inputs and what is plugged into them. */
-    var menuInputs: Boolean get() = b("menuInputs", false); set(v) = putB("menuInputs", v)
     /** The inputs as icons in the dock too (moved, hidden and given icons like apps). */
     var inputsDock: Boolean get() = b("inputsDock", true); set(v) = putB("inputsDock", v)
     /** Apps & icons › Inputs in their own row: Home shows the TV's inputs in a row of their own, apart from the apps. */
     var inputsRow: Boolean get() = b("inputsRow", true); set(v) = putB("inputsRow", v)
-    var menuThemes: Boolean get() = b("menuThemes", true); set(v) = putB("menuThemes", v)
-    var menuBackground: Boolean get() = b("menuBackground", true); set(v) = putB("menuBackground", v)
-    /** Size of the menu (0.8 – 1.3). */
-    var menuScale: Float get() = f("menuScale", 1.0f); set(v) = putF("menuScale", v.coerceIn(0.8f, 1.3f))
-    /** The TV's numbers under the weather in the menu. */
-    var menuSys: Boolean get() = b("menuSys", true); set(v) = putB("menuSys", v)
     var sysIp: Boolean get() = b("sysIp", false); set(v) = putB("sysIp", v)
     var sysCpu: Boolean get() = b("sysCpu", false); set(v) = putB("sysCpu", v)
     var sysGpu: Boolean get() = b("sysGpu", false); set(v) = putB("sysGpu", v)
@@ -293,15 +268,13 @@ class Settings(private val ctx: Context) {
     /** Cameras, one per line: "Name|rtsp://…" (RTSP, HLS or a plain video link). */
     var cameras: List<String> get() = list("cameras"); set(v) = putList("cameras", v)
     var menuCamera: Boolean get() = b("menuCamera", false); set(v) = putB("menuCamera", v)
-    var menuTrailer: Boolean get() = b("menuTrailer", true); set(v) = putB("menuTrailer", v)
-    var menuSaver: Boolean get() = b("menuSaver", true); set(v) = putB("menuSaver", v)
-    /** Look of the menu: same choices as the dock (set by Themes). */
+    /** Look of the app lock's code window: same choices as the dock (set by Themes). */
     var menuStyle: String get() = s("menuStyle", "water_still"); set(v) = putS("menuStyle", v)
     /** The + button next to Play (save to Library). */
     var heroPlus: Boolean get() = b("heroPlus", true); set(v) = putB("heroPlus", v)
     var libraryTrakt: Boolean get() = b("libraryTrakt", true); set(v) = putB("libraryTrakt", v)
     /** The Nuvio account's Library (Nuvio Legacy, official Nuvio and forks that sync with the account). */
-    /** Live TV and Following in the menu. */
+    /** Live TV (and Following with it): the tab, and what it brings to Home. */
     var menuLive: Boolean get() = b("menuLive", true); set(v) = putB("menuLive", v)
     var menuFollowing: Boolean get() = b("menuFollowing", true); set(v) = putB("menuFollowing", v)
     /** Following as the Sport page (Matchday): the big game, the day, a schedule. */
@@ -379,7 +352,7 @@ class Settings(private val ctx: Context) {
         putB("themeEverywhereV1", true)
     }
 
-    /** One choice styles the whole app: the dock, the icons and the menu here, every other screen through LocalTheme. Black ones keep the dock clear (matte). */
+    /** One choice styles the whole app: the dock, the icons and the windows here, every other screen through LocalTheme. Black ones keep the dock clear (matte). */
     fun applyTheme(t: String) {
         if (t != com.glasslauncher.tv.data.AutoLook.LIGHT) autoLookDark = t     // your own look: the night's, with Light and dark on
         applyThemeAuto(t)
