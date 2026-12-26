@@ -1590,6 +1590,8 @@ internal class Live : Activity() {
         val run = loadRun
         view.setStatus(Ui.tr("Carregando os canais…", "Loading channels…"))
         val app = applicationContext
+        // What the provider has on demand, once a day: well after the channel's on and the guide's in.
+        main.postDelayed({ Thread({ VodCatalog.refresh(app) }, "on-demand").start() }, 40_000)
         // Opened plainly (on the last channel, nothing else asked for): its stream can be opened while the list is made
         // ready, as the provider takes a second or two to answer.
         val plain = !earlyAsked && playing == null && askChannel < 0 && askResume < 0 && askRecording == null && askSearch == null && !askGuide &&

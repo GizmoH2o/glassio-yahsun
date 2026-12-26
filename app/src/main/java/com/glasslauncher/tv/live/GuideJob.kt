@@ -25,6 +25,7 @@ open class GuideJob : JobService() {
                 LiveRecordings.cleanup(app)
                 RecordService.recover(app)
                 LiveRecordings.fetchMissed(app)
+                VodCatalog.refresh(app)
                 val age = System.currentTimeMillis() - XmltvStore.updatedAt(app)
                 val newer = params.extras.getInt("newer", 0) == 1 && age > HOUR
                 if (!LiveOptions.fullGuide(app) || !newer && !overdue(age, LiveOptions.guideHours(app))) {

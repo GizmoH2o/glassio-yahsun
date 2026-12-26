@@ -32,9 +32,9 @@ object Backup {
      * small window's handover, a crash), Android's own startup-speed markers (they belong to this install), half-written files,
      * and what's only a copy of what's online (Live TV's logo pictures, its logo and episode look-ups).
      */
-    private val SKIP_DIRS = setOf("recordings", "drop", "live-logos")
+    private val SKIP_DIRS = setOf("recordings", "drop", "live-logos", "vod")
     private val SKIP_FILES = setOf("mini_live.json", "last-crash.txt", "live-watching.txt", "live-last-boot", "profileInstalled",
-        "live-public-matches.json", "live-tmdb-episodes.json", "live-on-now.json")
+        "live-public-matches.json", "live-tmdb-episodes.json", "live-on-now.json", "vod-progress.json")
 
     class Restored(val settings: Int, val files: Int)
 

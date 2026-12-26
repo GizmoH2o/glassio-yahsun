@@ -95,7 +95,7 @@ internal object LiveM3u {
     }
 
     /** A live channel's address (not a movie or an episode). */
-    private fun live(url: String): Boolean {
+    fun live(url: String): Boolean {
         val u = url.lowercase()
         if (u.contains("/movie/") || u.contains("/series/")) return false
         val q = u.indexOf('?')
@@ -104,7 +104,7 @@ internal object LiveM3u {
     }
 
     /** The name's comma: the first one outside the attributes' quotes. */
-    private fun commaAfterAttributes(line: String): Int {
+    fun commaAfterAttributes(line: String): Int {
         var quoted = false
         for (i in 0 until line.length) {
             val ch = line[i]

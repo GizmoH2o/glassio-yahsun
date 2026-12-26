@@ -780,8 +780,10 @@ internal object Xtream {
             try {
                 val all: JSONObject
                 if (l.kind == M3U) {
-                    val p = LiveM3u.parse(get(base))
+                    val body = get(base)
+                    val p = LiveM3u.parse(body)
                     all = p.list!!
+                    VodCatalog.fromM3u(c, body)
                     if (l.epg.isEmpty() && !p.guide.isEmpty()) {     // the list gained a guide link
                         l.epg = p.guide
                         synchronized(LivePlaylists) {
@@ -1118,6 +1120,28 @@ internal object Xtream {
         val l = login(c)
         if (l.kind != XTREAM) return if (l.kind == M3U) l.epg else ""
         return l.server + "/xmltv.php?username=" + Uri.encode(l.user) + "&password=" + Uri.encode(l.pass)
+    }
+
+    /** One of the provider's questions (it carries the login: never logged). */
+    @JvmStatic
+    fun apiUrl(c: Context, action: String): String {
+        val l = login(c)
+        return api(l.server, l.user, l.pass, action)
+    }
+
+    /** The account in use, as its files on the TV are named: nothing of it can be read back. */
+    @JvmStatic
+    fun accountId(c: Context): String {
+        val l = login(c)
+        return VodIndex.account(l.kind, l.server, if (l.kind == MAG) l.mac else l.user)
+    }
+
+    /** A film's or an episode's address (it carries the login: never logged); an M3U playlist's is its `ref`. */
+    @JvmStatic
+    fun vodUrl(c: Context, episode: Boolean, ref: String, ext: String): String {
+        val l = login(c)
+        if (l.kind == M3U) return ref
+        return l.server + (if (episode) "/series/" else "/movie/") + Uri.encode(l.user) + "/" + Uri.encode(l.pass) + "/" + ref + "." + ext.ifEmpty { "mp4" }
     }
 
     /** The channel's stream address (it carries the login: never logged). */
