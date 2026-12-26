@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.SystemClock
@@ -174,6 +175,7 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
         private val fit = TextPaint()
         private val appear = Spring.enter()
         private val at = Spring.select()
+        private val lifted = RectF()
         private var fill: Paint? = null
         private lateinit var ring: Paint
         private lateinit var titleP: Paint
@@ -235,9 +237,11 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                 fill.color = if (add) LiveTheme.surface or 0x05000000 else p!!.color
                 // The Apple TV look: the one selected lifts with its shadow under it, no ring round it.
                 val lift = LiveTheme.apple() && on > 0.01f
-                if (lift) fill.setShadowLayer(26 * k * on, 0f, 12 * k * on, Ui.alpha(0xA6000000.toInt(), on))
+                if (lift) {
+                    lifted.set(cx - r, cy - r, cx + r, cy + r)
+                    SoftShadow.draw(c, lifted, r, 26 * k, 12 * k * on, Ui.alpha(0xA6000000.toInt(), on))
+                }
                 c.drawCircle(cx, cy, r, fill)
-                fill.clearShadowLayer()
                 if (on > 0.01f && !lift) {
                     ring.color = Ui.alpha(LiveTheme.tile, on)     // the focus in the style's color
                     c.drawCircle(cx, cy, r + 10 * k, ring)

@@ -274,9 +274,8 @@ internal class LivePlayerPanel(private val view: LiveView) {
         box.set(x, EDGE * k, x + W * k, h - EDGE * k)
         val rr = LiveTheme.sheetRound(k, 32f)
         fill.color = LiveTheme.sheet()
-        fill.setShadowLayer(40 * k, 0f, 16 * k, 0x8C000000.toInt())
+        SoftShadow.draw(c, box, rr, 40 * k, 16 * k, 0x8C000000.toInt())
         c.drawRoundRect(box, rr, rr, fill)
-        fill.clearShadowLayer()
         if (LiveTheme.sheetRim() != 0) {
             edge.strokeWidth = 1.5f * k
             edge.color = LiveTheme.sheetRim()
@@ -339,13 +338,12 @@ internal class LivePlayerPanel(private val view: LiveView) {
         val lift = on && LiveTheme.apple()
         if (lift) {
             row.inset(-6 * k, -3 * k)
-            fill.setShadowLayer(18 * k, 0f, 8 * k, 0x80000000.toInt())
+            SoftShadow.draw(c, row, round, 18 * k, 8 * k, 0x80000000.toInt())
         }
         // The whole Apple TV look: only what's selected is white; what's chosen has its tick.
         val white = if (LiveTheme.appleGlass()) on else one.checked
         fill.color = if (white) LiveTheme.tile else if (lift) 0x40F5F5F7 else 0x1AF5F5F7
         c.drawRoundRect(row, round, round, fill)
-        fill.clearShadowLayer()
         if (on && !lift) outline(c, round)
         val mid = row.centerY()
         var end = right - 22 * k
@@ -385,12 +383,11 @@ internal class LivePlayerPanel(private val view: LiveView) {
             val lift = on && chosen && LiveTheme.apple()       // the Apple TV look: lifted, its shadow, no ring
             if (lift) {
                 row.inset(-4 * k, -4 * k)
-                fill.setShadowLayer(14 * k, 0f, 6 * k, 0x80000000.toInt())
+                SoftShadow.draw(c, row, round, 14 * k, 6 * k, 0x80000000.toInt())
             }
             val white = chosen && (on || !LiveTheme.appleGlass())
             fill.color = if (white) LiveTheme.tile else if (chosen) 0x52FFFFFF else 0x1AF5F5F7
             c.drawRoundRect(row, round, round, fill)
-            fill.clearShadowLayer()
             if (on && chosen && !lift) outline(c, round)
             chip.color = if (white) LiveTheme.ink else TEXT
             c.drawText(sizes[i], row.centerX(), mid + Ui.halfCap(chip), chip)

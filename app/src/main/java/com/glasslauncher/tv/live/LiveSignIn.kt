@@ -84,6 +84,7 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
         view.glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
         val near = Ui.clamp(sField.value - (rows - 2))      // on its way to the button, its corners grow to the pill's
         val round = row + (LiveTheme.button(view.focusRect.height(), 18 * k) - row) * near
+        SoftShadow.draw(c, view.focusRect, round, 26 * k, 10 * k, 0x80000000.toInt())
         c.drawRoundRect(view.focusRect, round, round, view.glow)
         view.labelOn.color = LiveTheme.ink
         view.numberOn.color = Ui.alpha(LiveTheme.ink, 0.8f)

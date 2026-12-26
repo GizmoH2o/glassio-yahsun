@@ -282,7 +282,6 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             k = w / 1920f
             fill = Paint(Paint.ANTI_ALIAS_FLAG)
             shadow = Paint(Paint.ANTI_ALIAS_FLAG)
-            shadow.setShadowLayer(40 * k, 0f, 16 * k, 0x80000000.toInt())
             titlePaint = Ui.text(Ui.displaySemibold, 40 * k, LiveTheme.pg(0xFFF5F5F7.toInt()))
             messagePaint = TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xA6FFFFFF.toInt())))
             val label = Ui.text(Ui.medium, 24 * k, LiveTheme.pg(0x99FFFFFF.toInt()))
@@ -327,6 +326,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             card.set(SHEET_LEFT * k, top, SHEET_RIGHT * k, bottom)
             val cr = LiveTheme.sheetRound(k, 40f)
             shadow.color = LiveTheme.sheet()      // the style's card (Glassio's: dark glass)
+            SoftShadow.draw(c, card, cr, 40 * k, 16 * k, 0x80000000.toInt())
             c.drawRoundRect(card, cr, cr, shadow)
             if (LiveTheme.sheetRim() != 0) {       // glass: its light edge all round
                 fill.style = Paint.Style.STROKE

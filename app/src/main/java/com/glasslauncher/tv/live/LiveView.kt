@@ -717,7 +717,6 @@ internal class LiveView(a: Live) : View(a) {
         // The focus: white with a soft shadow below (it "rises").
         glow = Paint(Paint.ANTI_ALIAS_FLAG)
         glow.color = WHITE
-        glow.setShadowLayer(26 * k, 0f, 10 * k, 0x80000000.toInt())
         spinner = Paint(Paint.ANTI_ALIAS_FLAG)
         spinner.style = Paint.Style.STROKE
         spinner.strokeCap = Paint.Cap.ROUND

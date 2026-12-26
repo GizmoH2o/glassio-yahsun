@@ -97,7 +97,6 @@ internal class LivePlayerInfo(private val view: LiveView) {
         title = Ui.text(Ui.semibold, 28 * k, TEXT)
         words = TextPaint(Ui.text(Ui.regular, 28 * k, TEXT))
         words.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
-        lift.setShadowLayer(24 * k, 0f, 8 * k, 0x80000000.toInt())
         val base = LiveTheme.bg and 0x00FFFFFF
         shade = LinearGradient(0f, SHADE_TOP * k, 0f, h.toFloat(), intArrayOf(base, 0xE0000000.toInt() or base, 0xF5000000.toInt() or base),
             floatArrayOf(0f, 0.32f, 1f), Shader.TileMode.CLAMP)
@@ -298,6 +297,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
 
     private fun focusFill(c: Canvas, round: Float) {
         lift.color = LiveTheme.tile
+        SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
         c.drawRoundRect(r, round, round, lift)
     }
 

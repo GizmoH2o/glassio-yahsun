@@ -682,8 +682,8 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
                 if (liftPaint == null) {
                     liftPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                     liftPaint!!.color = 0xFF000000.toInt()
-                    liftPaint!!.setShadowLayer(26 * k, 0f, 10 * k, 0xA6000000.toInt())
                 }
+                SoftShadow.draw(c, view.focusRect, LiveTheme.cellRound(k), 26 * k, 10 * k, 0xA6000000.toInt())
                 c.drawRoundRect(view.focusRect, LiveTheme.cellRound(k), LiveTheme.cellRound(k), liftPaint!!)
                 fill.color = Ui.alpha(if (guideCells.softFocus) SOFT else LiveTheme.tile, col * away)
             }

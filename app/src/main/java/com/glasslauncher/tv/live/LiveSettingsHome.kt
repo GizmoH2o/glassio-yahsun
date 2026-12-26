@@ -154,9 +154,8 @@ internal class LiveSettingsHome {
         val dx = if (Spring.still) 0f else box.width() * 0.01f
         box.inset(-dx, -dx * 0.3f)
         fill.color = LiveTheme.tile
-        fill.setShadowLayer(24 * k, 0f, 10 * k, 0x80000000.toInt())
+        SoftShadow.draw(c, box, rr, 24 * k, 10 * k, 0x80000000.toInt())
         c.drawRoundRect(box, rr, rr, fill)
-        fill.clearShadowLayer()
         box.inset(dx, dx * 0.3f)
     }
 
@@ -171,9 +170,8 @@ internal class LiveSettingsHome {
         if (on) {
             box.inset(-5 * k, -5 * k)
             fill.color = LiveTheme.tile
-            fill.setShadowLayer(24 * k, 0f, 10 * k, 0x80000000.toInt())
+            SoftShadow.draw(c, box, rr, 24 * k, 10 * k, 0x80000000.toInt())
             c.drawRoundRect(box, rr, rr, fill)
-            fill.clearShadowLayer()
             box.inset(5 * k, 5 * k)
             return
         }

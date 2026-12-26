@@ -229,7 +229,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         fill = Paint(Paint.ANTI_ALIAS_FLAG)
         glow = Paint(Paint.ANTI_ALIAS_FLAG)
         glow.color = WHITE
-        glow.setShadowLayer(26 * k, 0f, 10 * k, 0x80000000.toInt())
         railLabel = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(WHITE))
         detailTitle = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(WHITE))
         detailText = TextPaint(Ui.text(Ui.regular, 29 * k, LiveTheme.pg(0xCCFFFFFF.toInt())))
@@ -620,7 +619,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         grow(focusRect)
         glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
         if (onRail) focusRect.setEmpty()   // on the list of sections: no row has it
-        else if (n > 0) c.drawRoundRect(focusRect, LiveTheme.rowRound(k, 16f), LiveTheme.rowRound(k, 16f), glow)
+        else if (n > 0) {
+            SoftShadow.draw(c, focusRect, LiveTheme.rowRound(k, 16f), 26 * k, 10 * k, 0x80000000.toInt())
+            c.drawRoundRect(focusRect, LiveTheme.rowRound(k, 16f), LiveTheme.rowRound(k, 16f), glow)
+        }
         labelOn.color = LiveTheme.ink
         valueOn.color = Ui.alpha(LiveTheme.ink, 0.92f)
         c.save()

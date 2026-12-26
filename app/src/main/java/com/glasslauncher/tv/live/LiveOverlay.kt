@@ -437,7 +437,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         glow = Paint(Paint.ANTI_ALIAS_FLAG)
         glow.color = WHITE
-        glow.setShadowLayer(24 * k, 0f, 8 * k, 0x80000000.toInt())
         stroke = Paint(Paint.ANTI_ALIAS_FLAG)
         stroke.style = Paint.Style.STROKE
         stroke.strokeCap = Paint.Cap.ROUND
@@ -1073,8 +1072,11 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (target >= 0 && length > 0) drawSpan(c, target, length, end, barL, barR, barY)
             fill.color = WHITE
             glow.color = WHITE       // the tabs leave it in the focus color
-            if (focused) c.drawCircle(end, barY, 16 * k, glow)
-            else c.drawCircle(end, barY, 13 * k, fill)
+            if (focused) {
+                r.set(end - 16 * k, barY - 16 * k, end + 16 * k, barY + 16 * k)
+                SoftShadow.draw(c, r, 16 * k, 24 * k, 8 * k, 0x80000000.toInt())
+                c.drawCircle(end, barY, 16 * k, glow)
+            } else c.drawCircle(end, barY, 13 * k, fill)
             if (target >= 0 && length > 0) {
                 drawTarget(c, target, at, length, past, barL, barR, barY)
             } else if (fresh) {
@@ -1325,9 +1327,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         r.set(left, top, textX + textW + 36 * k, top + ht)
         val rr = LiveTheme.rowRound(k, 24f)
         fill.color = LiveTheme.sheet()
-        fill.setShadowLayer(26 * k, 0f, 10 * k, 0x80000000.toInt())
+        SoftShadow.draw(c, r, rr, 26 * k, 10 * k, 0x80000000.toInt())
         c.drawRoundRect(r, rr, rr, fill)
-        fill.clearShadowLayer()
         if (LiveTheme.sheetRim() != 0) {
             stroke.strokeWidth = 1.5f * k
             stroke.color = LiveTheme.sheetRim()
@@ -1506,9 +1507,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         r.set(left, top, right, bottom)
         val rr = LiveTheme.sheetRound(k, 28f)
         fill.color = LiveTheme.sheet()
-        fill.setShadowLayer(34 * k, 0f, 14 * k, 0x99000000.toInt())
+        SoftShadow.draw(c, r, rr, 34 * k, 14 * k, 0x99000000.toInt())
         c.drawRoundRect(r, rr, rr, fill)
-        fill.clearShadowLayer()
         if (LiveTheme.sheetRim() != 0) {
             stroke.strokeWidth = 1.5f * k
             stroke.color = LiveTheme.sheetRim()
@@ -1567,6 +1567,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val rr = LiveTheme.button(height, LiveTheme.panelRound(14 * k))
         if (on) {
             glow.color = LiveTheme.tile
+            SoftShadow.draw(c, r, rr, 24 * k, 8 * k, 0x80000000.toInt())
             c.drawRoundRect(r, rr, rr, glow)
         } else {
             fill.color = 0x24F5F5F7
@@ -1596,6 +1597,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 // (Prime Video's motion: no growing; the outline, below.)
                 if (!Prefs.primeMotion()) c.scale(LiveTheme.LIFT, LiveTheme.LIFT, r.centerX(), r.centerY())
                 glow.color = LiveTheme.tile
+                SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
                 c.drawRoundRect(r, round, round, glow)
             } else {
                 fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
@@ -1675,6 +1677,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             val grow = 4 * k
             r.set(fx - grow, cy - rad - grow, fx + fw + grow, cy + rad + grow)
             glow.color = LiveTheme.tile
+            SoftShadow.draw(c, r, rr + grow, 24 * k, 8 * k, 0x80000000.toInt())
             c.drawRoundRect(r, rr + grow, rr + grow, glow)
         }
         for (i in 0 until count) {

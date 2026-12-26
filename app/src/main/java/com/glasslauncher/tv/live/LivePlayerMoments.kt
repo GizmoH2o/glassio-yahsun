@@ -52,7 +52,6 @@ internal class LivePlayerMoments(private val view: LiveView) {
         ask = Ui.text(Ui.displaySemibold, 34 * k, TEXT)
         say = Ui.text(Ui.medium, 26 * k, SOFT)
         button = Ui.text(Ui.semibold, 28 * k, TEXT)
-        lift.setShadowLayer(24 * k, 0f, 8 * k, 0x80000000.toInt())
     }
 
     fun open(): Boolean = open
@@ -178,7 +177,8 @@ internal class LivePlayerMoments(private val view: LiveView) {
             val scale = if (Prefs.primeMotion()) 1f else 1 + (LiveTheme.LIFT - 1) * Ui.clamp(grow.value)
             c.scale(scale, scale, r.centerX(), r.centerY())
             lift.color = LiveTheme.tile
-            c.drawRoundRect(r, round, round, lift)
+            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
+        c.drawRoundRect(r, round, round, lift)
         } else {
             card(c, round)
         }
@@ -212,6 +212,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
         r.set(right - 38 * k - width, mid - 40 * k, right - 38 * k, mid + 40 * k)
         lift.color = LiveTheme.tile
         val round = LiveTheme.button(80 * k, LiveTheme.panelRound(16 * k))
+        SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
         c.drawRoundRect(r, round, round, lift)
         button.color = LiveTheme.ink
         c.drawText(words, r.left + 32 * k, mid + Ui.halfCap(button), button)

@@ -394,7 +394,6 @@ internal open class ReminderActivity : Activity() {
             k = w / 1920f
             fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             glow = Paint(Paint.ANTI_ALIAS_FLAG)
-            glow.setShadowLayer(40 * k, 0f, 14 * k, 0x99000000.toInt())
             small = Ui.text(Ui.semibold, 22 * k, LiveTheme.text)
             title = Ui.text(Ui.displaySemibold, 44 * k, 0xFFF5F5F7.toInt())
             meta = Ui.text(Ui.medium, 24 * k, 0xB3FFFFFF.toInt())
@@ -423,6 +422,7 @@ internal open class ReminderActivity : Activity() {
             c.translate((1 - a) * 120 * k, 0f)
             r.set(left, top, right, bottom)
             glow.color = Ui.alpha(0xF2161618.toInt(), a)
+            SoftShadow.draw(c, r, 28 * k * LiveTheme.round, 40 * k, 14 * k, Ui.alpha(0x99000000.toInt(), a))
             c.drawRoundRect(r, 28 * k * LiveTheme.round, 28 * k * LiveTheme.round, glow)
             glassEdge(c, r, 28 * k * LiveTheme.round, k, a)
             val x = left + 36 * k
@@ -518,7 +518,6 @@ internal open class ReminderActivity : Activity() {
             k = w / 1920f
             fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             glow = Paint(Paint.ANTI_ALIAS_FLAG)
-            glow.setShadowLayer(40 * k, 0f, 14 * k, 0x99000000.toInt())
             small = Ui.text(Ui.semibold, 22 * k, LiveTheme.text)     // Live TV's theme
             title = Ui.text(Ui.displaySemibold, 40 * k, 0xFFF5F5F7.toInt())
             meta = Ui.text(Ui.medium, 24 * k, 0xB3FFFFFF.toInt())
@@ -547,6 +546,7 @@ internal open class ReminderActivity : Activity() {
             c.translate((1 - a) * 80 * k, 0f)
             r.set(right - w, bottom - h, right, bottom)
             glow.color = Ui.alpha(0xF2161618.toInt(), a)
+            SoftShadow.draw(c, r, 28 * k, 40 * k, 14 * k, Ui.alpha(0x99000000.toInt(), a))
             c.drawRoundRect(r, 28 * k, 28 * k, glow)
             glassEdge(c, r, 28 * k, k, a)
             // At the left, the show's picture (its name found on TMDB), else the channel's logo as it is.
