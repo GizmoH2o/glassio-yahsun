@@ -563,7 +563,7 @@ object LiveHome {
     @JvmStatic
     fun until(ms: Long): String {
         val m = Math.max(1, (ms + 59_999) / 60_000)
-        if (m < 60) return Ui.tr("em ", "in ") + m + " min"
+        if (m < 60) return Ui.tr("em ", "in ") + m + Ui.min()
         val h = m / 60
         val rest = m % 60
         return Ui.tr("em ", "in ") + h + " h" + (if (rest > 0) " $rest min" else "")
@@ -1701,7 +1701,7 @@ object LiveHome {
     @JvmStatic
     fun length(ms: Long): String {
         val m = Math.max(1, (ms + 59_999) / 60_000)
-        return if (m < 60) "$m min" else (m / 60).toString() + (if (Ui.en) "h" else " h") + (if (m % 60 > 0) " " + m % 60 + " min" else "")
+        return if (m < 60) "$m" + Ui.min() else (m / 60).toString() + (if (Ui.en) "h" else Ui.hr()) + (if (m % 60 > 0) " " + m % 60 + Ui.min() else "")
     }
 
     /** "15 min left", in the TV's language. */

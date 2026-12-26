@@ -2112,3 +2112,24 @@ Singapore	Singapore
 1080p H.264 (plays everywhere)	1080p H.264 (va ovunque)
 Nuvio (official)	Nuvio (ufficiale)
 Glassio theme	Tema di Glassio
+OK opens it	OK la apre
+Hold OK: move the camera	Tieni premuto OK: muovi la telecamera
+◀ ▶ ▲ ▼ move  ·  OK: zoom  ·  Back: done	◀ ▶ ▲ ▼ muovi  ·  OK: zoom  ·  Indietro: fine
+▲ ▼ zoom	▲ ▼ zoom
+presets	posizioni
+OK: move  ·  Back: done	OK: muovi  ·  Indietro: fine
+OK sets a reminder	OK imposta un promemoria
+Now playing	In riproduzione
+Paused	In pausa
+Add profile	Aggiungi profilo
+Headlines from	Titoli da
+and your news channels	e dai tuoi canali di notizie
+ couldn't be reached. Check the TV's internet connection.	 non è raggiungibile. Controlla la connessione Internet della TV.
+Muted	Muto
+Volume	Volume
+Open in	Apri in
+Also in	Anche su
+Directed by	Regia di
+Season	Stagione
+episodes	episodi
+Out	Esce il

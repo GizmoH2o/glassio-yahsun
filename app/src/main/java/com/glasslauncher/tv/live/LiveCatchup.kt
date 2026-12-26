@@ -103,7 +103,7 @@ internal object LiveCatchup {
         val by = to - at
         val size = abs(by)
         val sign = if (by < 0) "−" else "+"
-        return if (size >= MINUTE) sign + Math.round(size / MINUTE.toDouble()) + " min" else sign + size / 1000 + " s"
+        return if (size >= MINUTE) sign + Math.round(size / MINUTE.toDouble()) + Ui.min() else sign + size / 1000 + " s"
     }
 
     /**

@@ -297,8 +297,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         @JvmStatic
         fun startsIn(start: Long, now: Long): String {
             val `in` = Math.max(1L, Math.round((start - now) / 60_000.0))
-            if (`in` < 60) return Ui.tr("Começa em ", "Starts in ") + `in` + " min"
-            if (`in` < 120) return Ui.tr("Começa em ", "Starts in ") + "1 h" + (if (`in` % 60 > 0) " " + `in` % 60 + " min" else "")
+            if (`in` < 60) return Ui.tr("Começa em ", "Starts in ") + `in` + Ui.min()
+            if (`in` < 120) return Ui.tr("Começa em ", "Starts in ") + "1" + Ui.hr() + (if (`in` % 60 > 0) " " + `in` % 60 + Ui.min() else "")
             val a = Calendar.getInstance()
             val b = Calendar.getInstance()
             a.timeInMillis = now
@@ -1006,7 +1006,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             length = live.length()
             f = if (length > 0) Ui.clamp(at / length.toFloat()) else 0f
             rightText = if (live.paused() && live.behind() < 2000) Ui.tr("Pausado", "Paused") else ""      // how far behind: on its pill
-            if (live.speeding()) rightText += (if (rightText.isEmpty()) "" else "  ·  ") + Ui.tr("ao vivo de novo em ", "live again in ") + Math.max(1, Math.round(live.behind() * 4 / 60_000f)) + " min"
+            if (live.speeding()) rightText += (if (rightText.isEmpty()) "" else "  ·  ") + Ui.tr("ao vivo de novo em ", "live again in ") + Math.max(1, Math.round(live.behind() * 4 / 60_000f)) + Ui.min()
             if (onNow != null && live.rolling() && now - length >= onNow.start - 15_000_000L && now - live.behind() >= onNow.start) {
                 base = now - length - onNow.start      // the buffer's start, in the show
                 at = now - live.behind() - onNow.start
@@ -2157,11 +2157,12 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val captions = trackChoices(androidx.media3.common.C.TRACK_TYPE_TEXT)
         val sound = trackChoices(androidx.media3.common.C.TRACK_TYPE_AUDIO)
         val size = LiveOptions.ccSize(live)
+        val wait = if (live.tracksKnown()) null else Ui.tr("Aparece quando o canal tocar", "Shown once the channel plays")
         val keep = onOff(Ui.tr("Lembrar neste canal", "Remember for this channel"), LiveOptions.keepChannelTracks(live)) { LiveOptions.setKeepChannelTracks(live, it) }
         val list = ArrayList<LivePlayerTray.Tile>()
         list.add(LivePlayerTray.Tile(Ui.tr("Legendas", "Captions"), "captions",
             captions.firstOrNull { it.chosen }.let { if (it == null || captions[0].chosen) off else it.text + ", " + SIZES[size] }, listOf(
-                LivePlayerTray.Group(Ui.tr("Legendas", "Captions"), captions, Ui.tr("Sem legendas neste canal", "No subtitles on this channel")),
+                LivePlayerTray.Group(Ui.tr("Legendas", "Captions"), captions, wait ?: Ui.tr("Sem legendas neste canal", "No subtitles on this channel")),
                 LivePlayerTray.Group(Ui.tr("Tamanho", "Size"), SIZES.mapIndexed { i, s ->
                     LivePlayerTray.Choice(s, i == size, "") {
                         LiveOptions.setCaptions(live, i, LiveOptions.ccColor(live), LiveOptions.ccStyle(live))
@@ -2174,7 +2175,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val nightName = Ui.tr("Modo noturno", "Night mode")
         list.add(LivePlayerTray.Tile(Ui.tr("Som", "Sound"), "volume",
             (sound.firstOrNull { it.chosen }?.text ?: Ui.tr("Normal", "Normal")) + (if (night) ", " + nightName.lowercase(Ui.locale()) else ""), listOf(
-                LivePlayerTray.Group(Ui.tr("Idioma do áudio", "Audio language"), sound, Ui.tr("Nada para escolher neste canal", "Nothing to choose on this channel")),
+                LivePlayerTray.Group(Ui.tr("Idioma do áudio", "Audio language"), sound, wait ?: Ui.tr("Nada para escolher neste canal", "Nothing to choose on this channel")),
                 if (hours) LivePlayerTray.Group(nightName, emptyList(), Ui.tr("Ligado agora, pelo horário dele", "On now, by its hours"))
                 else onOff(nightName, night) { live.setNightSound(it) }, keep)))
         list.add(LivePlayerTray.Tile(Ui.tr("Fonte", "Source"), "tune", live.source()?.let { LiveMerge.label(it) } ?: Ui.tr("Automático", "Automatic"),
@@ -2186,7 +2187,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 LivePlayerTray.Choice(pictureName(m), m == fit, "") { live.setAspect(m) }
             }))))
         val sleep = view.sleepTimer.sleepAt()
-        list.add(LivePlayerTray.Tile(Ui.tr("Timer para dormir", "Sleep timer"), "bedtime", if (sleep > 0) Ui.time(sleep) else off,
+        list.add(LivePlayerTray.Tile(if (Ui.es) "Temporizador" else if (Ui.it) "Timer" else Ui.tr("Timer para dormir", "Sleep timer"), "bedtime", if (sleep > 0) Ui.time(sleep) else off,
             listOf(LivePlayerTray.Group(Ui.tr("Timer para dormir", "Sleep timer"), view.sleepTimer.choices()))))
         list.add(LivePlayerTray.Tile(Ui.tr("Todos os ajustes", "All settings"), "settings", Ui.tr("TV ao vivo", "Live TV"), emptyList(), Runnable {
             hide()

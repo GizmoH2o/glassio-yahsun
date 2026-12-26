@@ -242,7 +242,7 @@ internal class LivePlayerTray(private val view: LiveView) {
         val room = (tw - 2 * PAD) * k
         Symbols.draw(view.context, c, t.icon, left + 20 * k, (TILE_Y + 46) * k, 38 * k, ink)
         name.color = ink
-        value.color = if (on) LiveTheme.inkSoft() else SOFT
+        value.color = if (!on) SOFT else if (LiveTheme.lightFocus()) LiveTheme.inkSoft() else ink      // small: quieter is hard to read on a colour
         Marquee.line(c, t.name, left, (TILE_Y + 106) * k, room, name, k, on)
         Marquee.line(c, t.value, left, (TILE_Y + 140) * k, room, value, k, on)
     }
@@ -322,7 +322,8 @@ internal class LivePlayerTray(private val view: LiveView) {
 
         /**
          * Where the focus is once the choices have changed (a timer set adds its time, the tracks come): on the same words
-         * in the same setting, else on that setting's place as near as there is. Counted through the settings. Pure.
+         * in the same setting, else on that setting's place as near as there is; a setting left with none (its channel
+         * loads again) gives it back to the tile (-1), never to another setting. Counted through the settings. Pure.
          */
         @JvmStatic
         fun stay(before: List<List<String>>, now: List<List<String>>, at: Int): Int {
@@ -330,8 +331,7 @@ internal class LivePlayerTray(private val view: LiveView) {
             var group = 0
             var i = at
             while (group < before.size && i >= before[group].size) i -= before[group++].size
-            val all = now.sumOf { it.size }
-            if (group >= before.size || group >= now.size || now[group].isEmpty()) return Math.min(at, all - 1)
+            if (group >= before.size || group >= now.size || now[group].isEmpty()) return -1
             val words = before[group][i]
             val same = if (now[group].getOrNull(i) == words) i else now[group].indexOf(words)
             return now.take(group).sumOf { it.size } + if (same >= 0) same else Math.min(i, now[group].size - 1)

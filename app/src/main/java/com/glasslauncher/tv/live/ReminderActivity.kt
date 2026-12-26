@@ -51,7 +51,7 @@ internal open class ReminderActivity : Activity() {
         return when (b) {
             WATCH -> if (playlist != null) Ui.tr("Mudar agora", "Switch now") else if (countdown) Ui.tr("Assistir já", "Watch now") else Ui.tr("Assistir", "Watch")
             OTHERS -> Ui.tr("Outros canais  ·  ", "Other channels  ·  ") + (others.size - 1)
-            SNOOZE -> Ui.tr("Em ", "In ") + LiveOptions.snooze(this) + " min"
+            SNOOZE -> Ui.tr("Em ", "In ") + LiveOptions.snooze(this) + Ui.min()
             else -> Ui.tr("Dispensar", "Dismiss")
         }
     }

@@ -199,14 +199,9 @@ internal class Live : Activity() {
 
         private val RATES = floatArrayOf(24f, 25f, 30f, 48f, 50f, 60f)
 
-        private fun trackName(f: Format, n: Int): String {
-            val cc = MimeTypes.APPLICATION_CEA608 == f.sampleMimeType || MimeTypes.APPLICATION_CEA708 == f.sampleMimeType
-            var name = if (f.label != null) f.label!! else if (cc) Ui.tr("Legendas (CC)", "Closed captions")
-            else if (f.language != null && f.language != "und") Locale(f.language!!).getDisplayLanguage(Ui.locale()) else ""
-            if (name.isEmpty()) name = Ui.tr("Faixa ", "Track ") + n
-            if (f.channelCount >= 6) name += " · 5.1"
-            return name
-        }
+        private fun track(f: Format): LiveTrackNames.Track = LiveTrackNames.Track(f.label, f.language,
+            MimeTypes.APPLICATION_CEA608 == f.sampleMimeType || MimeTypes.APPLICATION_CEA708 == f.sampleMimeType,
+            f.channelCount, f.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0)
 
         /** How long the channel on has been watched (LiveWatchTime): every half minute it plays. */
         private const val COUNT_S = 30
@@ -1050,6 +1045,13 @@ internal class Live : Activity() {
             if (i.hasExtra("familykids") || i.hasExtra("familylimit") || i.hasExtra("familybed")) return
             if (i.hasExtra("countries")) {      // logs which channels have a country and which don't (tag LiveCountry)
                 if (lineup != null) TestHook.countries(this@Live, lineup!!)
+                return
+            }
+            if (i.hasExtra("stream")) {         // that address in place of the channel on's stream (its tracks), until it's tuned again
+                player?.let {
+                    it.setMediaItem(MediaItem.fromUri(i.getStringExtra("stream")!!))
+                    it.prepare()
+                }
                 return
             }
             if (i.hasExtra("multi")) {          // Multiview, with that channel number in its second box
@@ -2644,14 +2646,16 @@ internal class Live : Activity() {
 
     /** The tracks of `type` (C.TRACK_TYPE_AUDIO or TEXT) the TV can play, by name (language, or a number). */
     fun trackNames(type: Int): MutableList<String> {
-        val out: MutableList<String> = ArrayList()
-        val pl = player ?: return out
-        for (g in pl.currentTracks.groups) {
+        val out: MutableList<LiveTrackNames.Track> = ArrayList()
+        for (g in player?.currentTracks?.groups ?: return ArrayList()) {
             if (g.type != type) continue
-            for (i in 0 until g.length) if (g.isTrackSupported(i)) out.add(trackName(g.getTrackFormat(i), out.size + 1))
+            for (i in 0 until g.length) if (g.isTrackSupported(i)) out.add(track(g.getTrackFormat(i)))
         }
-        return out
+        return LiveTrackNames.names(out)
     }
+
+    /** The channel's tracks have come (before that, having none says nothing about it). */
+    fun tracksKnown(): Boolean = player?.currentTracks?.isEmpty == false
 
     /** Which of trackNames(type) plays, or -1 (none: subtitles off). */
     fun selectedTrack(type: Int): Int {
@@ -2723,9 +2727,10 @@ internal class Live : Activity() {
                 if (n++ == index) {
                     // An audio track with a language: that language from now on, on every channel that has it.
                     val lang = g.getTrackFormat(i).language
-                    if (type == C.TRACK_TYPE_AUDIO && lang != null && !lang.isEmpty() && lang != "und") {
-                        LiveOptions.setAudioLanguage(this, lang)
-                        p.setPreferredAudioLanguage(lang)
+                    val clean = LiveTrackNames.clean(lang)
+                    if (type == C.TRACK_TYPE_AUDIO && lang != null && !clean.isEmpty()) {
+                        LiveOptions.setAudioLanguage(this, clean)
+                        p.setPreferredAudioLanguage(clean)
                         if (playing != null && LiveOptions.keepChannelTracks(this)) LiveOptions.setChannelAudio(this, playing!!.id, lang)
                     }
                     if (type == C.TRACK_TYPE_TEXT && playing != null && LiveOptions.keepChannelTracks(this) &&

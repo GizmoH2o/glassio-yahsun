@@ -533,7 +533,7 @@ internal class LiveView(a: Live) : View(a) {
             pc.logo = r.ch!!.logo
             pc.category = r.ch!!.category
             val minutes = Math.max(1L, (Math.min(r.end, System.currentTimeMillis()) - r.start) / 60_000)
-            pc.name = day.format(java.util.Date(r.start)) + ", " + Ui.time(r.start) + "  ·  " + minutes + " min"
+            pc.name = day.format(java.util.Date(r.start)) + ", " + Ui.time(r.start) + "  ·  " + minutes + Ui.min()
             recordings.channels.add(pc)
             recById[pc.id] = r
             val title = if (r.title.isEmpty()) r.ch!!.name else r.title
@@ -675,7 +675,7 @@ internal class LiveView(a: Live) : View(a) {
         }
         if (up - troubleSince < STILL_AFTER_MS) return
         var s = Ui.tr("Ainda tentando este canal  ·  ▲ ▼ para outro", "Still trying this channel  ·  ▲ ▼ for another")
-        if (mode == GUIDE) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")
+        if (mode == GUIDE || overlay.trayOpen()) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")      // ▲ ▼ move along there
         small.textAlign = Paint.Align.LEFT
         c.drawText(s, cx - small.measureText(s) / 2, y, small)
     }
@@ -1845,7 +1845,7 @@ internal class LiveView(a: Live) : View(a) {
             KeyEvent.KEYCODE_MEDIA_RECORD -> { toggleRecording(); return }
             KeyEvent.KEYCODE_CAPTIONS -> {
                 if (live.trackNames(androidx.media3.common.C.TRACK_TYPE_TEXT).isEmpty()) {
-                    notices.flash(Ui.tr("Sem legendas neste canal", "No subtitles on this channel"))
+                    notices.flash(if (live.tracksKnown()) Ui.tr("Sem legendas neste canal", "No subtitles on this channel") else Ui.tr("Aparece quando o canal tocar", "Shown once the channel plays"))
                 } else {
                     overlay.openTray(LiveOverlay.TRAY_CAPTIONS, true)
                 }

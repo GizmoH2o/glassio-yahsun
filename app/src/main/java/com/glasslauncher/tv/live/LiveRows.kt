@@ -363,8 +363,8 @@ internal abstract class LiveRows {
             AUDIO_LANG_ROW -> {
                 val l = LiveOptions.audioLanguage(c)
                 if (l.isEmpty()) return Ui.tr("Automático", "Automatic")
-                val name = Locale(l).getDisplayLanguage(Ui.locale())
-                return if (name.isEmpty()) l else Character.toUpperCase(name[0]).toString() + name.substring(1)
+                val name = LiveTrackNames.language(l)
+                return if (name.isEmpty()) l else name
             }
             TUNNELING_ROW -> return onOff(LiveOptions.tunneling(c))
             MERGE_ROW -> return onOff(LiveOptions.merge(c))
@@ -676,8 +676,8 @@ internal abstract class LiveRows {
                 FRAME_RATE_ROW -> return Ui.tr("A tela muda para a taxa do vídeo (50 Hz, 24 Hz…), a do canal, ou a contada enquanto toca.",
                     "The screen switches to the video's rate (50 Hz, 24 Hz…): the channel's own, or counted as it plays.")
                 AUDIO_LANG_ROW -> return if (LiveOptions.audioLanguage(context()).isEmpty())
-                    Ui.tr("Escolha um idioma no botão Áudio do player e todo canal começa nele.",
-                        "Pick a language with the player's Audio button and every channel starts in it.")
+                    Ui.tr("Escolha um idioma em Som, no player, e todo canal começa nele.",
+                        "Pick a language under Sound in the player and every channel starts in it.")
                 else Ui.tr("Todo canal que tem este idioma começa nele. OK volta para automático.",
                     "Every channel that has this language starts in it. OK goes back to automatic.")
                 PASSTHROUGH_ROW -> return Ui.tr("Dolby e DTS vão direto para a soundbar. Sem som? Desligue.",
@@ -1778,7 +1778,7 @@ internal abstract class LiveRows {
         internal fun speedName(how: Int): String =
             if (how == LiveOptions.SPEED_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.SPEED_ALWAYS) Ui.tr("Sempre", "Always") else Ui.tr("Só o botão", "Button only")
 
-        internal fun momentsName(sec: Int): String = if (sec == 0) Ui.tr("Exato", "Exact") else if (sec < 60) "+$sec s" else "+" + sec / 60 + " min"
+        internal fun momentsName(sec: Int): String = if (sec == 0) Ui.tr("Exato", "Exact") else if (sec < 60) "+$sec s" else "+" + sec / 60 + Ui.min()
 
         internal fun snoozeName(minutes: Int): String {
             return if (minutes == 0) Ui.tr("Desligado", "Off") else "$minutes min"
@@ -1892,7 +1892,7 @@ internal abstract class LiveRows {
                 AGE_ROW -> return if (v <= 0) Ui.tr("Desligado", "Off") else "$v+"
                 KIDS_LIMIT_ROW -> {
                     if (v <= 0) return Ui.tr("Sem limite", "No limit")
-                    return if (v < 60) "$v min" else if (v % 60 == 0) (v / 60).toString() + " h" else (v / 60).toString() + " h " + v % 60 + " min"
+                    return if (v < 60) "$v" + Ui.min() else if (v % 60 == 0) (v / 60).toString() + Ui.hr() else (v / 60).toString() + Ui.hr() + " " + v % 60 + Ui.min()
                 }
                 KIDS_BEDTIME_ROW -> {
                     if (v <= 0) return Ui.tr("Desligado", "Off")

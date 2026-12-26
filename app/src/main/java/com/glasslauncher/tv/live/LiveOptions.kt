@@ -1070,7 +1070,7 @@ internal object LiveOptions {
     fun shiftName(minutes: Int): String {
         if (minutes == 0) return Ui.tr("Nenhum", "None")
         val m = Math.abs(minutes)
-        val s = (if (m >= 60) (m / 60).toString() + " h" else "") + (if (m >= 60 && m % 60 != 0) " " else "") + (if (m % 60 != 0) (m % 60).toString() + " min" else "")
+        val s = (if (m >= 60) (m / 60).toString() + Ui.hr() else "") + (if (m >= 60 && m % 60 != 0) " " else "") + (if (m % 60 != 0) (m % 60).toString() + Ui.min() else "")
         return (if (minutes > 0) "+" else "−") + s
     }
 

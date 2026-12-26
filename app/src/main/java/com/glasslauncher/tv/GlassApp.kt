@@ -102,6 +102,12 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         }
     }
 
+    /** The TV's own language changed: "auto" follows it, Live TV's texts on Home and in Settings too. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::settings.isInitialized) com.glasslauncher.tv.ui.Lang.follow(this)      // (Home's process)
+    }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!::settings.isInitialized) return     // Live TV's processes keep no Glassio pictures

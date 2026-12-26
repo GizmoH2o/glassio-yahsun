@@ -32,7 +32,7 @@ internal class LiveSleep(view: LiveView) : LivePart(view) {
         out.add(LivePlayerTray.Choice(Ui.tr("Desligado", "Off"), sleepAt <= 0, "") { setSleep(0) })
         if (sleepAt > 0 && sleepAt != end) out.add(LivePlayerTray.Choice(Ui.time(sleepAt), true, "") {})
         for (m in intArrayOf(15, 30, 60, 90, 120)) {
-            out.add(LivePlayerTray.Choice(if (m < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${m % 60} min", false, "") {
+            out.add(LivePlayerTray.Choice(if (m < 60) "$m" + Ui.min() else if (m % 60 == 0) "${m / 60}" + Ui.hr() else "${m / 60}" + Ui.hr() + " ${m % 60}" + Ui.min(), false, "") {
                 setSleep(System.currentTimeMillis() + m * 60_000L)
             })
         }

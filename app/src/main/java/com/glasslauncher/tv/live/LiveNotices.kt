@@ -90,6 +90,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         // As Glassio's notice: a pill at the top that slides down, then goes (not a box in the middle of the picture).
         notice = message ?: ""
         noticeAt = android.os.SystemClock.uptimeMillis()
+        noticeTop = if (view.mode == LiveView.WATCH && view.overlay.tall()) 84f else 168f     // over the name of a channel that's loading
         if (!notice.isEmpty()) LiveSpeech.say(view, notice)
         invalidate()
     }
@@ -99,6 +100,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
 
     private var notice = ""
     private var noticeAt: Long = 0
+    private var noticeTop = 168f
     private val noticeFill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val noticeRim = Paint(Paint.ANTI_ALIAS_FLAG)
     private val noticeText = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -118,7 +120,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         val tw = noticeText.measureText(s)
         val padX = 44 * k
         val hh = 26 * k * 0.72f + 44 * k
-        val top = 168 * k - (1f - a) * 44 * k
+        val top = noticeTop * k - (1f - a) * 44 * k
         noticeBox.set(w / 2f - tw / 2 - padX, top, w / 2f + tw / 2 + padX, top + hh)
         val alpha = Math.round(255 * a)
         noticeFill.color = 0xFF232327.toInt()

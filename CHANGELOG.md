@@ -27,6 +27,8 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - The captions change size as you pick one, and a sample shows when nobody's speaking. The buffer is there too, with Source.
 - They open from the player's captions button, from More, and with the remote's Settings button (blue). To have that button open the full Settings, turn off **Settings button opens the player's** (Settings › Live TV › Player).
 - They replace the Audio & Subtitles card and the separate lists for the source, the picture and the sleep timer.
+- Sound tracks have clear names: the language even when the channel sends a broken code, "Original" for the original language, Stereo or 5.1 when there's no language, and a number when two are the same.
+- While a channel loads, its captions and sound say they're shown once it plays, not that it has none.
 
 **One menu on every card**
 - Hold OK (or press Menu) on any card and the same menu opens: what it's about at the top, what you'd most likely want first, and anything that removes last, in red.
@@ -122,6 +124,10 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: opening the cameras again right after closing them could leave them black.
 - A backup in Downloads is no longer lost when the new one can't be written.
 - News: headlines with ’ and – no longer show codes such as &#8217;.
+
+**Languages**
+- Home and Settings change language as soon as the TV's own language changes.
+- Texts on Home that were still in English are translated, and Russian has its own minutes and hours.
 
 ## 5.1.0 — 2026-12-24
 

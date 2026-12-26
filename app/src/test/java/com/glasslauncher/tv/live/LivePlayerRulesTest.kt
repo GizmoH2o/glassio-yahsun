@@ -296,6 +296,8 @@ class LivePlayerRulesTest {
         assertEquals(3, LivePlayerTray.stay(listOf(emptyList(), listOf("S", "M")), listOf(listOf("Off", "CC"), listOf("S", "M")), 1))
         assertEquals(2, LivePlayerTray.stay(listOf(listOf("A", "HD", "HD")), listOf(listOf("A", "HD", "HD")), 2))
         assertEquals(-1, LivePlayerTray.stay(listOf(listOf("A")), listOf(emptyList()), 0))
+        // The tracks gone (the channel loads again): on the tile, not on the next setting's switch.
+        assertEquals(-1, LivePlayerTray.stay(listOf(listOf("English", "Spanish"), listOf("Off", "On")), listOf(emptyList(), listOf("Off", "On")), 1))
     }
 
     @Test fun `choices that fit stay where they are, longer ones follow the focus to their ends`() {

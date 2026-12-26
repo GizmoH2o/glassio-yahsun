@@ -43,6 +43,15 @@ object Lang {
     /** As Glassio starts. */
     fun load(ctx: Context) = apply(ctx, chosen(ctx))
 
+    /** The TV's language, when it has changed and "auto" is on. */
+    fun follow(ctx: Context) {
+        if (choice.value != "auto" || of("auto") == code.value) return
+        load(ctx)
+        com.glasslauncher.tv.live.LiveHome.languageChanged()
+    }
+
+    private fun of(choice: String): String = (if (choice == "auto") Locale.getDefault().language else choice).takeIf { it in HAVE } ?: "en"
+
     fun choose(ctx: Context, choice: String) {
         runCatching { file(ctx).writeText(choice) }
         apply(ctx, choice)
@@ -51,7 +60,7 @@ object Lang {
 
     private fun apply(ctx: Context, choice: String) {
         this.choice.value = choice
-        val lang = (if (choice == "auto") Locale.getDefault().language else choice).takeIf { it in HAVE } ?: "en"
+        val lang = of(choice)
         val table = if (lang == "en") emptyList() else runCatching {
             ctx.assets.open("i18n/$lang.txt").bufferedReader().use { it.readLines() }
         }.getOrDefault(emptyList())

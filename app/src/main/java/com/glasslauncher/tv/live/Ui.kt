@@ -125,6 +125,17 @@ internal object Ui {
         return if ("pt" == lang || "es" == lang || "de" == lang || "ru" == lang || "fr" == lang || "it" == lang) lang else "en"
     }
 
+    /** Minutes and hours after a number: "15 min", "1 h" (Russian has its own letters). */
+    @JvmStatic
+    fun min(): String = if (ru) " мин" else " min"
+
+    @JvmStatic
+    fun hr(): String = if (ru) " ч" else " h"
+
+    /** A name as a label starts it: most languages write their languages' names small ("inglês"). */
+    @JvmStatic
+    fun capital(s: String): String = if (s.isEmpty()) s else s.substring(0, 1).uppercase(locale()) + s.substring(1)
+
     /** After the language changes in the settings (and once Prefs can read them). */
     @JvmStatic
     fun applyLanguage() {

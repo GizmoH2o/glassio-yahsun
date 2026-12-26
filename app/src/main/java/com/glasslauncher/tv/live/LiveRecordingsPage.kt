@@ -772,7 +772,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
 
         private fun gapsOf(r: LiveRecordings.Rec): String {
             val sec = r.missing() / 1000
-            val much = if (sec < 60) "$sec s" else Math.round(sec / 60.0).toString() + " min"
+            val much = if (sec < 60) "$sec s" else Math.round(sec / 60.0).toString() + Ui.min()
             return (if (r.gaps.size == 1) Ui.tr("Parou uma vez, faltam ", "Stopped once, missing ") else Ui.tr("Parou ", "Stopped ") + r.gaps.size +
                 Ui.tr(" vezes, faltam ", " times, missing ")) + much
         }
@@ -781,7 +781,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         private fun `when`(start: Long, end: Long): String {
             val day = SimpleDateFormat("EEE d", Ui.locale())
             val min = Math.max(1L, Math.round((end - start) / 60_000.0))
-            val length = if (min >= 60) (min / 60).toString() + " h" + (if (min % 60 > 0) " " + (min % 60) + " min" else "") else "$min min"
+            val length = if (min >= 60) (min / 60).toString() + Ui.hr() + (if (min % 60 > 0) " " + (min % 60) + Ui.min() else "") else "$min" + Ui.min()
             return day.format(Date(start)) + ", " + Ui.time(start) + "  ·  " + length
         }
 

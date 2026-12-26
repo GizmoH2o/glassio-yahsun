@@ -189,7 +189,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
         minute.color = soft
         kind.color = ink
         who.color = soft
-        c.drawText(m.minute.toString() + " min", x, r.top + 48 * k, minute)
+        c.drawText(m.minute.toString() + Ui.min(), x, r.top + 48 * k, minute)
         Marquee.line(c, kindOf(m), x, r.top + 92 * k, room, kind, k, on)
         Marquee.line(c, m.who, x, r.top + 130 * k, room, who, k, on)
         if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)

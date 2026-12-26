@@ -577,7 +577,7 @@ internal class LiveShowPage(
                 m.append(if (m.length > 0) "  ·  " else "").append(if (ep.season > 0) "S" + ep.season + " · " else "").append(if (ep.episode > 0) "E" + ep.episode else "")
             }
             val mins = (show.end - show.start) / 60_000
-            if (mins > 0) m.append(if (m.length > 0) "  ·  " else "").append(mins).append(" min")
+            if (mins > 0) m.append(if (m.length > 0) "  ·  " else "").append(mins).append(Ui.min())
             val age = LiveTmdb.age(context, show)
             if (age > 0) m.append("  ·  ").append(age).append("+")
             val imdb = info != null && !info.imdb.isEmpty()
