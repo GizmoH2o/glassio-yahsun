@@ -85,6 +85,12 @@ private class Act(val title: String, val desc: String, val value: String = "", v
 private class Note(val text: String) : SRow
 /** A heading over the rows after it. */
 private class Head(val text: String) : SRow
+/** A title's name by its IMDb id, from Cinemeta (kept a week); null when it can't be had. Off the main thread. */
+private fun titleName(app: GlassApp, type: String, imdb: String): String? = runCatching {
+    app.http.json("https://v3-cinemeta.strem.io/meta/$type/$imdb.json", 7L * 24 * 3600 * 1000)
+        .optJSONObject("meta")?.optString("name")?.takeIf { it.isNotBlank() && it != "null" }
+}.getOrNull()
+
 private fun nameOf(r: SRow): String? = when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; is AppItem -> r.entry.label; is Note, is Head -> null }
 
 /** Settings shown on two pages (Performance, and Home or Clock & glass): one row, so both read and act the same. */
@@ -201,7 +207,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             }
             val back = deb.byGlassio(ctx).let { mine -> list.filter { !it.on && it.pkg in mine } }
             dialog = MenuDialog(note ?: "Unneeded apps (✓ = on)", list.map { f ->
-                (if (f.on) "✓  " else "     ") + f.app.title + "  ·  " + f.app.what to {
+                (if (f.on) "✓  " else "     ") + Lang.tr(f.app.title) + "  ·  " + Lang.tr(f.app.what) to {
                     if (f.on && f.screensaver) toast(ctx, "It is the TV's screensaver: choose another one first")
                     else flip(listOf(f.pkg), !f.on)
                     Unit
@@ -237,7 +243,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         val sk = app.cw.simkl
         if (!sk.connected) add(Act("Connect Simkl", "Scan a QR code with your phone and approve" + (if (!sk.available) " (first its app id, from the phone)" else ""), "") { connectSimkl() })
         else {
-            add(Act("Simkl account", "Signed in" + sk.user.takeIf { it.isNotBlank() }?.let { " as $it" }.orEmpty(), "Sign out", ok = true) {
+            add(Act("Simkl account", if (sk.user.isBlank()) "Signed in" else "Signed in as ${sk.user}", "Sign out", ok = true) {
                 dialog = MenuDialog("Sign out of Simkl?", listOf("Sign out" to { sk.signOut(); tvRev.intValue++; toast(ctx, "Signed out of Simkl") }, "Cancel" to { }))
             })
             add(Toggle("Continue Watching from Simkl", "What you paused in any app that uses Simkl", { st.cwSimkl }, { st.cwSimkl = it; app.cw.pollNow() }))
@@ -286,7 +292,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             add(Act("  · With a password instead", "The server's address, your user name and password", "") { connectJellyfin(false) })
             return@buildList
         }
-        add(Act("Jellyfin account", "${jf.userName} on ${jf.serverName.ifBlank { jf.server }}" + if (com.glasslauncher.tv.data.Jellyfin.installed(ctx)) "" else ". Install the Jellyfin app to open its titles", "Sign out", ok = true) {
+        add(Act("Jellyfin account", "Signed in as ${jf.userName} · ${jf.serverName.ifBlank { jf.server }}" + if (com.glasslauncher.tv.data.Jellyfin.installed(ctx)) "" else ". Install the Jellyfin app to open its titles", "Sign out", ok = true) {
             dialog = MenuDialog("Sign out of Jellyfin?", listOf("Sign out" to { scope.launch(Dispatchers.IO) {
                 jf.signOut(); app.cw.dropJellyfin(); app.library.refreshJellyfin(); tvRev.intValue++; toast(ctx, "Signed out of Jellyfin")
                 runCatching { app.catalogs.refresh() }
@@ -362,7 +368,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     else -> "Your own mix of the settings below"
                 }, {
                     fun n(m: String) = when (m) { "performance" -> "Performance"; "quality" -> "Quality"; "balanced" -> "Balanced"; else -> "Custom" }
-                    if (st.perfMode == "auto") "Auto (${n(st.autoTier)})" else n(st.perfMode)
+                    if (st.perfMode == "auto") "Auto (${Lang.tr(n(st.autoTier))})" else n(st.perfMode)
                 }, { st.applyMode(cycle(listOf("auto", "performance", "balanced", "quality"), st.perfMode.takeIf { m -> m != "custom" } ?: "auto", it)) }),
                 Adjust("Glass detail", "Resolution of the picture the glass bends (higher = crisper glass, more memory)", {
                     when (st.glassRes) { 720 -> "Sharp (720 px)"; else -> "Standard (480 px)" }
@@ -552,7 +558,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 if (st.widgetPrayer) {
                     val ways = listOf("auto") + com.glasslauncher.tv.data.Prayer.METHODS.map { it.key }
                     add(Adjust("  · Method", "How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is",
-                        { com.glasslauncher.tv.data.Prayer.method(st.prayerMethod).name.let { if (st.prayerMethod == "auto") Lang.tr("Automatic") + " · " + it else it } },
+                        { com.glasslauncher.tv.data.Prayer.method(st.prayerMethod).name.let { if (st.prayerMethod == "auto") Lang.tr("Automatic") + " · " + Lang.tr(it) else it } },
                         { st.prayerMethod = cycle(ways, st.prayerMethod, it) }))
                     add(Adjust("  · Asr", "Standard: Shafi'i, Maliki and Hanbali. Hanafi: later", { if (st.prayerHanafi) "Hanafi" else "Standard" }, { st.prayerHanafi = !st.prayerHanafi }))
                 }
@@ -770,9 +776,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Act("Add add-ons from my phone (QR)", "Scan the code, paste add-on manifest links (Nuvio or Stremio) and your TMDB token", "") { phoneDialog = true })
                 add(tmdbRow())
                 add(Act("Connect to Nuvio", "Open Nuvio > Add-ons > Manage from phone first", "") { io { app.catalogs.connectLocal() } })
-                add(Toggle("Add-ons from my Nuvio account", if (app.library.nuvio.connected) "The add-ons on your Nuvio account (${app.library.nuvio.email.ifBlank { "signed in" }}) too. One that's already here isn't added twice"
+                add(Toggle("Add-ons from my Nuvio account", if (app.library.nuvio.connected) "The add-ons on your Nuvio account (${app.library.nuvio.email.ifBlank { Lang.tr("signed in") }}) too. One that's already here isn't added twice"
                     else "Connect your Nuvio account first: Settings › Accounts & Home Assistant", { st.catalogsNuvio }, { on -> io { app.catalogs.useAccount(on) } }))
-                add(Toggle("Add-ons from my Stremio account", if (app.library.stremio.connected) "The add-ons on your Stremio account (${app.library.stremio.email.ifBlank { "signed in" }}) too. One that's already here isn't added twice"
+                add(Toggle("Add-ons from my Stremio account", if (app.library.stremio.connected) "The add-ons on your Stremio account (${app.library.stremio.email.ifBlank { Lang.tr("signed in") }}) too. One that's already here isn't added twice"
                     else "Connect your Stremio account first: Settings › Accounts & Home Assistant", { st.catalogsStremio }, { on -> io { app.catalogs.useStremio(on) } }))
                 add(Act("Add add-on link", "Paste a manifest link", "") {
                     dialog = TextEntry("Add-on link", "", "https://…/manifest.json or stremio://…") { u -> io { app.catalogs.addAddon(u) } }
@@ -805,10 +811,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 value = known
                 value = kotlinx.coroutines.withContext(Dispatchers.IO) {
                     cwList.associate { e ->
-                        e.key to (known[e.key] ?: runCatching {
-                            app.http.json("https://v3-cinemeta.strem.io/meta/${e.type}/${e.imdb}.json", 7L * 24 * 3600 * 1000)
-                                .optJSONObject("meta")?.optString("name")?.takeIf { it.isNotBlank() && it != "null" }
-                        }.getOrNull() ?: "")
+                        e.key to (known[e.key] ?: titleName(app, e.type, e.imdb).orEmpty())
                     }.filterValues { it.isNotBlank() }
                 }
             }
@@ -841,7 +844,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 val trakt = app.cw.trakt
                 val tStatus by app.cw.traktStatus.collectAsState()
                 if (trakt.available) {
-                    add(Toggle("Trakt", if (trakt.connected) "Signed in as ${trakt.user.ifBlank { "your account" }}. What you pause in any app that uses Trakt (official Nuvio, Nuvio Arc, Re-Shaped, Stremio…)" + (if (tStatus.isNotBlank()) " · $tStatus" else "")
+                    add(Toggle("Trakt", if (trakt.connected) "Signed in as ${trakt.user.ifBlank { Lang.tr("your account") }}. What you pause in any app that uses Trakt (official Nuvio, Nuvio Arc, Re-Shaped, Stremio…)" + (if (tStatus.isNotBlank()) " · $tStatus" else "")
                         else "Connect your account below to see what you paused in any app that uses Trakt", { st.cwTrakt }, { st.cwTrakt = it; app.cw.syncTraktNow() }))
                     if (!trakt.connected) add(Act("Connect Trakt account", traktCode?.let { "Enter $it at ${app.cw.traktUrl.removePrefix("https://")}" } ?: "Scan a QR code with your phone and enter a short code, no password on the TV", if (traktCode != null) "Waiting…" else "") {
                         val appCtx = ctx.applicationContext
@@ -1420,7 +1423,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     // Glassio watches the doorbell sensor itself: works with no automation in Home Assistant.
                     val ha = com.glasslauncher.tv.net.HaWatch
                     add(Note("Straight from Home Assistant (no automation needed)"))
-                    add(Act("  · Home Assistant link", "Now: ${ha.status}", st.haUrl.ifBlank { "Not set" }) {
+                    add(Act("  · Home Assistant link", "Now: ${Lang.tr(ha.status)}", st.haUrl.ifBlank { "Not set" }) {
                         dialog = TextEntry("Home Assistant link", st.haUrl.ifBlank { "http://" }, "http://homeassistant.local:8123") { u ->
                             st.haUrl = u; ha.restart(); tvRev.intValue++
                         }
@@ -1517,9 +1520,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             // A set button asks first (a "Clear" row of its own was one OK away from losing it).
             fun keyRow(title: String, desc: String, get: () -> Int, set: (Int) -> Unit): List<SRow> = listOf(
                 Act(title, desc, if (get() == 0) "Set" else keyName(get()), ok = if (get() != 0) true else null) {
-                    val capture = { dialog = KeyCaptureDialog(title) { code -> free(code); set(code); tvRev.intValue++; toast(ctx, "$title: ${keyName(code)}") } }
+                    val capture = { dialog = KeyCaptureDialog(title) { code -> free(code); set(code); tvRev.intValue++; toast(ctx, "${Lang.tr(title)}: ${keyName(code)}") } }
                     if (get() == 0) capture()
-                    else dialog = MenuDialog("$title · ${keyName(get())}", listOf("Choose another button" to { capture() }, "Clear this button" to { set(0); tvRev.intValue++ }))
+                    else dialog = MenuDialog("${Lang.tr(title)} · ${keyName(get())}", listOf("Choose another button" to { capture() }, "Clear this button" to { set(0); tvRev.intValue++ }))
                 },
             )
             buildList {
@@ -1735,7 +1738,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     fun asLiveTv(r: SRow, others: Set<String>): SRow {
         val n = nameOf(r) ?: return r
         if (n !in others) return r
-        val name = "$n  ·  Live TV"
+        val name = Lang.tr(n) + "  ·  " + Lang.tr("Live TV")
         return when (r) { is Toggle -> Toggle(name, r.desc, r.get, r.set); is Adjust -> Adjust(name, r.desc, r.value, r.step); is Act -> Act(name, r.desc, r.value, onClick = r.onClick); else -> r }
     }
     /** What's under Advanced on a page: Live TV says which of its rows come first (and any that were changed). */
@@ -1829,7 +1832,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             val finished = remember(rev, going) { app.cw.history() }
             val names = remember(going) {
                 (going + app.library.saved.value + app.library.nuvioList.value + app.library.stremioList.value + app.shelf.series.value)
-                    .associate { it.key to it.name }
+                    .associate { it.key to it.name }.filterValues { it.isNotBlank() }
+            }
+            // A series finished here but in none of those lists had only its IMDb number for a name.
+            val looked by androidx.compose.runtime.produceState(emptyMap<String, String>(), finished, names) {
+                value = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    finished.filter { it.key !in names }.distinctBy { it.key }
+                        .mapNotNull { f -> titleName(app, "series", f.imdb)?.let { f.key to it } }.toMap()
+                }
             }
             buildList<SRow> {
                 add(Note("What you've watched on this TV, newest first, from Nuvio, Stremio, Trakt and Live TV. OK on one takes it out."))
@@ -1842,10 +1852,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     })
                 }
                 finished.forEach { f ->
-                    val name = (names[f.key] ?: f.imdb) + " · S${f.season} · E${f.episode}"
+                    val title = names[f.key] ?: looked[f.key] ?: f.imdb
+                    val name = title + " · S${f.season} · E${f.episode}"
                     val line = listOfNotNull(Lang.tr("Finished"), f.app.takeIf { it.isNotBlank() }?.replaceFirstChar { it.uppercase() }, Dates.shortDay(f.at)).joinToString(" · ")
                     add(Act(name, line) {
-                        dialog = MenuDialog(names[f.key] ?: f.imdb, listOf("Remove from Watch history" to { app.cw.forgetFinished(f.key); rev++; toast(ctx, "Removed from Watch history") }))
+                        dialog = MenuDialog(title, listOf("Remove from Watch history" to { app.cw.forgetFinished(f.key); rev++; toast(ctx, "Removed from Watch history") }))
                     })
                 }
             }
@@ -1902,7 +1913,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     categories.forEachIndexed { i, c ->
                         // A heading over each group of pages: some twenty in one list were hard to find your way in.
                         settingsGroup(c.title)?.let { h ->
-                            Text(h.uppercase(), color = th.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
+                            Text(Lang.tr(h).uppercase(), color = th.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
                                 modifier = Modifier.padding(start = (11 * s).dp, top = ((if (i == 0) 4 else 12) * s).dp, bottom = (3 * s).dp))
                         }
                         var f by remember { mutableStateOf(false) }
@@ -2007,7 +2018,7 @@ private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.cor
 @Composable
 private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Unit) {
     when (row) {
-        is Head -> Text(row.text.uppercase(), color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
+        is Head -> Text(Lang.tr(row.text).uppercase(), color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
             modifier = Modifier.padding(start = (13 * s).dp, top = (10 * s).dp, bottom = (3 * s).dp))
         is Note -> Text(row.text, color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(horizontal = (8 * s).dp, vertical = (6 * s).dp))
         is Toggle -> Frame(s, onClick = { row.set(!row.get()) }) { f ->
@@ -2067,7 +2078,7 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
                 }
                 Spacer(Modifier.width((10 * s).dp))
                 Label(e.label, e.pkg, s, Modifier.weight(1f), f)
-                val flags = listOfNotNull(if (hidden) "Hidden" else null, if (app.icons.has(e.pkg)) "Custom icon" else null).joinToString(" · ")
+                val flags = listOfNotNull(if (hidden) Lang.tr("Hidden") else null, if (app.icons.has(e.pkg)) Lang.tr("Custom icon") else null).joinToString(" · ")
                 if (flags.isNotEmpty()) Text(flags, color = if (f) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (11 * s).sp)
                 Text(if (moving) "  ◀ ▶ · OK" else "", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold)
             }
@@ -2151,9 +2162,10 @@ private val LocalHelpLine = androidx.compose.runtime.staticCompositionLocalOf { 
 private fun Label(title: String, desc: String, s: Float, modifier: Modifier, focused: Boolean) {
     val th = LocalTheme.current
     val help = LocalHelpLine.current
-    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc, title) {
-        if (focused) { HelpLine.text.value = desc; HelpLine.title.value = title }
-        else if (HelpLine.text.value == desc && HelpLine.title.value == title) { HelpLine.text.value = ""; HelpLine.title.value = "" }
+    val alone = title.trimStart(' ', '·')     // without the mark of a row under another's
+    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc, alone) {
+        if (focused) { HelpLine.text.value = desc; HelpLine.title.value = alone }
+        else if (HelpLine.text.value == desc && HelpLine.title.value == alone) { HelpLine.text.value = ""; HelpLine.title.value = "" }
     }
     Column(modifier) {
         Text(title, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

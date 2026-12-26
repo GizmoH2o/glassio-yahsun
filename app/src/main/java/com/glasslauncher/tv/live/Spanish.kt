@@ -538,6 +538,7 @@ internal object Spanish {
             "Locked categories" -> "Categorías bloqueadas"
             "New PIN (4 to 8 digits)" -> "Nuevo PIN (de 4 a 8 números)"
             "No favorites yet: hold OK on a show in the guide." -> "Aún no hay favoritos: mantén OK en un programa de la guía."
+            "Glassio theme" -> "Tema de Glassio"
             "None" -> "Ninguna"
             "Normal" -> "Normal"
             "Nothing here yet." -> "Aún no hay nada aquí."

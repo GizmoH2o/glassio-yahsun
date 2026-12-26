@@ -136,7 +136,7 @@ fun SheetButton(text: String, modifier: Modifier = Modifier, destructive: Boolea
         horizontalArrangement = if (center) Arrangement.Center else Arrangement.Start,
     ) {
         Text(text, color = ink, fontSize = 14.sp, fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = if (center) TextAlign.Center else TextAlign.Start,
+            maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = if (center) TextAlign.Center else TextAlign.Start,
             modifier = if (center) Modifier else Modifier.weight(1f))
         if (trailing.isNotEmpty()) Text(trailing, color = if (focused) LocalTheme.current.selInk else Soft, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
     }

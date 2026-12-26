@@ -24,6 +24,9 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look & motion › Advanced).
 
 **Also**
+- Settings is fully in your language: about 650 titles, descriptions and choices that stayed in English now show in German, Spanish, French, Italian, Portuguese and Russian.
+- Unneeded apps: a long description is no longer cut off after two lines.
+- Watch history names every series: one that is in none of your lists no longer shows as a number like tt5607616.
 - The country tag shows beside the channel's name on Sport and Following too.
 - Fixed: a channel listing a match a day early hid the real one, so a team could show no channel and no Remind me.
 - Fixed: hiding a team's scores works at once.

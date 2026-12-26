@@ -548,6 +548,7 @@ internal object Russian {
             "Locked categories" -> "Заблокированные категории"
             "New PIN (4 to 8 digits)" -> "Новый PIN (от 4 до 8 цифр)"
             "No favorites yet: hold OK on a show in the guide." -> "Избранного пока нет: удерживайте OK на передаче в гиде."
+            "Glassio theme" -> "Тема Glassio"
             "None" -> "Нет"
             "Normal" -> "Обычный"
             "Nothing here yet." -> "Здесь пока пусто."

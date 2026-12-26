@@ -536,6 +536,7 @@ internal object French {
             "Locked categories" -> "Catégories verrouillées"
             "New PIN (4 to 8 digits)" -> "Nouveau code PIN (4 à 8 chiffres)"
             "No favorites yet: hold OK on a show in the guide." -> "Pas encore de favoris : maintenez OK sur une émission du guide."
+            "Glassio theme" -> "Thème de Glassio"
             "None" -> "Aucun"
             "Normal" -> "Normale"
             "Nothing here yet." -> "Rien ici pour l'instant."

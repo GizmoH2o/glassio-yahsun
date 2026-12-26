@@ -1300,3 +1300,666 @@ No sessions in the next 7 days. They show here as soon as they're in the guide.	
 Record every session	Registra ogni sessione
 Recording every session	Registrazione di ogni sessione
 Recording every session · %s	Registrazione di ogni sessione · %s
+Follow theme	Segui il tema
+add-on	componente
+Allow TV access (ADB) first: the steps are below	Consenti prima l'accesso TV (ADB): i passi sono qui sotto
+None of the apps Glassio knows about is on this TV	Su questa TV non c'è nessuna delle app che Glassio conosce
+Unneeded apps (✓ = on)	App non necessarie (✓ = attiva)
+It is the TV's screensaver: choose another one first	È il salvaschermo della TV: scegline prima un altro
+Turn back on what Glassio turned off (%s)	Riattiva ciò che Glassio ha disattivato (%s)
+The TV is not on a network	La TV non è connessa a nessuna rete
+Simkl: add its app id	Simkl: aggiungi l'ID dell'app
+Scan, then paste the Client ID from simkl.com/settings/developer. Sign-in follows here.	Scansiona, poi incolla il Client ID da simkl.com/settings/developer. L'accesso prosegue qui.
+Connect Simkl	Collega Simkl
+Scan and approve on simkl.com (the code is filled in). This closes by itself.	Scansiona e approva su simkl.com (il codice è già inserito). Si chiude da solo.
+Simkl connected	Simkl collegato
+Scan a QR code with your phone and approve	Scansiona un codice QR con il telefono e approva
+Simkl account	Account Simkl
+Sign out of Simkl?	Uscire da Simkl?
+Signed out of Simkl	Uscito da Simkl
+Continue Watching from Simkl	Continua a guardare da Simkl
+What you paused in any app that uses Simkl	Ciò che hai messo in pausa in un'app che usa Simkl
+Simkl "Plan to watch" in My List	«Plan to watch» di Simkl in La mia lista
+Its own tab	In una scheda propria
+Keeps them the same on every connected account: Nuvio, Trakt and Simkl (Stremio is read). Removing a title removes it everywhere	Le mantiene uguali su ogni account collegato: Nuvio, Trakt e Simkl (Stremio viene solo letto). Un titolo rimosso sparisce ovunque
+Jellyfin server	Server Jellyfin
+Jellyfin connected	Jellyfin collegato
+Jellyfin: first read	Jellyfin: prima lettura
+Connect Jellyfin	Collega Jellyfin
+Scan, or in a Jellyfin app already signed in open your profile, Quick Connect, and enter the code. This closes by itself.	Scansiona, oppure in un'app Jellyfin già connessa apri il tuo profilo, Quick Connect, e inserisci il codice. Si chiude da solo.
+Cancelled	Annullato
+Jellyfin user name	Nome utente Jellyfin
+User name	Nome utente
+Jellyfin password	Password Jellyfin
+Left empty if it has none	Lascia vuoto se non c'è
+Your own server's films and series: its address, then a code you approve in another Jellyfin app	I film e le serie del tuo server: il suo indirizzo, poi un codice da approvare in un'altra app Jellyfin
+With a password instead	Con una password
+The server's address, your user name and password	L'indirizzo del server, il tuo nome utente e la password
+Jellyfin account	Account Jellyfin
+Sign out of Jellyfin?	Uscire da Jellyfin?
+Signed out of Jellyfin	Uscito da Jellyfin
+Continue Watching from Jellyfin	Continua a guardare da Jellyfin
+What you are partway through on the server	Ciò che hai iniziato sul server
+Jellyfin libraries in the catalogs	Librerie Jellyfin nei cataloghi
+Each film and series library, newest first. Choose which in Catalogs	Ogni libreria di film e serie, dal più recente. Scegli quali in Cataloghi
+Jellyfin favourites in My List	Preferiti Jellyfin in La mia lista
+Jellyfin in Search	Jellyfin nella ricerca
+Your server's titles first	Prima i titoli del tuo server
+Prefer Jellyfin	Preferisci Jellyfin
+Any title your server has opens in the Jellyfin app, wherever you found it	Ogni titolo presente sul tuo server si apre nell'app Jellyfin, ovunque tu l'abbia trovato
+Smoothest: lighter pictures, quick fades, flat glass, and no parallax, tilt or trailers by themselves	Il più fluido: immagini più leggere, dissolvenze rapide, vetro piatto, senza parallasse, inclinazione o trailer automatici
+Auto (%s)	Auto (%s)
+Picture cache	Cache delle immagini
+Posters and backdrops kept on the TV's storage (fewer downloads; less free space). From the next start of Glassio	Locandine e sfondi conservati sulla TV (meno download, meno spazio libero). Dal prossimo avvio di Glassio
+Live TV on Home	TV in diretta nella Home
+On now on your favourite channels, and Starting soon (OK sets a reminder)	Cosa c'è ora sui tuoi canali preferiti, e Tra poco (OK imposta un promemoria)
+Open card	Scheda aperta
+Wide: the whole card is the picture with the title's logo, its details under the row. Classic: picture, buttons and details in the card	Larga: tutta la scheda è l'immagine con il logo del titolo, i dettagli sotto la fila. Classica: immagine, pulsanti e dettagli nella scheda
+Classic	Classico
+Wide	Larga
+A poster opened up plays its trailer in its picture after this long on it	Una locandina aperta riproduce il trailer nell'immagine dopo questo tempo
+Trailer sound in the card	Audio del trailer nella scheda
+With the wide card: its trailer plays with sound, fading in (off: muted)	Con la scheda larga: il trailer ha l'audio, che entra gradualmente (disattivo: muto)
+Card opens after	La scheda si apre dopo
+How long on a poster before it opens up	Quanto resti su una locandina prima che si apra
+Card opening	Apertura della scheda
+Together: it widens, its picture and details come in at once, quickly. Staggered: the picture first, then the details	Insieme: si allarga, immagine e dettagli arrivano subito, in fretta. Scaglionata: prima l'immagine, poi i dettagli
+Staggered	Scaglionata
+Together	Insieme
+Keep the row open	Tieni aperta la fila
+With a card open, the next one along the row opens straight away while the last one closes	Con una scheda aperta, la successiva della fila si apre subito mentre l'ultima si chiude
+Card style	Stile della scheda
+An opened poster: Lighter, the lighter grey of the streaming apps. Dark: as dark as the page	Una locandina aperta. Più chiaro: il grigio chiaro delle app di streaming. Scuro: scuro come la pagina
+Lighter	Più chiaro
+The pictures slowly zoom in from the moment they come in: the big picture, an open card, or both	Le immagini si avvicinano lentamente appena compaiono: l'immagine grande, una scheda aperta, o entrambe
+Big picture	Immagine grande
+Cards	Schede
+Both	Entrambe
+The big picture: titles from your catalogs (Settings › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	L'immagine grande: i titoli dei tuoi cataloghi (Impostazioni › Cataloghi). Riproduci ne apre uno; La mia lista lo salva; ◀ su Riproduci e ▶ su La mia libreria passano al titolo precedente e successivo. Tieni premuto OK su Riproduci: Non mi interessa, o un'altra immagine.
+Quick: the words fade out as the picture crossfades, and the new ones fade in as it ends (under a second). In steps: one after the other, slower. All at once: words and picture together	Rapido: il testo svanisce mentre l'immagine sfuma, e il nuovo appare alla fine (meno di un secondo). A passi: uno dopo l'altro, più lento. Tutto insieme: testo e immagine insieme
+Quick	Rapido
+Motion	Animazione
+Going down the page	Scendendo nella pagina
+Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened	Scorre via: l'immagine grande esce in alto con la pagina e le file salgono. Resta: rimane dietro le file, scurita
+Stays	Resta
+Scrolls away	Scorre via
+A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture	La pagina di una serie. Elenco: stagioni a sinistra, una riga per episodio. Immagini: come su Apple TV, le stagioni in fila e ogni episodio come immagine
+Stills	Immagini
+List	Elenco
+Top Shelf	Top Shelf
+As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)	Come su Apple TV: l'app selezionata mostra i suoi titoli in una fascia sopra le app (ciò che ci guardi, cosa c'è su quel servizio)
+After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing	Dopo qualche secondo su un titolo, il trailer parte sullo sfondo (come: Modalità trailer). Auto li disattiva se continuano a fallire
+Prayer times	Orari di preghiera
+Set the weather's city first (Look & motion)	Imposta prima la città del meteo (Aspetto e animazioni)
+Today's five and how long to the next, for %s: worked out on the TV	Le cinque di oggi e quanto manca alla prossima, per %s: calcolate sulla TV
+Method	Metodo
+How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is	Come si calcolano Fajr e Isha. Automatico: il più usato nel fuso orario della TV
+Automatic	Automatico
+Asr	Asr
+Standard: Shafi'i, Maliki and Hanbali. Hanafi: later	Standard: sciafiita, malikita e hanbalita. Hanafita: più tardi
+Hanafi	Hanafita
+Standard	Standard
+Guest Wi-Fi	Wi-Fi ospiti
+A card with a QR code that puts a guest's phone on your Wi-Fi. The password stays on this TV: never backed up or synced	Una scheda con un codice QR che collega il telefono di un ospite al tuo Wi-Fi. La password resta su questa TV: mai salvata nei backup o sincronizzata
+Now set its name and password below	Ora imposta nome e password qui sotto
+Network name	Nome della rete
+The guest Wi-Fi's name, exactly as phones show it	Il nome del Wi-Fi ospiti, esattamente come lo mostrano i telefoni
+Your Wi-Fi's name (capitals matter)	Il nome del tuo Wi-Fi (contano le maiuscole)
+No password	Senza password
+The guest Wi-Fi is an open network	Il Wi-Fi ospiti è una rete aperta
+Your guest Wi-Fi's password, for the code	La password del tuo Wi-Fi ospiti, per il codice
+Wi-Fi password	Password del Wi-Fi
+The guest network's password (empty: remove it)	La password della rete ospiti (vuota: rimuovila)
+Show the code	Mostra il codice
+Your guest Wi-Fi's QR code	Il codice QR del tuo Wi-Fi ospiti
+%s on Home: sensors, doors, locks, climate, people…	%s nella Home: sensori, porte, serrature, clima, persone…
+%s removed	%s: rimosso
+Hide the top bar	Nascondi la barra in alto
+As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Come su Apple TV: schede, orologio e pulsanti restano nascosti e scendono quando sali verso di loro. Indietro, da una pagina, porta prima lì
+Button names	Nomi dei pulsanti
+The round buttons at the top right say what they are (Inbox, Quick panel, Who's watching, Menu) while selected	I pulsanti rotondi in alto a destra dicono cosa sono (Novità, Pannello rapido, Chi guarda, Menu) quando sono selezionati
+App tiles	Riquadri delle app
+Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Le tue app nella Home con un tema di vetro. Vetro: vetro vivo con l'immagine che traspare da ogni riquadro, come il dock del Glassio originale. Satinato: la lastra satinata del tema, come la cartella App (più leggera per una TV lenta)
+Frosted	Satinato
+Your apps on Home and in the Apps folder, like tvOS: icons stay white, the selected one shows its colours on the plate below	Le tue app nella Home e nella cartella App, come tvOS: le icone restano bianche, quella selezionata mostra i suoi colori sulla lastra sotto
+Your apps on Home and in the Apps folder, with Colour on focus	Le tue app nella Home e nella cartella App, con Colore alla selezione
+Inputs in their own row	Ingressi in una fila propria
+On Home, the TV's inputs (HDMI) in a row of their own under the apps	Nella Home, gli ingressi della TV (HDMI) in una fila tutta loro sotto le app
+App lock code	Codice di blocco delle app
+Imported %s icons	%s icone importate
+No new icons. Folder: %s	Nessuna icona nuova. Cartella: %s
+Folder for <package>.png files: %s	Cartella per i file <package>.png: %s
+Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Dà lo stile a tutta l'app, TV in diretta compresa: vetro, nero o Nero su bianco (un aspetto chiaro)
+News tab	Scheda Notizie
+A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Una pagina Notizie nella barra in alto: i titoli del giorno e cosa c'è sui tuoi canali di notizie
+News source	Fonte delle notizie
+Where the News page's headlines come from	Da dove arrivano i titoli della pagina Notizie
+Page look	Stile delle pagine
+Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Ogni pagina: Home, La mia lista, TV in diretta, Sport, Cerca, pagine dei titoli e Impostazioni. Apple TV: schede e righe si sollevano con un'ombra morbida, senza contorni né righe di aiuto; filtri in una barra; Impostazioni spiega in basso la riga selezionata. Classico: come prima
+In My List: under every poster, not only the selected one	In La mia lista: sotto ogni locandina, non solo quella selezionata
+In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	In La mia lista: OK apre il titolo come nel carosello. Tieni premuto OK (o Menu) per rimuoverlo.
+The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Anche i componenti del tuo account Nuvio (%s). Quelli già presenti non vengono aggiunti due volte
+The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Anche i componenti del tuo account Stremio (%s). Quelli già presenti non vengono aggiunti due volte
+https://…/manifest.json or stremio://…	https://…/manifest.json o stremio://…
+Add-on · %s	Componente · %s
+Remove %s?	Rimuovere %s?
+Add or remove it in %s; it updates here on the next refresh	Aggiungilo o rimuovilo in %s; qui cambia al prossimo aggiornamento
+A series' card shows the episode you're on (its own picture), not the show's	La scheda di una serie mostra un'immagine dell'episodio a cui sei, non quella della serie
+Enter %s at %s	Inserisci %s su %s
+%s removed from Continue Watching	%s rimosso da Continua a guardare
+%s (not installed)	%s (non installata)
+Pictures in alerts	Immagini negli avvisi
+An alert from Home Assistant shows the picture it sends (image: a link, or an entity's own picture; Home Assistant's token goes only to Home Assistant)	Un avviso di Home Assistant mostra l'immagine che invia (image: un link, o l'immagine di un'entità; il token di Home Assistant va solo a Home Assistant)
+Your system screensaver is already %s. Leave "Start after" on Off and it will keep working on this launcher.	Il salvaschermo del tuo sistema è già %s. Lascia «Avvia dopo» su Disattivo e continuerà a funzionare con questo launcher.
+HEVC videos	Video HEVC
+Off since an HEVC video wouldn't play on this TV: the screensaver's videos are H.264 only. On: try them again	Disattivo perché un video HEVC non si è riprodotto su questa TV: i video del salvaschermo sono solo H.264. Attivalo per riprovare
+The screensaver's 4K and HDR videos. Turned off by itself if this TV can't play them (a green or black screensaver)	I video 4K e HDR del salvaschermo. Si disattiva da solo se questa TV non li riproduce (salvaschermo verde o nero)
+Photos	Foto
+Photos from	Foto da
+Fetched online as they are shown	Scaricate mentre vengono mostrate
+None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then	Ancora nessuna su questa TV: inviane da Gestisci dal telefono, Sfondo. Fino ad allora si vedono quelle di Bing
+%s on this TV. Send more with Manage from phone, Background	%s su questa TV. Inviane altre da Gestisci dal telefono, Sfondo
+Bing's photos of the day	Foto del giorno di Bing
+Museum paintings	Dipinti da museo
+Your photos	Le tue foto
+Each photo stays	Ogni foto resta
+◀ ▶ on the screensaver step through them	◀ ▶ nel salvaschermo passa da una all'altra
+Each photo grows a little while it shows	Ogni foto cresce un po' mentre è visibile
+At least %s characters. You need it to restore: keep it somewhere safe	Almeno %s caratteri. Serve per ripristinare: conservalo in un posto sicuro
+The code needs at least %s characters	Il codice deve avere almeno %s caratteri
+Like https://cloud.example.com/remote.php/dav/files/you/Glassio (the folder is made if it isn't there)	Come https://cloud.example.com/remote.php/dav/files/you/Glassio (se la cartella non c'è, viene creata)
+Your WebDAV username	Il tuo nome utente WebDAV
+An app password (your service's security settings). Empty: remove it. Easier from the phone page	Una password per app (nelle impostazioni di sicurezza del servizio). Vuota: rimuovila. Più facile dalla pagina del telefono
+Couldn't back up: %s	Backup non riuscito: %s
+Couldn't read the folder: %s	Impossibile leggere la cartella: %s
+Restored %s settings and %s files. Glassio restarts	Ripristinati %s impostazioni e %s file. Glassio si riavvia
+Couldn't restore: %s	Ripristino non riuscito: %s
+No other TV with Sync on found yet: turn it on there, wait a moment and try again	Nessun'altra TV con la sincronizzazione attiva: attivala lì, aspetta un momento e riprova
+6 digits	6 cifre
+Paired with %s	Abbinata a %s
+Couldn't pair: %s	Abbinamento non riuscito: %s
+Removed	Rimosso
+No paired TV answered: is it on?	Nessuna TV abbinata ha risposto: è accesa?
+Replace Google TV's home	Sostituisci la home di Google TV
+Off: Google TV's home opens first and Glassio covers it. Needs TV access (ADB), below	Disattivo: la home di Google TV si apre per prima e Glassio la copre. Serve l'accesso TV (ADB), qui sotto
+Glassio is this TV's home. Turn this off before uninstalling Glassio	Glassio è la home di questa TV. Disattivalo prima di disinstallare Glassio
+Not finished: OK puts Google TV's home back	Non completato: OK ripristina la home di Google TV
+Needs attention	Da controllare
+Putting Google TV's home back…	Ripristino della home di Google TV…
+Google TV's home is back	La home di Google TV è tornata
+Replace Google TV's home?	Sostituire la home di Google TV?
+Replace	Sostituisci
+Turning Google TV's home off…	Disattivazione della home di Google TV…
+Glassio is this TV's home	Glassio è la home di questa TV
+The Home button will open Glassio directly. Google TV's home and its recovery screen are turned off, not removed. Google TV's home screen and its Google Home panel won't be available.	Il tasto Home aprirà direttamente Glassio. La home di Google TV e la sua schermata di recupero vengono disattivate, non rimosse. La schermata home di Google TV e il suo pannello Google Home non saranno disponibili.
+Fix	Correggi
+Checked	Controllato
+Put Google TV's home back	Ripristina la home di Google TV
+Back from standby: Glassio	Al ritorno dallo standby: Glassio
+After a long standby Google TV shows its own home screen: Glassio replaces it. Needs "Home button opens Glassio"	Dopo un lungo standby Google TV mostra la propria home: Glassio la sostituisce. Serve «Il tasto Home apre Glassio»
+Unneeded apps	App non necessarie
+Turn off the TV's own apps that only send reports, show ads or install other apps. Nothing is removed: each can be turned back on	Disattiva le app della TV che inviano solo report, mostrano pubblicità o installano altre app. Non viene rimosso nulla: ognuna si può riattivare
+Mouse	Mouse
+An air mouse or a USB mouse: click presses, the right button is Back, the wheel moves the selection. In Live TV a click is OK on what's selected	Un air mouse o un mouse USB: il clic preme, il tasto destro è Indietro, la rotella sposta la selezione. In TV in diretta un clic è OK su ciò che è selezionato
+Pointer selects	Il puntatore seleziona
+What the pointer moves onto is selected by itself, without a click	Ciò su cui passa il puntatore si seleziona da solo, senza clic
+Cameras	Telecamere
+Your cameras	Le tue telecamere
+Find cameras	Cerca telecamere
+Searches your network (ONVIF: Hikvision, Dahua, Reolink, Tapo, Amcrest, Axis…)	Cerca nella tua rete (ONVIF: Hikvision, Dahua, Reolink, Tapo, Amcrest, Axis…)
+No cameras answered. Add one with its RTSP link below	Nessuna telecamera ha risposto. Aggiungine una con il suo link RTSP qui sotto
+Cameras found	Telecamere trovate
+Login for %s	Accesso a %s
+user:password (the camera's own login)	utente:password (quelli della telecamera)
+Added %s cameras from %s	Aggiunte %s telecamere da %s
+Added %s	%s: aggiunto
+%s found	%s trovate
+Cameras from Home Assistant	Telecamere da Home Assistant
+Aqara (through HomeKit), Frigate, Ring, Tapo… any camera Home Assistant shows. Uses the Home Assistant link and token (Doorbell, below)	Aqara (tramite HomeKit), Frigate, Ring, Tapo… ogni telecamera mostrata da Home Assistant. Usa il link e il token di Home Assistant (sotto, Campanello)
+Add the Home Assistant link and token first (Doorbell from Home Assistant, below)	Aggiungi prima il link e il token di Home Assistant (sotto, Campanello da Home Assistant)
+Home Assistant has no cameras	Home Assistant non ha telecamere
+Home Assistant cameras	Telecamere di Home Assistant
+%s cameras	%s telecamere
+Add camera link	Aggiungi link telecamera
+rtsp://user:password@ip:554/… , an HLS (.m3u8) or video link	rtsp://user:password@ip:554/… , un link HLS (.m3u8) o video
+Camera link	Link della telecamera
+That isn't a link	Questo non è un link
+Camera name	Nome della telecamera
+Door, Garden…	Porta, Giardino…
+No cameras yet: find them on your network or add a link above. From the phone page you can also add, rename and remove them.	Ancora nessuna telecamera: cercale nella tua rete o aggiungi un link qui sopra. Dalla pagina del telefono puoi anche aggiungerle, rinominarle e rimuoverle.
+Where they show	Dove appaiono
+Camera in the menu	Telecamera nel menu
+Live view in the menu, like Apple TV (◀ ▶ switches camera)	Immagine dal vivo nel menu, come Apple TV (◀ ▶ cambia telecamera)
+Move cameras	Muovi le telecamere
+Hold OK on the camera: the arrows turn it, OK switches to zoom, Back is done. For cameras that can move (ONVIF, or through Home Assistant)	Tieni premuto OK sulla telecamera: le frecce la girano, OK passa allo zoom, Indietro termina. Per telecamere motorizzate (ONVIF o tramite Home Assistant)
+Hold Home shows a camera	Tenere premuto Home mostra una telecamera
+In the corner, over any app (needs the Home button service: System)	Nell'angolo, sopra ogni app (serve il servizio del tasto Home: Sistema)
+Which camera opens when you hold Home	Quale telecamera si apre tenendo premuto Home
+Size	Dimensione
+Switch cameras every	Cambia telecamera ogni
+Goes round your cameras on its own	Passa da sola tra le tue telecamere
+Corner camera closes after	La telecamera nell'angolo si chiude dopo
+It goes away on its own after this (Back or holding Home again closes it sooner)	Sparisce da sola dopo questo tempo (Indietro o tenere premuto Home la chiude prima)
+Never	Mai
+Multi-view: up to four cameras in a row	Multivista: fino a quattro telecamere in fila
+On the screensaver	Sul salvaschermo
+▼ on the screensaver brings them up from the bottom (Back or ▼ again closes them)	▼ sul salvaschermo le fa salire dal basso (Indietro o di nuovo ▼ le chiude)
+Which ones, in this order (up to four). None chosen = the first four	Quali, in quest'ordine (fino a quattro). Nessuna scelta = le prime quattro
+Multi-view cameras	Telecamere della multivista
+Sharp: each camera's full stream. Light: its small stream (for small or older TVs). Automatic picks for this TV	Nitida: il flusso completo di ogni telecamera. Leggera: il suo flusso ridotto (per TV piccole o vecchie). Automatico sceglie per questa TV
+Sharp	Nitida
+Light	Leggera
+Shows for	Visibile per
+Then it goes away by itself	Poi sparisce da sola
+Until closed	Finché non la chiudi
+Show it now	Mostrala ora
+In the middle of the screen (also: menu → Camera, then OK)	Al centro dello schermo (anche: menu → Telecamera, poi OK)
+Needs the Home button service: System → Turn it on	Serve il servizio del tasto Home: Sistema → Attivalo
+Remote buttons (in any app)	Tasti del telecomando (in ogni app)
+Remote mapping	Tasti del telecomando
+The multi-view and corner camera buttons	I tasti per multivista e telecamera nell'angolo
+Camera video	Video delle telecamere
+Software keeps the TV's own video playing while a camera shows (some TVs stopped it)	Via software il video della TV continua mentre si vede una telecamera (alcune TV lo fermavano)
+Software	Software
+Hardware	Hardware
+Doorbell from Home Assistant	Campanello da Home Assistant
+Doorbell pop-up	Finestra del campanello
+Home Assistant sends to http://<this TV>:7979/notify (the same as PiPup): the camera shows in the corner over any app	Home Assistant invia a http://<this TV>:7979/notify (come PiPup): la telecamera appare nell'angolo sopra ogni app
+Token (optional)	Token (facoltativo)
+Off: any device at home can show the pop-up. On: Home Assistant adds the header X-Glassio-Token (or ?token= in the link)	Disattivo: ogni dispositivo di casa può mostrare la finestra. Attivo: Home Assistant aggiunge l'intestazione X-Glassio-Token (o ?token= nel link)
+On: only requests with X-Glassio-Token: %s	Attivo: solo richieste con X-Glassio-Token: %s
+Make one	Creane uno
+From Home Assistant: the one its automation sends; or one of your cameras here	Da Home Assistant: quella inviata dalla sua automazione; o una delle tue telecamere qui
+From Home Assistant	Da Home Assistant
+Goes round your cameras on its own, starting with the doorbell's	Passa da sola tra le tue telecamere, iniziando da quella del campanello
+Then it goes away on its own (Back closes it sooner)	Poi sparisce da sola (Indietro la chiude prima)
+Words	Testo
+Where and what, at the bottom of the camera	Dove e cosa, in basso sulla telecamera
+Front Door	Porta d'ingresso
+Someone is at the door	C'è qualcuno alla porta
+Ready-made words, or write your own below	Testi già pronti, o scrivi i tuoi qui sotto
+Title	Titolo
+Doorbell title	Titolo del campanello
+Message	Messaggio
+Doorbell message	Messaggio del campanello
+Chime	Suoneria
+A soft ding-dong when it shows	Un leggero din-don quando appare
+Try it	Provalo
+Shows the pop-up now with your camera	Mostra ora la finestra con la tua telecamera
+Shown	Mostrato
+Couldn't show it	Impossibile mostrarlo
+Straight from Home Assistant (no automation needed)	Direttamente da Home Assistant (senza automazione)
+Home Assistant link	Link di Home Assistant
+Now: %s	Ora: %s
+Token	Token
+Home Assistant → your profile → Security → Long-lived access tokens. Easier to paste from your phone (Manage from phone)	Home Assistant → il tuo profilo → Sicurezza → Token di accesso a lunga durata. Più facile da incollare dal telefono (Gestisci dal telefono)
+Long-lived access token	Token di accesso a lunga durata
+Doorbell sensor	Sensore del campanello
+The one that turns on when the doorbell rings	Quello che si attiva quando suona il campanello
+Pick	Scegli
+Add the Home Assistant link and token first	Aggiungi prima il link e il token di Home Assistant
+No sensors found	Nessun sensore trovato
+%s sensors	%s sensori
+Add, rename and remove cameras from your phone	Aggiungi, rinomina e rimuovi telecamere dal telefono
+Music	Musica
+Glassio follows what any music app plays (Spotify, YouTube Music, Apple Music, Anghami…)	Glassio segue ciò che riproduce qualsiasi app di musica (Spotify, YouTube Music, Apple Music, Anghami…)
+On: following your music apps	Attivo: segue le tue app di musica
+Needs TV access (ADB, System) to read the music apps: press to try again	Serve l'accesso TV (ADB, Sistema) per leggere le app di musica: premi per riprovare
+Music on	Musica attiva
+Allow TV access (ADB) first: Glassio settings → System	Consenti prima l'accesso TV (ADB): impostazioni di Glassio → Sistema
+Where it shows	Dove appare
+Player in the menu	Player nel menu
+▶ in the menu turns it into a small player	▶ nel menu lo trasforma in un piccolo player
+Music in the dock	Musica nel dock
+A Music icon (move, hide and change it like an app): opens the player	Un'icona Musica (spostala, nascondila e cambiala come un'app): apre il player
+Player buttons	Pulsanti del player
+In the menu's player. White or black turn the other way round when selected	Nel player del menu. Bianco e nero si invertono alla selezione
+Black	Nero
+With the theme	Come il tema
+Lyrics	Testo della canzone
+The song's words beside Now Playing, in time with it. Its name, artist and length are sent to lrclib.net to find them	Le parole della canzone accanto alla riproduzione, a tempo. Nome, artista e durata vengono inviati a lrclib.net per trovarle
+The line being sung, near the bottom	Il verso cantato, in basso
+Island on the screensaver	Isola sul salvaschermo
+While music plays, a small island at the top of the screensaver (like the iPhone's). ▲ opens it with its buttons, ▼ closes it	Con la musica, una piccola isola in alto sul salvaschermo (come su iPhone). ▲ la apre con i suoi pulsanti, ▼ la chiude
+Island on the home screen	Isola nella schermata home
+While music plays, a small island at the top of the home screen (like the iPhone's)	Con la musica, una piccola isola in alto nella schermata home (come su iPhone)
+No background	Senza sfondo
+Joined to the top	Unita al bordo
+Like a MacBook's notch, instead of floating below the top	Come il notch di un MacBook, invece di fluttuare sotto il bordo
+Lower	Più in basso
+Song and artist	Brano e artista
+Progress bar	Barra di avanzamento
+Bars colour	Colore delle barre
+From the artwork	Dalla copertina
+The Apps folder	La cartella App
+Every app · press again to close it	Tutte le app · premi di nuovo per chiuderla
+Apps folder	Cartella App
+Recent apps	App recenti
+The open apps, like holding Home	Le app aperte, come tenendo premuto Home
+TV input	Ingresso TV
+%s opens…	%s apre…
+Choose another button	Scegli un altro tasto
+Clear this button	Cancella questo tasto
+Buttons in other apps need the Home button service: System → Home button service.	Nelle altre app i tasti richiedono il servizio del tasto Home: Sistema → Servizio del tasto Home.
+Buttons that open something	Tasti che aprono qualcosa
+Open something else	Apri qualcos'altro
+Remove this button	Rimuovi questo tasto
+Add a button	Aggiungi un tasto
+Press a remote button (Netflix, YouTube, a colour button…), then choose an app, the Apps folder, the recent apps or an input	Premi un tasto del telecomando (Netflix, YouTube, un tasto colorato…), poi scegli un'app, la cartella App, le app recenti o un ingresso
+Press the button you want	Premi il tasto che vuoi
+Glassio's buttons	Tasti di Glassio
+Shuffle button	Tasto casuale
+On the home screen: the catalog titles in a new random order	Nella schermata home: i titoli dei cataloghi in un nuovo ordine casuale
+Multi-view button	Tasto multivista
+Anywhere: the cameras in the middle (again closes them)	Ovunque: le telecamere al centro (di nuovo le chiude)
+Corner camera button	Tasto telecamera nell'angolo
+Anywhere: the camera in the corner (again closes it)	Ovunque: la telecamera nell'angolo (di nuovo la chiude)
+Home and Back	Home e Indietro
+Hold Home	Tieni premuto Home
+What holding the Home button does, in any app	Cosa fa tenere premuto il tasto Home, in ogni app
+Corner camera	Telecamera nell'angolo
+The menu	Il menu
+Nothing	Niente
+The open apps, like the Apple TV app switcher	Le app aperte, come il selettore app di Apple TV
+A live camera in the corner, over any app	Una telecamera dal vivo nell'angolo, sopra ogni app
+Recent apps use TV access (ADB)	App recenti con l'accesso TV (ADB)
+On: the exact open apps, while USB debugging is on. Off, or with USB debugging off: the apps used lately, no ADB needed	Attivo: le app davvero aperte, finché il debug USB è attivo. Disattivo, o senza debug USB: le ultime app usate, senza ADB
+Usage access for Recent apps	Accesso ai dati di utilizzo per App recenti
+Optional: also lists apps opened before Glassio started	Facoltativo: mostra anche le app aperte prima dell'avvio di Glassio
+This TV has no Usage access screen: Recent apps still works without it	Questa TV non ha la schermata di accesso ai dati di utilizzo: App recenti funziona lo stesso
+Back on the home screen starts the screensaver	Indietro nella schermata home avvia il salvaschermo
+Like Apple TV	Come Apple TV
+Hue lights	Luci Hue
+Hue Sync	Hue Sync
+Philips Hue lights in the colours of what's on screen: the backdrop, the poster or the logo, videos and trailers, the music's artwork	Le luci Philips Hue con i colori dello schermo: lo sfondo, la locandina o il logo, video e trailer, la copertina della musica
+Bridge	Bridge
+Find the bridge	Trova il bridge
+Looks for the Hue bridge on this network	Cerca il bridge Hue in questa rete
+Found: %s	Trovato: %s
+Find	Trova
+No bridge found: enter its address below	Nessun bridge trovato: inserisci il suo indirizzo qui sotto
+Found %s: press the round button on the bridge, then Connect	Trovato %s: premi il pulsante rotondo sul bridge, poi Collega
+Bridge address	Indirizzo del bridge
+Not set (the Hue app shows it: Settings → Bridges)	Non impostato (lo mostra l'app Hue: Impostazioni → Bridge)
+Hue bridge address	Indirizzo del bridge Hue
+The address the Hue app shows	L'indirizzo mostrato dall'app Hue
+Connect	Collega
+Press the round button on top of the bridge, then this (within 30 seconds)	Premi il pulsante rotondo sul bridge, poi qui (entro 30 secondi)
+Connected to the Hue bridge: now choose the lights	Collegato al bridge Hue: ora scegli le luci
+The bridge's button wasn't pressed: press it, then Connect again	Il pulsante del bridge non è stato premuto: premilo, poi di nuovo Collega
+Connected · %s	Collegato · %s
+Lights that follow the screen	Luci che seguono lo schermo
+Reading the bridge…	Lettura del bridge…
+No entertainment area on the bridge. Make one in the Hue app (Settings → Entertainment areas) and place the lights around the TV: each then takes the colour of its side of the screen by itself	Nessuna area di intrattenimento sul bridge. Creane una nell'app Hue (Impostazioni → Aree di intrattenimento) e disponi le luci attorno alla TV: ognuna prenderà da sola il colore del suo lato dello schermo
+Entertainment area · %s	Area di intrattenimento · %s
+White only (it follows the brightness)	Solo bianco (segue la luminosità)
+Each light · the part of the screen it follows	Ogni luce · la parte dello schermo che segue
+Its place in the area	Il suo posto nell'area
+OK: choose	OK: scegli
+Blink it	Falla lampeggiare
+To see which light this is	Per vedere quale luce è
+%s blinks	%s lampeggia
+Colour method	Metodo del colore
+Hue and saturation usually match other makes better than xy	Tonalità e saturazione di solito va meglio di xy con le altre marche
+Hue and saturation	Tonalità e saturazione
+Recommended for this make	Consigliato per questa marca
+Like Philips lights	Come le luci Philips
+Colours	Colori
+Colours from	Colori da
+What the lights take their colours from	Da dove le luci prendono i colori
+Backdrop	Immagine di sfondo
+What fills the screen: the title's picture, your photo, the music page	Ciò che riempie lo schermo: l'immagine del titolo, la tua foto, la pagina della musica
+Poster	Locandina
+The title's poster	La locandina del titolo
+The title's logo	Il logo del titolo
+Follow videos	Segui i video
+Your video background and trailers, live	Il tuo sfondo video e i trailer, dal vivo
+Every	Ogni
+How often the lights follow a video	Ogni quanto le luci seguono un video
+Lights	Luci
+Each light a different colour of the picture, or all of them its main colour	Ogni luce un colore diverso dell'immagine, o tutte il suo colore principale
+A colour each	Un colore ciascuna
+One colour	Un solo colore
+Intensity	Intensità
+How colourful the lights are	Quanto sono colorate le luci
+Subtle	Tenue
+Natural	Naturale
+Vivid	Vivace
+Maximum	Massima
+Brightness	Luminosità
+Follow the picture's brightness	Segui la luminosità dell'immagine
+Darker scenes, dimmer lights	Scene più scure, luci più basse
+Change speed	Velocità di cambio
+How long the lights take to follow a video (a new title's colours come at once)	Quanto impiegano le luci a seguire un video (i colori di un nuovo titolo arrivano subito)
+Instant	Immediato
+Smooth	Morbido
+Slow	Lento
+Very slow	Molto lento
+The lights follow its videos	Le luci seguono i suoi video
+Selection	Selezione
+The selected app	L'app selezionata
+All the lights take the colour of the app selected in the dock (its glow's colour)	Tutte le luci prendono il colore dell'app selezionata nel dock (quello del suo alone)
+How bright the lights are with the app's colour	Quanto sono luminose le luci con il colore dell'app
+All the lights take the colour of the poster you're on	Tutte le luci prendono il colore della locandina su cui sei
+How bright the lights are with the poster's colour	Quanto sono luminose le luci con il colore della locandina
+Afterwards	Dopo
+When you open an app or a film	Quando apri un'app o un film
+Back as they were	Com'erano
+As before Hue Sync	Come prima di Hue Sync
+Dim them	Abbassale
+Their own colour, at 20 %	Il loro colore, al 20 %
+Turn them off	Spegnile
+Leave them	Lasciale così
+In the last colours	Con gli ultimi colori
+When the TV turns off	Quando la TV si spegne
+Put the lights back now	Riporta le luci ora
+As they were before Hue Sync (they follow the screen again on the home screen)	Com'erano prima di Hue Sync (nella Home seguono di nuovo lo schermo)
+Restore	Ripristina
+Lights back as they were	Le luci sono come prima
+Forget the bridge	Dimentica il bridge
+Forget	Dimentica
+Back	Indietro
+Light and dark	Chiaro e scuro
+As Apple TV's Automatic: Black on white by day, your own look at night. By sunrise: the sun where the weather's city is. By hours: the times below	Come Automatico su Apple TV: Nero su bianco di giorno, il tuo aspetto di notte. Secondo il sole: il sole nella città del meteo. A ore: gli orari qui sotto
+By sunrise	Secondo il sole
+By hours	A ore
+Light from	Chiaro dalle
+Dark from	Scuro dalle
+Live TV follows the theme	TV in diretta segue il tema
+Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	TV in diretta con lo stile Glassio a ogni ora: l'aspetto del tema (vetro, nero o chiaro), selezione bianca, angoli tondi, stesso carattere. Disattivo: lo stile che aveva
+Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Il nome di Glassio per un attimo all'avvio, poi il bentornato quando c'è più di un profilo
+After an update. Off: a line in the Inbox for a week, the bell showing a dot	Dopo un aggiornamento. Disattivo: una riga in Novità per una settimana, con un punto sulla campana
+A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)	Un suono delicato quando arriva un promemoria o un avviso di partita (il suo, non i suoni di navigazione)
+Keyboard	Tastiera
+Search's letters. Grid: at the left, the results beside it. One row: as on Apple TV, a line of letters across the top, the results under it	Le lettere della ricerca. Griglia: a sinistra, con i risultati accanto. Una riga: come su Apple TV, una riga di lettere in alto e i risultati sotto
+One row	Una riga
+Grid	Griglia
+The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Il microfono del telecomando apre la ricerca e ascolta, da ogni punto di Glassio e da TV in diretta («watch» e un canale lo sintonizza ancora)
+Dialog style	Stile delle finestre
+Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Finestre, caselle di testo e avvisi, qui e in TV in diretta. Moderno: lastre di vetro e la tastiera di Glassio. Classico: come prima
+Modern	Moderno
+What you've watched on this TV, newest first, from Nuvio, Stremio, Trakt and Live TV. OK on one takes it out.	Ciò che hai visto su questa TV, dal più recente, da Nuvio, Stremio, Trakt e TV in diretta. OK su una voce la rimuove.
+Removed from Watch history	Rimosso dalla cronologia
+Icon link for %s	Link dell'icona di %s
+Open Settings > Manage from phone, scan the QR code, then pick %s	Apri Impostazioni > Gestisci dal telefono, scansiona il codice QR, poi scegli %s
+Home & look	Home e aspetto
+Accounts & this TV	Account e questa TV
+Extras	Extra
+Camera	Telecamera
+Island	Isola
+0000 · change it	0000 · cambialo
+The TV refused: %s	La TV ha rifiutato: %s
+Scan a QR code with your phone and approve (first its app id, from the phone)	Scansiona un codice QR con il telefono e approva (prima l'ID dell'app, dal telefono)
+Signed in as %s	Accesso come %s
+Signed in as %s. Install the Jellyfin app to open its titles	Accesso come %s. Installa l'app Jellyfin per aprire i suoi titoli
+Signed in as %s. What you pause in any app that uses Trakt (official Nuvio, Nuvio Arc, Re-Shaped, Stremio…)	Accesso come %s. Ciò che metti in pausa in un'app che usa Trakt (Nuvio ufficiale, Nuvio Arc, Re-Shaped, Stremio…)
+Signed in as %s. What you pause in any app that uses Trakt (official Nuvio, Nuvio Arc, Re-Shaped, Stremio…) · %s	Accesso come %s. Ciò che metti in pausa in un'app che usa Trakt (Nuvio ufficiale, Nuvio Arc, Re-Shaped, Stremio…) · %s
+your account	il tuo account
+signed in	accesso effettuato
+Locked apps ask for it before they open. Lock one: hold OK on the app, then Lock	Le app bloccate lo chiedono prima di aprirsi. Per bloccarne una: tieni premuto OK sull'app, poi Blocca
+Locked apps ask for it before they open. Lock one: hold OK on the app, then Lock · %d locked	Le app bloccate lo chiedono prima di aprirsi. Per bloccarne una: tieni premuto OK sull'app, poi Blocca · %d bloccate
+From your %s account · %s	Dal tuo account %s · %s
+%d week	%d settimana
+%d weeks	%d settimane
+Auto · none installed	Auto · nessuna installata
+Auto · %s	Auto · %s
+Auto (software)	Auto (software)
+Auto (hardware)	Auto (hardware)
+Code shown on %s	Codice mostrato su %s
+%d light	%d luce
+%d lights	%d luci
+%d light · placed around the TV	%d luce · disposta attorno alla TV
+%d lights · placed around the TV	%d luci · disposte attorno alla TV
+Zone · %s	Zona · %s
+Room · %s	Stanza · %s
+White shades only: the nearest warm or cold white · OK: choose	Solo tonalità di bianco: il bianco caldo o freddo più vicino · OK: scegli
+White shades only: the nearest warm or cold white · %s · OK: choose	Solo tonalità di bianco: il bianco caldo o freddo più vicino · %s · OK: scegli
+Brightness only · OK: choose	Solo luminosità · OK: scegli
+Brightness only · %s · OK: choose	Solo luminosità · %s · OK: scegli
+%s · OK: choose	%s · OK: scegli
+Music apps on this TV: none yet. The player follows and controls whatever those apps play. Signing in to Spotify, YouTube Music or Apple Music for their playlists isn't here yet.	App di musica su questa TV: ancora nessuna. Il player segue e controlla ciò che riproducono. Qui non si può ancora accedere a Spotify, YouTube Music o Apple Music per le loro playlist.
+Music apps on this TV: %s. The player follows and controls whatever those apps play. Signing in to Spotify, YouTube Music or Apple Music for their playlists isn't here yet.	App di musica su questa TV: %s. Il player segue e controlla ciò che riproducono. Qui non si può ancora accedere a Spotify, YouTube Music o Apple Music per le loro playlist.
+%s: colour method	%s: metodo del colore
+%s · %d% watched	%s · %d% visto
+Its place in the entertainment area, else one of the picture's colours	Il suo posto nell'area di intrattenimento, altrimenti uno dei colori dell'immagine
+The picture's main colour	Il colore principale dell'immagine
+Several colours along a gradient strip	Più colori lungo una striscia sfumata
+The colour that fills that part most	Il colore che riempie di più quella parte
+Whole screen	Tutto lo schermo
+Left	Sinistra
+Right	Destra
+Top	In alto
+Bottom	In basso
+Centre	Centro
+Top left	In alto a sinistra
+Top right	In alto a destra
+Bottom left	In basso a sinistra
+Bottom right	In basso a destra
+Along the strip (left → top → right)	Lungo la striscia (sinistra → alto → destra)
+Opens %s	Apre %s
+Opens the Apps folder	Apre la cartella App
+Opens the recent apps	Apre le app recenti
+Switches to %s	Passa a %s
+Connected	Connesso
+Connecting again…	Riconnessione…
+Google feedback	Feedback Google
+Sends feedback and problem reports to Google	Invia feedback e segnalazioni di problemi a Google
+Bug report sender	Invio segnalazioni di bug
+Sends the TV's bug reports to Google	Invia a Google le segnalazioni di bug della TV
+Network diagnostics	Diagnostica di rete
+Google's connection checks and their reports	I test di connessione di Google e i relativi report
+Ad services	Servizi pubblicitari
+Android's ad measurement and ad topics	Misurazione e argomenti degli annunci di Android
+Ad personalisation	Personalizzazione degli annunci
+Works out personalised ads on the TV	Prepara annunci personalizzati sulla TV
+Federated learning	Apprendimento federato
+Trains Google's models with data from the TV	Addestra i modelli di Google con i dati della TV
+The games app and its sign-in	L'app dei giochi e il suo accesso
+Google TV purchases	Acquisti Google TV
+Films and series bought from Google: they can't be watched while it is off	Film e serie acquistati da Google: non si possono guardare mentre è disattivata
+Maker's app installer	Installer di app del produttore
+Installs the maker's chosen apps after a setup or a reset	Installa le app scelte dal produttore dopo una configurazione o un ripristino
+Ambient mode	Modalità Ambient
+Google's screensaver (kept while it is the TV's screensaver)	Il salvaschermo di Google (resta finché è quello della TV)
+The older Ambient screensaver (kept while it is the TV's screensaver)	Il vecchio salvaschermo Ambient (resta finché è quello della TV)
+Xiaomi analytics	Analisi Xiaomi
+Sends usage data to Xiaomi	Invia dati di utilizzo a Xiaomi
+Recognises what is on screen, for ads	Riconosce ciò che è sullo schermo, per la pubblicità
+TCL start-up ads	Pubblicità all'avvio TCL
+Ads shown when the TV starts	Pubblicità mostrata all'avvio della TV
+TCL app promotions	Promozioni di app TCL
+Suggested apps and promotions	App suggerite e promozioni
+TCL store stickers	Adesivi da negozio TCL
+The shop's demo stickers on screen	Gli adesivi demo del negozio sullo schermo
+TCL messages	Messaggi TCL
+TCL's pushed messages and promotion pop-ups	Messaggi e finestre promozionali di TCL
+TCL Home content	Contenuti TCL Home
+Pushes TCL's content to the home screen at start	Porta i contenuti di TCL nella schermata home all'avvio
+TCL Channel feed	Feed TCL Channel
+TCL's film and series feed (TCL's own Live TV channel list goes with it on some models)	Il feed di film e serie di TCL (su alcuni modelli sparisce anche l'elenco canali di TCL)
+TCL's free channels with ads (TCL's own Live TV channel list goes with it on some models)	I canali gratuiti di TCL con pubblicità (su alcuni modelli sparisce anche l'elenco canali di TCL)
+TCL's other free channels app	L'altra app di canali gratuiti di TCL
+TCL analytics	Analisi TCL
+Sends usage data to TCL	Invia dati di utilizzo a TCL
+TCL log kit	Registri TCL
+Collects the TV's logs and sends them to TCL	Raccoglie i registri della TV e li invia a TCL
+TCL e-manual	Manuale TCL
+The user manual on the screen	Il manuale utente sullo schermo
+TCL repair guide	Guida alla riparazione TCL
+Self-diagnosis help	Aiuto per l'autodiagnosi
+TCL hotel mode	Modalità hotel TCL
+The hotel-mode portal	Il portale della modalità hotel
+Amazon device metrics	Metriche dispositivo Amazon
+Sends usage data to Amazon	Invia dati di utilizzo ad Amazon
+Amazon app metrics	Metriche app Amazon
+Sends app usage data to Amazon	Invia ad Amazon i dati di utilizzo delle app
+Amazon network metrics	Metriche di rete Amazon
+Sends Wi-Fi data to Amazon	Invia dati del Wi-Fi ad Amazon
+Amazon logger	Registri Amazon
+Collects the device's logs for Amazon	Raccoglie i registri del dispositivo per Amazon
+Amazon content recognition	Riconoscimento contenuti Amazon
+Recognises what is on screen, HDMI inputs too, for ads	Riconosce ciò che è sullo schermo, anche da HDMI, per la pubblicità
+Amazon advertising ID	ID pubblicitario Amazon
+The ad ID that ads are matched to	L'ID a cui vengono abbinati gli annunci
+Sponsored previews that play by themselves on the home screen	Anteprime sponsorizzate che partono da sole nella schermata home
+Home screen ads	Pubblicità nella schermata home
+Fetches the ads of the Fire TV home screen	Scarica la pubblicità della schermata home di Fire TV
+Shopping on TV	Acquisti sulla TV
+Amazon shopping	Acquisti Amazon
+The live shopping tile	Il riquadro degli acquisti in diretta
+Tokens for ads	Token per la pubblicità
+Amazon performance data	Dati sulle prestazioni Amazon
+Sends performance data to Amazon	Invia dati sulle prestazioni ad Amazon
+Amazon performance collection	Raccolta prestazioni Amazon
+Collects performance data for Amazon	Raccoglie dati sulle prestazioni per Amazon
+Amazon system metrics	Metriche di sistema Amazon
+Sends the system's metrics to Amazon	Invia le metriche di sistema ad Amazon
+Amazon analytics	Analisi Amazon
+Sends analytics to Amazon	Invia dati di analisi ad Amazon
+Viewing data for apps	Dati di visione per le app
+Hands what you watch to other apps	Passa ciò che guardi ad altre app
+Wi-Fi locker	Archivio Wi-Fi
+Keeps your Wi-Fi passwords with Amazon (other Amazon devices then need the Wi-Fi typed at setup)	Conserva le password Wi-Fi presso Amazon (senza, gli altri dispositivi Amazon chiedono il Wi-Fi alla configurazione)
+Remote tutorial	Tutorial del telecomando
+The remote's how-to screens	Le schermate di guida del telecomando
+What's new pop-up	Finestra delle novità
+The new-features pop-up after updates	La finestra delle nuove funzioni dopo gli aggiornamenti
+Upgrade promotion	Promozione di aggiornamento
+"Upgrade your Fire TV" promotions (updates still come)	Promozioni per cambiare Fire TV (gli aggiornamenti arrivano comunque)
+Store demo content	Contenuti demo
+The shop's demo content	I contenuti demo del negozio
+Netflix red	Rosso Netflix
+Apple blue	Blu Apple
+Prime blue	Blu Prime
+Disney teal	Turchese Disney
+Spotify green	Verde Spotify
+Purple	Viola
+Orange	Arancione
+Pink	Rosa
+Small	Piccolo
+Large	Grande
+Larger	Più grande
+On now on your channels	Ora sui tuoi canali
+For the season	Di stagione
+Inputs	Ingressi
+Frosted Glass	Vetro satinato
+Still Glass	Vetro fermo
+Dynamic Glass	Vetro dinamico
+Muslim World League	Lega musulmana mondiale
+Umm al-Qura, Makkah	Umm al-Qura, La Mecca
+Egyptian Authority	Autorità egiziana
+Karachi	Karachi
+North America (ISNA)	Nord America (ISNA)
+Shia Ithna-Ashari (Jafari)	Sciita duodecimana (giafarita)
+Tehran	Teheran
+Gulf region	Regione del Golfo
+Kuwait	Kuwait
+Qatar	Qatar
+Dubai	Dubai
+Turkey	Turchia
+France	Francia
+Russia	Russia
+Singapore	Singapore
+1080p H.264 (plays everywhere)	1080p H.264 (va ovunque)
+Nuvio (official)	Nuvio (ufficiale)
+Glassio theme	Tema di Glassio

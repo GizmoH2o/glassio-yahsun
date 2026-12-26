@@ -548,6 +548,7 @@ internal object German {
             "Locked categories" -> "Gesperrte Kategorien"
             "New PIN (4 to 8 digits)" -> "Neue PIN (4 bis 8 Ziffern)"
             "No favorites yet: hold OK on a show in the guide." -> "Noch keine Favoriten: im Guide OK auf einer Sendung halten."
+            "Glassio theme" -> "Glassio-Design"
             "None" -> "Keine"
             "Normal" -> "Normal"
             "Nothing here yet." -> "Noch nichts hier."

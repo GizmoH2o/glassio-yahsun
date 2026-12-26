@@ -58,7 +58,7 @@ object Lang {
         set(lang, table)
     }
 
-    /** From a table's lines, "English<tab>translation". [ ] %s and %d in the English stand for what's filled in. Pure but for the state. */
+    /** From a table's lines, "English<tab>translation". [ ] %s and %d in the English stand for what's filled in; the longest that fits is used. Pure but for the state. */
     internal fun set(lang: String, table: List<String>) {
         val plain = HashMap<String, String>()
         val pat = ArrayList<Pair<Regex, String>>()
@@ -69,11 +69,13 @@ object Lang {
             val tr = line.substring(at + 1)
             if (en.contains("%s") || en.contains("%d")) pat += patternOf(en) to tr else plain[en] = tr
         }
-        synchronized(found) { found.clear(); exact = plain; patterns = pat }
+        synchronized(found) { found.clear(); exact = plain; patterns = pat.sortedByDescending { it.first.pattern.length } }
         code.value = lang
     }
 
     private val SLOT = Regex("%[sd]")
+    /** A row under another's ("  · Size") or a ticked value ("✓  On"): the words after the mark are what's looked up. */
+    private val MARK = Regex("^\\s*[·✓]\\s+")
 
     private fun patternOf(en: String): Regex {
         val out = StringBuilder("^")
@@ -91,11 +93,17 @@ object Lang {
         if (exact.isEmpty() && patterns.isEmpty()) return english
         synchronized(found) {
             found[english]?.let { return it }
-            val done = exact[english] ?: fill(english) ?: english
+            val done = exact[english] ?: marked(english) ?: fill(english) ?: english
             if (found.size > 4000) found.clear()
             found[english] = done
             return done
         }
+    }
+
+    private fun marked(english: String): String? {
+        val mark = MARK.find(english)?.value ?: return null
+        val words = english.substring(mark.length)
+        return (exact[words] ?: fill(words))?.let { mark + it }
     }
 
     private fun fill(english: String): String? {
