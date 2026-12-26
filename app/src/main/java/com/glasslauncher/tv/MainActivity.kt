@@ -137,7 +137,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    withContext(kotlinx.coroutines.Dispatchers.IO) { com.glasslauncher.tv.data.LiveCards.refresh(this@MainActivity) }
+                    withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.glasslauncher.tv.data.AppsWatching.refresh(this@MainActivity)
+                        com.glasslauncher.tv.data.LiveCards.refresh(this@MainActivity)
+                    }
                     // A team you follow just kicked off (and nothing's in the small window): the alert.
                     val kick = withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching { com.glasslauncher.tv.live.LiveHome.matchDay(this@MainActivity) }.getOrNull()
@@ -285,6 +288,7 @@ class MainActivity : ComponentActivity() {
             if (w == "settings") li.putExtra("com.glasslauncher.tv.live.extra.SETTINGS", -1)
             runCatching { startActivity(li) }
         }
+        if (i?.getBooleanExtra("sessions", false) == true) com.glasslauncher.tv.data.NowPlaying.describe().forEach { com.glasslauncher.tv.data.Glog.i("Session: $it") }     // Terminal helper
         if (i?.getBooleanExtra("open_folder", false) == true) app.requestFolder.value = true
         if (i != null && REQUESTS.any { i.hasExtra(it) }) requestedAt = android.os.SystemClock.uptimeMillis()
         if (i?.hasExtra("show_setup") == true) app.showSetup.value = i.getBooleanExtra("show_setup", false)

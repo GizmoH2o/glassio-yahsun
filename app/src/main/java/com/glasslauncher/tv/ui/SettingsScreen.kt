@@ -820,7 +820,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.continueMode != "off" }, { st.continueMode = if (it) "row" else "off" }))
                 add(Adjust("Keep", "Only what you watched within this time; older titles leave the row (they stay in the list below)", {
                     st.cwDays.let { if (it == 0) "Everything" else if (it % 7 == 0 && it < 28) "${it / 7} week" + (if (it > 7) "s" else "") else "$it days" }
-                }, { st.cwDays = cycle(listOf(0, 7, 14, 30, 60, 90), st.cwDays, it); app.cw.rebuild() }))
+                }, { st.cwDays = cycle(listOf(0, 7, 14, 30, 60, 90), st.cwDays, it); app.cw.rebuild(); scope.launch(Dispatchers.IO) { com.glasslauncher.tv.data.AppsWatching.refresh(app) } }))
                 add(Toggle("New episodes first", "A series with an episode out since you watched goes to the front (NEW EPISODE)", { st.cwNewFirst }, { st.cwNewFirst = it }))
                 add(Toggle("Up next", "When you finish an episode, the next one takes its place, whichever app you watched it in", { st.cwUpNext }, { st.cwUpNext = it; app.cw.rebuild() }))
                 add(Toggle("Episode pictures", "A series' card shows the episode you're on (its own picture), not the show's", { st.cwStills }, { st.cwStills = it }))
@@ -859,10 +859,20 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     })
                     else add(Act("Sign out of Trakt", trakt.user, "") { trakt.signOut(); st.cwTrakt = st.cwTrakt; toast(ctx, "Signed out of Trakt") })
                 }
+                add(Note("Other video apps"))
+                val seesPlaying = com.glasslauncher.tv.data.NowPlaying.hasAccess(ctx)
+                com.glasslauncher.tv.data.AppsWatching.apps(ctx).forEach { (pkg, name) ->
+                    add(Toggle(name, if (!seesPlaying) "Allow USB debugging for Glassio when the TV asks"
+                        else if (com.glasslauncher.tv.data.AppsWatching.youtube(pkg)) "Videos you leave partway join the row, and OK opens the same video again" else "What you leave partway joins the row; OK opens the app",
+                        { com.glasslauncher.tv.data.AppsWatching.isOn(st.cwApps, pkg) }, { on ->
+                            st.cwApps = com.glasslauncher.tv.data.AppsWatching.choose(st.cwApps, pkg, on)
+                            scope.launch(Dispatchers.IO) { if (!com.glasslauncher.tv.data.AppsWatching.turn(app, pkg, on)) toast(ctx, "Allow USB debugging for Glassio when the TV asks") }
+                        }))
+                }
+                add(Note("How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something."))
                 add(Note("How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › System › TV access (ADB). Nothing leaves the TV."))
                 add(Note("The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt."))
-                add(Note("Other apps (YouTube, Netflix, Apple TV…) keep their Continue Watching private on Google TV; only the system launcher may read it."))
-                add(Act("Clear the list", "${cwList.size} titles", "") { app.cw.clear() })
+                add(Act("Clear the list", "${cwList.size} titles", "") { app.cw.clear(); com.glasslauncher.tv.data.AppsWatching.clear(app) })
                 cwList.forEach { e ->
                     val name = cwNames[e.key] ?: e.imdb
                     add(Act(name + if (e.season > 0) "  ·  S${e.season} · E${e.episode}" else "", "${e.app} · ${e.percent}% watched", "Remove") {

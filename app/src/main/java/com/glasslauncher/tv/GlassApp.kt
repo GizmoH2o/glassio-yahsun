@@ -289,6 +289,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         com.glasslauncher.tv.net.HaWatch.start(this)
         // Music: follows what any music app plays (its listener is switched on when Music is turned on).
         if (settings.musicOn) Thread { runCatching { com.glasslauncher.tv.data.NowPlaying.grant(this); com.glasslauncher.tv.data.NowPlaying.start(this) } }.apply { isDaemon = true }.start()
+        // Other video apps in Continue Watching: what they play is followed.
+        com.glasslauncher.tv.data.AppsWatching.start(this)
         // The TV's inputs (HDMI, CEC devices): read now and every few minutes.
         scope.launch {
             while (true) {

@@ -663,6 +663,8 @@ class Settings(private val ctx: Context) {
     var cwUpNext: Boolean get() = b("cwUpNext", true); set(v) = putB("cwUpNext", v)
     /** Continue Watching: Live TV's past shows you left partway join the row. */
     var cwCatchup: Boolean get() = b("cwCatchup", true); set(v) = putB("cwCatchup", v)
+    /** Continue Watching: other video apps' switches ("pkg" on, "-pkg" off; AppsWatching.isOn). */
+    var cwApps: List<String> get() = list("cwApps"); set(v) = putList("cwApps", v)
     /** Title pages: where to watch (Live TV and recordings too), and the cast with their other titles. */
     var titleRich: Boolean get() = b("titleRich", true); set(v) = putB("titleRich", v)
     /** After you leave the player, the carousel opens on what you just watched. */

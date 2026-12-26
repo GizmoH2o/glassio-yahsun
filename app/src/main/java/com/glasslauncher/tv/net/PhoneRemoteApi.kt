@@ -49,11 +49,14 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         return out
     }
 
+    /** Keep watching: Glassio's titles and the other video apps', as you watched them. */
+    private fun kept() = (app.cw.items.value + com.glasslauncher.tv.data.AppsWatching.items.value).sortedByDescending { it.watchedAt }
+
     /** Watch: Keep watching (the current profile's) and the apps on Home, in their order. */
     fun watch(): JSONObject {
         val keep = JSONArray()
-        app.cw.items.value.take(20).forEach { h ->
-            keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster)
+        kept().take(20).forEach { h ->
+            keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster.ifBlank { h.background.takeIf { it.startsWith("http") }.orEmpty() })
                 .put("progress", h.progress.toDouble()).put("live", com.glasslauncher.tv.data.LiveCards.isLive(h)))
         }
         val apps = JSONArray()
@@ -93,9 +96,10 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
 
     /** A Keep watching title opened on the TV: as OK on its card (resumes in its app, or its page). */
     fun open(key: String): String = onMain {
-        val item = app.cw.items.value.firstOrNull { it.key == key } ?: error("It's not in Keep watching any more")
+        val item = kept().firstOrNull { it.key == key } ?: error("It's not in Keep watching any more")
         bringHome()
         if (com.glasslauncher.tv.data.LiveCards.isLive(item)) com.glasslauncher.tv.data.LiveCards.open(app, item)
+        else if (com.glasslauncher.tv.data.AppsWatching.isIt(item)) com.glasslauncher.tv.data.AppsWatching.open(app, item)
         else if (app.settings.cwOk == "resume" && com.glasslauncher.tv.data.NuvioLaunch.playable(app, app.settings))
             com.glasslauncher.tv.data.NuvioLaunch.resume(app, app.settings, app.http, item)
         else app.requestTitle.value = item

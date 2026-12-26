@@ -226,7 +226,8 @@ Google TV always sends the Home button to its own launcher, so Glass uses an acc
   Nuvio Arc, Re-Shaped, Stremio, Kodi… — then shows up too (synced every few minutes and when you come back to Glassio).
   Removing a Trakt title here removes it on Trakt as well.
 - **The official Nuvio app** and **Stremio**: sign in to the same account here (Settings → Nuvio, Stremio & Home Assistant) and what you're watching there shows up, read from the account every few minutes and when you come back to Glassio.
-- Nuvio Arc and Re-Shaped don't write the Legacy log, so for them use Trakt. Other apps (Netflix, YouTube…) keep their Continue Watching private on Google TV.
+- Nuvio Arc and Re-Shaped don't write the Legacy log, so for them use Trakt. Google TV lets only its own launcher read other apps' Continue Watching.
+- **SmartTube and other video apps** (VLC, Kodi, Plex…): Glassio follows what they say they're playing, so what you leave partway joins the row; OK opens the same video in SmartTube, or the app. A switch each in Settings → **Continue Watching**. Netflix and others that don't say what they play can't be shown.
 - Settings → **Continue Watching**: at the start / mixed / off, how many slides lead, open on what you just watched, progress bar, clear the list.
 - Each card is tagged **Nuvio** or **Stremio**, and OK opens it in that app. A series shows the furthest episode you've
   reached, as Nuvio resumes it.

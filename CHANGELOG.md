@@ -37,6 +37,11 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Live TV holds on to much less of the TV's memory: the shadows under the highlight are made once, not again for every step it moves.
 - Should anything be missing from the guide, **Fast guide reader** in Live TV's settings goes back to the reader from before.
 
+**Other video apps in Continue Watching**
+- Videos you leave partway in **SmartTube** join Continue Watching on Home and on the phone remote, with their picture and how much is left. OK opens the same video, where you stopped. Finished ones leave by themselves.
+- Other video apps (VLC, Kodi, Plex, and any that says what it plays) can join too: each has its own switch in Settings › Continue Watching. SmartTube's starts on, the others' off.
+- An app that keeps what it plays to itself, such as Netflix, can't be shown.
+
 **Also**
 - Settings is fully in your language: about 650 titles, descriptions and choices that stayed in English now show in German, Spanish, French, Italian, Portuguese and Russian.
 - Unneeded apps: a long description is no longer cut off after two lines.

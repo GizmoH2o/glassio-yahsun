@@ -79,6 +79,16 @@ object NowPlaying {
     private var msm: MediaSessionManager? = null
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { lastCtx?.let { pick(it) } }
 
+    /** Terminal helper: what each app's session says, by name (no values longer than a line). */
+    fun describe(): List<String> = runCatching { msm?.getActiveSessions(listener(lastCtx!!)) }.getOrNull().orEmpty().map { c ->
+        val m = c.metadata
+        c.packageName + " state=${c.playbackState?.state} pos=${c.playbackState?.position} " +
+            m?.keySet().orEmpty().joinToString { k ->
+                val v = runCatching { m?.getBitmap(k)?.let { "bitmap ${it.width}x${it.height}" } }.getOrNull() ?: runCatching { m?.getText(k)?.toString() }.getOrNull() ?: runCatching { m?.getLong(k).toString() }.getOrNull()
+                "${k.substringAfterLast('.')}=${v?.take(160)}"
+            } + " extras=${c.extras?.keySet()} queue=${c.queue?.size} activity=${c.sessionActivity != null}"
+    }
+
     /** Starts following the media sessions (once access is there). Safe to call again. */
     fun start(ctx: Context) {
         val app = ctx.applicationContext
@@ -206,5 +216,5 @@ object NowPlaying {
 
 /** Glassio's notification listener: only there so Android lets it read the media sessions (no notifications are used). */
 class MusicListener : android.service.notification.NotificationListenerService() {
-    override fun onListenerConnected() { super.onListenerConnected(); NowPlaying.start(this) }
+    override fun onListenerConnected() { super.onListenerConnected(); NowPlaying.start(this); AppsWatching.start(this) }
 }

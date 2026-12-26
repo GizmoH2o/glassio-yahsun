@@ -18,7 +18,7 @@ class HomeProfiles(ctx: Context, private val settings: Settings) {
         /** The settings each profile has its own. */
         val KEYS = listOf(
             "accent", "textSize", "homeSource", "homeAiring", "homeMovies", "homeSeries", "homeExpand", "homeFollow",
-            "continueMode", "cwTrakt", "cwNuvio", "cwStremio", "cwLegacy", "cwDays", "cwNewFirst", "cwUpNext", "cwCatchup", "titleRich",
+            "continueMode", "cwTrakt", "cwNuvio", "cwStremio", "cwLegacy", "cwDays", "cwNewFirst", "cwUpNext", "cwCatchup", "cwApps", "titleRich",
             "heroHidden", "heroBecause", "heroSeasonal", "homeTicker", "kidsMode", "kidsApps",
             "homeOrder", "homeHidden", "homeNames", "homeCollections", "homeMine", "homeAuto", "homeForYou",
             "widgetsRow", "widgetWeather", "calLinks", "haEntities", "trailerMode", "recsMode", "heroSource", "heroChange", "cardTrailerSec", "cardOk",

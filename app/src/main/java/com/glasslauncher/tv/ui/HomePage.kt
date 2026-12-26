@@ -99,6 +99,7 @@ import coil3.request.ImageRequest
 import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.data.AppEntry
 import com.glasslauncher.tv.data.Airing
+import com.glasslauncher.tv.data.AppsWatching
 import com.glasslauncher.tv.data.HeroItem
 import com.glasslauncher.tv.data.HeroPicks
 import com.glasslauncher.tv.data.StreamLinks
@@ -198,6 +199,7 @@ internal fun HomePage(
     val status by app.catalogs.status.collectAsState()
     val cwItems by app.cw.items.collectAsState()
     val liveCards by LiveCards.items.collectAsState()
+    val appCards by AppsWatching.items.collectAsState()
     val airing by app.shelf.airing.collectAsState()
     val movies by app.shelf.movies.collectAsState()
     val series by app.shelf.series.collectAsState()
@@ -210,13 +212,13 @@ internal fun HomePage(
 
     // ── what the rows hold (Kids mode: no Continue watching or Airing, the library's family titles, the chosen apps)
     val kids = settings.kidsMode
-    val watchItems = remember(liveCards, cwItems, enriched, newEps, settings.continueMode, settings.artChoice, settings.cwNewFirst, kids) {
+    val watchItems = remember(liveCards, appCards, cwItems, enriched, newEps, settings.continueMode, settings.artChoice, settings.cwNewFirst, kids) {
         if (kids) emptyList()
         else if (settings.continueMode == "off") liveCards
         else {
             val cw = cwItems.map { c -> (enriched[c.key] ?: c).let { withArtwork(it, settings.artChoice, settings.artPick(it.key)) }.copy(progress = c.progress, sub = c.sub, source = c.source, episodeTitle = c.episodeTitle, watchedAt = c.watchedAt, upNext = c.upNext) }
             // One row: what's on now, then new episodes, then everything as you watched it.
-            UpNext.order(liveCards, cw, newEps.filterValues { it > 0 }.keys, settings.cwNewFirst)
+            UpNext.order(liveCards, cw + appCards, newEps.filterValues { it > 0 }.keys, settings.cwNewFirst)
         }
     }
     val kidsMovies = remember(movies, kids, infoRev) { if (kids) movies.filter { HeroPicks.isKids(app.shelf.filled(it)) } else movies }
@@ -773,10 +775,11 @@ internal fun HomePage(
                 if (watchItems.isNotEmpty()) section(Part.Watch, "Continue watching") {
                     CardRow(s, req(Part.Watch), above(Part.Watch), below(Part.Watch), watchItems.map { it.key }) { i, mod ->
                         val item = watchItems[i]
-                        WatchCard(item, newEps[item.key] ?: 0, s, mod, onFocused = { selected = if (LiveCards.isLive(item)) null else item },
+                        WatchCard(item, newEps[item.key] ?: 0, s, mod, onFocused = { selected = if (LiveCards.isLive(item) || AppsWatching.isIt(item)) null else item },
                             // Settings › Home › OK on Continue watching: resume in its app, else as the other cards.
                             onOpen = {
                                 if (LiveCards.isLive(item)) LiveCards.open(ctx, item)
+                                else if (AppsWatching.isIt(item)) AppsWatching.open(ctx, item)
                                 else if (settings.cwOk == "resume" && NuvioLaunch.playable(ctx, settings)) NuvioLaunch.resume(ctx, settings, app.http, item)
                                 else openCard(item)
                             },
@@ -1495,7 +1498,8 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     }
     Spacer(Modifier.height((2.5f * s).dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val series = !live && item.sub.isNotBlank()
+        val other = AppsWatching.isIt(item)
+        val series = !live && !other && item.sub.isNotBlank()
         if (series) {
             // The episode as a chip (S2 · E5), then its title.
             RawText(item.sub, color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -1508,7 +1512,7 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
             }
         } else {
             // Live TV: the channel (its number and name), then its country; a film: its year and length.
-            val line = if (live) item.sub else listOf(if (item.type.equals("movie", true)) "Movie" else "Series", item.year, item.runtime)
+            val line = if (live) item.sub else if (other) item.sub.ifBlank { item.source } else listOf(if (item.type.equals("movie", true)) "Movie" else "Series", item.year, item.runtime)
                 .filter { it.isNotBlank() }.joinToString("  ·  ")
             Text(line, color = dim, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
@@ -1533,7 +1537,7 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         else {
             // A series' episode: its own picture (Settings › Continue Watching › Episode pictures), else the show's.
             val app = ctx.applicationContext as GlassApp
-            val ep = if (!live && app.settings.cwStills && !item.type.equals("movie", true)) com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) else null
+            val ep = if (!live && !AppsWatching.isIt(item) && app.settings.cwStills && !item.type.equals("movie", true)) com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) else null
             val still by produceState("", item.key, ep) {
                 value = if (ep == null) "" else withContext(Dispatchers.IO) { app.recs.episodeStill(item, ep.first, ep.second) }
             }
@@ -1546,7 +1550,7 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         val liveTag = live && item.type != LiveCards.TYPE_RECORDING && item.type != LiveCards.TYPE_RESUME
         if (liveTag) RawText(Lang.tr("LIVE") + if (item.badge.isNotEmpty()) "  ·  ${item.badge}" else "", color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(RED).padding(horizontal = (4 * s).dp, vertical = (1 * s).dp))
-        sourceTag(item.source)?.let { (name, dot) ->
+        (if (AppsWatching.isIt(item)) item.source to Color(0xFFFF5A4F) else sourceTag(item.source))?.let { (name, dot) ->
             Row(Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((3 * s).dp)).background(Color.Black.copy(alpha = 0.55f))
                 .padding(horizontal = (4 * s).dp, vertical = (1 * s).dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size((3.5f * s).dp).background(dot, CircleShape))
@@ -1560,7 +1564,8 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         if (!logoOnly) {
             if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp).size(width = (82 * s).dp, height = (26 * s).dp))
-            else RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            // (Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.)
+            else if (!AppsWatching.isIt(item) || appleLook() && !focused) RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp, end = (8 * s).dp))
         }
         // How many newer episodes are out, in the one label (it was "+2" at the top as well).
@@ -2018,11 +2023,15 @@ private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlin
     val settings = app.settings
     val cards = LiveCards
     val remove = {
-        if (cards.isLive(item)) cards.hide(ctx, item) else app.cw.remove(item.key)
+        if (cards.isLive(item)) cards.hide(ctx, item) else if (AppsWatching.isIt(item)) AppsWatching.hide(ctx, item) else app.cw.remove(item.key)
         toast(ctx, "Removed from Continue Watching · ${item.name}")
     }
     val channel = item.id.removePrefix("ch:").toIntOrNull()
-    if (!cards.isLive(item)) {
+    if (AppsWatching.isIt(item)) onDialog(MenuDialog(item.name, listOf(
+        "Open in ${item.source}" to { AppsWatching.open(ctx, item) },
+        "Remove from Continue Watching" to { remove() },
+    ), picture = item.background, sub = item.sub.ifBlank { item.source }, common = true, row = RowHere.name))
+    else if (!cards.isLive(item)) {
         val options = ArrayList<Pair<String, () -> Unit>>()
         for (t in NuvioLaunch.others(ctx, settings, item))
             options += "Open in ${NuvioLaunch.shortName(t)}" to { NuvioLaunch.open(ctx, settings, app.http, item, t) }
