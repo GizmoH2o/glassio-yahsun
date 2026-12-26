@@ -558,7 +558,18 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                 if (st.episodesLook == "stills") Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Episodes" }) {
                     val onAtStill = if (seasonOn == fromResume) eps.indexOfFirst { it.number == epNow }.coerceAtLeast(0) else 0
                     val epRow = androidx.compose.foundation.lazy.rememberLazyListState(onAtStill)
-                    androidx.compose.runtime.LaunchedEffect(seasonOn) { epRow.scrollToItem(onAtStill) }
+                    // The one last selected, and whether the selection is in the row now.
+                    var epLast by remember(seasonOn) { mutableIntStateOf(-1) }
+                    var epsIn by remember { mutableStateOf(false) }
+                    // (Again when the one you're on moves: back from watching a few.)
+                    androidx.compose.runtime.LaunchedEffect(seasonOn, onAtStill) { if (!epsIn) { epLast = -1; epRow.scrollToItem(onAtStill) } }
+                    // Where Up and Down land: the one last selected, else the one you're on; out of sight it isn't
+                    // made, and the arrow went nowhere: then the first in sight.
+                    val epWant = epLast.takeIf { it in eps.indices } ?: onAtStill
+                    val epInto by remember(epWant) { androidx.compose.runtime.derivedStateOf {
+                        val seen = epRow.layoutInfo.visibleItemsInfo
+                        if (seen.isEmpty() || seen.any { it.index == epWant }) epWant else epRow.firstVisibleItemIndex
+                    } }
                     val toSeason = seasonReqs.getOrNull(seasonKeys.indexOf(seasonOn)) ?: FocusRequester.Cancel
                     // The season you're on in sight (a long show's 18th is far along the row).
                     val seasonRow = androidx.compose.foundation.lazy.rememberLazyListState((seasonKeys.indexOf(seasonOn) - 2).coerceAtLeast(0))
@@ -579,7 +590,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         }
                     }
                     Spacer(Modifier.height((6 * s).dp))
-                    PrimeRow(state = epRow, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (8 * s).dp),
+                    PrimeRow(state = epRow, modifier = Modifier.onFocusChanged { epsIn = it.hasFocus }, contentPadding = PaddingValues(horizontal = (EDGE * s).dp, vertical = (8 * s).dp),
                         horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                         items(eps.size, key = { "$seasonOn:${eps[it].number}" }) { i ->
                             val e = eps[i]
@@ -587,7 +598,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             val seen = resume != null && fromResume != null && epNow != null && seasonOn > 0 &&
                                 (seasonOn < fromResume || seasonOn == fromResume && (e.number < epNow || e.number == epNow && resume.upNext))
                             EpisodeStill(e, item, s, now, if (current) resume?.progress ?: -1f else -1f,
-                                (if (i == onAtStill) Modifier.focusRequester(epEntry.req) else Modifier)
+                                (if (i == epInto) Modifier.focusRequester(epEntry.req) else Modifier).onFocusChanged { if (it.isFocused) epLast = i }
                                     .nav(up = toSeason, down = below(epEntry.req), left = if (i == 0) FocusRequester.Cancel else null, right = if (i == eps.lastIndex) FocusRequester.Cancel else null),
                                 watched = seen && !current,
                                 onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) }.orEmpty(), onLong = episodeMenu(e)) {
