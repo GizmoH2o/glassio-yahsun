@@ -3,7 +3,7 @@ package com.glasslauncher.tv.data
 /**
  * (From upstream Glassio 4.7.3.) Some TVs' HEVC decoders fail on the aerial videos (a green or black screensaver).
  * After the first HEVC video that won't decode on a TV, only H.264 videos play there (the screensaver and the
- * background), by themselves; Settings › Screensaver › HEVC videos turns them back on.
+ * background), by themselves; Settings › Accounts and system › Screensaver › HEVC videos turns them back on.
  */
 object HevcGuard {
     private val HEVC = Regex("""hevc|h\.?265|hvc1|hev1""", RegexOption.IGNORE_CASE)
@@ -28,7 +28,7 @@ object HevcGuard {
             generateSequence(e.cause) { it.cause }.take(3).joinToString(" ← ") { it.javaClass.simpleName + ": " + it.message.orEmpty().take(160) }
         if (failedOnHevc(e.errorCode, details) && !st.hevcFailed) {
             st.hevcFailed = true
-            Glog.w("HEVC fails on this TV: only H.264 videos from now on (Settings › Screensaver › HEVC videos) · $details")
+            Glog.w("HEVC fails on this TV: only H.264 videos from now on (Settings › Accounts and system › Screensaver › HEVC videos) · $details")
         }
     }
 }

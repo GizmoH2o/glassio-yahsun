@@ -6,16 +6,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ShortSettingsTest {
-    private val all = intArrayOf(1, 2, 3, 4, 5)
-
-    @Test fun shortListThenChangedThenMore() {
-        assertEquals(listOf(3, 1, 250), LiveRows.shortRows(all, intArrayOf(3, 1), emptySet()).toList())
-        assertEquals(listOf(3, 1, 5, 250), LiveRows.shortRows(all, intArrayOf(3, 1), setOf(5)).toList())
-        assertEquals(listOf(2, 4, 5), LiveRows.moreRows(all, intArrayOf(3, 1)).toList())     // the changed one there too
-        assertEquals(listOf(1, 2, 3, 4, 5), LiveRows.shortRows(all, all, emptySet()).toList())
-    }
-
+/** Which favorites are suggested, from the time watched, History and the teams followed. */
+class SuggestFavoritesTest {
     @Test fun zappingDoesntCount() {
         assertEquals(0, LiveWatchTime.counts(30, 30))
         assertEquals(0, LiveWatchTime.counts(90, 30))

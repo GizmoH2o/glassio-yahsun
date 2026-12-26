@@ -17,7 +17,7 @@ import kotlin.math.min
  * words beside it with the times of day, and every design in a row underneath. ◀ ▶ go through the designs and the
  * preview follows; OK uses one. Measurements in a 1920×1080 space.
  */
-internal class LiveSettingsGallery(private val view: LiveView, private val cards: LiveSettingsHome, private val host: Host) {
+internal class LiveSettingsGallery(private val view: LiveView, private val cards: LiveSettingsCards, private val host: Host) {
     /** What the gallery asks of the settings. */
     interface Host {
         fun use(style: Int)

@@ -118,8 +118,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val links by produceState(emptyList<StreamLinks.Link>(), item.key) {
         value = withContext(Dispatchers.IO) { runCatching { StreamLinks.forTitle(ctx, app.http, item.id, item.name, shown.platform) }.getOrDefault(emptyList()) }
     }
-    val saved by app.library.saved.collectAsState()
-    val inLibrary = saved.any { it.key == item.key }
+    val mine by app.library.mine.collectAsState()
+    val inLibrary = com.glasslauncher.tv.data.Library.among(mine, item)
     val kids = st.kidsMode
     var trailerOn by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
@@ -427,8 +427,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         }
                         val icons = buildList<Triple<String, String, () -> Unit>> {
                             add(Triple(if (inLibrary) "check" else "plus", if (inLibrary) "In My List" else "My List") {
-                                val now = app.library.toggle(item)
-                                toast(ctx, if (now) "Added to My List · ${item.name}" else "Removed from My List · ${item.name}")
+                                if (inLibrary) onDialog(leaveMyList(app, ctx, item))
+                                else { app.library.add(item); toast(ctx, "Added to My List · ${item.name}") }
                             })
                             if (trailerIds != null) add(Triple("trailer", "Trailer") { trailerOn = true })
                             if (moreActs.isNotEmpty()) add(Triple("more", "More") { onDialog(MenuDialog(item.name, moreActs, picture = item.poster.ifBlank { item.background },

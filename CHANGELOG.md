@@ -17,17 +17,27 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 **The Live TV page, redesigned**
 - The channel you're on fills the screen: its show, what it's about, how long is left, and Watch, Start over (where the channel keeps catch-up), TV guide and Search.
 - Your channels are in one row below. Move along it and the channel above changes. The words over the row go between Recently watched, Favorites, Sports live now and Starting soon.
-- Channels without a picture are in their logo's own colour, on this page and on Home, so they can be told apart. Dark logos get a pale card. Turn it off with **Channel colours** (Settings › Home).
+- Channels without a picture are in their logo's own colour, on this page and on Home, so they can be told apart. Dark logos get a pale card. Turn it off with **Channel colours** (Settings › Home › Posters and cards).
 - Cards say how long is left, and matches start with the teams.
 - On a show that's still to come, OK sets a reminder. Hold OK on any card to record it, start it over, or add the channel to your favorites.
-- **Live TV opens on** (Settings › Home) chooses the list the page starts with.
+- **Live TV opens on** (Settings › Live TV › When Live TV opens) chooses the list the page starts with.
 
 **One menu on every card**
 - Hold OK (or press Menu) on any card and the same menu opens: what it's about at the top, what you'd most likely want first, and anything that removes last, in red.
 - **My List no longer removes a title the moment you hold OK.** Its menu opens the title, opens it in your apps, or takes it out of each list it's in, on All, Films and Series too.
+- **My List keeps no second copy on the TV.** A title saved with + goes to your Nuvio or Stremio library, and the TV keeps one itself only when no account has it. The Saved filter is gone; everything is in All. Saved while the account can't be reached, it's sent later.
+- The ✓ on the big picture and on a title's page now shows for everything in your Nuvio and Stremio libraries. Pressing it asks before it removes.
 - Continue Watching's cards start with Resume or Watch. A recording there, and a recent search, now ask before they go too.
 - Posters in Search, on a title's page and in a row's own page have the menu, and so do channels on Home, in Search, Sport and News.
 - Moving or hiding a row, the sleep timer and the page's settings are together behind **Row and page options**, so the menu is short.
+
+**Settings, redesigned**
+- Eight pages in place of two Settings with over thirty: **Look**, **Home**, **Live TV**, **Sport and alerts**, **My List and catalogs**, **Family**, **Remote and devices**, **Accounts and system**. Each page fits on one screen, and what's changed less is one step further in.
+- See it change: beside the settings is a small Home, guide or player that follows what you choose, with what the setting does under it.
+- OK on a setting shows all its choices at the right, with the one it's on marked. Pick one, and Back is where you were.
+- **Live TV's settings are here too.** Settings in Live TV opens the Live TV page, and Back returns to the channel. Those behind the parental PIN ask for it here.
+- **Search all settings** finds any setting, Live TV's included, by its name or what it does, and says which page it's on.
+- Every setting is still there, except Short settings, which the new pages make unneeded. Live TV's own Settings screens, the short lists and Advanced are gone.
 
 **The player's Info, redesigned**
 - The show's picture, its description and how far it is stand together, with one row of buttons and the next three shows on the channel side by side.
@@ -45,7 +55,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - What's on now comes first. Turn it off with **On now first on Following** in Settings.
 
 **Long text scrolls**
-- A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look & motion › Advanced).
+- A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look › More look settings).
 
 **Quicker and lighter**
 - The full guide updates in about half the time, with less work for the TV while you watch. Its file is now read by a small part of Glassio written in Rust.
@@ -54,7 +64,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 
 **Other video apps in Continue Watching**
 - Videos you leave partway in **SmartTube** join Continue Watching on Home and on the phone remote, with their picture and how much is left. OK opens the same video, where you stopped. Finished ones leave by themselves.
-- Any other video app that says what it plays joins by itself too, such as VLC, Kodi or Plex: OK opens the app. Each has its own switch in Settings › Continue Watching, to turn it off. Songs from music apps stay out.
+- Any other video app that says what it plays joins by itself too, such as VLC, Kodi or Plex: OK opens the app. Each has its own switch in Settings › Home › Continue Watching, to turn it off. Songs from music apps stay out.
 - An app that keeps what it plays to itself, such as Netflix, can't be shown.
 
 **Also**

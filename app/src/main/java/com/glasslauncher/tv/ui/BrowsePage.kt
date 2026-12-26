@@ -139,7 +139,7 @@ private fun GenreBody(app: GlassApp, start: String, s: Float, kids: Boolean, min
             PosterRow(Lang.tr("Popular films"), p.first, s, pageKey, memo, back, null, onOpen)
             PosterRow(Lang.tr("Popular series"), p.second, s, pageKey, memo, back, null, onOpen)
             if (p.first.isEmpty() && p.second.isEmpty() && yours.isEmpty())
-                Text("Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Home).", color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(start = (EDGE * s).dp, top = (14 * s).dp))
+                Text("Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).", color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(start = (EDGE * s).dp, top = (14 * s).dp))
         }
     }
 }
@@ -181,7 +181,7 @@ private fun PersonBody(app: GlassApp, page: HeroItem, s: Float, kids: Boolean, m
         }
         PosterRow(Lang.tr("Known for"), titles, s, page.key, memo, back, first, onOpen)
         PosterRow(Lang.tr("In your lists"), yours, s, page.key, memo, back, null, onOpen)
-        if (titles.isEmpty()) Text(if (!loaded) "Loading…" else "Nothing found for them. This needs the internet and a TMDB key (Settings › Home).",
+        if (titles.isEmpty()) Text(if (!loaded) "Loading…" else "Nothing found for them. This needs the internet and a TMDB key (Settings › Accounts and system › Accounts).",
             color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(start = (EDGE * s).dp, top = (16 * s).dp))
     }
 }

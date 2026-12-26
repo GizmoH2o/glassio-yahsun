@@ -225,6 +225,6 @@ internal object LiveDesigns {
             "h1{font-size:24px;margin:0 0 4px}.c{font:700 34px monospace;letter-spacing:.12em;margin:18px 0}.s{display:flex;align-items:center;gap:10px;margin:6px 0;color:#b3b3b8}" +
             ".s i{width:44px;height:28px;border-radius:8px;border:1px solid #333;display:inline-block}p{color:#b3b3b8}</style></head><body><main><h1>" + n +
             "</h1><p>A Live TV design for Glassio Yahsun.</p>" + sw + "<div class=c>" + k.substring(0, 4) + " " + k.substring(4) +
-            "</div><p>On your TV: Live TV › Settings › Design › Design code, and type these 8 digits. Or paste them in Apply a design on your TV's phone page.</p></main></body></html>"
+            "</div><p>On your TV: Settings › Live TV › Live TV design › Design code, and type these 8 digits. Or paste them in Apply a design on your TV's phone page.</p></main></body></html>"
     }
 }

@@ -15,7 +15,7 @@ import java.net.Socket
  *   {"media": {"video": {"uri": "rtsp://…"}}}          or any camera link (PiPup's field)
  *   {"media": {"image": {"uri": "https://…"}}}        a picture with the words (no camera named, none chosen in Settings)
  *   "title", "message", "duration" (seconds)          optional
- * Runs while Settings → Cameras → "Doorbell from Home Assistant" is on.
+ * Runs while Settings › Remote and devices › Cameras → "Doorbell from Home Assistant" is on.
  */
 object NotifyServer {
     const val PORT = 7979
@@ -53,7 +53,7 @@ object NotifyServer {
             val first = head.lineSequence().firstOrNull().orEmpty().split(' ')
             val method = first.getOrNull(0).orEmpty(); val path = first.getOrNull(1).orEmpty().substringBefore('?')
             val len = Regex("(?i)content-length:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-            // The optional token (Settings → Cameras): in a header, or in the link itself.
+            // The optional token (Settings › Remote and devices › Cameras): in a header, or in the link itself.
             val want = app.settings.doorbellToken
             val given = Regex("(?i)x-glassio-token:\\s*(\\S+)").find(head)?.groupValues?.get(1)
                 ?: first.getOrNull(1).orEmpty().substringAfter('?', "").split('&').firstOrNull { it.startsWith("token=") }?.substringAfter('=').orEmpty()
@@ -89,7 +89,7 @@ object NotifyServer {
         val byName = j.optString("camera").trim().takeIf { it.isNotBlank() }?.let { n -> saved.firstOrNull { it.name.equals(n, true) } }
         val media = j.optJSONObject("media")
         val uri = j.optString("video_url").ifBlank { media?.optJSONObject("video")?.optString("uri").orEmpty() }.trim()
-        // The camera chosen in Settings → Cameras comes first; else the one Home Assistant sent.
+        // The camera chosen in Settings › Remote and devices › Cameras comes first; else the one Home Assistant sent.
         val chosen = st.doorbellCamera.takeIf { it.isNotBlank() }?.let { u -> saved.firstOrNull { it.url == u } }
         val picture = media?.optJSONObject("image")?.optString("uri").orEmpty().ifBlank { j.optString("image") }.trim()
         if (chosen == null && byName == null && !uri.contains("://") && st.haAlertPictures && HaPicture.where(st.haBase, picture) != null) {
@@ -100,11 +100,11 @@ object NotifyServer {
         val cam = chosen ?: byName
             ?: uri.takeIf { it.contains("://") }?.let { u -> saved.firstOrNull { it.url == u } ?: com.glasslauncher.tv.ui.Cam(j.optString("title").ifBlank { "Camera" }, u) }
             ?: saved.firstOrNull { it.url == st.cornerCamera } ?: saved.firstOrNull()
-            ?: error("No camera: add one in Settings → Cameras, or send its link")
+            ?: error("No camera: add one in Settings › Remote and devices › Cameras, or send its link")
         val seconds = j.optInt("duration", 0).takeIf { it > 0 } ?: st.doorbellSec
         val caption = if (st.doorbellText) (j.optString("title").ifBlank { st.doorbellTitle } to j.optString("message").ifBlank { st.doorbellMessage }) else null
         Glog.i("Doorbell: ${cam.name} for ${seconds}s")
-        val svc = com.glasslauncher.tv.HomeKeyService.instance ?: error("The Home button service is off (Settings → System)")
+        val svc = com.glasslauncher.tv.HomeKeyService.instance ?: error("The Home button service is off (Settings › Accounts and system)")
         android.os.Handler(android.os.Looper.getMainLooper()).post { svc.showDoorbell(cam, saved, seconds, caption) }
     }
 }

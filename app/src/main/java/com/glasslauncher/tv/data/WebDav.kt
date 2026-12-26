@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 /**
- * Backups to a WebDAV folder (Settings › System › Backup to WebDAV: Nextcloud, Synology, Koofr, pCloud…): the same
+ * Backups to a WebDAV folder (Settings › Accounts and system › Back up and restore: Nextcloud, Synology, Koofr, pCloud…): the same
  * locked file as the weekly one in Downloads (Backup, under the backup code), so the service only ever has a locked file.
  * The last [KEEP] are kept there. Blocking: off the main thread.
  */
@@ -126,7 +126,7 @@ object WebDav {
     /** A backup made now under `code`, put in the folder, the old ones beyond [KEEP] taken out. Returns its name. */
     fun backUp(ctx: Context, code: String): String {
         val c = conf(ctx)
-        check(c.ready) { "Set the WebDAV folder first: Settings › System › Backup to WebDAV" }
+        check(c.ready) { "Set the WebDAV folder first: Settings › Accounts and system › Back up and restore" }
         val name = fileName(System.currentTimeMillis())
         upload(c, name, Backup.make(ctx, code))
         runCatching { toDelete(list(c), KEEP).forEach { delete(c, it) } }.onFailure { Glog.w("WebDAV: old backups stay", it) }

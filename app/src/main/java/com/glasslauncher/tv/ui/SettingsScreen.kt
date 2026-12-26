@@ -77,31 +77,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.roundToInt
 
-private sealed interface SRow
-private class Toggle(val title: String, val desc: String, val get: () -> Boolean, val set: (Boolean) -> Unit) : SRow
-private class Adjust(val title: String, val desc: String, val value: () -> String, val step: (Int) -> Unit) : SRow
-/** [ok]: true shows the value in green with a check mark (set and working), false in red. */
-private class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, val onClick: () -> Unit) : SRow
-private class Note(val text: String) : SRow
-/** A heading over the rows after it. */
-private class Head(val text: String) : SRow
 /** A title's name by its IMDb id, from Cinemeta (kept a week); null when it can't be had. Off the main thread. */
 private fun titleName(app: GlassApp, type: String, imdb: String): String? = runCatching {
     app.http.json("https://v3-cinemeta.strem.io/meta/$type/$imdb.json", 7L * 24 * 3600 * 1000)
         .optJSONObject("meta")?.optString("name")?.takeIf { it.isNotBlank() && it != "null" }
 }.getOrNull()
 
-private fun nameOf(r: SRow): String? = when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; is AppItem -> r.entry.label; is Note, is Head -> null }
-
 /** Settings shown on two pages (Performance, and Home or Clock & glass): one row, so both read and act the same. */
 private fun transitionRow(st: com.glasslauncher.tv.data.Settings) = Adjust("Slide transition", "Fade between the big picture's titles (lower = faster)",
     { "${st.transitionMs} ms" }, { st.transitionMs += it * 50; st.perfMode = "custom" })
 private fun refractionRow(st: com.glasslauncher.tv.data.Settings) = Adjust("Glass refraction", "How much the glass's rim bends what's behind it (0 = flat, the lightest)",
     { "${st.refraction}" }, { st.refraction += it * 2; st.perfMode = "custom" })
-private class AppItem(val entry: AppEntry) : SRow
-
-private enum class Kind { Rows, Phone, About }
-private class Category(val title: String, val kind: Kind = Kind.Rows, val rows: @Composable () -> List<SRow> = { emptyList() })
+/** A list of settings as they're written; where each one is shown: [SettingsPages]. */
+private class Category(val title: String, val rows: @Composable () -> List<SRow>)
 
 private fun <T> cycle(list: List<T>, cur: T, d: Int): T {
     val i = list.indexOf(cur).let { if (it < 0) 0 else it }
@@ -110,6 +98,7 @@ private fun <T> cycle(list: List<T>, cur: T, d: Int): T {
 private fun styleName(v: String) = when (v) { "theme" -> "Follow theme"; "water" -> "Glass like glass"; "water_still" -> "Glass like glass (still)"; "clear" -> "Clear (matte)"; "amoled" -> "AMOLED black"; "bow" -> "Black on white"; else -> "Liquid glass" }
 private fun themeName(v: String) = when (v) { "bow" -> "Black on white"; "amoled" -> "Black AMOLED"; "liquid" -> "Liquid"; "clear" -> "Clear"; "water_still" -> "Glass still"; "water" -> "Glass is glass"; else -> "Custom" }
 private fun hostOf(u: String) = runCatching { java.net.URI(u).host }.getOrNull() ?: "add-on"
+private fun secName(sec: Int) = if (sec < 60) "$sec s" else "${sec / 60} min"
 private fun pct(f: Float) = "${(f * 100).roundToInt()}%"
 private fun tenth(f: Float, d: Int) = ((f * 10).roundToInt() + d) / 10f
 
@@ -176,18 +165,39 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     val allApps by app.apps.apps.collectAsState()
     var dialog by remember { mutableStateOf<DialogState?>(null) }
     var phoneDialog by remember { mutableStateOf(false) }
-    var cat by remember { mutableIntStateOf(initialCat) }
-    var shownCat by remember { mutableIntStateOf(initialCat) }
-    // Settings opens again where you left it (the category), as the streaming apps' settings do.
-    LaunchedEffect(cat) { SettingsAsk.lastCat = cat }
+    // The page selected ([cat]), the one drawn ([shownCat], a moment after: going down the list passes some), and the
+    // group open on it ("" none).
+    val start = remember { SettingsPages.STOPS.getOrElse(initialCat) { "" } }
+    var cat by remember { mutableIntStateOf(SettingsPages.PAGES.indexOf(SettingsPages.pageOf(start))) }
+    var shownCat by remember { mutableIntStateOf(cat) }
+    var group by remember { mutableStateOf(if (SettingsPages.group(start) != null) start else "") }
+    val picked = remember { mutableIntStateOf(0) }
+    val ask = remember { RowAsk() }
+    // Settings opens again where you left it, as the streaming apps' settings do.
+    LaunchedEffect(cat, group) { SettingsAsk.lastCat = SettingsPages.at(group.ifEmpty { SettingsPages.PAGES[cat].name }) }
     LaunchedEffect(cat) { if (cat != shownCat) { kotlinx.coroutines.delay(120); shownCat = cat } }
     val packList = remember { listOf("") + app.packs.installed().map { it.pkg } }
     val packLabels = remember { app.packs.installed().associate { it.pkg to it.label } }
-    var rightFocused by remember { mutableStateOf(false) }
-    val firstCat = remember { FocusRequester() }
-    // One requester per category: leaving the right pane goes back to the category it belongs to,
-    // instead of whichever category happens to sit next to the row (that switched the page).
-    val catFocus = remember { List(24) { FocusRequester() } }
+    // Where the remote is: the pages, the settings, the choices beside them.
+    var inRows by remember { mutableStateOf(false) }
+    var inChoices by remember { mutableStateOf(false) }
+    val pageFocus = remember { List(SettingsPages.PAGES.size) { FocusRequester() } }
+    val searchFocus = remember { FocusRequester() }
+    val choices = remember { FocusRequester() }
+    // One list takes another's place: the line under the remote goes, and the focus would fall on the first page (which then
+    // opened). It waits here until the new list's line has it.
+    val hold = remember { FocusRequester() }
+    // (As the screen comes in, the focus passes over the first page by itself: that isn't choosing it.)
+    var ready by remember { mutableStateOf(false) }
+    // On the settings, or gone from them by itself: a row that's replaced loses the focus, and the first page would get it.
+    val onRows = remember { booleanArrayOf(false) }
+    var holding by remember { mutableStateOf(false) }
+    fun swap(line: Int = -1) { holding = true; runCatching { hold.requestFocus() }; ask.go(line) }
+    /** Group [name] opened (from its line, another group's link or a search). */
+    fun openGroup(name: String) {
+        cat = SettingsPages.PAGES.indexOf(SettingsPages.pageOf(name)); shownCat = cat
+        swap(); group = name; picked.intValue = 0
+    }
 
     fun io(block: suspend () -> String) = scope.launch(Dispatchers.IO) {
         toast(ctx, runCatching { block() }.getOrElse { it.message ?: "Failed" })
@@ -304,12 +314,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         add(Toggle("Jellyfin in Search", "Your server's titles first", { st.searchJellyfin }, { st.searchJellyfin = it }))
         add(Toggle("Prefer Jellyfin", "Any title your server has opens in the Jellyfin app, wherever you found it", { st.playJellyfin }, { st.playJellyfin = it }))
     }
-    // A row that opens another section (things that belong together are reachable from both).
-    val catTitles = remember { arrayOf<List<String>>(emptyList()) }
-    fun link(title: String, desc: String): SRow = Act("→ " + com.glasslauncher.tv.data.I18n.tr(title), desc, "") {
-        val i = catTitles[0].indexOf(title)
-        if (i >= 0) { cat = i; shownCat = i; scope.launch { delay150(); runCatching { catFocus[i].requestFocus() } } }
-    }
+    // A row that opens another group (things that belong together are reachable from both).
+    fun link(name: String, desc: String): SRow = Act("→ " + com.glasslauncher.tv.data.I18n.tr(name), desc, "") { openGroup(name) }
     // TMDB: the token is checked with TMDB itself whenever it changes, so "Set" means it really works.
     fun tmdbRow(): SRow {
         val t = st.tmdbToken
@@ -369,12 +375,12 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }, {
                     fun n(m: String) = when (m) { "performance" -> "Performance"; "quality" -> "Quality"; "balanced" -> "Balanced"; else -> "Custom" }
                     if (st.perfMode == "auto") "Auto (${Lang.tr(n(st.autoTier))})" else n(st.perfMode)
-                }, { st.applyMode(cycle(listOf("auto", "performance", "balanced", "quality"), st.perfMode.takeIf { m -> m != "custom" } ?: "auto", it)) }),
+                }, { st.applyMode(cycle(listOf("auto", "performance", "balanced", "quality"), st.perfMode.takeIf { m -> m != "custom" } ?: "auto", it)) }, { listOf("Auto", "Performance", "Balanced", "Quality") }),
                 Adjust("Glass detail", "Resolution of the picture the glass bends (higher = crisper glass, more memory)", {
                     when (st.glassRes) { 720 -> "Sharp (720 px)"; else -> "Standard (480 px)" }
-                }, { st.glassRes = cycle(listOf(480, 720), st.glassRes, it); custom() }),
+                }, { st.glassRes = cycle(listOf(480, 720), st.glassRes, it); custom() }, { listOf("Standard (480 px)", "Sharp (720 px)") }),
                 Adjust("Picture quality", "The home screen's big picture", { if (st.imageQuality == "high") "High (1280 px)" else "Maximum (original)" },
-                    { st.imageQuality = cycle(listOf("high", "max"), st.imageQuality, it); custom() }),
+                    { st.imageQuality = cycle(listOf("high", "max"), st.imageQuality, it); custom() }, { listOf("High (1280 px)", "Maximum (original)") }),
                 Adjust("Picture cache", "Posters and backdrops kept on the TV's storage (fewer downloads; less free space). From the next start of Glassio",
                     { if (st.cacheMb >= 1024) "%.1f GB".format(st.cacheMb / 1024f) else "${st.cacheMb} MB" }, { st.cacheMb += it * 256 }),
                 // Also on Home and Clock & glass: the same rows (a change there makes the mode Custom too).
@@ -397,13 +403,13 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
                 Adjust("Accent colour", "LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV page", {
                     (ACCENTS.firstOrNull { it.first == st.accent } ?: ACCENTS[0]).second.first
-                }, { st.accent = cycle(ACCENTS.map { it.first }, st.accent, it) }),
+                }, { st.accent = cycle(ACCENTS.map { it.first }, st.accent, it) }, { ACCENTS.map { it.second.first } }),
                 Adjust("Text size", "Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)", {
                     (TEXT_SIZES.firstOrNull { it.first == st.textSize } ?: TEXT_SIZES[1]).second.first
-                }, { st.textSize = cycle(TEXT_SIZES.map { it.first }, st.textSize, it) }),
+                }, { st.textSize = cycle(TEXT_SIZES.map { it.first }, st.textSize, it) }, { TEXT_SIZES.map { it.second.first } }),
                 Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both, with what you saved here", {
                     when (st.homeSource) { "nuvio" -> "Nuvio"; "stremio" -> "Stremio"; else -> "Nuvio and Stremio" }
-                }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }),
+                }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }, { listOf("Nuvio and Stremio", "Nuvio", "Stremio") }),
                 Toggle("Today page", "Your matches, new episodes, recordings and what's set for today, with the weather: in the menu, and at the front of At a glance in the morning", { st.todayPage }, { st.todayPage = it }),
                 Toggle("Open Today in the morning", "The first time Home shows after 5 a.m., Today opens by itself", { st.todayMorning }, { st.todayMorning = it }),
                 Toggle("Airing this week", "New episodes of the series in your library: out now, or when they come out", { st.homeAiring }, { st.homeAiring = it }),
@@ -461,74 +467,74 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Big picture follows the selection", "The title selected in a row fills the top of the page", { st.homeFollow }, { st.homeFollow = it }),
                 Adjust("Open card", "Wide: the whole card is the picture with the title's logo, its details under the row. Classic: picture, buttons and details in the card",
                     { if (st.cardShape == "classic") "Classic" else "Wide" },
-                    { st.cardShape = cycle(listOf("wide", "classic"), st.cardShape, it) }),
+                    { st.cardShape = cycle(listOf("wide", "classic"), st.cardShape, it) }, { listOf("Wide", "Classic") }),
                 Adjust("Trailer in the open card", "A poster opened up plays its trailer in its picture after this long on it",
                     { if (st.cardTrailerSec <= 0) "Off" else "After ${st.cardTrailerSec} s" },
-                    { st.cardTrailerSec = cycle(listOf(0, 2, 3, 5, 8, 10), st.cardTrailerSec, it) }),
+                    { st.cardTrailerSec = cycle(listOf(0, 2, 3, 5, 8, 10), st.cardTrailerSec, it) }, { listOf("Off") + listOf(2, 3, 5, 8, 10).map { "After $it s" } }),
                 Toggle("Trailer sound in the card", "With the wide card: its trailer plays with sound, fading in (off: muted)", { st.cardTrailerSound }, { st.cardTrailerSound = it }),
                 Adjust("Card opens after", "How long on a poster before it opens up", { "${st.cardOpenMs / 1000f} s" },
-                    { st.cardOpenMs = cycle(listOf(150, 300, 650), st.cardOpenMs, it) }),
+                    { st.cardOpenMs = cycle(listOf(150, 300, 650), st.cardOpenMs, it) }, { listOf(150, 300, 650).map { "${it / 1000f} s" } }),
                 Adjust("Card opening", "Together: it widens, its picture and details come in at once, quickly. Staggered: the picture first, then the details",
                     { if (st.cardOpen == "staggered") "Staggered" else "Together" },
-                    { st.cardOpen = cycle(listOf("together", "staggered"), st.cardOpen, it) }),
+                    { st.cardOpen = cycle(listOf("together", "staggered"), st.cardOpen, it) }, { listOf("Together", "Staggered") }),
                 Toggle("Keep the row open", "With a card open, the next one along the row opens straight away while the last one closes", { st.cardKeepOpen }, { st.cardKeepOpen = it }),
                 Adjust("Card style", "An opened poster: Lighter, the lighter grey of the streaming apps. Dark: as dark as the page",
                     { when (st.cardStyle) { "dark" -> "Dark"; "light" -> "Lighter"; else -> "Follow theme" } },
-                    { st.cardStyle = cycle(listOf("theme", "light", "dark"), st.cardStyle, it) }),
+                    { st.cardStyle = cycle(listOf("theme", "light", "dark"), st.cardStyle, it) }, { listOf("Follow theme", "Lighter", "Dark") }),
                 Toggle("Poster style", "Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year", { st.posterStyle }, { st.posterStyle = it }),
                 Toggle("Where it streams on posters", "With the poster style: the service it's on, at the top left (none: left empty)", { st.posterService }, { st.posterService = it }),
                 Toggle("Follow the TV's animation speed", "Off: pages, menus, the big picture's title change and the cards move at their own speed, as on the streaming apps. On: at the TV's speed (Developer options), faster on some TVs",
                     { st.homeTvSpeed }, { st.homeTvSpeed = it }),
                 Adjust("Slow zoom", "The pictures slowly zoom in from the moment they come in: the big picture, an open card, or both",
                     { when (st.slowZoom) { "off" -> "Off"; "hero" -> "Big picture"; "cards" -> "Cards"; else -> "Both" } },
-                    { st.slowZoom = cycle(listOf("off", "hero", "cards", "both"), st.slowZoom, it) }),
-                Note("The big picture: titles from your catalogs (Settings › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture."),
+                    { st.slowZoom = cycle(listOf("off", "hero", "cards", "both"), st.slowZoom, it) }, { listOf("Off", "Big picture", "Cards", "Both") }),
+                Note("The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture."),
                 Adjust("Big picture shows", "Everything: your catalogs' titles (and the recommendations when they're on). Recommendations only: trending and popular titles from TMDB",
                     { if (st.heroSource == "recs") "Recommendations only" else "Everything" },
-                    { st.heroSource = cycle(listOf("all", "recs"), st.heroSource, it) }),
+                    { st.heroSource = cycle(listOf("all", "recs"), st.heroSource, it) }, { listOf("Everything", "Recommendations only") }),
                 Adjust("Changing title", "Quick: the words fade out as the picture crossfades, and the new ones fade in as it ends (under a second). In steps: one after the other, slower. All at once: words and picture together",
                     { when (st.heroChange) { "fade" -> "All at once"; "steps" -> "In steps"; else -> "Quick" } },
-                    { st.heroChange = cycle(listOf("quick", "steps", "fade"), st.heroChange, it) }),
+                    { st.heroChange = cycle(listOf("quick", "steps", "fade"), st.heroChange, it) }, { listOf("Quick", "In steps", "All at once") }),
                 Adjust("Motion", "Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above",
                     { when (st.motion) { "smooth" -> "Glassio"; "apple" -> "Apple TV"; else -> "Prime Video" } },
-                    { st.motion = cycle(listOf("prime", "apple", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }),
+                    { st.motion = cycle(listOf("prime", "apple", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }, { listOf("Prime Video", "Apple TV", "Glassio") }),
                 Adjust("Going down the page", "Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened",
                     { if (st.heroScroll == "stay") "Stays" else "Scrolls away" },
-                    { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }),
+                    { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }, { listOf("Scrolls away", "Stays") }),
                 Adjust("Episodes", "A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture",
                     { if (st.episodesLook == "stills") "Stills" else "List" },
-                    { st.episodesLook = cycle(listOf("list", "stills"), st.episodesLook, it) }),
+                    { st.episodesLook = cycle(listOf("list", "stills"), st.episodesLook, it) }, { listOf("List", "Stills") }),
                 Toggle("Top Shelf", "As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)", { st.topShelf }, { st.topShelf = it }),
                 Toggle("Because you watched", "Every third title is one like what's in Continue watching (it says why)", { st.heroBecause }, { st.heroBecause = it }),
                 Toggle("Seasonal picks first", "Horror in October, Christmas titles in December, romance in February", { st.heroSeasonal }, { st.heroSeasonal = it }),
                 Adjust("Trailers", if (st.trailerMode == "auto" && TrailerGuard.tripped(ctx)) "Off for now: they kept failing on this TV. Choose On to try again"
                     else "After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing",
                     { when (st.trailerMode) { "on" -> "On"; "off" -> "Off"; else -> "Auto" } },
-                    { st.trailerMode = cycle(listOf("auto", "on", "off"), st.trailerMode, it); if (st.trailerMode == "on") TrailerGuard.playedWell(ctx) }),
+                    { st.trailerMode = cycle(listOf("auto", "on", "off"), st.trailerMode, it); if (st.trailerMode == "on") TrailerGuard.playedWell(ctx) }, { listOf("Auto", "On", "Off") }),
                 Adjust("  · Trailer mode", "Normal: muted, behind the title and the rows. Cinematic: with sound, and after a few seconds it takes over the screen; any button brings the page back",
                     { if (st.trailerLook == "cinematic") "Cinematic" else "Normal" },
-                    { st.trailerLook = if (st.trailerLook == "cinematic") "normal" else "cinematic" }),
+                    { st.trailerLook = if (st.trailerLook == "cinematic") "normal" else "cinematic" }, { listOf("Normal", "Cinematic") }),
                 Adjust("Trailer player", "Glassio's own player plays YouTube's video straight, light on memory (as NuvioTV does). Web: YouTube's page in a web view, as before",
                     { if (st.trailerEngine == "web") "Web" else "Glassio's own" },
-                    { st.trailerEngine = if (st.trailerEngine == "web") "native" else "web" }),
+                    { st.trailerEngine = if (st.trailerEngine == "web") "native" else "web" }, { listOf("Glassio's own", "Web") }),
                 Toggle("Trailer on More info", "On a title's page its trailer plays with sound after a few seconds, then takes over the screen with Play at the bottom left; any button brings the page back",
                     { st.titleTrailer }, { st.titleTrailer = it }),
                 Adjust("OK on a card", "Open its title page, or play straight away", { if (st.cardOk == "play") "Play straight away" else "Title page" },
-                    { st.cardOk = cycle(listOf("title", "play"), st.cardOk, it) }),
+                    { st.cardOk = cycle(listOf("title", "play"), st.cardOk, it) }, { listOf("Title page", "Play straight away") }),
                 Adjust("OK on Continue watching", "Resume in its app: Stremio plays it where you left off; Nuvio opens on it (its links can't start a stream). As other cards: as OK on a card",
                     { if (st.cwOk == "card") "As other cards" else "Resume in its app" },
-                    { st.cwOk = cycle(listOf("resume", "card"), st.cwOk, it) }),
+                    { st.cwOk = cycle(listOf("resume", "card"), st.cwOk, it) }, { listOf("Resume in its app", "As other cards") }),
                 Toggle("Rich title pages", "Title pages show where to watch, Live TV and your recordings included, and the cast with their other titles", { st.titleRich }, { st.titleRich = it }),
                 Adjust("Recommendations", "Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in",
                     { when (st.recsMode) { "always" -> "Always"; "off" -> "Off"; else -> "Auto" } },
-                    { st.recsMode = cycle(listOf("auto", "always", "off"), st.recsMode, it); scope.launch(Dispatchers.IO) { runCatching { app.recs.refresh() } } }),
+                    { st.recsMode = cycle(listOf("auto", "always", "off"), st.recsMode, it); scope.launch(Dispatchers.IO) { runCatching { app.recs.refresh() } } }, { listOf("Auto", "Always", "Off") }),
                 Adjust("Match cards", "Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture",
                     { if (st.matchCards) "Team colours" else "Show picture" },
-                    { st.matchCards = !st.matchCards }),
+                    { st.matchCards = !st.matchCards }, { listOf("Team colours", "Show picture") }),
                 Toggle("Channel colours", "A channel's card without a picture is in its logo's own colour", { st.channelColors }, { st.channelColors = it }),
                 Adjust("Live TV opens on", "The list the Live TV page shows first",
                     { LiveTabs.KEYS.firstOrNull { it.first == st.livePageTab }?.second ?: LiveTabs.RECENT },
-                    { st.livePageTab = cycle(LiveTabs.KEYS.map { it.first }, st.livePageTab, it) }),
+                    { st.livePageTab = cycle(LiveTabs.KEYS.map { it.first }, st.livePageTab, it) }, { LiveTabs.KEYS.map { it.second } }),
                 Toggle("Live match ticker", "A team you follow playing now: its score under the tabs", { st.homeTicker }, { st.homeTicker = it }),
                 Act("Titles you're not interested in", if (st.heroHidden.isEmpty()) "None" else "${st.heroHidden.size} kept off the big picture", if (st.heroHidden.isEmpty()) "" else "Show them again") {
                     if (st.heroHidden.isNotEmpty()) { st.heroHidden = emptyList(); toast(ctx, "They're back on the big picture") }
@@ -538,7 +544,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 transitionRow(st),
                 Adjust("Title style", "Logo image, plain text, or nothing", {
                     when (st.titleMode) { "logo" -> "Logo"; "text" -> "Text"; else -> "Hidden" }
-                }, { st.titleMode = cycle(listOf("logo", "text", "hidden"), st.titleMode, it) }),
+                }, { st.titleMode = cycle(listOf("logo", "text", "hidden"), st.titleMode, it) }, { listOf("Logo", "Text", "Hidden") }),
                 Adjust("Logo / title size", "Logos are evened out so wide and tall ones look the same size", { pct(st.titleScale) }, { st.titleScale = tenth(st.titleScale, it) }),
                 Adjust("Synopsis lines", "", { "${st.synopsisLines}" }, { st.synopsisLines += it }),
                 Adjust("Titles per catalog", "Reload to apply", { "${st.perCatalog}" }, { st.perCatalog += it * 5 }),
@@ -546,25 +552,25 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Shuffle all catalogs", "Random order across every catalog, a new mix each time the list loads", { st.shuffle }, { st.shuffle = it }),
                 Adjust("Synopsis language", "Needs a TMDB token. English is used when a title has no text in this language", { com.glasslauncher.tv.data.LANG_NAMES[st.descLang] ?: "English" }, {
                     st.descLang = cycle(com.glasslauncher.tv.data.TMDB_LANGS.keys.toList(), st.descLang, it); app.catalogs.clearEnrichment()
-                }),
+                }, { com.glasslauncher.tv.data.TMDB_LANGS.keys.map { com.glasslauncher.tv.data.LANG_NAMES[it] ?: "English" } }),
                 Adjust("Artwork", "Which picture each title uses", {
                     when (st.artChoice) { "second" -> "Second picture"; "best" -> "Highest resolution"; "addon" -> "Add-on picture"; else -> "Main (TMDB)" }
-                }, { st.artChoice = cycle(listOf("main", "second", "best", "addon"), st.artChoice, it) }),
+                }, { st.artChoice = cycle(listOf("main", "second", "best", "addon"), st.artChoice, it) }, { listOf("Main (TMDB)", "Second picture", "Highest resolution", "Add-on picture") }),
                 Act("Reset pictures picked per title", "", "") { st.clearArtPicks(); toast(ctx, "Every title is back to the Artwork setting") },
                 Act("Reload titles now", "") { io { app.catalogs.refresh(); app.catalogs.status.value } },
             ) + buildList {
                 // The widgets row, under the apps.
-                add(Note("At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Accounts & Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Manage from phone)."))
+                add(Note("At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote)."))
                 add(Toggle("At a glance row", "Under the apps on Home", { st.widgetsRow }, { st.widgetsRow = it }))
-                add(Toggle("Weather forecast", "Today and the next four days, for the weather's city (Look & motion)", { st.widgetWeather }, { st.widgetWeather = it }))
-                add(Toggle("Prayer times", if (st.weatherCity.isBlank()) "Set the weather's city first (Look & motion)" else "Today's five and how long to the next, for ${st.weatherCity}: worked out on the TV",
+                add(Toggle("Weather forecast", "Today and the next four days, for the weather's city (Look › Clock and weather)", { st.widgetWeather }, { st.widgetWeather = it }))
+                add(Toggle("Prayer times", if (st.weatherCity.isBlank()) "Set the weather's city first (Look › Clock and weather)" else "Today's five and how long to the next, for ${st.weatherCity}: worked out on the TV",
                     { st.widgetPrayer }, { st.widgetPrayer = it }))
                 if (st.widgetPrayer) {
                     val ways = listOf("auto") + com.glasslauncher.tv.data.Prayer.METHODS.map { it.key }
                     add(Adjust("  · Method", "How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is",
                         { com.glasslauncher.tv.data.Prayer.method(st.prayerMethod).name.let { if (st.prayerMethod == "auto") Lang.tr("Automatic") + " · " + Lang.tr(it) else it } },
-                        { st.prayerMethod = cycle(ways, st.prayerMethod, it) }))
-                    add(Adjust("  · Asr", "Standard: Shafi'i, Maliki and Hanbali. Hanafi: later", { if (st.prayerHanafi) "Hanafi" else "Standard" }, { st.prayerHanafi = !st.prayerHanafi }))
+                        { st.prayerMethod = cycle(ways, st.prayerMethod, it) }, { listOf(Lang.tr("Automatic")) + com.glasslauncher.tv.data.Prayer.METHODS.map { it.name } }))
+                    add(Adjust("  · Asr", "Standard: Shafi'i, Maliki and Hanbali. Hanafi: later", { if (st.prayerHanafi) "Hanafi" else "Standard" }, { st.prayerHanafi = !st.prayerHanafi }, { listOf("Standard", "Hanafi") }))
                 }
                 val wifi = com.glasslauncher.tv.data.GuestWifi
                 val wifiName = remember(tvRev.intValue) { wifi.name(ctx) }
@@ -599,7 +605,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         }
                     }))
                 })
-                add(Act("Home Assistant readings", if (st.haBase.isBlank() || st.haToken.isBlank()) "Set its address and token first: Settings › Accounts & Home Assistant"
+                add(Act("Home Assistant readings", if (st.haBase.isBlank() || st.haToken.isBlank()) "Set its address and token first: Settings › Remote and devices › Home Assistant"
                     else "${st.haEntities.size} on Home: sensors, doors, locks, climate, people…", "Choose") {
                     scope.launch {
                         val all = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { com.glasslauncher.tv.data.HomeWidgets.all(st.haBase, st.haToken) } }
@@ -619,19 +625,18 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 // Profiles: each person's own Home (these settings, Continue watching's sources, hidden titles).
                 val profs = app.profiles
                 val now = profs.current()
-                add(Note("Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Continue Watching)."))
+                add(Note("Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching)."))
                 for (p in profs.all()) {
                     add(Act(p.name + if (p.kids) " (Kids)" else "", if (p.id == now.id) "On now" else "", "Rename or remove") {
                         dialog = MenuDialog(p.name, listOfNotNull(
                             "Rename" to {
                                 scope.launch { kotlinx.coroutines.delay(80); dialog = TextEntry("Rename", p.name, "A name") { profs.rename(p.id, it) } }
                             },
-                            // Its row gone, the focus to this page's category (not the first one's page).
+                            // Its row gone, the focus to the one now in its place.
                             if (p.id != now.id) "Remove" to {
-                                val here = cat
                                 if (profs.delete(p.id)) {
                                     toast(ctx, "${p.name} removed")
-                                    scope.launch { kotlinx.coroutines.delay(80); cat = here; runCatching { catFocus[here].requestFocus() } }
+                                    scope.launch { kotlinx.coroutines.delay(80); ask.go(picked.intValue) }
                                 }
                             } else null,
                         ))
@@ -666,10 +671,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("24-hour clock", "", { st.clock24h }, { st.clock24h = it }),
                 Toggle("Show date", "Under the clock, like Apple TV", { st.showDate }, { st.showDate = it }),
                 Adjust("Clock position", "", { if (st.clockPos == "right") "Right, by Settings" else "Left, like Apple TV" },
-                    { st.clockPos = cycle(listOf("left", "right"), st.clockPos, it) }),
+                    { st.clockPos = cycle(listOf("left", "right"), st.clockPos, it) }, { listOf("Left, like Apple TV", "Right, by Settings") }),
                 Adjust("Weather", "Top bar, next to the settings button", {
                     when (st.weatherMode) { "off" -> "Off"; "temp" -> "Temperature"; "condition" -> "Temperature + sky"; "city" -> "Temperature + city"; else -> "Everything" }
-                }, { st.weatherMode = cycle(listOf("all", "condition", "city", "temp", "off"), st.weatherMode, it); app.weather.reload() }),
+                }, { st.weatherMode = cycle(listOf("all", "condition", "city", "temp", "off"), st.weatherMode, it); app.weather.reload() }, { listOf("Everything", "Temperature + sky", "Temperature + city", "Temperature", "Off") }),
                 Act("Weather city", st.weatherCity + weatherFound.takeIf { it.isNotBlank() }?.let { "  →  $it" }.orEmpty(), "Change") {
                     dialog = TextEntry("Weather city", st.weatherCity, "Baghdad") { st.weatherCity = it; app.weather.reload() }
                 },
@@ -681,10 +686,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 refractionRow(st),
                 Adjust("Glass brightness", "", { "${st.glassTint}" }, { st.glassTint += it * 2 }),
                 Adjust("App tiles", "Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)",
-                    { if (st.appTiles == "frosted") "Frosted" else "Glass" }, { st.appTiles = cycle(listOf("glass", "frosted"), st.appTiles, it) }),
+                    { if (st.appTiles == "frosted") "Frosted" else "Glass" }, { st.appTiles = cycle(listOf("glass", "frosted"), st.appTiles, it) }, { listOf("Glass", "Frosted") }),
                 Toggle("Colour on focus", "Your apps on Home and in the Apps folder, like tvOS: icons stay white, the selected one shows its colours on the plate below", { st.focusColor }, { st.focusColor = it }),
                 Adjust("Selected icon plate", "Your apps on Home and in the Apps folder, with Colour on focus", { PLATE_NAMES[st.focusPlate] ?: "Dark" },
-                    { st.focusPlate = cycle(PLATES, st.focusPlate, it) }),
+                    { st.focusPlate = cycle(PLATES, st.focusPlate, it) }, { PLATES.map { PLATE_NAMES[it] ?: "Dark" } }),
                 Toggle("Bounce at the edges", "In the Apps folder: pressing past the first or last icon nudges it, like tvOS", { st.edgeBounce }, { st.edgeBounce = it }),
                 Toggle("Lift selected icon", "In the Apps folder: the selected icon rises a little, glass and all", { st.tileLift }, { st.tileLift = it }),
                 Toggle("Show phone apps too", "Apps without a TV launcher entry", { st.showMobileApps }, { st.showMobileApps = it; app.apps.reload() }),
@@ -697,7 +702,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             buildList {
                 add(Adjust("Icon pack", "Projectivy / Blueprint / Nova packs installed on this TV",
                     { if (st.iconPack.isEmpty()) "None (original icons)" else (packLabels[st.iconPack] ?: st.iconPack) },
-                    { st.iconPack = cycle(packList, st.iconPack, it) }))
+                    { st.iconPack = cycle(packList, st.iconPack, it) }, { packList.map { if (it.isEmpty()) "None (original icons)" else (packLabels[it] ?: it) } }))
                 add(Adjust("Apps per row", "The apps on the home screen, in a grid", { "${st.appsPerRow}" }, { st.appsPerRow += it }))
                 add(Toggle("Show Apps folder", "All apps (hidden ones too), as a tile among your apps. Hidden apps stay listed below", { st.showFolder }, { st.showFolder = it }))
                 // App lock (from upstream Glassio): hold OK on an app, then Lock; it asks for this code to open it.
@@ -705,12 +710,12 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     (if (st.lockedApps.isNotEmpty()) " · ${st.lockedApps.size} locked" else ""),
                     if (st.lockCode == "0000") "0000 · change it" else "Set", ok = st.lockCode != "0000") { AppLock.change(app, ctx) })
                 add(Adjust("Apps folder background", "Behind the apps in the Apps folder", { styleName(st.dockStyle) },
-                    { st.dockStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.dockStyle, it); st.theme = "" }))
+                    { st.dockStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.dockStyle, it); st.theme = "" }, { listOf("liquid", "water", "water_still", "clear", "amoled", "bow").map(::styleName) }))
                 add(Adjust("Settings background", "Behind the icon picker", { styleName(st.panelStyle) },
-                    { st.panelStyle = cycle(listOf("theme", "liquid", "clear", "amoled", "bow"), st.panelStyle, it) }))
+                    { st.panelStyle = cycle(listOf("theme", "liquid", "clear", "amoled", "bow"), st.panelStyle, it) }, { listOf("theme", "liquid", "clear", "amoled", "bow").map(::styleName) }))
                 add(Adjust("Icon style in the Apps folder", "How the plate behind every icon looks there", {
                     styleName(st.tileStyle)
-                }, { st.tileStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.tileStyle, it); st.theme = "" }))
+                }, { st.tileStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.tileStyle, it); st.theme = "" }, { listOf("liquid", "water", "water_still", "clear", "amoled", "bow").map(::styleName) }))
                 add(Note("Change one icon: on the home screen hold OK on the app, then Change icon. Pick from an icon pack, the Apple TV icons, a photo on the TV, a link to a PNG, or send one from your phone (Manage from phone)."))
                 add(Note("Icon packs: install any Android TV / Projectivy icon pack from Google Play, then choose it above. Every app takes the pack's icon; you can still change single apps."))
                 add(Act("Find icon packs on Google Play", "Projectivy / Android TV icon packs", "") { openPlay(ctx, null, "projectivy icon pack") })
@@ -729,15 +734,15 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             val themes = listOf("bow", "amoled", "liquid", "clear", "water_still", "water")
             listOf(
                 Adjust("Theme", "Styles the whole app, Live TV included: glass, black, or Black on white (a light look)",
-                    { if (st.theme.isBlank()) "Custom" else themeName(st.theme) }, { st.applyTheme(cycle(themes, st.theme.ifBlank { "liquid" }, it)) }),
+                    { if (st.theme.isBlank()) "Custom" else themeName(st.theme) }, { st.applyTheme(cycle(themes, st.theme.ifBlank { "liquid" }, it)) }, { themes.map(::themeName) }),
                 Adjust("Menu", "The Apple TV-style menu at the settings button",
                     { when (st.menuMode) { "auto" -> "Opens when you go up to it"; "manual" -> "Opens with OK"; else -> "Off (OK opens Settings)" } },
-                    { st.menuMode = cycle(listOf("auto", "manual", "off"), st.menuMode, it) }),
+                    { st.menuMode = cycle(listOf("auto", "manual", "off"), st.menuMode, it) }, { listOf("Opens when you go up to it", "Opens with OK", "Off (OK opens Settings)") }),
                 Adjust("Menu look", "", { styleName(st.menuStyle) },
-                    { st.menuStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.menuStyle, it); st.theme = "" }),
+                    { st.menuStyle = cycle(listOf("liquid", "water", "water_still", "clear", "amoled", "bow"), st.menuStyle, it); st.theme = "" }, { listOf("liquid", "water", "water_still", "clear", "amoled", "bow").map(::styleName) }),
                 Toggle("Clock in the menu", "", { st.menuClock }, { st.menuClock = it }),
                 Toggle("Date in the menu", "", { st.menuDate }, { st.menuDate = it }),
-                Toggle("Weather in the menu", "Temperature, conditions, high / low, humidity and wind (city in Clock & glass)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
+                Toggle("Weather in the menu", "Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
                 Toggle("City in the menu", "", { st.menuCity }, { st.menuCity = it }),
                 Toggle("Live TV tab and Following", "Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)", { st.menuLive }, { st.menuLive = it }),
                 Toggle("Following tab", "The teams and shows you follow, in the top bar. Off, it's in the menu.", { st.menuFollowing }, { st.menuFollowing = it }),
@@ -748,7 +753,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("News tab", "A News page in the top bar: the day's headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
                 Adjust("News source", "Where the News page's headlines come from",
                     { com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).label },
-                    { st.newsSource = cycle(com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.key }, com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).key, it) }),
+                    { st.newsSource = cycle(com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.key }, com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).key, it) }, { com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.label } }),
                 Toggle("Search everything", "Search also looks through the TV guide, your recordings and your library", { st.searchEverything }, { st.searchEverything = it }),
                 Toggle("Mood and time filters", "Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts", { st.moodFilters }, { st.moodFilters = it }),
                 Toggle("Android settings in the menu", "", { st.menuAndroid }, { st.menuAndroid = it }),
@@ -760,17 +765,17 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             listOf(
                 Toggle("Trakt watchlist in My List", "Needs Trakt (Continue Watching)", { st.libraryTrakt }, { st.libraryTrakt = it; scope.launch(Dispatchers.IO) { app.library.refreshWatchlist() } }),
                 Toggle("Nuvio library", if (app.library.nuvio.connected) "From your Nuvio account" + (app.library.nuvio.email.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ": Nuvio Legacy, the official Nuvio app and forks that sync with it"
-                    else "Connect your Nuvio account above", { st.libraryNuvio }, { st.libraryNuvio = it; scope.launch(Dispatchers.IO) { app.library.refreshNuvio() } }),
+                    else "Connect your Nuvio account first: Settings › Accounts and system › Accounts", { st.libraryNuvio }, { st.libraryNuvio = it; scope.launch(Dispatchers.IO) { app.library.refreshNuvio() } }),
                 nuvioAccountRow(),
-                Toggle("Save to the Nuvio library too", "The + button also saves the title to your Nuvio account (Legacy, official Nuvio and forks see it)", { st.libraryToNuvio }, { st.libraryToNuvio = it }),
+                Toggle("Save to the Nuvio library too", "The + button saves the title to your Nuvio account (Legacy, official Nuvio and forks see it). The TV keeps a title itself only when no account has it", { st.libraryToNuvio }, { st.libraryToNuvio = it }),
                 Toggle("Stremio library", if (app.library.stremio.connected) "From your Stremio account" + (app.library.stremio.email.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ": the library the Stremio apps show"
-                    else "Connect your Stremio account above", { st.libraryStremio }, { st.libraryStremio = it; scope.launch(Dispatchers.IO) { app.library.refreshStremio() } }),
+                    else "Connect your Stremio account first: Settings › Accounts and system › Accounts", { st.libraryStremio }, { st.libraryStremio = it; scope.launch(Dispatchers.IO) { app.library.refreshStremio() } }),
                 stremioAccountRow(),
-                Toggle("Save to the Stremio library too", "The + button also saves the title to your Stremio account", { st.libraryToStremio }, { st.libraryToStremio = it }),
+                Toggle("Save to the Stremio library too", "The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it", { st.libraryToStremio }, { st.libraryToStremio = it }),
                 Toggle("Save to the Trakt watchlist too", "The + button also adds the title on Trakt", { st.libraryToTrakt }, { st.libraryToTrakt = it }),
                 Adjust("Page look", "Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before",
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
-                    { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }),
+                    { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }, { listOf("Apple TV", "Classic") }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
                 Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included."),
             )
@@ -781,9 +786,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(tmdbRow())
                 add(Act("Connect to Nuvio", "Open Nuvio > Add-ons > Manage from phone first", "") { io { app.catalogs.connectLocal() } })
                 add(Toggle("Add-ons from my Nuvio account", if (app.library.nuvio.connected) "The add-ons on your Nuvio account (${app.library.nuvio.email.ifBlank { Lang.tr("signed in") }}) too. One that's already here isn't added twice"
-                    else "Connect your Nuvio account first: Settings › Accounts & Home Assistant", { st.catalogsNuvio }, { on -> io { app.catalogs.useAccount(on) } }))
+                    else "Connect your Nuvio account first: Settings › Accounts and system › Accounts", { st.catalogsNuvio }, { on -> io { app.catalogs.useAccount(on) } }))
                 add(Toggle("Add-ons from my Stremio account", if (app.library.stremio.connected) "The add-ons on your Stremio account (${app.library.stremio.email.ifBlank { Lang.tr("signed in") }}) too. One that's already here isn't added twice"
-                    else "Connect your Stremio account first: Settings › Accounts & Home Assistant", { st.catalogsStremio }, { on -> io { app.catalogs.useStremio(on) } }))
+                    else "Connect your Stremio account first: Settings › Accounts and system › Accounts", { st.catalogsStremio }, { on -> io { app.catalogs.useStremio(on) } }))
                 add(Act("Add add-on link", "Paste a manifest link", "") {
                     dialog = TextEntry("Add-on link", "", "https://…/manifest.json or stremio://…") { u -> io { app.catalogs.addAddon(u) } }
                 })
@@ -825,7 +830,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { st.continueMode != "off" }, { st.continueMode = if (it) "row" else "off" }))
                 add(Adjust("Keep", "Only what you watched within this time; older titles leave the row (they stay in the list below)", {
                     st.cwDays.let { if (it == 0) "Everything" else if (it % 7 == 0 && it < 28) "${it / 7} week" + (if (it > 7) "s" else "") else "$it days" }
-                }, { st.cwDays = cycle(listOf(0, 7, 14, 30, 60, 90), st.cwDays, it); app.cw.rebuild(); scope.launch(Dispatchers.IO) { com.glasslauncher.tv.data.AppsWatching.refresh(app) } }))
+                }, { st.cwDays = cycle(listOf(0, 7, 14, 30, 60, 90), st.cwDays, it); app.cw.rebuild(); scope.launch(Dispatchers.IO) { com.glasslauncher.tv.data.AppsWatching.refresh(app) } }, { listOf("Everything", "1 week", "2 weeks", "30 days", "60 days", "90 days") }))
                 add(Toggle("New episodes first", "A series with an episode out since you watched goes to the front (NEW EPISODE)", { st.cwNewFirst }, { st.cwNewFirst = it }))
                 add(Toggle("Up next", "When you finish an episode, the next one takes its place, whichever app you watched it in", { st.cwUpNext }, { st.cwUpNext = it; app.cw.rebuild() }))
                 add(Toggle("Episode pictures", "A series' card shows the episode you're on (its own picture), not the show's", { st.cwStills }, { st.cwStills = it }))
@@ -837,14 +842,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 if (nuvioAcct.available) add(Toggle("Nuvio (official app)",
                     if (nuvioAcct.connected) "From your Nuvio account" + (nuvioAcct.email.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") +
                         ": what you're watching in the official Nuvio app" + (if (nStatus.isNotBlank()) " · $nStatus" else "")
-                    else "Sign in to your Nuvio account (Settings › Accounts & Home Assistant) to see what you're watching in the official Nuvio app",
+                    else "Sign in to your Nuvio account (Settings › Accounts and system › Accounts) to see what you're watching in the official Nuvio app",
                     { st.cwNuvio }, { st.cwNuvio = it; app.cw.syncNuvioNow() }))
                 val stremioAcct = app.library.stremio
                 val sStatus by app.cw.stremioStatus.collectAsState()
                 add(Toggle("Stremio",
                     if (stremioAcct.connected) "From your Stremio account" + (stremioAcct.email.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") +
                         ": what you're watching in Stremio" + (if (sStatus.isNotBlank()) " · $sStatus" else "")
-                    else "Sign in to your Stremio account (Settings › Accounts & Home Assistant) to see what you're watching in Stremio",
+                    else "Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio",
                     { st.cwStremio }, { st.cwStremio = it; app.cw.syncStremioNow() }))
                 val trakt = app.cw.trakt
                 val tStatus by app.cw.traktStatus.collectAsState()
@@ -875,7 +880,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         }))
                 }
                 add(Note("How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something."))
-                add(Note("How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › System › TV access (ADB). Nothing leaves the TV."))
+                add(Note("How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV."))
                 add(Note("The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt."))
                 add(Act("Clear the list", "${cwList.size + cwVideos.size} titles", "") { app.cw.clear(); com.glasslauncher.tv.data.AppsWatching.clear(app) })
                 cwVideos.forEach { v ->
@@ -907,14 +912,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     }
                 }, {
                     st.nuvioTarget = cycle(listOf("auto") + NuvioLaunch.TARGETS.keys, st.nuvioTarget, it)
-                }),
+                }, { listOf("Auto") + NuvioLaunch.TARGETS.keys.map { NuvioLaunch.NAMES[it] ?: it } }),
                 Act("Home Assistant webhook", "Full webhook URL from your Home Assistant", if (st.haWebhook.isBlank()) "Not set" else "Set",
                     ok = if (st.haWebhook.startsWith("http")) true else null) {
                     dialog = TextEntry("Home Assistant webhook", st.haWebhook, "http://homeassistant.local:8123/api/webhook/…") { st.haWebhook = it }
                 },
                 Toggle("Tell Home Assistant what's on", "Events to the webhook: something playing, back on Home, the screensaver", { st.haOnLaunch }, { st.haOnLaunch = it }),
                 Adjust("Events to Home Assistant", "Basic: playing, back on Home, the screensaver. All: also paused and playing again, goals, kick-off and full time of the matches you follow, recordings, and Kids bedtime",
-                    { if (st.haEventsAll) "All" else "Basic" }, { st.haEventsAll = !st.haEventsAll }),
+                    { if (st.haEventsAll) "All" else "Basic" }, { st.haEventsAll = !st.haEventsAll }, { listOf("Basic", "All") }),
                 Act("Send a test event", "") { io { NuvioLaunch.testWebhook(st, app.http) } },
                 Toggle("Control from Home Assistant", "Its automations can tune a channel, pause, play and show a notice: the commands to paste are on the phone page (Manage from phone), with Phone remote on",
                     { st.haControl }, { st.haControl = it }),
@@ -932,6 +937,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             )
         },
         Category("Screensaver") {
+            // Glassio's screensaver first, then the TV's own (Aerial Views).
+            var tvs = 0
             buildList {
                 val system = runCatching { AndroidSettings.Secure.getString(ctx.contentResolver, "screensaver_components") }.getOrNull().orEmpty()
                 if (system.isNotBlank() && !system.contains(ctx.packageName)) {
@@ -989,9 +996,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     }
                 }))
                 add(Note("Steps: 1. Install Aerial Views. 2. Turn on Aerial Views as the TV screensaver (the TV asks once to allow USB debugging for Glassio: Always allow). 3. Type: TV screensaver. 4. Start after / Back starts it."))
+                tvs = size
                 add(Adjust("Start after", "Idle time on the launcher", { st.idleSeconds.let { v -> if (v == 0) "Off" else if (v < 60) "$v s" else "${v / 60} min" } }, {
                     st.idleSeconds = cycle(listOf(0, 10, 30, 60, 120, 180, 300, 600, 900, 1800), st.idleSeconds, it)
-                }))
+                }, { listOf("Off") + listOf(10, 30, 60, 120, 180, 300, 600, 900, 1800).map(::secName) }))
                 add(Adjust("Type", "What plays when the screensaver starts", {
                     when (st.saverMode) {
                         "aerial" -> "Apple aerial videos"
@@ -999,19 +1007,19 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         "system" -> "TV screensaver (" + (system.substringBefore('/').substringAfterLast('.').ifBlank { "system" }) + ")"
                         else -> "Posters with logos"
                     }
-                }, { st.saverMode = cycle(listOf("aerial", "photos", "slideshow", "system"), st.saverMode, it) }))
+                }, { st.saverMode = cycle(listOf("aerial", "photos", "slideshow", "system"), st.saverMode, it) }, { listOf("Apple aerial videos", "Photos", "Posters with logos", "TV screensaver") }))
                 if (st.saverMode == "photos") {
                     val n = com.glasslauncher.tv.ui.CustomBackground.files(ctx, false).size
                     add(Adjust("Photos from", if (st.saverPhotoSource != "mine") "Fetched online as they are shown" else if (n == 0) "None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then" else "$n on this TV. Send more with Manage from phone, Background", {
                         when (st.saverPhotoSource) { "bing" -> "Bing's photos of the day"; "art" -> "Museum paintings"; else -> "Your photos" }
-                    }, { st.saverPhotoSource = cycle(listOf("mine", "bing", "art"), st.saverPhotoSource, it) }))
+                    }, { st.saverPhotoSource = cycle(listOf("mine", "bing", "art"), st.saverPhotoSource, it) }, { listOf("Your photos", "Bing's photos of the day", "Museum paintings") }))
                     add(Adjust("Each photo stays", "◀ ▶ on the screensaver step through them", { if (st.saverPhotoSec < 60) "${st.saverPhotoSec} s" else "${st.saverPhotoSec / 60} min" },
-                        { st.saverPhotoSec = cycle(listOf(10, 20, 30, 60, 120, 300), st.saverPhotoSec, it) }))
+                        { st.saverPhotoSec = cycle(listOf(10, 20, 30, 60, 120, 300), st.saverPhotoSec, it) }, { listOf(10, 20, 30, 60, 120, 300).map(::secName) }))
                     add(Toggle("Slow zoom", "Each photo grows a little while it shows", { st.saverPhotoZoom }, { st.saverPhotoZoom = it }))
                 }
                 if (st.saverMode == "slideshow") add(Adjust("Poster motion", "How each picture moves", {
                     if (st.saverMotion == "zoom") "Slow zoom" else "Pan, left then right"
-                }, { st.saverMotion = cycle(listOf("pan", "zoom"), st.saverMotion, it) }))
+                }, { st.saverMotion = cycle(listOf("pan", "zoom"), st.saverMotion, it) }, { listOf("Pan, left then right", "Slow zoom") }))
                 if (st.saverMode == "slideshow") add(Toggle("Your titles first", "What you're watching and what's in your library, before what's trending", { st.saverMineFirst }, { st.saverMineFirst = it }))
                 if (st.saverMode == "system") add(Note("Starts the screensaver chosen in Google TV settings (Aerial Views). The first time, the TV asks to allow USB debugging for Glassio: choose Always allow."))
                 add(Toggle("Apple aerial videos", "Streams Apple's public aerial feed", { st.useAppleAerials }, { st.useAppleAerials = it }))
@@ -1028,9 +1036,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
                 add(Act("Preview now", "") { ctx.startActivity(Intent(ctx, ScreensaverActivity::class.java)) })
                 add(Act("Use as system screensaver", "Pick Glassio Yahsun in the list", "") { openSystem(ctx, AndroidSettings.ACTION_DREAM_SETTINGS) })
-            }
+            }.let { it.drop(tvs) + it.take(tvs) }
         },
-        Category("Manage from phone", Kind.Phone),
         Category("System") {
             val devOn = runCatching { AndroidSettings.Global.getInt(ctx.contentResolver, AndroidSettings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 }.getOrDefault(false)
             val adbOn = runCatching { AndroidSettings.Global.getInt(ctx.contentResolver, AndroidSettings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
@@ -1355,14 +1362,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { d ->
                         val i = camList.indexOfFirst { it.url == st.cornerCamera }.coerceAtLeast(0)
                         st.cornerCamera = camList[(i + d).mod(camList.size)].url
-                    }))
+                    }, { camList.map { it.name } }))
                 add(Adjust("  · Size", "", { pct(st.cameraScale) }, { st.cameraScale = ((st.cameraScale * 10).roundToInt() + it) / 10f }))
                 if (camList.size > 1) add(Adjust("  · Switch cameras every", "Goes round your cameras on its own",
                     { if (st.cameraCycleSec == 0) "Off" else if (st.cameraCycleSec < 60) "${st.cameraCycleSec} s" else "${st.cameraCycleSec / 60} min" },
-                    { st.cameraCycleSec = cycle(listOf(0, 5, 10, 15, 20, 30, 60), st.cameraCycleSec, it) }))
+                    { st.cameraCycleSec = cycle(listOf(0, 5, 10, 15, 20, 30, 60), st.cameraCycleSec, it) }, { listOf("Off") + listOf(5, 10, 15, 20, 30, 60).map(::secName) }))
                 add(Adjust("  · Corner camera closes after", "It goes away on its own after this (Back or holding Home again closes it sooner)",
                     { if (st.cameraCornerSec == 0) "Never" else if (st.cameraCornerSec < 60) "${st.cameraCornerSec} s" else "${st.cameraCornerSec / 60} min" },
-                    { st.cameraCornerSec = cycle(listOf(10, 20, 30, 60, 120, 300, 0), st.cameraCornerSec, it) }))
+                    { st.cameraCornerSec = cycle(listOf(10, 20, 30, 60, 120, 300, 0), st.cameraCornerSec, it) }, { listOf(10, 20, 30, 60, 120, 300).map(::secName) + "Never" }))
                 add(Note("Multi-view: up to four cameras in a row"))
                 add(Toggle("On the screensaver", "▼ on the screensaver brings them up from the bottom (Back or ▼ again closes them)", { st.saverMultiCam }, { st.saverMultiCam = it }))
                 if (camList.isNotEmpty()) add(Act("  · Cameras", "Which ones, in this order (up to four). None chosen = the first four",
@@ -1381,18 +1388,18 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 })
                 add(Adjust("  · Size", "", { pct(st.multiScale) }, { st.multiScale = ((st.multiScale * 10).roundToInt() + it) / 10f }))
                     add(Adjust("  · Picture", "Sharp: each camera's full stream. Light: its small stream (for small or older TVs). Automatic picks for this TV",
-                        { when (st.multiQuality) { "high" -> "Sharp"; "light" -> "Light"; else -> "Automatic" } }, { st.multiQuality = cycle(listOf("auto", "high", "light"), st.multiQuality, it) }))
+                        { when (st.multiQuality) { "high" -> "Sharp"; "light" -> "Light"; else -> "Automatic" } }, { st.multiQuality = cycle(listOf("auto", "high", "light"), st.multiQuality, it) }, { listOf("Automatic", "Sharp", "Light") }))
                 add(Adjust("  · Shows for", "Then it goes away by itself", { if (st.multiSec == 0) "Until closed" else if (st.multiSec < 60) "${st.multiSec} s" else "${st.multiSec / 60} min" },
-                    { st.multiSec = cycle(listOf(10, 20, 30, 60, 120, 300, 0), st.multiSec, it) }))
+                    { st.multiSec = cycle(listOf(10, 20, 30, 60, 120, 300, 0), st.multiSec, it) }, { listOf(10, 20, 30, 60, 120, 300).map(::secName) + "Until closed" }))
                 add(Act("  · Show it now", "In the middle of the screen (also: menu → Camera, then OK)", "") {
                     val svc = com.glasslauncher.tv.HomeKeyService.instance
-                    if (svc == null) toast(ctx, "Needs the Home button service: System → Turn it on") else svc.toggleMulti(bottom = false)
+                    if (svc == null) toast(ctx, "Needs the Home button service: Accounts and system › Home button and TV access") else svc.toggleMulti(bottom = false)
                 })
                 add(Note("Remote buttons (in any app)"))
-                add(link("Remote mapping", "The multi-view and corner camera buttons"))
+                add(link("Buttons", "The multi-view and corner camera buttons"))
                 add(Adjust("Camera video", "Software keeps the TV's own video playing while a camera shows (some TVs stopped it)", {
                     when (st.cameraDecoder) { "software" -> "Software"; "hardware" -> "Hardware"; else -> "Auto (" + (if (com.glasslauncher.tv.CamPlayer.software(ctx)) "software" else "hardware") + ")" }
-                }, { st.cameraDecoder = cycle(listOf("auto", "software", "hardware"), st.cameraDecoder, it) }))
+                }, { st.cameraDecoder = cycle(listOf("auto", "software", "hardware"), st.cameraDecoder, it) }, { listOf("Auto", "Software", "Hardware") }))
                 add(Note("Doorbell from Home Assistant"))
                 add(Toggle("Doorbell pop-up", "Home Assistant sends to http://<this TV>:7979/notify (the same as PiPup): the camera shows in the corner over any app",
                     { st.doorbellOn }, { st.doorbellOn = it }))
@@ -1408,10 +1415,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             val opts = listOf("") + camList.map { it.url }
                             val i = opts.indexOf(st.doorbellCamera).coerceAtLeast(0)
                             st.doorbellCamera = opts[(i + d).mod(opts.size)]
-                        }))
+                        }, { listOf("From Home Assistant") + camList.map { it.name } }))
                     if (camList.isNotEmpty()) add(Adjust("  · Switch cameras every", "Goes round your cameras on its own, starting with the doorbell's",
                         { if (st.doorbellCycleSec == 0) "Off" else if (st.doorbellCycleSec < 60) "${st.doorbellCycleSec} s" else "${st.doorbellCycleSec / 60} min" },
-                        { st.doorbellCycleSec = cycle(listOf(0, 5, 10, 15, 20, 30), st.doorbellCycleSec, it) }))
+                        { st.doorbellCycleSec = cycle(listOf(0, 5, 10, 15, 20, 30), st.doorbellCycleSec, it) }, { listOf("Off") + listOf(5, 10, 15, 20, 30).map(::secName) }))
                     add(Adjust("  · Shows for", "Then it goes away on its own (Back closes it sooner)",
                         { if (st.doorbellSec < 60) "${st.doorbellSec} s" else "${st.doorbellSec / 60} min" + (if (st.doorbellSec % 60 != 0) " ${st.doorbellSec % 60} s" else "") },
                         { st.doorbellSec = cycle(listOf(5, 10, 15, 20, 30, 45, 60, 90, 120), st.doorbellSec, it) }))
@@ -1424,11 +1431,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         )
                         val cur = presets.firstOrNull { it.second.first == st.doorbellTitle && it.second.second == st.doorbellMessage }?.first ?: "Custom"
                         add(Adjust("  · Language", "Ready-made words, or write your own below", { cur }, { d ->
-                            val names = presets.map { it.first }
-                            val i = names.indexOf(cur)
+                            val i = presets.indexOfFirst { it.first == cur }
                             val next = presets[((if (i < 0) -1 else i) + d).mod(presets.size)].second
                             st.doorbellTitle = next.first; st.doorbellMessage = next.second
-                        }))
+                        }, { presets.map { it.first } }) { i -> st.doorbellTitle = presets[i].second.first; st.doorbellMessage = presets[i].second.second })
                         add(Act("  · Title", "", st.doorbellTitle) {
                             dialog = TextEntry("Doorbell title", st.doorbellTitle, "Front Door") { t -> st.doorbellTitle = t.trim() }
                         })
@@ -1464,7 +1470,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         }
                     })
                 }
-                add(link("Manage from phone", "Add, rename and remove cameras from your phone"))
+                add(link(SettingsPages.PHONE, "Add, rename and remove cameras from your phone"))
             }
         },
         Category("Music") {
@@ -1487,21 +1493,21 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     add(Toggle("Music in the dock", "A Music icon (move, hide and change it like an app): opens the player", { st.musicDock }, { st.musicDock = it; app.apps.reload() }))
                     add(Adjust("  · Player buttons", "In the menu's player. White or black turn the other way round when selected", {
                         when (st.musicButtons) { "white" -> "White"; "black" -> "Black"; else -> "With the theme" }
-                    }, { st.musicButtons = cycle(listOf("theme", "white", "black"), st.musicButtons, it) }))
+                    }, { st.musicButtons = cycle(listOf("theme", "white", "black"), st.musicButtons, it) }, { listOf("With the theme", "White", "Black") }))
                     add(Toggle("Lyrics", "The song's words beside Now Playing, in time with it. Its name, artist and length are sent to lrclib.net to find them", { st.lyricsOn }, { st.lyricsOn = it }))
                     if (st.lyricsOn) add(Toggle("  · On the screensaver", "The line being sung, near the bottom", { st.lyricsSaver }, { st.lyricsSaver = it }))
                     add(Note("Island"))
                     add(Toggle("Island on the screensaver", "While music plays, a small island at the top of the screensaver (like the iPhone's). ▲ opens it with its buttons, ▼ closes it", { st.musicIsland }, { st.musicIsland = it }))
                     add(Toggle("Island on the home screen", "While music plays, a small island at the top of the home screen (like the iPhone's)", { st.islandHome }, { st.islandHome = it }))
                     if (st.musicIsland || st.islandHome) {
-                        add(Adjust("  · Look", "", { when (st.islandStyle) { "glass" -> "Glass"; "black" -> "Black"; "none" -> "No background"; else -> "With the theme" } }, { st.islandStyle = cycle(listOf("none", "theme", "glass", "black"), st.islandStyle, it) }))
+                        add(Adjust("  · Look", "", { when (st.islandStyle) { "glass" -> "Glass"; "black" -> "Black"; "none" -> "No background"; else -> "With the theme" } }, { st.islandStyle = cycle(listOf("none", "theme", "glass", "black"), st.islandStyle, it) }, { listOf("No background", "With the theme", "Glass", "Black") }))
                         add(Toggle("  · Joined to the top", "Like a MacBook's notch, instead of floating below the top", { st.islandAttached }, { st.islandAttached = it }))
                         add(Adjust("  · Size", "", { pct(st.islandScale) }, { st.islandScale = ((st.islandScale * 10).roundToInt() + it) / 10f }))
                         add(Adjust("  · Lower", "", { "${st.islandOffset.roundToInt()}" }, { st.islandOffset = st.islandOffset + it * 4f }))
                         add(Toggle("  · Artwork", "", { st.islandArt }, { st.islandArt = it }))
                         add(Toggle("  · Song and artist", "", { st.islandTitle }, { st.islandTitle = it }))
                         add(Toggle("  · Progress bar", "", { st.islandProgress }, { st.islandProgress = it }))
-                        add(Adjust("  · Bars colour", "", { if (st.islandBars == "white") "White" else "From the artwork" }, { st.islandBars = cycle(listOf("art", "white"), st.islandBars, it) }))
+                        add(Adjust("  · Bars colour", "", { if (st.islandBars == "white") "White" else "From the artwork" }, { st.islandBars = cycle(listOf("art", "white"), st.islandBars, it) }, { listOf("From the artwork", "White") }))
                     }
                     add(Note("Music apps on this TV: " + installedMusicApps(ctx).joinToString { it.second }.ifBlank { "none yet" } +
                         ". The player follows and controls whatever those apps play. Signing in to Spotify, YouTube Music or Apple Music for their playlists isn't here yet."))
@@ -1546,7 +1552,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
             )
             buildList {
-                if (!svcOn) add(Note("Buttons in other apps need the Home button service: System → Home button service."))
+                if (!svcOn) add(Note("Buttons in other apps need the Home button service: Accounts and system › Home button and TV access."))
                 add(Note("Buttons that open something"))
                 com.glasslauncher.tv.data.RemoteMap.all(st).forEach { m ->
                     add(Act(keyName(m.code), com.glasslauncher.tv.data.RemoteMap.describe(m), "Change") {
@@ -1676,10 +1682,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         if (st.hueVideo || st.hueSaver) add(Adjust("  · Every", "How often the lights follow a video", { if (st.hueVideoSec <= 0) "0.5 s" else "${st.hueVideoSec} s" }, { st.hueVideoSec = st.hueVideoSec + it }))
                         add(Adjust("Lights", "Each light a different colour of the picture, or all of them its main colour", {
                             if (st.hueSpread) "A colour each" else "One colour"
-                        }, { st.hueSpread = !st.hueSpread }))
+                        }, { st.hueSpread = !st.hueSpread }, { listOf("One colour", "A colour each") }))
                         add(Adjust("Intensity", "How colourful the lights are", {
                             listOf("Subtle", "Natural", "Vivid", "Maximum")[st.hueIntensity]
-                        }, { st.hueIntensity = (st.hueIntensity + it).coerceIn(0, 3) }))
+                        }, { st.hueIntensity = (st.hueIntensity + it).coerceIn(0, 3) }, { listOf("Subtle", "Natural", "Vivid", "Maximum") }))
                         add(Adjust("Brightness", "", { "${st.hueBri} %" }, { st.hueBri = st.hueBri + it * 5 }))
                         add(Toggle("Follow the picture's brightness", "Darker scenes, dimmer lights", { st.hueFollowBri }, { st.hueFollowBri = it }))
                         pick("Change speed", "How long the lights take to follow a video (a new title's colours come at once)", st.hueSpeedMs.toString(), listOf(
@@ -1706,9 +1712,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
             }
         },
-        Category("About", Kind.About),
+        Category("About") { aboutRows(app) },
     )
-    fun page(title: String) = pages.first { it.title == title }
     // Live TV's settings, among Glassio's: its own rows, read and changed in its process (LiveRowsService).
     fun openLive(section: Int) {
         try { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSettings(ctx, section)) }
@@ -1721,9 +1726,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     var liveFailed by remember { mutableStateOf(false) }
     // One change at a time, in the order they were made.
     val liveTurn = remember { kotlinx.coroutines.sync.Mutex() }
-    LaunchedEffect(Unit) {
+    // (Read again in another language, once that is picked.)
+    LaunchedEffect(Lang.choice.value) {
         val got = kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock { liveLink.list() } }
-        if (got != null) live = got else liveFailed = true
+        if (got != null) live = got else if (live == null) liveFailed = true
     }
     // Back from one opened in Live TV: read again.
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -1736,48 +1742,56 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
-    fun liveStep(r: com.glasslauncher.tv.live.LiveRow, dir: Int) {
+    // The parents' PIN, asked for once while Settings is open.
+    var pin by remember { mutableStateOf("") }
+    fun withPin(r: com.glasslauncher.tv.live.LiveRow, go: (String) -> Unit) {
+        when {
+            r.pin.isEmpty() || r.pin == "ask" && pin.isNotEmpty() -> go(pin)
+            r.pin == "ask" -> dialog = TextEntry("Parental PIN", "", "Live TV's PIN", secret = true, action = "OK") { typed -> if (typed.isNotBlank()) go(typed.trim()) }
+            else -> dialog = TextEntry("New parental PIN", "", "4 to 8 digits. This setting needs one", secret = true, action = "Next") { one ->
+                val first = one.trim()
+                if (first.isEmpty()) return@TextEntry
+                if (first.length !in 4..8 || !first.all { it.isDigit() }) { toast(ctx, "The PIN needs 4 to 8 digits"); return@TextEntry }
+                scope.launch { delay150(); dialog = TextEntry("The same PIN again", "", "4 to 8 digits", secret = true) { two ->
+                    if (two.trim() == first) go(first) else toast(ctx, "The PINs don't match")
+                } }
+            }
+        }
+    }
+    /** Setting [r] changed: [by] says how many steps on, from how it is when its turn comes (null: none, it's there already). */
+    fun liveChange(r: com.glasslauncher.tv.live.LiveRow, by: (com.glasslauncher.tv.live.LiveRow) -> Int?) = withPin(r) { typed ->
         scope.launch {
-            val got = kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock { liveLink.step(r.id, dir) } }
-            if (got != null) live = got else toast(ctx, "Live TV didn't answer. Try again")
+            val got = kotlinx.coroutines.withContext(Dispatchers.IO) { liveTurn.withLock {
+                val steps = by(live?.firstOrNull { it.id == r.id && it.page == r.page } ?: r)
+                if (steps == null) live else liveLink.step(r.id, steps, typed).also { if (it != null) live = it }
+            } }
+            if (got == null) toast(ctx, "Live TV didn't answer. Try again")
+            if (liveLink.refused) { liveLink.refused = false; pin = ""; toast(ctx, "Wrong PIN") }
+            else if (typed.isNotEmpty()) pin = typed
             if (liveLink.said.isNotEmpty()) { toast(ctx, liveLink.said); liveLink.said = "" }
         }
     }
     fun liveRow(r: com.glasslauncher.tv.live.LiveRow): SRow {
-        fun now() = live?.firstOrNull { it.id == r.id } ?: r
-        return when (r.kind) {
-            com.glasslauncher.tv.live.LiveRowsService.HEAD -> Head(r.name)
-            com.glasslauncher.tv.live.LiveRowsService.SWITCH -> Toggle(r.name, r.help, { now().on }, { liveStep(r, 1) })
-            com.glasslauncher.tv.live.LiveRowsService.CHOICE -> Adjust(r.name, r.help, { now().value }, { liveStep(r, it) })
+        fun now() = live?.firstOrNull { it.id == r.id && it.page == r.page } ?: r
+        return when {
+            // Glassio's own page of them.
+            r.id == com.glasslauncher.tv.live.LiveRows.FOLLOW_ROW -> Act("Teams and shows you follow", r.help, r.value) { app.requestSettings.intValue = 103; app.requestSettingsRev.intValue++ }
+            r.id == com.glasslauncher.tv.live.LiveRows.RESET_ROW -> Act(r.name, "These settings as they first were") {
+                dialog = MenuDialog(r.name, listOf("Reset" to { liveChange(r) { r.page } }, "Cancel" to { }))
+            }
+            r.kind == com.glasslauncher.tv.live.LiveRowsService.SWITCH -> Toggle(r.name, r.help, { now().on }, { liveChange(r) { 1 } })
+            r.kind == com.glasslauncher.tv.live.LiveRowsService.CHOICE -> Adjust(r.name, r.help, { now().value }, { d -> liveChange(r) { d } },
+                if (r.choices.isEmpty()) null else ({ now().choices }), r.about) { target -> liveChange(r) { (target - it.at.coerceAtLeast(0)).takeIf { d -> d != 0 || it.at < 0 } } }
             else -> Act(r.name, r.help, r.value) { runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSetting(ctx, r)) } }
         }
     }
-    fun liveRows(page: Int): List<SRow> = live?.filter { it.page == page }?.map(::liveRow)
-        ?: listOf(Note(if (liveFailed) "Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings." else "Reading Live TV's settings…"))
-    /** In the search's results, where Glassio and Live TV both have a Text size or a High contrast ([others]): which one it is. */
-    fun asLiveTv(r: SRow, others: Set<String>): SRow {
-        val n = nameOf(r) ?: return r
-        if (n !in others) return r
-        val name = Lang.tr(n) + "  ·  " + Lang.tr("Live TV")
-        return when (r) { is Toggle -> Toggle(name, r.desc, r.get, r.set); is Adjust -> Adjust(name, r.desc, r.value, r.step); is Act -> Act(name, r.desc, r.value, onClick = r.onClick); else -> r }
-    }
-    /** What's under Advanced on a page: Live TV says which of its rows come first (and any that were changed). */
-    fun twoLists(c: Category, rows: List<SRow>): Pair<List<SRow>, List<SRow>> {
-        val at = SettingsPages.LIVE.indexOf(c.title)
-        if (at < 0) return SettingsPages.split(c.title, rows, ::nameOf) { it is Act && it.ok == false }
-        val mine = live?.filter { it.page == at } ?: return rows to emptyList()
-        val (first, rest) = mine.filter { it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD }.partition { it.main }
-        if (rest.size < 4) return rows to emptyList()
-        return first.map(::liveRow) to mine.filter { it.kind == com.glasslauncher.tv.live.LiveRowsService.HEAD || !it.main }.map(::liveRow)
-    }
-    // The pages as shown: what belongs together, once each.
-    val categories = (listOf(
-        page("Home"),
+    fun liveNote() = Note(if (liveFailed) "Live TV's settings can't be read just now. Close Settings and open it again." else "Reading Live TV's settings…")
+    val sources = (pages + listOf(
         Category("Look & motion") {
             buildList {
                 add(Adjust("Language", "Glassio and Live TV. Auto follows the TV's language",
                     { Lang.CHOICES.first { it.first == Lang.choice.value }.second },
-                    { Lang.choose(ctx, cycle(Lang.CHOICES.map { c -> c.first }, Lang.choice.value, it)) }))
+                    { Lang.choose(ctx, cycle(Lang.CHOICES.map { c -> c.first }, Lang.choice.value, it)) }, { Lang.CHOICES.map { it.second } }))
                 add(Adjust("Night mode", "Until 7 in the morning: dims Glassio and Live TV, and lowers Live TV's volume", {
                     st.nightRev; Lang.code.value     // read again when it or the language changes
                     val from = com.glasslauncher.tv.live.NightMode.from(ctx)
@@ -1788,6 +1802,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     com.glasslauncher.tv.live.NightMode.setFrom(ctx, hours[(now + dir + hours.size) % hours.size])
                     st.nightRev++
                 }))
+                add(Act("Live TV's buttons", "What the remote's coloured and extra buttons do in Live TV") { openLive(7) })
                 add(Act("Remote guide", "What the remote's buttons do", "") {
                     dialog = MenuDialog("Remote guide", listOf(
                         "OK" to "opens what's selected",
@@ -1803,7 +1818,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 })
                 add(Adjust("Light and dark", "As Apple TV's Automatic: Black on white by day, your own look at night. By sunrise: the sun where the weather's city is. By hours: the times below",
                     { when (st.autoLook) { "sun" -> "By sunrise"; "hours" -> "By hours"; else -> "Off" } },
-                    { st.autoLook = cycle(listOf("off", "sun", "hours"), st.autoLook, it); if (st.autoLook == "off" && st.theme == com.glasslauncher.tv.data.AutoLook.LIGHT) st.applyThemeAuto(st.autoLookDark) }))
+                    { st.autoLook = cycle(listOf("off", "sun", "hours"), st.autoLook, it); if (st.autoLook == "off" && st.theme == com.glasslauncher.tv.data.AutoLook.LIGHT) st.applyThemeAuto(st.autoLookDark) }, { listOf("Off", "By sunrise", "By hours") }))
                 if (st.autoLook == "hours") {
                     fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
                     add(Adjust("  · Light from", "", { hm(st.autoLightFrom) }, { st.autoLightFrom = st.autoLightFrom + it * 30 }))
@@ -1825,26 +1840,20 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("People's pages", "OK on someone in a title's cast or in Search opens their page (who they are, what they're known for). Off: their titles in a row", { st.personPages }, { st.personPages = it }))
                 add(Adjust("Keyboard", "Search's letters. Grid: at the left, the results beside it. One row: as on Apple TV, a line of letters across the top, the results under it",
                     { if (st.searchKeys == "row") "One row" else "Grid" },
-                    { st.searchKeys = cycle(listOf("grid", "row"), st.searchKeys, it) }))
+                    { st.searchKeys = cycle(listOf("grid", "row"), st.searchKeys, it) }, { listOf("Grid", "One row") }))
                 add(Toggle("Browse by genre", "A row of genres in Search, each opening its own page of popular films and series and yours", { st.searchGenres }, { st.searchGenres = it }))
                 add(Toggle("Keep the channel playing", "Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it", { st.keepPlaying }, { st.keepPlaying = it }))
                 add(Adjust("Search from Live TV", "Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV",
                     { if (st.liveSearchFrom == "all") "Everything" else "Live TV" },
-                    { st.liveSearchFrom = cycle(listOf("live", "all"), st.liveSearchFrom, it) }))
+                    { st.liveSearchFrom = cycle(listOf("live", "all"), st.liveSearchFrom, it) }, { listOf("Live TV", "Everything") }))
                 add(Toggle("Mic opens Glassio's search", "The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV (\"watch\" and a channel still tunes it)", { st.micSearch }, { st.micSearch = it }))
                 add(Toggle("Navigation sounds", "A soft tick as the selection moves, a click on OK, as on Apple TV (Live TV too)", { st.navSounds }, { st.navSounds = it; com.glasslauncher.tv.live.NavSound.set(ctx, it) }))
                 add(Toggle("High contrast", "A stronger selection and solid backing behind text", { st.highContrast }, { st.highContrast = it }))
                 add(Adjust("Dialog style", "Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before",
-                    { if (st.dialogStyle == "classic") "Classic" else "Modern" }, { st.dialogStyle = if (st.dialogStyle == "classic") "modern" else "classic" }))
+                    { if (st.dialogStyle == "classic") "Classic" else "Modern" }, { st.dialogStyle = if (st.dialogStyle == "classic") "modern" else "classic" }, { listOf("Modern", "Classic") }))
                 add(Toggle("Colour from the picture", "Home's dark background picks up a little colour from the selected title", { st.backdropTint }, { st.backdropTint = it }))
-                addAll(page("Clock & glass").rows().filterNot { it is Adjust && it.title == "Glass refraction" })
-                addAll(page("Performance").rows())
-                addAll(page("Menu & themes").rows())
             }
         },
-        page("Apps & icons"),
-        page("Catalogs"),
-        page("Continue Watching"),
         // Watch history: what you're watching and the episodes finished, newest first; OK takes one out.
         Category("Watch history") {
             val going by app.cw.items.collectAsState()
@@ -1881,131 +1890,161 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }
             }
         },
-    ) + SettingsPages.LIVE.mapIndexed { i, name -> Category(name) { liveRows(i) } } + listOf(
-        Category(SettingsPages.LIVE_REST) {
-            listOf(
-                Act("Family", "PIN, locked channels, ages, profiles, time limits", onClick = { openLive(6) }),
-                Act("Subscription and playlists", "Your subscription, playlists, backups, signing out", onClick = { openLive(8) }),
-                Act("Remote", "What the remote's coloured and extra buttons do", onClick = { openLive(7) }),
-                Act("Settings over the picture", "The same settings in Live TV, with the channel behind them", onClick = { openLive(-1) }),
-            )
-        },
-        Category("Accounts & Home Assistant") {
-            page("Nuvio, Stremio & Home Assistant").rows() + page("My List").rows().filterNot { it is Act && (it.title == "Nuvio account" || it.title == "Stremio account") }
-        },
-        page("Screensaver"),
-        page("Manage from phone"),
-        page("System"),
-        // From upstream Glassio (after System: Home opens Manage from phone and System by their place).
-        page("Cameras"),
-        page("Music"),
-        page("Hue lights"),
-        page("Remote mapping"),
-        page("About"),
-    )).sortedBy { SettingsPages.at(it.title) }
-    catTitles[0] = categories.map { it.title }
-    // Search: what you typed (Settings' first row); the rows of every page that match, while there's something typed.
+    )).associateBy { it.title }
+    /** A source's rows as they are now, each once (the accounts' own are under Accounts, the glass's bend under Performance). */
+    @Composable fun rowsOf(source: String): List<SRow> = androidx.compose.runtime.key(source) {
+        sources.getValue(source).rows().filterNot {
+            source == SettingsPages.MY_LIST && it is Act && (it.title == "Nuvio account" || it.title == "Stremio account") ||
+                source == SettingsPages.GLASS && it is Adjust && it.title == "Glass refraction"
+        }
+    }
+    fun placesOf(source: String, rows: List<SRow>) = SettingsPages.places(source, rows.map { nameOf(it) ?: (it as? Note)?.text })
+    fun liveAt(place: String): List<SRow> = live?.filter { it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD && SettingsPages.livePlace(it.id, it.page) == place }?.map(::liveRow) ?: listOf(liveNote())
+    /** What's on a page: its lines. */
+    @Composable fun pageRows(p: SettingsPages.Page): List<SRow> {
+        val own = p.lines.filterIsInstance<SettingsPages.One>().filter { it.live < 0 }.map { it.source }.distinct().associateWith { rowsOf(it) }
+        return p.lines.mapNotNull { l ->
+            when (l) {
+                is SettingsPages.Group -> Open(l)
+                is SettingsPages.One -> if (l.live >= 0) live?.firstOrNull { it.id == l.live }?.let(::liveRow) ?: Act(l.title, (liveNote()).text) {}
+                    else own.getValue(l.source).firstOrNull { nameOf(it) == l.title }
+            }
+        }
+    }
+    /** What's in a group: its settings, from every list that has some of them. */
+    @Composable fun groupRows(g: SettingsPages.Group): List<SRow> {
+        // (All at once: rows coming in over the one selected would push it away.)
+        if (live == null && !liveFailed && SettingsPages.LIVE in SettingsPages.sources(g.name)) return listOf(liveNote())
+        val all = ArrayList<SRow>()
+        for (source in SettingsPages.sources(g.name)) {
+            val rows = if (source == SettingsPages.LIVE) liveAt(g.name) else {
+                val every = rowsOf(source)
+                val at = placesOf(source, every)
+                every.filterIndexed { i, _ -> at[i] == g.name }
+            }
+            g.heads[source]?.let { if (rows.isNotEmpty()) all += Head(it) }
+            all += rows
+        }
+        return all
+    }
+    // Search: what you typed; every setting that matches, while there's something typed.
     var query by remember { mutableStateOf(SettingsAsk.take()) }
-    val results = remember { FocusRequester() }
-    LaunchedEffect(query) { if (query.isNotBlank()) { kotlinx.coroutines.delay(200); runCatching { results.requestFocus() } } }
+    /** The settings matching [q] (in English or the language on), each with where it is. */
+    @Composable fun found(q: String): List<Pair<SRow, String>> {
+        val all = ArrayList<Pair<SRow, String>>()
+        for (p in SettingsPages.PAGES) for (l in p.lines) if (l is SettingsPages.Group) all += Open(l) to p.name
+        for (source in SettingsPages.SOURCES) { val rows = rowsOf(source); val at = placesOf(source, rows); rows.forEachIndexed { i, r -> all += r to at[i] } }
+        live?.forEach { if (it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD) all += liveRow(it) to SettingsPages.livePlace(it.id, it.page) }
+        fun hits(text: String) = text.contains(q, ignoreCase = true) || Lang.tr(text).contains(q, ignoreCase = true)
+        return all.filter { (r, _) -> nameOf(r)?.let { hits(it) || hits(aboutOf(r)) } == true }.distinctBy { (r, place) -> nameOf(r) + place }
+            .sortedByDescending { (r, _) -> hits(nameOf(r)!!) }
+    }
+    fun pathOf(place: String): String { val p = SettingsPages.pageOf(place); return if (p.name == place) Lang.tr(place) else Lang.tr(p.name) + "  ›  " + Lang.tr(place) }
 
     // Catalog choices made here are applied when the screen closes.
     DisposableEffect(Unit) { onDispose { app.scope.launch(Dispatchers.IO) { runCatching { app.catalogs.refresh() } } } }
-    BackHandler { if (rightFocused) runCatching { catFocus[cat].requestFocus() } else onClose() }
-    LaunchedEffect(Unit) { delay150(); runCatching { firstCat.requestFocus() } }
+    /** Out of the settings, to where they were opened from: the group's line, else the page in the list. */
+    fun leaveRows() {
+        if (query.isNotBlank()) { onRows[0] = true; query = "" }      // (The effect below puts the remote back on the page.)
+        else if (group.isNotEmpty()) {
+            val line = SettingsPages.PAGES[cat].lines.indexOfFirst { it is SettingsPages.Group && it.name == group }
+            swap(line); group = ""; picked.intValue = line
+        } else { onRows[0] = false; runCatching { pageFocus[cat].requestFocus() } }
+    }
+    // Opened from Live TV: Back out of it returns there (this time only).
+    val fromLive = remember { (SettingsAsk.back == "live").also { SettingsAsk.back = "" } }
+    val close = {
+        onClose()
+        if (fromLive) runCatching { ctx.startActivity(com.glasslauncher.tv.live.HomeApps.liveIntent(ctx, -1, false)) }
+        Unit
+    }
+    BackHandler { if (inChoices) ask.go(picked.intValue) else if (inRows || query.isNotBlank()) leaveRows() else close() }
+    var searched by remember { mutableStateOf(false) }
+    LaunchedEffect(query) {
+        if (query.isNotBlank()) { searched = true; kotlinx.coroutines.delay(200); picked.intValue = 0; swap() }
+        else if (searched) {
+            searched = false
+            delay150()
+            picked.intValue = 0
+            if (group.isNotEmpty()) swap() else { onRows[0] = false; runCatching { pageFocus[cat].requestFocus() } }
+        }
+    }
+    LaunchedEffect(Unit) { delay150(); if (query.isBlank()) { if (group.isNotEmpty()) swap() else runCatching { pageFocus[cat].requestFocus() } }; ready = true }
 
     val th = LocalTheme.current
-    ThemePage { Box(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (24 * s).dp, bottom = (14 * s).dp)) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((22 * s).dp)) {
-            Box(Modifier.width((200 * s).dp).fillMaxHeight()) {
-                // Scrolls when the list is taller than the screen (the last entry, About, was cut off).
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Settings", color = th.ink, fontSize = (22 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (6 * s).dp, bottom = (8 * s).dp))
-                    var searchFocused by remember { mutableStateOf(false) }
-                    Text(
-                        query.ifBlank { "Search settings" }, color = if (searchFocused) th.selInk else Text2, fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = (6 * s).dp).clip(Ds.Pill)
-                            .background(if (searchFocused) th.sel else th.surface)
-                            .onFocusChanged { searchFocused = it.isFocused }
-                            .tvPress(onClick = { dialog = TextEntry("Search settings", query, "A setting's name, or what it does (empty: all pages)", action = "Search") { query = it.trim() } })
-                            .padding(horizontal = (11 * s).dp, vertical = (6.5f * s).dp),
-                    )
-                    categories.forEachIndexed { i, c ->
-                        // A heading over each group of pages: some twenty in one list were hard to find your way in.
-                        settingsGroup(c.title)?.let { h ->
-                            Text(Lang.tr(h).uppercase(), color = th.ink.copy(alpha = 0.5f), fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
-                                modifier = Modifier.padding(start = (11 * s).dp, top = ((if (i == 0) 4 else 12) * s).dp, bottom = (3 * s).dp))
-                        }
-                        var f by remember { mutableStateOf(false) }
-                        Text(
-                            c.title, color = if (f) th.selInk else if (cat == i) th.ink else th.ink.copy(alpha = 0.82f), fontSize = (12.5f * s).sp,
-                            fontWeight = if (f || cat == i) FontWeight.SemiBold else FontWeight.Medium,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = (1 * s).dp)
-                                .clip(Ds.Pill)
-                                .background(if (f) th.sel else if (cat == i && query.isBlank()) th.surfaceHi else Color.Transparent)
-                                .focusRequester(catFocus[i])
-                                .then(if (i == initialCat) Modifier.focusRequester(firstCat) else Modifier)
-                                .onFocusChanged { f = it.isFocused; if (it.isFocused) { if (cat != i) query = ""; cat = i } }
-                                .clickable { cat = i; runCatching { catFocus[i].requestFocus() } }
-                                .padding(horizontal = (11 * s).dp, vertical = (6.5f * s).dp),
-                        )
+    ThemePage {
+        Text("Settings", color = th.ink, fontSize = (28 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (EDGE * s).dp, top = (24 * s).dp))
+        var searchOn by remember { mutableStateOf(false) }
+        Row(Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp, top = (28 * s).dp).width((180 * s).dp).height((32 * s).dp)
+            .focusRequester(searchFocus).focusProperties { down = pageFocus[cat]; left = pageFocus[cat] }
+            .onFocusChanged { searchOn = it.isFocused; if (it.isFocused) onRows[0] = false }
+            .clip(Ds.Pill).background(if (searchOn) th.sel else th.surface)
+            .tvPress(onClick = { dialog = TextEntry("Search settings", query, "A setting's name, or what it does", action = "Search") { onRows[0] = it.isNotBlank(); query = it.trim() } })
+            .padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+            val ink = if (searchOn) th.selInk else Text2
+            PageIcon("M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20", ink, s * 0.85f)
+            Spacer(Modifier.width((8 * s).dp))
+            Text(query.ifBlank { "Search all settings" }, color = ink, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // Made anew for a search and after it: its results are another tree, and the panels kept the wrong places.
+        androidx.compose.runtime.key(query.isBlank()) {
+        Row(Modifier.fillMaxSize().padding(start = (28 * s).dp, end = (EDGE * s).dp, top = (86 * s).dp, bottom = (24 * s).dp)) {
+            Column(Modifier.width((188 * s).dp)) {
+                SettingsPages.PAGES.forEachIndexed { i, p ->
+                    var f by remember { mutableStateOf(false) }
+                    val on = cat == i && query.isBlank()
+                    val ink = if (f) th.selInk else if (on) th.ink else th.ink.copy(alpha = 0.78f)
+                    Row(Modifier.fillMaxWidth().height((49 * s).dp).padding(bottom = (3 * s).dp)
+                        .focusRequester(pageFocus[i]).focusProperties { if (i == 0) up = searchFocus; right = FocusRequester.Cancel }
+                        .onFocusChanged { f = it.isFocused; if (it.isFocused && onRows[0] && !Mouse.here.value) scope.launch { swap(picked.intValue) } else if (it.isFocused && ready) { onRows[0] = false; if (cat != i) { group = ""; picked.intValue = 0; cat = i }; query = "" } }
+                        .clip(RoundedCornerShape((12 * s).dp)).background(if (f) th.sel else if (on) th.surfaceHi else Color.Transparent)
+                        .tvPress(onKey = { ev ->
+                            (ev.key == Key.DirectionRight).also { if (it && ev.type == KeyEventType.KeyDown) { shownCat = cat; swap(picked.intValue) } }
+                        }, onClick = { shownCat = cat; swap(picked.intValue) })
+                        .padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                        PageIcon(p.icon, ink, s)
+                        Spacer(Modifier.width((9 * s).dp))
+                        Text(p.name, color = ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            Box(
-                Modifier.weight(1f).fillMaxHeight().onFocusChanged { rightFocused = it.hasFocus }
-                    // Left goes back to this page's own category; Up/Down at the ends stay in the page.
-                    .focusProperties {
-                        exit = { dir ->
-                            when (dir) {
-                                androidx.compose.ui.focus.FocusDirection.Left -> catFocus[cat]
-                                androidx.compose.ui.focus.FocusDirection.Up, androidx.compose.ui.focus.FocusDirection.Down -> FocusRequester.Cancel
-                                else -> FocusRequester.Default
-                            }
-                        }
+            Spacer(Modifier.width((18 * s).dp))
+            val page = SettingsPages.PAGES[shownCat]
+            val open = if (group.isEmpty()) null else SettingsPages.group(group)
+            val hits = if (query.isNotBlank()) found(query) else null
+            val rows = hits?.map { it.first } ?: if (open != null) groupRows(open) else pageRows(page)
+            val showing = if (hits != null) "?$query" else group.ifEmpty { page.name }
+            // Each place from its top, not where the last one was scrolled to.
+            val list = remember(showing) { androidx.compose.foundation.lazy.LazyListState() }
+            Box(Modifier.width((371 * s).dp).fillMaxHeight().onFocusChanged { inRows = it.hasFocus; if (it.hasFocus) onRows[0] = true }
+                .focusProperties { exit = { dir -> if (dir == androidx.compose.ui.focus.FocusDirection.Exit || dir == androidx.compose.ui.focus.FocusDirection.Enter) FocusRequester.Default else FocusRequester.Cancel } }
+                .focusGroup()
+                .onKeyEvent { ev ->
+                    // (Only what the row itself didn't take: a number being changed keeps its ◀ ▶.)
+                    val left = ev.key == Key.DirectionLeft; val right = ev.key == Key.DirectionRight
+                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) {
+                        val row = rows.getOrNull(picked.intValue)
+                        if (left) leaveRows()
+                        else if (right && row is Adjust && row.options != null) runCatching { choices.requestFocus() }
+                        else if (right && row is Open) openGroup(row.group.name)
                     }
-                    .focusGroup(),
-            ) {
-                // A page that isn't there (asked for from outside by number, past About): the first one, not a crash.
-                val c = categories.getOrNull(shownCat) ?: categories.first()
-                Column(Modifier.fillMaxSize().paneEnter(if (query.isNotBlank()) -1 else shownCat)) {
-                    Text(if (query.isNotBlank()) "Results for “$query”" else c.title, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (2 * s).dp, top = (4 * s).dp, bottom = (10 * s).dp))
-                    if (query.isNotBlank()) {
-                        val (ofLive, others) = categories.filter { it.kind == Kind.Rows }.map { it to it.rows() }.partition { (p, _) -> p.title in SettingsPages.LIVE }
-                        val names = others.flatMap { it.second }.mapNotNull(::nameOf).flatMap { listOf(it, Lang.tr(it)) }.toSet()
-                        val found = (others.flatMap { it.second } + ofLive.flatMap { it.second }.map { asLiveTv(it, names) }).filter { r ->
-                            val text = when (r) {
-                                is Toggle -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
-                                is Adjust -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
-                                is Act -> r.title + " " + r.desc + " " + Lang.tr(r.title) + " " + Lang.tr(r.desc)
-                                is AppItem -> r.entry.label
-                                is Note, is Head -> ""
-                            }
-                            text.contains(query, ignoreCase = true)
-                        }.distinctBy { r -> when (r) { is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; else -> r.hashCode().toString() } }
-                        if (found.isEmpty()) Text("No setting matches.", color = Text2, fontSize = (12 * s).sp, modifier = Modifier.padding(start = (2 * s).dp))
-                        else WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth().focusRequester(results).focusGroup(), verticalArrangement = Arrangement.spacedBy(((if (appleMotion()) 0 else if (appleLook()) 2 else 4) * s).dp)) {
-                            items(found.size) { i -> InPanel(i, found, s) { RowView(found[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) } }
-                        } }
-                    } else if (c.kind == Kind.Phone) PhonePane(app, s)
-                    else if (c.kind == Kind.About) AboutPane(app, s, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } })
-                    else {
-                        val all = c.rows()
-                        val (first, rest) = twoLists(c, all)
-                        var advanced by remember(c.title) { mutableStateOf(SettingsAsk.advanced == c.title) }
-                        val rows = if (rest.isEmpty()) all else first + Act(if (advanced) "Fewer settings" else "Advanced",
-                            if (advanced) "" else "The rest of this page's settings", if (advanced) "" else "${rest.count { nameOf(it) != null }}  ›") {
-                                advanced = !advanced; SettingsAsk.advanced = if (advanced) c.title else "" } + (if (advanced) rest else emptyList())
-                        // Each page from its top, not where the last one was scrolled to.
-                        val at = remember(c.title) { androidx.compose.foundation.lazy.LazyListState() }
-                        WithHelpLine(s) { LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = at, verticalArrangement = Arrangement.spacedBy(((if (appleMotion()) 0 else if (appleLook()) 2 else 4) * s).dp)) {
-                            items(rows.size) { i -> InPanel(i, rows, s) { RowView(rows[i], s, app, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }) } }
-                        } }
-                    }
-                }
+                    left || right
+                }) {
+                Box(Modifier.size(1.dp).focusRequester(hold).focusProperties { canFocus = holding }.onFocusChanged { if (!it.isFocused) holding = false }.focusable())
+                if (hits != null && hits.isEmpty()) Text("No setting matches.", color = Text2, fontSize = (12.5f * s).sp, modifier = Modifier.padding((15 * s).dp))
+                else SettingsRows(rows, if (hits != null) Lang.tr("Results for “%s”").replace("%s", query) else open?.name.orEmpty(), open != null && hits == null, s, app, fill = open == null && hits == null,
+                    list, picked, ask, onApp = { e -> appMenu(app, e, ctx, scope) { dialog = it } }, onOpen = { query = ""; openGroup(it.name) }, onChoices = { runCatching { choices.requestFocus() } },
+                    modifier = Modifier.paneEnter(showing), held = inChoices)
+            }
+            Spacer(Modifier.width((20 * s).dp))
+            Box(Modifier.weight(1f).fillMaxHeight().onFocusChanged { inChoices = it.hasFocus }.focusProperties { exit = { dir ->
+                if (dir == androidx.compose.ui.focus.FocusDirection.Exit || dir == androidx.compose.ui.focus.FocusDirection.Enter) FocusRequester.Default else FocusRequester.Cancel } }.focusGroup()) {
+                SettingBeside(rows, picked, hits, ::pathOf, if (open != null) open.preview else page.preview, s, app, live, choices, { ask.go(picked.intValue) },
+                    if (hits != null) null else when (group) { SettingsPages.PHONE -> ({ PhonePane(app, s, short = true) }); "Updates and about" -> ({ ProjectCode(s) }); else -> null })
             }
         }
-    } }
+        }
+    }
     DialogHost(dialog) { dialog = null }
     if (phoneDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { phoneDialog = false }) {
@@ -2030,201 +2069,21 @@ private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.cor
             scope.launch(Dispatchers.IO) { toast(ctx, runCatching { app.icons.setFromUrl(e.pkg, u.trim()); "Icon updated" }.getOrElse { it.message ?: "Failed" }) }
         })
     }
-    opts += "Icon from my phone (Manage from phone)" to { toast(ctx, "Open Settings > Manage from phone, scan the QR code, then pick ${e.label}") }
+    opts += "Icon from my phone (Manage from phone)" to { toast(ctx, "Open Settings › Remote and devices › Phone remote, scan the QR code, then pick ${e.label}") }
     if (app.icons.has(e.pkg)) opts += "Reset to the original icon" to { app.icons.reset(e.pkg) }
     show(MenuDialog(e.label, opts, card = true, head = { AppHead(app, e) }))
 }
 
+/** The panel beside the settings: only it is drawn again as the selection moves. */
 @Composable
-private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Unit) {
-    when (row) {
-        is Head -> Text(Lang.tr(row.text).uppercase(), color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (1.2f * s).sp,
-            modifier = Modifier.padding(start = (13 * s).dp, top = (10 * s).dp, bottom = (3 * s).dp))
-        is Note -> Text(row.text, color = Text2, fontSize = (11 * s).sp, modifier = Modifier.padding(horizontal = (8 * s).dp, vertical = (6 * s).dp))
-        is Toggle -> Frame(s, onClick = { row.set(!row.get()) }) { f ->
-            Label(row.title, row.desc, s, Modifier.weight(1f), f)
-            DsSwitch(row.get(), s, onPlate = f)
-        }
-        is Adjust -> {
-            var editing by remember { mutableStateOf(false) }
-            Frame(s, editing = editing, onKey = { ev ->
-                when {
-                    !editing -> false
-                    ev.key == Key.DirectionLeft || ev.key == Key.DirectionRight -> {
-                        if (ev.type == KeyEventType.KeyDown) row.step(if (ev.key == Key.DirectionLeft) -1 else 1); true
-                    }
-                    ev.key == Key.Back -> { if (ev.type == KeyEventType.KeyUp) editing = false; true }
-                    // Up/Down while editing: stay on the row
-                    ev.key == Key.DirectionUp || ev.key == Key.DirectionDown -> true
-                    else -> false
-                }
-            }, onFocus = { if (!it) editing = false }, onClick = { editing = !editing }) { f ->
-                Label(row.title, if (editing) "◀ ▶ to change · OK when done" else row.desc, s, Modifier.weight(1f), f)
-                val th = LocalTheme.current
-                // (A mouse clicks the arrows, or the value itself for the next one.)
-                if (editing) for ((mark, by) in listOf("‹  " to -1, row.value() to 0, "  ›" to 1)) Text(mark, color = th.selInk, fontSize = (13 * s).sp, fontWeight = FontWeight.Bold,
-                    modifier = if (!Mouse.here.value) Modifier else Modifier.pointerInput(by) { detectTapGestures { row.step(if (by < 0) -1 else 1) } })
-                else Text(row.value(), color = if (f) th.selInk else Text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        is Act -> Frame(s, onClick = row.onClick) { f ->
-            Label(row.title, row.desc, s, Modifier.weight(1f), f)
-            val th = LocalTheme.current
-            val lightPlate = onLightPlate(th, f)
-            if (row.value.isNotEmpty()) Text(if (row.ok == true) "✓  " + row.value else row.value,
-                color = when (row.ok) { true -> if (lightPlate) Ds.GoodOnWhite else Ds.Good; false -> if (lightPlate) Ds.BadOnWhite else Ds.Bad; else -> if (f) th.selInk else Text2 },
-                fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = (12 * s).dp))
-        }
-        is AppItem -> {
-            val e = row.entry
-            val hidden = e.pkg in app.settings.hiddenApps
-            val art by produceState<ImageBitmap?>(null, e.pkg) { value = app.apps.artwork(e)?.bmp }
-            var moving by remember { mutableStateOf(false) }
-            Frame(s, editing = moving, onKey = { ev ->
-                when {
-                    ev.key == Key.Menu -> { if (ev.type == KeyEventType.KeyDown) onApp(e); true }
-                    !moving -> false
-                    ev.key == Key.DirectionLeft || ev.key == Key.DirectionRight -> {
-                        if (ev.type == KeyEventType.KeyDown) app.apps.move(e.pkg, if (ev.key == Key.DirectionLeft) -1 else 1); true
-                    }
-                    ev.key == Key.Back -> { if (ev.type == KeyEventType.KeyUp) moving = false; true }
-                    ev.key == Key.DirectionUp || ev.key == Key.DirectionDown -> true
-                    else -> false
-                }
-            }, onFocus = { if (!it) moving = false }, onClick = { moving = !moving }, onLong = { onApp(e) }) { f ->
-                val th = LocalTheme.current
-                Box(Modifier.size((34 * s).dp).clip(RoundedCornerShape((8 * s).dp)).background(th.surfaceHi), contentAlignment = Alignment.Center) {
-                    art?.let { Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((3 * s).dp)) }
-                }
-                Spacer(Modifier.width((10 * s).dp))
-                Label(e.label, e.pkg, s, Modifier.weight(1f), f)
-                val flags = listOfNotNull(if (hidden) Lang.tr("Hidden") else null, if (app.icons.has(e.pkg)) Lang.tr("Custom icon") else null).joinToString(" · ")
-                if (flags.isNotEmpty()) Text(flags, color = if (f) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (11 * s).sp)
-                Text(if (moving) "  ◀ ▶ · OK" else "", color = th.selInk, fontSize = (12 * s).sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-/** The Apple TV look's line under a page of settings: what the selected row does (the rows show their names only). */
-private object HelpLine {
-    val text = mutableStateOf("")
-    /** Its name, over the explanation beside the rows (Motion › Apple TV). */
-    val title = mutableStateOf("")
-}
-
-/**
- * Motion › Apple TV: a group of settings (the rows from one heading to the next) is one panel; each row draws its own
- * piece of it, round at the group's top and foot.
- */
-@Composable
-private fun InPanel(i: Int, rows: List<SRow>, s: Float, row: @Composable () -> Unit) {
-    if (rows[i] is Head || rows[i] is Note) { row(); return }
-    // One box for both looks: choosing the motion or a preset here rebuilt every row, and the focus jumped away from
-    // the one being changed.
-    val panel = appleMotion()
-    val (first, last) = panelEnds(rows.map { it is Head || it is Note }, i)
-    val r = (Ds.R_PANEL * s).dp
-    val th = LocalTheme.current
-    Box(if (!panel) Modifier.fillMaxWidth() else Modifier.fillMaxWidth()
-        .background(if (th.glass && !LocalHighContrast.current) th.ink.copy(alpha = 0.08f) else th.surface,
-            RoundedCornerShape(if (first) r else 0.dp, if (first) r else 0.dp, if (last) r else 0.dp, if (last) r else 0.dp))
-        .padding(start = (5 * s).dp, end = (5 * s).dp, top = ((if (first) 5 else 1) * s).dp, bottom = ((if (last) 5 else 1) * s).dp)) { row() }
-}
-
-/** Whether the row at [i] starts and ends its group; [breaks]: which rows are headings (or notes) between groups. Pure. */
-internal fun panelEnds(breaks: List<Boolean>, i: Int): Pair<Boolean, Boolean> =
-    (breaks.getOrNull(i - 1) ?: true) to (breaks.getOrNull(i + 1) ?: true)
-
-/** A page's rows above its help line (Settings › Page look: Apple TV); Classic: the rows alone, each with its description. */
-@Composable
-private fun WithHelpLine(s: Float, rows: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val apple = appleLook()
-    val beside = appleMotion()
-    // One layout for both, so changing the motion here keeps the rows (and the focus) as they are.
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((20 * s).dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalHelpLine provides (beside || apple)) { rows() }
-            if (apple && !beside) {
-                // Clear of the rows (a fine line over it) and of the screen's edge (TVs crop it a little).
-                ThemeDivider(s, Modifier.padding(top = (6 * s).dp))
-                Text(HelpLine.text.value, color = Text2, fontSize = (10.5f * s).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    // Two lines at the size small text is drawn at (legibleSp): at 52 the second was cut off.
-                    modifier = Modifier.fillMaxWidth().height((58 * s).dp).padding(start = (13 * s).dp,
-                        end = ((if (MiniLive.now.value != null) 190 else 13) * s).dp,      // clear of the small picture in the corner
-                        top = (8 * s).dp, bottom = (16 * s).dp))
-            }
-        }
-        // Motion › Apple TV: the explanation beside the rows, level with their top.
-        if (beside) Column(Modifier.width((190 * s * textGrow()).dp).padding(top = (8 * s).dp)) {
-            Text(HelpLine.title.value, color = LocalTheme.current.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height((6 * s).dp))
-            Text(HelpLine.text.value, color = Text2, fontSize = (12.5f * s).sp, lineHeight = (17 * s).sp, maxLines = 14, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HelpLine.text.value = ""; HelpLine.title.value = "" } }
-}
-
-/** The heading over Settings' list where a group of pages starts (at the page named [title]); null inside a group. Pure. */
-internal fun settingsGroup(title: String): String? = when (title) {
-    "Home" -> "Home & look"
-    "Catalogs" -> "Watching"
-    "Player" -> "Live TV"
-    "Accounts & Home Assistant" -> "Accounts & this TV"
-    "Cameras" -> "Extras"
-    else -> null
-}
-
-/** Rows above a help line: their descriptions go there, for the selected row. */
-private val LocalHelpLine = androidx.compose.runtime.staticCompositionLocalOf { false }
-
-@Composable
-private fun Label(title: String, desc: String, s: Float, modifier: Modifier, focused: Boolean) {
-    val th = LocalTheme.current
-    val help = LocalHelpLine.current
-    val alone = title.trimStart(' ', '·')     // without the mark of a row under another's
-    if (help) androidx.compose.runtime.LaunchedEffect(focused, desc, alone) {
-        if (focused) { HelpLine.text.value = desc; HelpLine.title.value = alone }
-        else if (HelpLine.text.value == desc && HelpLine.title.value == alone) { HelpLine.text.value = ""; HelpLine.title.value = "" }
-    }
-    Column(modifier) {
-        Text(title, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        // The selected row's whole description, wrapped: some are long, and this is when they're read.
-        if (desc.isNotBlank() && !help) Text(desc, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (10.5f * s).sp, maxLines = if (focused) 3 else 1, overflow = TextOverflow.Ellipsis)
-    }
+private fun SettingBeside(rows: List<SRow>, picked: androidx.compose.runtime.IntState, hits: List<Pair<SRow, String>>?, pathOf: (String) -> String, preview: SettingsPages.Preview, s: Float, app: GlassApp,
+    live: List<com.glasslauncher.tv.live.LiveRow>?, choices: FocusRequester, onLeave: () -> Unit, foot: (@Composable () -> Unit)?) {
+    val i = picked.intValue
+    SettingDetail(rows.getOrNull(i), hits?.getOrNull(i)?.second?.let(pathOf).orEmpty(), hits?.getOrNull(i)?.second?.let { SettingsPages.group(it)?.preview ?: SettingsPages.pageOf(it).preview } ?: preview, s, app, live, choices, onLeave, foot)
 }
 
 @Composable
-private fun Frame(
-    s: Float,
-    onKey: ((androidx.compose.ui.input.key.KeyEvent) -> Boolean)? = null,
-    onClick: () -> Unit,
-    onLong: (() -> Unit)? = null,
-    onFocus: (Boolean) -> Unit = {},
-    editing: Boolean = false,
-    content: @Composable androidx.compose.foundation.layout.RowScope.(Boolean) -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    // The Apple TV look (rows over a help line): no plate at rest; the selected row lifts onto the white plate, with a
-    // soft shadow under it.
-    val apple = LocalHelpLine.current
-    val k = liftOf(focused, if (apple) 1.025f else 1.012f)
-    val th = LocalTheme.current
-    Row(
-        Modifier.fillMaxWidth()
-            .then(Modifier.graphicsLayer { scaleX = k; scaleY = k })
-            .then(if (apple && focused) Modifier.drawBehind { drawCardShadow() } else Modifier)
-            .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .clip(RoundedCornerShape((Ds.R_ROW * s).dp))
-            .background(if (focused || editing) th.sel else if (apple) Color.Transparent else th.surface)
-            .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
-            .padding(horizontal = (13 * s).dp, vertical = ((if (apple) 10 else 8) * s).dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) { content(focused) }
-}
-
-@Composable
-private fun PhonePane(app: GlassApp, s: Float) {
+private fun PhonePane(app: GlassApp, s: Float, short: Boolean = false) {
     var url by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -2253,12 +2112,12 @@ private fun PhonePane(app: GlassApp, s: Float) {
         }
         onDispose { job.cancel(); runCatching { server.stop() } }     // at once: the port is free for Phone remote
     }
-    Column(Modifier.fillMaxSize().padding(start = (6 * s).dp)) {
-        Text(
+    Column(Modifier.fillMaxSize().padding(start = (if (short) 0f else 6 * s).dp)) {
+        if (!short) Text(
             "Scan the code with your phone (same Wi-Fi): a remote, typing and Live TV search from your phone, open and reorder apps, add-ons, app icons, tokens with a real keyboard, and backups.",
             color = LocalTheme.current.ink.copy(alpha = 0.7f), fontSize = (12.5f * s).sp,
         )
-        Spacer(Modifier.height((14 * s).dp))
+        if (!short) Spacer(Modifier.height((14 * s).dp))
         val code = qr
         if (code != null) {
             Image(code, "QR code", Modifier.size((190 * s).dp).clip(RoundedCornerShape((14 * s).dp)))
@@ -2268,44 +2127,44 @@ private fun PhonePane(app: GlassApp, s: Float) {
             Text("The TV is not on a network, so the phone page can't start.", color = Color(0xFFFF8F9B), fontSize = (13 * s).sp)
         }
         Spacer(Modifier.height((10 * s).dp))
-        Text(if (remote) "Phone remote is on: this page keeps running at this address (Settings › System)." else "The page stops when you leave this screen. For a remote that always works, turn on Phone remote (Settings › System).",
+        Text(if (remote) "Phone remote is on: this page keeps running at this address." else "The page stops when you leave this screen. For a remote that always works, turn on Phone remote.",
             color = LocalTheme.current.ink.copy(alpha = 0.45f), fontSize = (11 * s).sp)
     }
 }
 
 
-/** Version, updates from GitHub, the project page as a QR code, credits and the last crash (if any). */
+/** Version, updates from GitHub, credits and the last crash (if any). */
 @Composable
-private fun AboutPane(app: GlassApp, s: Float, onApp: (com.glasslauncher.tv.data.AppEntry) -> Unit) {
+private fun aboutRows(app: GlassApp): List<SRow> {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val rel by app.updater.available.collectAsState()
     val status by app.updater.status.collectAsState()
-    val qr = remember { com.glasslauncher.tv.net.Net.qr(com.glasslauncher.tv.data.Updater.REPO_URL, 420).asImageBitmap() }
     var crash by remember { mutableStateOf(java.io.File(ctx.filesDir, "last-crash.txt").takeIf { it.exists() }?.readText()?.lineSequence()?.take(2)?.joinToString(" · ").orEmpty()) }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((18 * s).dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(qr, "GitHub", Modifier.size((150 * s).dp).clip(RoundedCornerShape((12 * s).dp)))
-            Spacer(Modifier.height((6 * s).dp))
-            Text("github.com/" + com.glasslauncher.tv.data.Updater.REPO, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = (9.5f * s).sp)
-            Text("Scan with your phone", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (9 * s).sp)
-        }
-        val rows = buildList<SRow> {
-            add(Note("Glassio Yahsun ${app.updater.current}"))
-            if (rel != null) {
-                add(Act("Install update ${rel!!.version}", if (status.isNotBlank()) status else "Downloads from GitHub and restarts Glass", "Install") { app.updater.install() })
-                rel!!.notes.lineSequence().map { it.trim().removePrefix("-").removePrefix("*").trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
-                    .take(6).forEach { add(Note("• $it")) }
-            } else add(Act("Check for updates", if (status.isNotBlank()) status else "Looks at the latest release on GitHub", "Check") {
-                scope.launch(Dispatchers.IO) { toast(ctx, app.updater.check()) }
-            })
-            add(Note("A pill appears next to the clock when a new version is out."))
-            add(Note("Glassio Yahsun by GizmoH2o, based on Glassio by Mohammad (mrh12) · Fonts: Inter (SIL OFL) · Weather: Open-Meteo · This product uses the TMDB API but is not endorsed or certified by TMDB."))
-            if (crash.isNotBlank()) add(Act("Last crash", crash.take(120), "Clear") { java.io.File(ctx.filesDir, "last-crash.txt").delete(); crash = ""; toast(ctx, "Cleared") })
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
-            items(rows.size) { i -> RowView(rows[i], s, app, onApp = onApp) }
-        }
+    return buildList {
+        add(Note("Glassio Yahsun ${app.updater.current}"))
+        if (rel != null) {
+            add(Act("Install update ${rel!!.version}", if (status.isNotBlank()) status else "Downloads from GitHub and restarts Glass", "Install") { app.updater.install() })
+            rel!!.notes.lineSequence().map { it.trim().removePrefix("-").removePrefix("*").trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
+                .take(6).forEach { add(Note("• $it")) }
+        } else add(Act("Check for updates", if (status.isNotBlank()) status else "Looks at the latest release on GitHub", "Check") {
+            scope.launch(Dispatchers.IO) { toast(ctx, app.updater.check()) }
+        })
+        add(Note("A pill appears next to the clock when a new version is out."))
+        add(Note("Glassio Yahsun by GizmoH2o, based on Glassio by Mohammad (mrh12) · Fonts: Inter (SIL OFL) · Weather: Open-Meteo · This product uses the TMDB API but is not endorsed or certified by TMDB."))
+        if (crash.isNotBlank()) add(Act("Last crash", crash.take(120), "Clear") { java.io.File(ctx.filesDir, "last-crash.txt").delete(); crash = ""; toast(ctx, "Cleared") })
+    }
+}
+
+/** The project's page as a code. */
+@Composable
+private fun ProjectCode(s: Float) {
+    val qr = remember { com.glasslauncher.tv.net.Net.qr(com.glasslauncher.tv.data.Updater.REPO_URL, 420).asImageBitmap() }
+    Column {
+        Image(qr, "GitHub", Modifier.size((130 * s).dp).clip(RoundedCornerShape((12 * s).dp)))
+        Spacer(Modifier.height((7 * s).dp))
+        RawText("github.com/" + com.glasslauncher.tv.data.Updater.REPO, color = LocalTheme.current.ink.copy(alpha = 0.75f), fontSize = (10.5f * s).sp)
+        Text("Scan with your phone", color = LocalTheme.current.ink.copy(alpha = 0.5f), fontSize = (10.5f * s).sp)
     }
 }
 
@@ -2319,9 +2178,9 @@ private object LiveLook { val on = androidx.compose.runtime.mutableStateOf<Boole
 /** Words to open Settings searched for (Search's "Settings for …"), taken once. */
 object SettingsAsk {
     @Volatile var query = ""
-    /** The category Settings was last on: opened without one asked for, it opens there. */
+    /** Where Settings was last (SettingsPages.STOPS): opened without a place asked for, it opens there. */
     @Volatile var lastCat = 0
-    /** The page whose Advanced rows were open, kept while one of them opens in Live TV. */
-    @Volatile var advanced = ""
+    /** "live": opened from Live TV, Back out of Settings goes back to it. */
+    @Volatile var back = ""
     fun take(): String = query.also { query = "" }
 }

@@ -206,6 +206,8 @@ internal fun HomePage(
     val newEps by app.shelf.newEpisodes.collectAsState()
     @Suppress("UNUSED_VARIABLE") val infoRev = app.shelf.info.collectAsState().value.size
     val savedList by app.library.saved.collectAsState()
+    val mineNow by app.library.mine.collectAsState()
+    val ask = LocalAsk.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val lifeState by lifecycle.currentStateFlow.collectAsState()
     val resumed = lifeState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
@@ -310,8 +312,10 @@ internal fun HomePage(
         value = if (!auto || seen == null) emptyList() else withContext(Dispatchers.IO) { runCatching { app.recs.similar(seen) }.getOrDefault(emptyList()) }
     }
     // Because you added: titles like the one you added to My List last (not one you've watched lately).
-    val savedNow by app.library.saved.collectAsState()
-    val lastAdded = savedNow.firstOrNull { it.id.startsWith("tt") && it.key != lastSeen?.key }
+    // (The lists have the newest first; one just added is kept here till its account shows it.)
+    val nuvioNow by app.library.nuvioList.collectAsState()
+    val stremioNow by app.library.stremioList.collectAsState()
+    val lastAdded = (savedList.asSequence() + nuvioNow + stremioNow).firstOrNull { it.id.startsWith("tt") && it.key != lastSeen?.key }
     val addedList by androidx.compose.runtime.produceState(emptyList<HeroItem>(), auto, lastAdded?.key) {
         val a = lastAdded
         value = if (!auto || a == null) emptyList() else withContext(Dispatchers.IO) { runCatching { app.recs.similar(a) }.getOrDefault(emptyList()) }
@@ -689,7 +693,7 @@ internal fun HomePage(
                     // Scrolling away, the words go up with the picture as they are; staying, they fade over it.
                     val fade = { if (scrollAway) 1f else (1f - offset.value / (heroH * density * 0.55f)).coerceIn(0f, 1f) }
                     if (shown != null && !app.showSetup.value) {
-                        HeroText(app, shown, s, savedList.any { it.key == shown.key }, heroFocus,
+                        HeroText(app, shown, s, com.glasslauncher.tv.data.Library.among(mineNow, shown), heroFocus,
                             down = parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel,
                             up = if (kids) FocusRequester.Default else tabFocus,
                             onFocus = { f -> if (f) { inPart = Part.Hero; selected = null }; onHeroFocus(f) },
@@ -700,8 +704,8 @@ internal fun HomePage(
                             // No app that plays titles on this TV: its page (its trailer, any streaming app it's on).
                             onPlay = { if (NuvioLaunch.playable(ctx, settings)) NuvioLaunch.open(ctx, settings, app.http, shown) else toTitle(shown) },
                             onSave = {
-                                val now = app.library.toggle(shown)
-                                toast(ctx, if (now) "Added to My List · ${shown.name}" else "Removed from My List · ${shown.name}")
+                                if (com.glasslauncher.tv.data.Library.among(app.library.mine.value, shown)) ask(leaveMyList(app, ctx, shown))
+                                else { app.library.add(shown); toast(ctx, "Added to My List · ${shown.name}") }
                             },
                             // Hold OK: Not interested (it leaves the big picture), or another picture for it.
                             onArt = hold@{

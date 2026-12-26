@@ -39,7 +39,13 @@ class CardMenuTest {
     @Test fun `in another list too, it only leaves Saved`() {
         assertEquals(false, CardMenu.everywhere(setOf(From.MINE, From.NUVIO), emptySet(), false))
         assertEquals(false, CardMenu.everywhere(setOf(From.MINE, From.NUVIO, From.JELLYFIN), setOf(From.NUVIO), false))
-        assertEquals(true, destructiveChoice("Remove from Saved"))
+        assertEquals(true, destructiveChoice("Remove from this TV"))
+    }
+
+    @Test fun `several lists the plus saves to can be left with one line, one list by its own`() {
+        assertEquals(listOf(From.MINE, From.NUVIO, From.SIMKL), CardMenu.leave(setOf(From.NUVIO, From.SIMKL), false, together = true))
+        assertEquals(listOf(From.NUVIO, From.SIMKL), CardMenu.leave(setOf(From.NUVIO, From.SIMKL), false))
+        assertEquals(listOf(From.NUVIO), CardMenu.leave(setOf(From.NUVIO), false, together = true))
     }
 
     @Test fun `in none of them, nothing to leave`() = assertEquals(emptyList<From>(), CardMenu.leave(emptySet(), true))

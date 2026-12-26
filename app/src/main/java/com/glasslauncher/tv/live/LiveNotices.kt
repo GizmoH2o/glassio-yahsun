@@ -94,6 +94,9 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         invalidate()
     }
 
+    /** Whether a message is up. */
+    fun showing(): Boolean = notice.isNotEmpty() && android.os.SystemClock.uptimeMillis() - noticeAt <= NOTICE_IN + NOTICE_HOLD + NOTICE_OUT
+
     private var notice = ""
     private var noticeAt: Long = 0
     private val noticeFill = Paint(Paint.ANTI_ALIAS_FLAG)

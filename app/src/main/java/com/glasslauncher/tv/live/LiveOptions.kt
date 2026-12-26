@@ -468,15 +468,7 @@ internal object LiveOptions {
         sp(c).edit().putBoolean("suggestFavorites", on).apply()
     }
 
-    @JvmStatic
-    fun shortSettings(c: Context): Boolean {
-        return sp(c).getBoolean("shortSettings", true)
-    }
 
-    @JvmStatic
-    fun setShortSettings(c: Context, on: Boolean) {
-        sp(c).edit().putBoolean("shortSettings", on).apply()
-    }
 
     /** OK on a Multiview box: full screen (Back: where you came from), or its channel picked (as before). */
     @JvmStatic

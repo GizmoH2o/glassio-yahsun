@@ -32,10 +32,15 @@ class LiveRowsService : Service() {
             if (code != LIST && code != STEP) return super.onTransact(code, data, reply, flags)
             val id = if (code == STEP) data.readInt() else 0
             val dir = if (code == STEP) data.readInt() else 0
+            val pin = if (code == STEP) data.readString().orEmpty() else ""
             // On the process's own thread, as Live TV's screen would: its settings are kept in plain fields.
             val task = FutureTask {
+                // Glassio's language may have changed since this process started; Live TV open behind is made again with it.
+                val spoke = Ui.language
+                Ui.applyLanguage()
+                if (spoke != Ui.language) changedAway = true
                 val r = rows ?: Unseen(applicationContext).also { rows = it }
-                if (code == STEP) r.step(id, dir)
+                if (code == STEP) r.step(id, dir, pin)
                 r.list().toString()
             }
             main.post(task)
@@ -52,6 +57,9 @@ class LiveRowsService : Service() {
     /** The rows with no screen of their own. */
     private class Unseen(private val app: Context) : LiveRows() {
         private var said: String? = null
+        /** The PIN typed with this change, and whether it wasn't the right one. */
+        private var pin = ""
+        private var refused = false
         private var categories: List<Xtream.Category>? = null
 
         init {
@@ -65,18 +73,30 @@ class LiveRowsService : Service() {
             override fun providerCategories(): List<Xtream.Category> =
                 categories ?: (Xtream.saved(app)?.categories?.drop(2) ?: emptyList()).also { categories = it }
             override fun flash(text: String?) { said = text }
-            override fun askNewPin(done: Runnable) {}      // the ones behind the PIN open in Live TV
-            override fun askPin(ok: Runnable, cancel: Runnable?) {}
+            override fun askNewPin(done: Runnable) {
+                if (pin.length !in 4..8 || !pin.all { it.isDigit() }) { refused = true; return }
+                LiveOptions.setPin(app, pin)
+                done.run()
+            }
+            override fun askPin(ok: Runnable, cancel: Runnable?) { if (LiveOptions.checkPin(app, pin)) ok.run() else refused = true }
             override fun clearAudioLanguage() = LiveOptions.setAudioLanguage(app, "")
             override fun setSubtitlesOn(on: Boolean) = LiveOptions.setSubtitles(app, on)
         }
 
-        fun step(id: Int, dir: Int) {
-            if (kindOf(id) != SWITCH && kindOf(id) != CHOICE) return
-            change(id, if (dir < 0) -1 else 1)
+        /** Setting [id] [dir] steps on (several: straight to one of its choices); a section's Reset: [dir] is which section. */
+        fun step(id: Int, dir: Int, pin: String) {
+            this.pin = pin
+            refused = needsPin(id, dir) && LiveOptions.hasPin(app) && !LiveOptions.checkPin(app, pin)
+            if (refused) return
+            if (id == RESET_ROW) reset(app, dir)
+            else if (kindOf(id) == SWITCH || kindOf(id) == CHOICE) change(id, dir)
+            else return
+            this.pin = ""
             LiveLineupFile.preparedFile(Xtream.listFile(app)).delete()      // the list as last shown may not hold with it
             changedAway = true
         }
+
+        private fun needsPin(id: Int, section: Int) = behindPin(id) || id == RESET_ROW && section == PARENTAL_SECTION
 
         private fun kindOf(id: Int): String = when {
             head(id) -> HEAD
@@ -87,27 +107,29 @@ class LiveRowsService : Service() {
 
         fun list(): JSONObject {
             noSubscription = Xtream.kind(app) != Xtream.XTREAM
-            val moved = try { changed() } catch (e: RuntimeException) { emptySet() }
             val out = JSONArray()
-            for (s in 0..LAST) {
+            for (s in SECTION_ROWS.indices) {
                 section = s
-                val first = SHORT[s]
                 for (id in rowsOf(s)) {
-                    if (id == SHORT_ROW) continue        // Glassio's Settings has its own short lists
                     try {
                         val kind = kindOf(id)
-                        out.put(JSONObject().put("id", id).put("page", s).put("kind", kind).put("name", rowLabel(id))
-                            .put("value", if (kind == HEAD) "" else computeRowValue(id).replace("›", "").trim())
+                        val choices = if (kind == CHOICE) choices(id) else emptyList()
+                        val value = if (kind == HEAD) "" else computeRowValue(id).replace("›", "").trim()
+                        out.put(JSONObject().put("id", id).put("page", s).put("kind", kind)
+                            .put("name", if (id == RESET_ROW) Ui.tr("Voltar ao padrão", "Reset") + "  ·  " + sectionName(s) else rowLabel(id))
+                            .put("value", value)
                             .put("help", if (kind == HEAD) "" else plain(hintRow(id)))
                             .put("on", switchState(id) == true).put("can", switchUsable(id))
-                            .put("main", first == null || first.contains(id) || moved.contains(id)))
+                            .put("choices", JSONArray(choices)).put("about", JSONArray(if (choices.isEmpty()) emptyList<String>() else details(id)?.toList().orEmpty()))
+                            .put("at", choices.indexOf(value))
+                            .put("pin", if (!needsPin(id, s)) "" else if (LiveOptions.hasPin(app)) "ask" else if (id == RESET_ROW) "" else "new"))
                     } catch (e: RuntimeException) {
                         AppLog.w("live: setting $id: $e")
                     }
                 }
             }
             categories = null
-            return JSONObject().put("rows", out).put("said", said ?: "").also { said = null }
+            return JSONObject().put("rows", out).put("said", said ?: "").put("refused", refused).also { said = null; refused = false }
         }
     }
 
@@ -118,9 +140,6 @@ class LiveRowsService : Service() {
         const val SWITCH = "switch"
         const val CHOICE = "choice"
         const val PAGE = "page"
-        /** Watching to Recordings; Family, the remote's buttons and the account open in Live TV (a PIN, lists, sign out). */
-        private const val LAST = 5
-
         /** A setting changed from Glassio since Live TV was last made (Live.onStart). */
         @JvmField @Volatile internal var changedAway = false
 
@@ -133,9 +152,12 @@ class LiveRowsService : Service() {
     }
 }
 
-/** One of Live TV's settings, as Glassio's Settings lists it. */
+/**
+ * One of Live TV's settings, as Glassio's Settings lists it. [choices]: all its choices, the one on [at], what each does
+ * [about] (none: its name says it). [pin]: "ask" changes with the parents' PIN, "new" with one set first, "" with neither.
+ */
 class LiveRow(val id: Int, val page: Int, val kind: String, val name: String, val value: String, val help: String, val on: Boolean,
-    val can: Boolean, val main: Boolean)
+    val can: Boolean, val choices: List<String> = emptyList(), val about: List<String> = emptyList(), val at: Int = -1, val pin: String = "")
 
 /** Glassio's end: Live TV's settings read and changed over the binder. Its calls block (never on the screen's thread). */
 class LiveRowsLink(context: Context) : ServiceConnection {
@@ -156,13 +178,16 @@ class LiveRowsLink(context: Context) : ServiceConnection {
     /** What Live TV said of the last change ("No USB drive plugged in"), "" nothing. */
     @Volatile var said = ""
 
+    /** The last change wasn't made: the PIN typed isn't the parents'. */
+    @Volatile var refused = false
+
     /** The rows, or null when Live TV's process doesn't answer. */
-    fun list(): List<LiveRow>? = ask(LiveRowsService.LIST, 0, 0)
+    fun list(): List<LiveRow>? = ask(LiveRowsService.LIST, 0, 0, "")
 
-    /** Setting `id` one step on (`dir` 1) or back (-1); the rows as they are then. */
-    fun step(id: Int, dir: Int): List<LiveRow>? = ask(LiveRowsService.STEP, id, dir)
+    /** Setting `id` `dir` steps on (minus: back); the rows as they are then. */
+    fun step(id: Int, dir: Int, pin: String = ""): List<LiveRow>? = ask(LiveRowsService.STEP, id, dir, pin)
 
-    private fun ask(code: Int, id: Int, dir: Int): List<LiveRow>? {
+    private fun ask(code: Int, id: Int, dir: Int, pin: String): List<LiveRow>? {
         if (!bound || !ready.await(6, TimeUnit.SECONDS)) return null
         val r = remote ?: return null
         val data = Parcel.obtain()
@@ -170,6 +195,7 @@ class LiveRowsLink(context: Context) : ServiceConnection {
         try {
             data.writeInt(id)
             data.writeInt(dir)
+            data.writeString(pin)
             r.transact(code, data, reply, 0)
             return read(reply.readString().orEmpty())
         } catch (e: RemoteException) {
@@ -185,11 +211,13 @@ class LiveRowsLink(context: Context) : ServiceConnection {
         return try {
             val o = JSONObject(text)
             said = o.optString("said")
+            refused = o.optBoolean("refused")
+            fun words(a: JSONArray?) = if (a == null) emptyList() else List(a.length()) { a.getString(it) }
             val a = o.getJSONArray("rows")
             List(a.length()) { i ->
                 val x = a.getJSONObject(i)
                 LiveRow(x.getInt("id"), x.getInt("page"), x.getString("kind"), x.getString("name"), x.getString("value"), x.getString("help"),
-                    x.getBoolean("on"), x.getBoolean("can"), x.getBoolean("main"))
+                    x.getBoolean("on"), x.getBoolean("can"), words(x.optJSONArray("choices")), words(x.optJSONArray("about")), x.optInt("at", -1), x.optString("pin"))
             }
         } catch (e: JSONException) {
             null

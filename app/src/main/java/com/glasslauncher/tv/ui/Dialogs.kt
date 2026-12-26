@@ -508,7 +508,7 @@ private val SLEEP_STEPS = listOf(0, 30, 60, 90, 120)
 private fun CommonLines(onDismiss: () -> Unit, row: String, first: FocusRequester) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val app = ctx.applicationContext as? com.glasslauncher.tv.GlassApp ?: return
-    // The row the card is in: moved or hidden from right here, without going to Settings › Home › Home rows.
+    // The row the card is in: moved or hidden from right here, without going to Settings › Home › Rows on Home.
     val ofRow = row.isNotEmpty() && row != "Apps"
     val at0 = Modifier.focusRequester(first)
     if (ofRow) {
@@ -521,7 +521,7 @@ private fun CommonLines(onDismiss: () -> Unit, row: String, first: FocusRequeste
         SheetButton(Lang.tr("Hide this row")) {
             st.homeHidden = (st.homeHidden.split(',').filter { it.isNotEmpty() } + row).distinct().joinToString(",")
             onDismiss()
-            toast(ctx, Lang.tr("Row hidden. Settings › Home › Home rows brings it back"))
+            toast(ctx, Lang.tr("Row hidden. Settings › Home › Rows on Home brings it back"))
         }
     }
     var at by remember { mutableStateOf(com.glasslauncher.tv.data.HomeSleep.at(ctx)) }

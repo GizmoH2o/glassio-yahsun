@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
         // Terminal helper: --es live_open guide|settings|player (Live TV's own screens; it isn't started from outside).
         i?.getStringExtra("live_open")?.let { w ->
             val li = com.glasslauncher.tv.live.LiveHome.open(this, -1, w == "guide")
-            if (w == "settings") li.putExtra("com.glasslauncher.tv.live.extra.SETTINGS", -1)
+            if (w == "settings") li.putExtra("com.glasslauncher.tv.live.extra.SETTINGS", com.glasslauncher.tv.live.LiveRows.KEYS_SECTION)
             runCatching { startActivity(li) }
         }
         if (i?.getBooleanExtra("sessions", false) == true) com.glasslauncher.tv.data.NowPlaying.describe().forEach { com.glasslauncher.tv.data.Glog.i("Session: $it") }     // Terminal helper
@@ -309,7 +309,10 @@ class MainActivity : ComponentActivity() {
         i?.getIntExtra("test_goal", -1)?.takeIf { it >= 0 }?.let { num ->      // the alert card, on the TV (am start --ei test_goal 622)
             Thread { com.glasslauncher.tv.live.LiveHome.testAlert(this, num)?.let { a -> runOnUiThread { com.glasslauncher.tv.ui.KickOff.now.value = a } } }.start()
         }
-        i?.getIntExtra("open_settings", -1)?.takeIf { it >= 0 }?.let { app.requestSettings.intValue = it; app.requestSettingsRev.intValue++ }
+        i?.getIntExtra("open_settings", -1)?.takeIf { it >= 0 }?.let {
+            com.glasslauncher.tv.ui.SettingsAsk.back = i.getStringExtra("open_settings_back").orEmpty()
+            app.requestSettings.intValue = it; app.requestSettingsRev.intValue++
+        }
         if (i?.getBooleanExtra("open_menu", false) == true) { app.requestSettings.intValue = 100; app.requestSettingsRev.intValue++ }
         if (i?.getBooleanExtra("open_library", false) == true) { app.requestSettings.intValue = 101; app.requestSettingsRev.intValue++ }
         // Live TV's menu → Home, or am start ... --ez open_live true / --ez open_following true.

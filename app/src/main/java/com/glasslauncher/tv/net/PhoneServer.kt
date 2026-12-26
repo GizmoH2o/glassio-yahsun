@@ -97,7 +97,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         // The calendar (Settings › System › Calendar on the phone page): the feed a phone subscribes to, or one show's file.
         if (method == "GET" && (path == "/api/live/calendar.ics" || path == "/api/live/event.ics")) {
             val ics = runCatching {
-                check(app.settings.phoneCalendar) { "Calendar on the phone page is off: Settings › System" }
+                check(app.settings.phoneCalendar) { "Calendar on the phone page is off: Settings › Remote and devices › Phone remote" }
                 val items = if (path == "/api/live/calendar.ics") com.glasslauncher.tv.live.LivePhone.calendar(app)
                 else listOf(com.glasslauncher.tv.live.LivePhone.calendarItem(app, query(q, "id").toIntOrNull() ?: -1,
                     query(q, "start").toLongOrNull() ?: 0, query(q, "end").toLongOrNull() ?: 0, query(q, "title").take(200)))
@@ -113,7 +113,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         // Live TV (Settings › System › Live TV on the phone page): reading it, blocking (the guide).
         if (method == "GET" && path.startsWith("/api/live/")) {
             val body = runCatching {
-                check(app.settings.phoneLive) { "Live TV on the phone page is off: Settings › System" }
+                check(app.settings.phoneLive) { "Live TV on the phone page is off: Settings › Remote and devices › Phone remote" }
                 when (path) {
                     "/api/live/channels" -> com.glasslauncher.tv.live.LivePhone.channels(app, query(q, "q")).toString()
                     "/api/live/find" -> JSONObject().put("airings", com.glasslauncher.tv.live.LivePhone.find(app, query(q, "q"))).toString()
@@ -286,7 +286,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
     /** A command on the TV's shell; the TV asks once to allow USB debugging for Glassio (Always allow). */
     private fun shell(cmd: String) {
         com.glasslauncher.tv.data.LocalShell.run(app, cmd)
-            .getOrElse { error("Allow TV access (ADB) for Glassio first: Settings › System › TV access") }
+            .getOrElse { error("Allow TV access (ADB) for Glassio first: Settings › Accounts and system › Home button and TV access") }
     }
 
     private fun post(path: String, j: JSONObject): String = when (path) {
@@ -307,7 +307,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         }
         // Live TV: watch a channel on the TV, set or cancel a reminder or a recording, play or delete a recording.
         "/api/live/watch", "/api/live/set", "/api/live/cancel", "/api/live/play", "/api/live/delete" -> {
-            check(app.settings.phoneLive) { "Live TV on the phone page is off: Settings › System" }
+            check(app.settings.phoneLive) { "Live TV on the phone page is off: Settings › Remote and devices › Phone remote" }
             when (path) {
                 "/api/live/watch" -> com.glasslauncher.tv.live.LivePhone.watch(app, j.optInt("id", -1))
                 "/api/live/set" -> com.glasslauncher.tv.live.LivePhone.set(app, j.optBoolean("record"), j.optInt("id", -1),
@@ -331,7 +331,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         }
         // Home Assistant 2.0: tune {"channel": 622 | "Sky Sports News"}, pause, play, stop, notify {"title","message","seconds"}.
         "/api/ha/tune", "/api/ha/pause", "/api/ha/play", "/api/ha/stop", "/api/ha/notify" -> {
-            check(app.settings.haControl) { "Control from Home Assistant is off: Settings › Nuvio, Stremio & Home Assistant" }
+            check(app.settings.haControl) { "Control from Home Assistant is off: Settings › Remote and devices › Home Assistant" }
             when (path) {
                 "/api/ha/tune" -> com.glasslauncher.tv.live.LivePhone.tune(app, j.optString("channel").take(80))
                 "/api/ha/pause" -> { shell("input keyevent KEYCODE_MEDIA_PAUSE"); "Paused" }
@@ -402,7 +402,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         }
         "/api/dav/now" -> {
             val code = app.settings.backupAutoCode
-            require(code.isNotEmpty()) { "Turn on the weekly backup first (Settings › System): it has the code" }
+            require(code.isNotEmpty()) { "Turn on the weekly backup first (Settings › Accounts and system › Back up and restore): it has the code" }
             "Backed up: " + com.glasslauncher.tv.data.WebDav.backUp(app, code)
         }
         "/api/ha/doorbell" -> {
@@ -411,7 +411,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
             app.settings.haUrl = u
             if (t.isNotBlank()) app.settings.haToken = t
             HaWatch.restart()
-            "Saved. Now pick the doorbell sensor on the TV: Settings → Cameras"
+            "Saved. Now pick the doorbell sensor on the TV: Settings › Remote and devices › Cameras"
         }
         "/api/ha" -> { app.settings.haWebhook = j.optString("url"); app.settings.haOnLaunch = app.settings.haWebhook.startsWith("http"); "Home Assistant webhook saved" }
         "/api/cal/add" -> {
@@ -432,7 +432,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
             if (token.isNotBlank()) st.haToken = token
             // Checked straight away: a wrong address or token says so here, not as an empty row on the TV.
             val n = com.glasslauncher.tv.data.HomeWidgets.all(st.haBase, st.haToken).size
-            "Home Assistant works: $n entities. Choose which show on Home in Settings › Home › Home Assistant readings"
+            "Home Assistant works: $n entities. Choose which show on Home in Settings › Home › At a glance"
         }
         "/api/report" -> com.glasslauncher.tv.data.ProblemReport.build(app, app.updater.current)
         "/api/aerial/add" -> {
@@ -458,7 +458,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
                 "Nuvio account connected" + (nv.email.takeIf { it.isNotBlank() }?.let { " as $it" } ?: "")
             } else error("Nuvio: ${nv.lastError}")
         }
-        "/api/simkl/client" -> { app.cw.simkl.clientId = j.optString("id").trim(); "Simkl client ID saved. The sign-in code shows on the TV now (or: Settings › Accounts & Home Assistant › Connect Simkl)" }
+        "/api/simkl/client" -> { app.cw.simkl.clientId = j.optString("id").trim(); "Simkl client ID saved. The sign-in code shows on the TV now (or: Settings › Accounts and system › Accounts › Connect Simkl)" }
         "/api/camera/add" -> {
             val name = j.optString("name").trim().replace("|", " ").ifBlank { "Camera" }; val url = j.optString("url").trim()
             require(url.startsWith("rtsp://") || url.startsWith("http")) { "Use an rtsp:// or http(s):// link" }

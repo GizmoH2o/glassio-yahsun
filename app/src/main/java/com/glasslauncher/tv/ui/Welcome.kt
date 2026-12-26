@@ -87,13 +87,13 @@ fun Welcome(app: GlassApp, s: Float, stepState: MutableIntState, onSettings: (ca
                 1 -> {
                     StepRow("Nuvio account", "Scan a code with your phone", status.nuvio, s, Modifier.focusRequester(first)) { onSettings(NUVIO_CATEGORY) }
                     StepRow("Stremio account", "Scan a code with your phone", status.stremio, s) { onSettings(NUVIO_CATEGORY) }
-                    StepRow("Restore a backup", "Had Glassio before? Everything back in one go", null, s) { onSettings(SYSTEM_CATEGORY) }
+                    StepRow("Restore a backup", "Had Glassio before? Everything back in one go", null, s) { onSettings(BACKUP_CATEGORY) }
                     Spacer(Modifier.height((4 * s).dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { DsButton(if (status.nuvio || status.stremio) "Continue" else "Skip", s) { step = 2 } }
                 }
                 2 -> {
-                    StepRow("Home button opens Glassio", "Settings › System", status.home, s, Modifier.focusRequester(first)) { onSettings(SYSTEM_CATEGORY) }
-                    StepRow("Allow TV access", "For the screensaver, silent updates and more", status.adb, s) { onSettings(SYSTEM_CATEGORY) }
+                    StepRow("Home button opens Glassio", "Settings › Accounts and system", status.home, s, Modifier.focusRequester(first)) { onSettings(HOME_BUTTON_CATEGORY) }
+                    StepRow("Allow TV access", "For the screensaver, silent updates and more", status.adb, s) { onSettings(HOME_BUTTON_CATEGORY) }
                     Spacer(Modifier.height((4 * s).dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { DsButton("Continue", s) { step = 3 } }
                 }

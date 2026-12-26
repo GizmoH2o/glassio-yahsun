@@ -144,15 +144,14 @@ enum class Screen { Home, Settings, Library, LiveTv, Following, Search, Title, T
 val DebugHide = androidx.compose.runtime.mutableIntStateOf(0)
 
 const val DOCK_COLUMNS = 6
-/** Index of the "Manage from phone" category in the settings list. */
+/** The places in Settings other screens open (SettingsPages.STOPS): the phone page, the catalogs, the accounts, the backups, the Home button. */
 val PHONE_CATEGORY = SettingsPages.at(SettingsPages.PHONE)
-/** Index of the "Catalogs" category in the settings list. */
 val CATALOGS_CATEGORY = SettingsPages.at(SettingsPages.CATALOGS)
-/** Index of "Nuvio, Stremio & Home Assistant" and of "System" (backup, Home button, TV access) in the settings list. */
 private val darkLogos = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
 val NUVIO_CATEGORY = SettingsPages.at(SettingsPages.ACCOUNTS)
-val SYSTEM_CATEGORY = SettingsPages.at(SettingsPages.SYSTEM)
+val BACKUP_CATEGORY = SettingsPages.at(SettingsPages.BACKUP)
+val HOME_BUTTON_CATEGORY = SettingsPages.at(SettingsPages.HOME_BUTTON)
 /** Pseudo package used by move mode for the Apps folder tile. */
 private const val FOLDER = FOLDER_KEY
 
@@ -418,7 +417,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             dialog = MenuDialog("A new look: Apple TV's", listOf(
                 "Use the Apple TV look" to {
                     Presets.use(st, Presets.APPLE); Presets.tellLive(ctx, st)
-                    toast(ctx, "The Apple TV look is on. To undo it: Settings › Presets")
+                    toast(ctx, "The Apple TV look is on. To undo it: Settings › Look › More look settings")
                 },
                 "Keep mine" to { },
             ), sub = "Home, Live TV and Settings look and move as one")
@@ -688,7 +687,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         // The first time it says what Back does here (and where to change it), and does nothing else.
         if (!settings.backSaverHinted) {
             settings.backSaverHinted = true
-            toast(ctx, "Back on Home starts the screensaver. Press it again, or change it in Settings › Screensaver")
+            toast(ctx, "Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver")
         } else runCatching { ctx.startActivity(android.content.Intent(ctx, com.glasslauncher.tv.saver.ScreensaverActivity::class.java)) }
     }
 
@@ -839,7 +838,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         "Hide from the apps row" to {
                             settings.showFolder = false
                             scope.launch { delay(80); runCatching { appsFocus.requestFocus() } }
-                            com.glasslauncher.tv.ui.toast(ctx, "Apps folder hidden. Show it again: Settings › Apps & icons")
+                            com.glasslauncher.tv.ui.toast(ctx, "Apps folder hidden. Show it again: Settings › Home › Apps and icons")
                         },
                     ), card = true) },
                     onLibrary = { onScreen(Screen.Library) },
@@ -1169,7 +1168,7 @@ private fun appMenu(
     opts += "Open" to { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }
     if (startMove != null) opts += "Move" to startMove
     opts += "Change icon" to pickIcon
-    // App lock (Settings › Apps & icons): unlocking asks for the code.
+    // App lock (Settings › Home › Apps and icons): unlocking asks for the code.
     opts += (if (com.glasslauncher.tv.ui.AppLock.locked(app, e.pkg)) "Unlock" else "Lock") to { com.glasslauncher.tv.ui.AppLock.toggle(app, ctx, e) }
     opts += "App info" to {
         runCatching {
@@ -1503,11 +1502,11 @@ internal fun EmptyHint(
         }
     }
     val steps = listOf(
-        SetupStep("Restore a backup", "Had Glassio before? Everything back in one go", null) { onSettings(SYSTEM_CATEGORY) },
+        SetupStep("Restore a backup", "Had Glassio before? Everything back in one go", null) { onSettings(BACKUP_CATEGORY) },
         SetupStep("Add catalogs", "Nuvio or Stremio add-ons fill the carousel", state.catalogs) { onSettings(CATALOGS_CATEGORY) },
         SetupStep("Sign in to Nuvio or Stremio", "Continue Watching and your library", state.nuvio) { onSettings(NUVIO_CATEGORY) },
-        SetupStep("Allow TV access (ADB)", "Silent updates, the screensaver, Nuvio Legacy", state.adb) { onSettings(SYSTEM_CATEGORY) },
-        SetupStep("Turn on the Home button", "Home opens Glassio", state.home) { onSettings(SYSTEM_CATEGORY) },
+        SetupStep("Allow TV access (ADB)", "Silent updates, the screensaver, Nuvio Legacy", state.adb) { onSettings(HOME_BUTTON_CATEGORY) },
+        SetupStep("Turn on the Home button", "Home opens Glassio", state.home) { onSettings(HOME_BUTTON_CATEGORY) },
         SetupStep("Sign in to Live TV", "Your IPTV playlist", state.live) {
             runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, -1, false)) }
         },

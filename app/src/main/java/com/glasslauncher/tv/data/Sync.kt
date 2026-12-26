@@ -27,7 +27,7 @@ class Sync(
 ) {
     private val sp = ctx.getSharedPreferences("glass_sync", Context.MODE_PRIVATE)
     val status = MutableStateFlow("")
-    init { library.takenOut = ::takenOut }
+    init { library.takenOut = ::takenOut; library.putBack = ::putBack }
 
     /** Every 30 minutes while it's on. */
     fun start() {
@@ -63,6 +63,8 @@ class Sync(
         putString("gone", (sp.getString("gone", "").orEmpty().split('\n') - id + id).takeLast(2000).joinToString("\n"))
         for (n in from) sp.getString("snap_$n", null)?.let { putString("snap_$n", (it.split('\n') - id).joinToString("\n")) }
     }
+    /** A title saved again with +: not taken out of the lists any more. */
+    @Synchronized private fun putBack(id: String) = write { putString("gone", (sp.getString("gone", "").orEmpty().split('\n') - id).joinToString("\n")) }
     private fun write(changes: android.content.SharedPreferences.Editor.() -> Unit) { sp.edit().apply(changes).apply() }
 
     /** What was kept of [a] at the last sync; null when that was another person's account, or before whose it was got noted. */
@@ -99,7 +101,8 @@ class Sync(
         fun know(l: List<HeroItem>): Map<String, HeroItem> { l.forEach { known.putIfAbsent(it.id, it) }; return l.associateBy { it.id } }
 
         val accounts = ArrayList<Acc>()
-        accounts += Acc("Glassio", "", know(library.saved.value), own = true) { on, l -> if (!on) l.forEach { library.remove(it.key) }; true }
+        // (Not [Acc.own]: a title leaves the TV's list by itself once Nuvio or Stremio has it. One the person takes out here is told by [takenOut].)
+        accounts += Acc("Glassio", "", know(library.saved.value), own = false) { on, l -> if (!on) l.forEach { library.remove(it) }; true }
         know(library.nuvioList.value + library.watchlist.value + library.simklList.value)
         if (nuvio.connected) {
             val l = runCatching { nuvio.library() }.getOrElse { notes += "Nuvio: couldn't read (${it.why})"; null }?.filter { it.id.isNotBlank() }?.map { s ->
@@ -132,8 +135,7 @@ class Sync(
             val out = p.remove[i] - a.stays
             // (One that couldn't be taken out counts as held, seen there or not: it is tried again.)
             if (out.isNotEmpty()) { if (a.set(false, out.map { known[it] ?: bare("", it) })) { held -= out; removed += (out intersect a.ids).size } else { held += out; failed += out.size } }
-            // Glassio's own "Saved" isn't filled with every account's titles: the Library already shows each account's list
-            // in its own row. (Nuvio keeps a title's name and picture itself: one known only by its number, from Trakt, is
+            // Glassio's own list isn't filled with every account's titles: the Library already shows each account's list. (Nuvio keeps a title's name and picture itself: one known only by its number, from Trakt, is
             // looked up first. What isn't found, or not within two minutes, waits for the next time.)
             val add = if (a.name == "Glassio") emptySet() else p.add[i]
             val until = System.currentTimeMillis() + 120_000

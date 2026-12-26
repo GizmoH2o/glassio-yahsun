@@ -3,7 +3,6 @@ That's not the PIN	Это неверный PIN
 Apps	Приложения
 Move	Переместить
 Hide from the apps row	Скрыть из ряда приложений
-Apps folder hidden. Show it again: Settings › Apps & icons	Папка приложений скрыта. Показать: Настройки › Приложения и значки
  · Kids mode	 · Детский режим
   (Kids)	  (Дети)
 Add a profile	Добавить профиль
@@ -210,11 +209,9 @@ Main (TMDB)	Основная (TMDB)
 Reset pictures picked per title	Сбросить выбранные картинки
 Every title is back to the Artwork setting	Все титулы снова следуют настройке «Изображения»
 Reload titles now	Обновить титулы сейчас
-At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Accounts & Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Manage from phone).	Кратко: ряд под приложениями с погодой на ближайшие дни, ближайшими событиями календарей и показаниями Home Assistant. Home Assistant настраивается в Настройки › Аккаунты и Home Assistant. Длинные ссылки и токены удобнее вставлять с телефона (Настройки › Управление с телефона).
 At a glance row	Ряд «Кратко»
 Under the apps on Home	Под приложениями на главной
 Weather forecast	Прогноз погоды
-Today and the next four days, for the weather's city (Look & motion)	Сегодня и следующие четыре дня для города погоды (Вид и движение)
 Calendars	Календари
 iCal links, like Google Calendar's secret address	Ссылки iCal, например секретный адрес Google Календаря
 Add	Добавить
@@ -227,11 +224,9 @@ Its iCal address (https://… or webcal://…, ending .ics)	Адрес iCal (htt
 Calendar added	Календарь добавлен
 That isn't a link (it starts with https:// or webcal://)	Это не ссылка (она начинается с https:// или webcal://)
 Home Assistant readings	Показания Home Assistant
-Set its address and token first: Settings › Accounts & Home Assistant	Сначала задайте адрес и токен: Настройки › Аккаунты и Home Assistant
 Choose	Выбрать
 Couldn't reach Home Assistant	Не удалось связаться с Home Assistant
 Home Assistant has nothing to show	Home Assistant нечего показать
-Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Continue Watching).	Профили: настройки главной для каждого. Переключайте кнопкой профиля вверху (круглая буква). Аккаунты Nuvio, Stremio и Trakt принадлежат ТВ: каждый профиль выбирает, какие читает его «Продолжить просмотр» (Настройки › Продолжить просмотр).
  (Kids)	 (Дети)
 On now	Сейчас включён
 Rename or remove	Переименовать или удалить
@@ -317,7 +312,6 @@ Menu look	Вид меню
 Clock in the menu	Часы в меню
 Date in the menu	Дата в меню
 Weather in the menu	Погода в меню
-Temperature, conditions, high / low, humidity and wind (city in Clock & glass)	Температура, условия, макс. / мин., влажность и ветер (город в «Часы и стекло»)
 City in the menu	Город в меню
 Live TV tab and Following	Вкладка ТВ-каналы и «Отслеживаемое»
 Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)	Ваши IPTV-каналы с полной программой, команды и передачи, за которыми вы следите (в меню)
@@ -331,15 +325,13 @@ Needs Trakt (Continue Watching)	Нужен Trakt (Продолжить прос�
 Nuvio library	Библиотека Nuvio
 From your Nuvio account	Из вашего аккаунта Nuvio
 : Nuvio Legacy, the official Nuvio app and forks that sync with it	: Nuvio Legacy, официальное приложение Nuvio и версии, синхронизирующиеся с ним
-Connect your Nuvio account above	Подключите аккаунт Nuvio выше
 Save to the Nuvio library too	Сохранять и в библиотеку Nuvio
-The + button also saves the title to your Nuvio account (Legacy, official Nuvio and forks see it)	Кнопка + также сохраняет титул в аккаунт Nuvio (его видят Legacy, официальный Nuvio и версии)
+The + button saves the title to your Nuvio account (Legacy, official Nuvio and forks see it). The TV keeps a title itself only when no account has it	Кнопка + сохраняет титул в аккаунт Nuvio (его видят Legacy, официальный Nuvio и варианты). Телевизор хранит только то, чего нет ни в одном аккаунте
 Stremio library	Библиотека Stremio
 From your Stremio account	Из вашего аккаунта Stremio
 : the library the Stremio apps show	: библиотека из приложений Stremio
-Connect your Stremio account above	Подключите аккаунт Stremio выше
 Save to the Stremio library too	Сохранять и в библиотеку Stremio
-The + button also saves the title to your Stremio account	Кнопка + также сохраняет титул в аккаунт Stremio
+The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it	Кнопка + сохраняет титул в аккаунт Stremio. Телевизор хранит только то, чего нет ни в одном аккаунте
 Save to the Trakt watchlist too	Сохранять и в список Trakt
 The + button also adds the title on Trakt	Кнопка + также добавляет титул в Trakt
 Titles under posters	Названия под постерами
@@ -374,9 +366,7 @@ Reading what you watch in Nuvio Legacy	Чтение просмотренного
 Allow USB debugging for Glassio when the TV asks	Разрешите отладку по USB для Glassio, когда ТВ спросит
 Nuvio (official app)	Nuvio (официальное приложение)
 : what you're watching in the official Nuvio app	: что вы смотрите в официальном приложении Nuvio
-Sign in to your Nuvio account (Settings › Accounts & Home Assistant) to see what you're watching in the official Nuvio app	Войдите в аккаунт Nuvio (Настройки › Аккаунты и Home Assistant), чтобы видеть просмотр из официального приложения
 : what you're watching in Stremio	: что вы смотрите в Stremio
-Sign in to your Stremio account (Settings › Accounts & Home Assistant) to see what you're watching in Stremio	Войдите в аккаунт Stremio (Настройки › Аккаунты и Home Assistant), чтобы видеть просмотр из Stremio
 Connect your account below to see what you paused in any app that uses Trakt	Подключите аккаунт ниже, чтобы видеть поставленное на паузу в приложениях с Trakt
 Connect Trakt account	Подключить аккаунт Trakt
 Scan a QR code with your phone and enter a short code, no password on the TV	Отсканируйте QR-код телефоном и введите короткий код, без пароля на ТВ
@@ -384,7 +374,6 @@ Connect Trakt	Подключить Trakt
 This closes by itself once you approve. The code works for about 10 minutes.	Окно закроется само после подтверждения. Код действует около 10 минут.
 Sign out of Trakt	Выйти из Trakt
 Signed out of Trakt	Выход из Trakt выполнен
-How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › System › TV access (ADB). Nothing leaves the TV.	Как это работает: Nuvio Legacy пишет просмотр в журнал ТВ (титул, серия, позиция). Glassio читает журнал через отладочное соединение самого ТВ (ADB), поэтому один раз нужен ADB: Настройки › Система › Доступ к ТВ (ADB). Ничего не покидает ТВ.
 The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt.	Официальное приложение Nuvio сохраняет просмотр в аккаунт Nuvio, а Stremio — в аккаунт Stremio: с тем же аккаунтом он появится в «Продолжить просмотр» (удаление здесь удаляет и там). Nuvio Arc и Re-Shaped: подключите Trakt (и включите его в приложении), и поставленное на паузу появится здесь.
 Other video apps	Другие видеоприложения
 Videos you leave partway join the row, and OK opens the same video again	Недосмотренные видео попадают в ряд, а OK снова открывает то же видео
@@ -503,7 +492,6 @@ Reduce motion	Меньше движения
 No lift, slide or zoom; simple fades only	Без подъёма, сдвига и масштабирования; только простые переходы
 High contrast	Высокий контраст
 A stronger selection and solid backing behind text	Заметнее выбор и сплошной фон за текстом
-Accounts & Home Assistant	Аккаунты и Home Assistant
 Settings	Настройки
 Search settings	Поиск настроек
 A setting's name, or what it does (empty: all pages)	Название настройки или её действие (пусто: все страницы)
@@ -520,8 +508,6 @@ Custom icon	Свой значок
 Scan the code with your phone (same Wi-Fi): a remote, typing and Live TV search from your phone, open and reorder apps, add-ons, app icons, tokens with a real keyboard, and backups.	Отсканируйте код телефоном (та же Wi-Fi): пульт, ввод текста и поиск ТВ-каналов с телефона, открытие и порядок приложений, дополнения, значки, токены с настоящей клавиатуры и резервные копии.
 QR code	QR-код
 The TV is not on a network, so the phone page can't start.	ТВ не подключён к сети, поэтому страница для телефона не запустится.
-Phone remote is on: this page keeps running at this address (Settings › System).	Пульт на телефоне включён: страница продолжает работать по этому адресу (Настройки › Система).
-The page stops when you leave this screen. For a remote that always works, turn on Phone remote (Settings › System).	Страница остановится, когда вы уйдёте с этого экрана. Для постоянного пульта включите «Пульт на телефоне» (Настройки › Система).
 Scan with your phone	Отсканируйте телефоном
 Downloads from GitHub and restarts Glass	Скачивает с GitHub и перезапускает Glassio
 Install	Установить
@@ -558,7 +544,6 @@ Get started	Начать
 Scan a code with your phone	Отсканируйте код телефоном
 Continue	Продолжить
 Skip	Пропустить
-Settings › System	Настройки › Система
 Allow TV access	Разрешить доступ к ТВ
 For the screensaver, silent updates and more	Для заставки, тихих обновлений и другого
 Go to Home	На главную
@@ -957,8 +942,8 @@ Remove from favorites	Убрать из избранного
 Added to favorites	Добавлено в избранное
 Removed from favorites	Убрано из избранного
 Row and page options	Параметры ряда и страницы
-Remove from Saved	Убрать из сохранённых
-Removed from Saved · %s	Убрано из сохранённых · %s
+Remove from this TV	Убрать с этого телевизора
+Removed from this TV · %s	Убрано с этого телевизора · %s
 Watch the channel	Смотреть канал
 Page options	Параметры страницы
 Add to My List	Добавить в Мой список
@@ -975,6 +960,141 @@ Remove from %s	Убрать из: %s
 OK watches · hold OK on a team for more	OK — смотреть · удерживайте OK на команде, чтобы увидеть больше
 OK opens · hold OK for more	OK — открыть · удерживайте OK, чтобы увидеть больше
 In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	В Моём списке: OK открывает фильм, как в карусели. Удерживайте OK (или Меню), чтобы увидеть больше, в том числе «Убрать».
+Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).	Пока пусто. Для популярного нужны интернет и ключ TMDB (Настройки › Аккаунты и система › Аккаунты).
+Nothing found for them. This needs the internet and a TMDB key (Settings › Accounts and system › Accounts).	Ничего не найдено. Нужны интернет и ключ TMDB (Настройки › Аккаунты и система › Аккаунты).
+The Apple TV look is on. To undo it: Settings › Look › More look settings	Вид Apple TV включён. Отменить: Настройки › Вид › Другие настройки вида
+Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	«Назад» на главном экране запускает заставку. Нажмите ещё раз или измените в Настройки › Аккаунты и система › Заставка
+Apps folder hidden. Show it again: Settings › Home › Apps and icons	Папка приложений скрыта. Показать: Настройки › Главная › Приложения и значки
+Row hidden. Settings › Home › Rows on Home brings it back	Ряд скрыт. Настройки › Главная › Ряды на Главной вернут его
+The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Большая картинка: титулы из ваших каталогов (Настройки › Списки и каталоги › Каталоги). «Смотреть» открывает, «Мой список» сохраняет; ◀ на «Смотреть» и ▶ на «Библиотека» — предыдущий и следующий титул. Удерживайте OK на «Смотреть»: «Не интересует» или другая картинка.
+At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote).	Кратко: ряд под приложениями с погодой на ближайшие дни, ближайшими событиями календарей и показаниями Home Assistant. Home Assistant настраивается в Настройки › Пульт и устройства › Home Assistant. Длинные ссылки и токены удобнее вставлять с телефона (Настройки › Пульт и устройства › Пульт на телефоне).
+Today and the next four days, for the weather's city (Look › Clock and weather)	Сегодня и следующие четыре дня для города погоды (Вид › Часы и погода)
+Set the weather's city first (Look › Clock and weather)	Сначала укажите город для погоды (Вид › Часы и погода)
+Set its address and token first: Settings › Remote and devices › Home Assistant	Сначала задайте адрес и токен: Настройки › Пульт и устройства › Home Assistant
+Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching).	Профили: настройки главной для каждого. Переключайте кнопкой профиля вверху (круглая буква). Аккаунты Nuvio, Stremio и Trakt принадлежат ТВ: каждый профиль выбирает, какие читает его «Продолжить просмотр» (Настройки › Главная › Продолжить просмотр).
+Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)	Температура, условия, макс. / мин., влажность и ветер (Часы и погода)
+Sign in to your Nuvio account (Settings › Accounts and system › Accounts) to see what you're watching in the official Nuvio app	Войдите в аккаунт Nuvio (Настройки › Аккаунты и система › Аккаунты), чтобы видеть просмотр из официального приложения
+Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio	Войдите в аккаунт Stremio (Настройки › Аккаунты и система › Аккаунты), чтобы видеть просмотр из Stremio
+How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	Как это работает: Nuvio Legacy пишет просмотр в журнал ТВ (титул, серия, позиция). Glassio читает журнал через отладочное соединение самого ТВ (ADB), поэтому один раз нужен ADB: Настройки › Аккаунты и система › Кнопка «Домой» и доступ к ТВ. Ничего не покидает ТВ.
+Needs the Home button service: Accounts and system › Home button and TV access	Нужна служба кнопки «Домой»: Аккаунты и система › Кнопка «Домой» и доступ к ТВ
+Buttons in other apps need the Home button service: Accounts and system › Home button and TV access.	В других приложениях кнопкам нужна служба кнопки «Домой»: Аккаунты и система › Кнопка «Домой» и доступ к ТВ.
+Open Settings › Remote and devices › Phone remote, scan the QR code, then pick %s	Откройте Настройки › Пульт и устройства › Пульт на телефоне, отсканируйте QR-код и выберите %s
+Clock and weather	Часы и погода
+More look settings	Другие настройки вида
+Rows on Home	Ряды на Главной
+Posters and cards	Постеры и карточки
+Apps and icons	Приложения и значки
+Top menu	Верхнее меню
+Connection	Соединение
+Sound and captions	Звук и субтитры
+Guide health	Состояние программы
+When Live TV opens	Когда открывать ТВ
+Sport and alerts	Спорт и оповещения
+Goals and scores	Голы и счёт
+Reminders	Напоминания
+Sport page and tabs	Страница спорта и вкладки
+My List and catalogs	Списки и каталоги
+Lists shown in My List	Что показывать в Моём списке
+What + saves to	Куда сохраняет +
+What you're watching	Что вы смотрите
+The episodes you finished	Досмотренные серии
+Home's profiles	Профили Главной
+Live TV's profiles	Профили ТВ
+PIN	PIN-код
+Locked channels and shows	Закрытые каналы и передачи
+Kids limits	Ограничения для детей
+Remote and devices	Пульт и устройства
+Live TV's buttons	Кнопки в ТВ
+What the remote's coloured and extra buttons do in Live TV	Что делают цветные и дополнительные кнопки пульта в ТВ
+Home Assistant	Home Assistant
+Nuvio	Nuvio
+Stremio	Stremio
+Trakt	Trakt
+Simkl	Simkl
+Jellyfin	Jellyfin
+Accounts and system	Аккаунты и система
+Allow Glassio	Разрешения для Glassio
+Updates and about	Обновления и о приложении
+Accounts	Аккаунты
+Back up and restore	Копия и восстановление
+Home button and TV access	Кнопка «Домой» и доступ к ТВ
+Teams and shows you follow	Команды и передачи, за которыми вы следите
+OK, then ◀ ▶ to change	OK, затем ◀ ▶, чтобы изменить
+Your title	Ваш фильм
+Captions look like this	Так выглядят субтитры
+Search all settings	Поиск настроек
+Reset	Сбросить
+These settings as they first were	Эти настройки, как были вначале
+Live TV's PIN	PIN-код ТВ
+New parental PIN	Новый родительский PIN
+4 to 8 digits. This setting needs one	От 4 до 8 цифр. Для этой настройки он нужен
+The PIN needs 4 to 8 digits	В PIN-коде должно быть от 4 до 8 цифр
+The same PIN again	Ещё раз тот же PIN
+4 to 8 digits	От 4 до 8 цифр
+The PINs don't match	PIN-коды не совпадают
+Wrong PIN	Неверный PIN
+Live TV's settings can't be read just now. Close Settings and open it again.	Сейчас не удаётся прочитать настройки ТВ. Закройте настройки и откройте снова.
+A setting's name, or what it does	Название настройки или что она делает
+Phone remote is on: this page keeps running at this address.	Пульт на телефоне включён: страница остаётся по этому адресу.
+The page stops when you leave this screen. For a remote that always works, turn on Phone remote.	Страница закрывается, когда вы уходите с этого экрана. Чтобы пульт работал всегда, включите пульт на телефоне.
+Playlists	Списки
+Add a playlist	Добавить список
+Subscription	Подписка
+Warn before switching	Предупреждать перед переключением
+Connection check	Проверка соединения
+Buffer	Буфер
+Live reserve	Запас эфира
+Stream format	Формат потока
+Stream health	Состояние каналов
+OK opens on	OK открывает
+Stream details on the bar	Сведения о потоке на панели
+Help when a channel keeps stopping	Помощь, когда канал прерывается
+Audio language	Язык аудио
+Captions	Субтитры
+Audio passthrough	Прямой вывод звука
+Days ahead in the guide	Дней вперёд в гиде
+Guide sources	Источники телегида
+Guide size	Размер программы
+Past days to keep in the guide	Прошедшие дни в гиде
+Hidden categories	Скрытые категории
+Sort channels	Сортировка каналов
+Country tags	Метки стран
+Favorites order	Порядок избранного
+Channel logos	Логотипы каналов
+Recorded shows	Записанные передачи
+Start recordings	Начинать запись
+Keep recording	Продолжать запись
+Delete old recordings	Удалять старые записи
+Record to a USB drive	Записывать на USB-накопитель
+Design	Дизайн
+Design at night	Дизайн ночью
+My designs	Мои дизайны
+Community designs	Дизайны сообщества
+Open when the TV starts	Открывать при включении
+Open when the TV wakes up	Открывать при пробуждении
+Previews on the home screen	Превью на главном экране
+Match alerts	Оповещения о матчах
+Hide scores on catch-up	Скрывать счёт в записи
+Remind me before	Напоминать заранее
+Live scores	Счёт в прямом эфире
+Goal alerts	Уведомления о голах
+Red cards	Красные карточки
+Half-time and full-time	Перерыв и конец матча
+Alerts on the home screen	Оповещения на главном экране
+Reminders set	Запланированные напоминания
+Series reminders	Напоминания о сериалах
+When the show starts	Когда передача начинается
+Reminder snooze	Отложить напоминание
+Profiles	Профили
+Parental PIN	Родительский PIN
+Locked categories	Заблокированные категории
+Lock adult categories	Заблокировать категории для взрослых
+Lock shows rated	Блокировать передачи
+Kids profiles' time a day	Время в день в детских профилях
+Kids profiles' bedtime	Отбой в детских профилях
+Kids profiles' age rating	Возрастной рейтинг в детских профилях
+Buttons	Кнопки
+Settings › Accounts and system	Настройки › Аккаунты и система
 Match cards	Карточки матчей
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Карточки Live TV для матча: в цветах команд с их эмблемами и счётом, или картинка передачи
 Team colours	Цвета команд
@@ -985,7 +1105,6 @@ Resume in its app	Продолжить в приложении
 As other cards	Как другие карточки
 Any other button: back to the page	Любая другая кнопка: назад к странице
 OK · More info	OK · Подробнее
-Back on Home starts the screensaver. Press it again, or change it in Settings › Screensaver	«Назад» на главном экране запускает заставку. Нажмите ещё раз или измените в Настройки › Заставка
 Navigation sounds	Звуки навигации
 A soft tick as the selection moves, a click on OK, as on Apple TV (Live TV too)	Тихий щелчок при перемещении выбора и клик на OK, как на Apple TV (и в Прямом эфире)
 Live TV matches Glassio	Прямой эфир как Glassio
@@ -1089,7 +1208,6 @@ Searching…	Поиск…
 Move this row up	Поднять этот ряд
 Move this row down	Опустить этот ряд
 Hide this row	Скрыть этот ряд
-Row hidden. Settings › Home › Home rows brings it back	Ряд скрыт. Настройки › Главная › Ряды вернут его
 STILL WATCHING?	ВЫ ЕЩЁ СМОТРИТЕ?
 Keep watching	Продолжить
 Done for now	Пока хватит
@@ -1126,12 +1244,10 @@ Browse by genre	По жанрам
 in your lists	в ваших списках
 In your lists	В ваших списках
 From your lists and what's popular now.	Из ваших списков и популярное сейчас.
-Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Home).	Пока пусто. Для популярного нужны интернет и ключ TMDB (Настройки › Главная).
 Known for	Известен по
 titles	названий
 Born	Родился в
 in	в
-Nothing found for them. This needs the internet and a TMDB key (Settings › Home).	Ничего не найдено. Нужны интернет и ключ TMDB (Настройки › Главная).
 Acting	Актёр
 Directing	Режиссёр
 Writing	Сценарист
@@ -1247,7 +1363,6 @@ Prime Video: Home moves as Prime Video does (the selected card stays at the left
 Profile	Профиль
 Selected buttons and rows are white	Выбранные кнопки и строки белые
 Settings in panels, in Live TV too	Настройки в панелях, и в ТВ тоже
-The Apple TV look is on. To undo it: Settings › Presets	Вид Apple TV включён. Отменить: Настройки › Наборы настроек
 The selected card lifts and leans, with no outline	Выбранная карточка приподнимается и наклоняется, без рамки
 Use the Apple TV look	Включить вид Apple TV
 Who's watching	Кто смотрит
@@ -1405,7 +1520,6 @@ The pictures slowly zoom in from the moment they come in: the big picture, an op
 Big picture	Большая картинка
 Cards	Карточки
 Both	Обе
-The big picture: titles from your catalogs (Settings › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Большая картинка: титулы из ваших каталогов (Настройки › Каталоги). «Смотреть» открывает, «Мой список» сохраняет; ◀ на «Смотреть» и ▶ на «Библиотека» — предыдущий и следующий титул. Удерживайте OK на «Смотреть»: «Не интересует» или другая картинка.
 Quick: the words fade out as the picture crossfades, and the new ones fade in as it ends (under a second). In steps: one after the other, slower. All at once: words and picture together	Быстро: текст гаснет, пока сменяется картинка, а новый появляется в конце (меньше секунды). По шагам: одно за другим, медленнее. Всё сразу: текст и картинка вместе
 Quick	Быстро
 Motion	Движение
@@ -1420,7 +1534,6 @@ Top Shelf	Top Shelf
 As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)	Как на Apple TV: выбранное приложение показывает свои титулы в полосе над ним (что вы там смотрите, что есть в этом сервисе)
 After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing	Через несколько секунд на титуле его трейлер идёт на фоне (как именно — «Режим трейлера»). «Авто» выключает их, если они постоянно не загружаются
 Prayer times	Время намаза
-Set the weather's city first (Look & motion)	Сначала укажите город для погоды (Вид и движение)
 Today's five and how long to the next, for %s: worked out on the TV	Пять намазов на сегодня и время до следующего, %s: рассчитано на ТВ
 Method	Метод
 How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is	Как рассчитываются фаджр и иша. Автоматически: самый распространённый в часовом поясе ТВ
@@ -1583,7 +1696,6 @@ Then it goes away by itself	Затем исчезает сама
 Until closed	Пока не закроете
 Show it now	Показать сейчас
 In the middle of the screen (also: menu → Camera, then OK)	В центре экрана (также: меню → Камера, затем OK)
-Needs the Home button service: System → Turn it on	Нужна служба кнопки «Домой»: Система → Включить
 Remote buttons (in any app)	Кнопки пульта (в любом приложении)
 Remote mapping	Кнопки пульта
 The multi-view and corner camera buttons	Кнопки мультипросмотра и камеры в углу
@@ -1669,7 +1781,6 @@ TV input	Вход ТВ
 %s opens…	%s открывает…
 Choose another button	Выбрать другую кнопку
 Clear this button	Сбросить кнопку
-Buttons in other apps need the Home button service: System → Home button service.	В других приложениях кнопкам нужна служба кнопки «Домой»: Система → Служба кнопки «Домой».
 Buttons that open something	Кнопки, которые что-то открывают
 Open something else	Открывать другое
 Remove this button	Удалить эту кнопку
@@ -1810,7 +1921,6 @@ Modern	Современный
 What you've watched on this TV, newest first, from Nuvio, Stremio, Trakt and Live TV. OK on one takes it out.	Что вы смотрели на этом ТВ, сначала новое: Nuvio, Stremio, Trakt и ТВ-каналы. OK на строке удаляет её.
 Removed from Watch history	Удалено из истории
 Icon link for %s	Ссылка на значок для %s
-Open Settings > Manage from phone, scan the QR code, then pick %s	Откройте Настройки > Управление с телефона, отсканируйте QR-код и выберите %s
 Home & look	Главная и вид
 Accounts & this TV	Аккаунты и этот ТВ
 Extras	Дополнительно

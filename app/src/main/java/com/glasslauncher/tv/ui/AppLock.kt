@@ -73,7 +73,7 @@ object AppLock {
         val st = app.settings
         if (!locked(app, e.pkg)) {
             st.lockedApps = (st.lockedApps + e.pkg).distinct()
-            toast(ctx, "${e.label} is locked: Glassio asks for the code to open it (code: Settings › Apps & icons)")
+            toast(ctx, "${e.label} is locked: Glassio asks for the code to open it (code: Settings › Home › Apps and icons)")
         } else if (verified) { st.lockedApps = st.lockedApps - e.pkg; toast(ctx, "${e.label} unlocked") }
         else ask.value = Ask("Unlock ${e.label}") {
             st.lockedApps = st.lockedApps - e.pkg

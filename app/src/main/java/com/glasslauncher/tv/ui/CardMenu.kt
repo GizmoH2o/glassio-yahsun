@@ -37,13 +37,15 @@ internal object CardMenu {
     /** With the lists in sync a title leaves these together: one line for them all. */
     private val synced = setOf(From.MINE, From.NUVIO, From.TRAKT, From.SIMKL)
 
-    /** The lines for a title that is in [lists]. [sync]: the lists are kept the same. */
-    fun leave(lists: Set<From>, sync: Boolean): List<From> =
-        From.entries.filter { if (sync && it in synced) it == From.MINE && lists.any { l -> l in synced } else it in lists }
+    /** The lines for a title that is in [lists]. [sync]: the lists are kept the same. [together]: one line can take it out of them all ([everywhere]), given first when there are several. */
+    fun leave(lists: Set<From>, sync: Boolean, together: Boolean = false): List<From> = From.entries.filter {
+        if (sync && it in synced) it == From.MINE && lists.any { l -> l in synced }
+        else it in lists || it == From.MINE && together && lists.size > 1
+    }
 
     /**
-     * Whether taking it out of what's saved here takes it out of My List: with the lists in sync, or when each other list
-     * it's in ([lists]) is one the + saves to as well ([along]). Else it only leaves the Saved tab.
+     * Whether [com.glasslauncher.tv.data.Library.takeOut] takes it out of every list it's in ([lists]): with the lists in
+     * sync, or when each is one the + saves to as well ([along]). Else it's taken out of each by its own line.
      */
     fun everywhere(lists: Set<From>, along: Set<From>, sync: Boolean) = sync || (lists - From.MINE - along).isEmpty()
 }
@@ -68,7 +70,7 @@ internal fun listLines(app: GlassApp, ctx: Context, item: HeroItem): List<Pair<S
         find(lib.simklList.value, item)?.let { put(CardMenu.From.SIMKL, it) }
         find(lib.jellyfinList.value, item)?.let { put(CardMenu.From.JELLYFIN, it) }
     }
-    if (inIt.isEmpty()) return listOf("Add to My List" to { lib.toggle(item); toast(ctx, "Added to My List · ${item.name}") })
+    if (inIt.isEmpty()) return listOf("Add to My List" to { lib.add(item); toast(ctx, "Added to My List · ${item.name}") })
     val later = ctx.applicationContext
     val st = app.settings
     // The lists the + saves to as well (Settings › My List), for a title they can hold.
@@ -80,14 +82,14 @@ internal fun listLines(app: GlassApp, ctx: Context, item: HeroItem): List<Pair<S
         if (st.libraryToSimkl && item.id.startsWith("tt")) add(CardMenu.From.SIMKL)
     }
     val everywhere = CardMenu.everywhere(inIt.keys, along, st.syncAll)
-    return CardMenu.leave(inIt.keys, st.syncAll).map { from ->
+    return CardMenu.leave(inIt.keys, st.syncAll, everywhere).map { from ->
         // As that list has it; one line for the lists in sync: as any of them does.
         val it = inIt[from] ?: inIt.values.first()
-        (if (from == CardMenu.From.MINE && !everywhere) "Remove from Saved" else from.words) to {
+        (if (from == CardMenu.From.MINE && !everywhere) "Remove from this TV" else from.words) to {
             when (from) {
                 CardMenu.From.MINE -> {
-                    if (st.syncAll) lib.removeEverywhere(it) else if (!everywhere) lib.remove(it.key) else if (lib.has(it.key)) lib.toggle(it)
-                    toast(ctx, (if (everywhere) "Removed from My List" else "Removed from Saved") + " · ${it.name}")
+                    if (st.syncAll) lib.removeEverywhere(it) else if (!everywhere) lib.remove(it) else lib.takeOut(it)
+                    toast(ctx, (if (everywhere) "Removed from My List" else "Removed from this TV") + " · ${it.name}")
                 }
                 CardMenu.From.NUVIO -> lib.removeFromNuvio(it) { ok -> toast(later, if (ok) "Removed from your Nuvio library · ${it.name}" else "Nuvio: couldn't remove ${it.name}") }
                 CardMenu.From.STREMIO -> lib.removeFromStremio(it) { ok -> toast(later, if (ok) "Removed from your Stremio library · ${it.name}" else "Stremio: couldn't remove ${it.name}") }
@@ -98,6 +100,11 @@ internal fun listLines(app: GlassApp, ctx: Context, item: HeroItem): List<Pair<S
         }
     }
 }
+
+/** The ✓ of a title in My List, pressed: asks first, as a card's menu does (it leaves your Nuvio or Stremio library too). */
+internal fun leaveMyList(app: GlassApp, ctx: Context, item: HeroItem) = MenuDialog(item.name, listOf("Remove from My List" to {
+    app.library.takeOut(item); toast(ctx, "Removed from My List · ${item.name}")
+}), picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
 
 /**
  * A title's menu: its page, your apps that can play it, your lists and collections. [from]: the collection whose row it's

@@ -70,7 +70,7 @@ internal class LiveView(a: Live) : View(a) {
         const val WATCH = 1
         const val LIST = 2
         const val GUIDE = 3
-        private const val SETTINGS = 4
+        const val SETTINGS = 4
         private const val MARGIN = 80f
         private const val PANEL_W = 1280f
         // The channel list (TiviMate's): the categories' column, the channels' panel and its header, the schedule beside it.
@@ -1972,23 +1972,22 @@ internal class LiveView(a: Live) : View(a) {
         overlay.testMoments(count, locked)
     }
 
-    /** Live TV's settings, over the video; closing them goes back to where they were opened from. */
-    /** Opened from Glassio's Settings: closing them goes back there (Live TV closes). */
+    /** One of Glassio's Settings is open here (a list, a design, something it asks): closing it goes back there. */
     private var settingsFromHome = false
 
     fun settingsFromHome(): Boolean = settingsFromHome && mode == SETTINGS
 
-    /** Glassio's Settings › Live TV: the settings ([section]; -1 the first screen), Back going back to Glassio. */
+    /** Glassio's Settings: setting [row] ([section]: the remote's buttons), Back going back to Glassio. */
     fun openSettingsFromHome(section: Int, row: Int) {
-        settingsFromHome = true
-        if (mode == SETTINGS) {
-            enter(SETTINGS)        // also when they were just going
-            settings.open()
-        } else {
+        if (row < 0 && section != LiveRows.KEYS_SECTION) {
             openSettings()
+            return
         }
-        if (row >= 0) settings.openRow(row)
-        else if (section >= 0) settings.openAt(section)
+        if (mode != SETTINGS) settingsFrom = mode
+        live.setPreview(false)
+        enter(SETTINGS)
+        settingsFromHome = true
+        if (row >= 0) settings.openRow(row) else settings.openKeys()
         invalidate()
     }
 
@@ -2002,16 +2001,18 @@ internal class LiveView(a: Live) : View(a) {
         closeSettings()
     }
 
+    /** Live TV's settings: in Glassio's, on their page; Back from them comes back here. */
     fun openSettings() {
-        if (mode == SETTINGS) return
-        settingsFrom = mode
-        live.setPreview(false)
-        enter(SETTINGS)
-        settings.open()
-        invalidate()
+        try {
+            context.startActivity(android.content.Intent(context, com.glasslauncher.tv.MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("open_settings", com.glasslauncher.tv.ui.SettingsPages.at("Live TV")).putExtra("open_settings_back", "live"))
+        } catch (e: RuntimeException) {
+            AppLog.w("live: settings: $e")
+        }
     }
 
-    /** From the settings back where they were opened: watching, the guide, or the categories (on the playing channel's). */
+    /** From a setting back where it was opened: Glassio's Settings, else watching, the guide, or the categories (on the playing channel's). */
     fun closeSettings() {
         if (mode != SETTINGS) return
         if (settingsFromHome && context is android.app.Activity) {     // back to Glassio's Settings

@@ -4,14 +4,18 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The Library: titles saved with the + button on the carousel (kept on the TV), and, when accounts are connected,
- * the Nuvio account's Library, the Stremio account's Library and the Trakt watchlist. Saving can also add the title
- * to each of them.
+ * The Library (My List): the Nuvio account's Library, the Stremio account's Library, the Trakt watchlist and the others
+ * connected. The + button saves a title to them; the TV keeps one itself only while neither Nuvio nor Stremio has it (no
+ * account, or it couldn't be reached: sent again later).
  */
 class Library(
     ctx: Context,
@@ -23,6 +27,7 @@ class Library(
     private val jellyfin: Jellyfin? = null,
 ) {
     private val sp = ctx.getSharedPreferences("glass_library", Context.MODE_PRIVATE)
+    /** The titles the TV keeps itself: those neither Nuvio's nor Stremio's list shows (see [tidy]). */
     val saved = MutableStateFlow(load())
     val watchlist = MutableStateFlow<List<HeroItem>>(emptyList())
     /** Simkl's "Plan to watch". */
@@ -48,6 +53,11 @@ class Library(
     /** Signed in to Stremio: Continue Watching and the catalogs read the account right away. */
     @Volatile var onStremioConnected: () -> Unit = {}
 
+    /** The keys and ids of what + shows as in My List: kept here, or in the Nuvio or Stremio library. */
+    val mine: StateFlow<Set<String>> by lazy {
+        combine(saved, nuvioList, stremioList) { a, b, c -> names(a + b + c) }.stateIn(scope, SharingStarted.Eagerly, names(saved.value + nuvioList.value + stremioList.value))
+    }
+
     fun connectStremio(say: (String) -> Unit) {
         if (stremioJob?.isActive == true) return
         stremioJob = scope.launch(Dispatchers.IO) {
@@ -61,7 +71,7 @@ class Library(
     }
 
     /** Reads the Stremio account's Library. Blocking. */
-    fun refreshStremio() {
+    fun refreshStremio(again: Boolean = false) {
         if (!settings.libraryStremio || !stremio.connected) { stremioList.value = emptyList(); return }
         val list = stremio.library() ?: run { stremioStatus.value = stremio.lastError.ifBlank { "Stremio: couldn't read it" }; return }
         stremioStatus.value = ""
@@ -74,10 +84,16 @@ class Library(
                 genres = emptyList(), platform = "",
             )).copy(source = "Stremio")
         }
+        tidy()
+        if (!again && settings.libraryToStremio) {
+            val sent = waiting().filter { stremio.setSaved(true, it.id, it.type.lowercase(), it.name, it.poster) }
+            if (sent.isNotEmpty()) refreshStremio(again = true)
+        }
     }
 
     fun removeFromStremio(item: HeroItem, done: (Boolean) -> Unit) {
         stremioList.value = stremioList.value.filterNot { it.key == item.key }
+        remove(item)
         scope.launch(Dispatchers.IO) { val ok = stremio.setSaved(false, item.id, item.type, item.name, item.poster); if (!ok) refreshStremio(); done(ok) }
     }
 
@@ -94,7 +110,7 @@ class Library(
     }
 
     /** Reads the Nuvio account's Library. Blocking. */
-    fun refreshNuvio() {
+    fun refreshNuvio(again: Boolean = false) {
         if (!settings.libraryNuvio || !nuvio.connected) { nuvioList.value = emptyList(); return }
         val list = runCatching { nuvio.library() }.getOrElse { Glog.w("Nuvio library", it); nuvioStatus.value = "Nuvio: ${it.message}"; return }
         nuvioStatus.value = ""
@@ -107,26 +123,46 @@ class Library(
                 genres = emptyList(), platform = "",
             )).copy(source = "Nuvio")
         }
+        tidy()
+        if (!again && (settings.libraryToNuvio || settings.syncAll)) waiting().let { if (it.isNotEmpty() && nuvio.setSaved(true, it)) refreshNuvio(again = true) }
     }
+
+    /** What Nuvio's or Stremio's list now shows isn't kept here a second time. */
+    @Synchronized private fun tidy() {
+        val left = notHeld(saved.value, nuvioList.value + stremioList.value)
+        if (left.size != saved.value.size) { saved.value = left; save(left) }
+    }
+
+    /** Saved with + for an account that couldn't be reached then: still to be sent there. */
+    private fun waiting(): List<HeroItem> = sp.getStringSet("unsent", null).orEmpty().let { ids -> saved.value.filter { it.id in ids } }
     /** "" or why the watchlist could not be read. */
     val status = MutableStateFlow("")
 
-    fun has(key: String) = saved.value.any { it.key == key }
+    /** Saves [item]: kept here at once, until an account's list shows it. */
+    fun add(item: HeroItem) = change(item, true)
 
-    /** Saves or unsaves [item]; returns true when it is now in the Library. */
-    fun toggle(item: HeroItem): Boolean {
-        val now = !has(item.key)
-        if (!now && settings.syncAll) { removeEverywhere(item); return false }
-        val l = if (now) listOf(item.copy(progress = -1f, sub = "", gallery = emptyList())) + saved.value.filterNot { it.key == item.key }
-        else saved.value.filterNot { it.key == item.key }
-        saved.value = l; save(l)
-        if ((settings.libraryToNuvio || settings.syncAll) && nuvio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
-            if (!now) nuvioList.value = nuvioList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
-            if (nuvio.setSaved(now, listOf(item)) || !now) refreshNuvio()
-        }
-        if (settings.libraryToStremio && stremio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
+    /** Takes [item] out of My List: from here, from the Nuvio and Stremio libraries that have it, and from each list the + saves to. */
+    fun takeOut(item: HeroItem) = change(item, false)
+
+    private fun change(item: HeroItem, now: Boolean) {
+        val account = item.id.isNotBlank() && !item.id.startsWith("jf:")
+        // (Read before it goes from them: what has it is asked to let go of it, whatever the + saves to today.)
+        val inNuvio = nuvioList.value.any { it.id == item.id }; val inStremio = stremioList.value.any { it.id == item.id }
+        val toNuvio = account && nuvio.connected && (settings.libraryToNuvio || settings.syncAll || !now && inNuvio)
+        val toStremio = account && stremio.connected && (settings.libraryToStremio || !now && inStremio)
+        if (toStremio) scope.launch(Dispatchers.IO) {
             if (!now) stremioList.value = stremioList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
             if (stremio.setSaved(now, item.id, item.type.lowercase(), item.name, item.poster) || !now) refreshStremio()
+        }
+        if (!now && settings.syncAll) { removeEverywhere(item); return }
+        if (now) synchronized(this) {
+            val l = listOf(item.copy(progress = -1f, sub = "", gallery = emptyList())) + saved.value.filterNot { it.key == item.key }
+            saved.value = l; save(l, if (toNuvio || toStremio) item.id else null)
+        } else remove(item)
+        if (now && settings.syncAll) scope.launch(Dispatchers.IO) { putBack?.invoke(item.id) }
+        if (toNuvio) scope.launch(Dispatchers.IO) {
+            if (!now) nuvioList.value = nuvioList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
+            if (nuvio.setSaved(now, listOf(item)) || !now) refreshNuvio()
         }
         if ((settings.libraryToTrakt || settings.syncAll) && trakt.connected && item.id.startsWith("tt")) scope.launch(Dispatchers.IO) {
             if (!now) watchlist.value = watchlist.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
@@ -137,17 +173,22 @@ class Library(
             if (!now) simklList.value = simklList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
             if (sk.setPlanToWatch(now, listOf(item)) || !now) refreshSimkl()
         }
-        return now
     }
 
-    fun remove(key: String) { val l = saved.value.filterNot { it.key == key }; saved.value = l; save(l) }
+    /** No longer kept here (the accounts aren't told). */
+    @Synchronized fun remove(item: HeroItem) {
+        val l = saved.value.filterNot { it.key == item.key || item.id.isNotBlank() && it.id == item.id }
+        saved.value = l; save(l)
+    }
 
     /** The sync: a title the person took out here, and the lists that let go of it at once. */
     @Volatile var takenOut: ((String, List<String>) -> Unit)? = null
+    /** The sync: a title saved again, no longer one that was taken out. */
+    @Volatile var putBack: ((String) -> Unit)? = null
 
     /** Sync on: a title taken out of the Library goes from every account, or the next sync would bring it back. */
     fun removeEverywhere(item: HeroItem) {
-        remove(item.key)
+        remove(item)
         nuvioList.value = nuvioList.value.filterNot { it.key == item.key }
         watchlist.value = watchlist.value.filterNot { it.key == item.key }
         simklList.value = simklList.value.filterNot { it.key == item.key }
@@ -181,6 +222,7 @@ class Library(
     fun removeFromNuvio(item: HeroItem, done: (Boolean) -> Unit) {
         if (settings.syncAll) { removeEverywhere(item); done(true); return }
         nuvioList.value = nuvioList.value.filterNot { it.key == item.key }
+        remove(item)
         scope.launch(Dispatchers.IO) { val ok = nuvio.setSaved(false, listOf(item)); if (!ok) refreshNuvio(); done(ok) }
     }
 
@@ -257,12 +299,28 @@ class Library(
         }
     }.getOrDefault(emptyList())
 
-    private fun save(l: List<HeroItem>) {
+    /** [toSend]: a title an account still has to get. */
+    private fun save(l: List<HeroItem>, toSend: String? = null) {
         val a = JSONArray()
         l.take(500).forEach {
             a.put(JSONObject().put("key", it.key).put("id", it.id).put("type", it.type).put("name", it.name).put("poster", it.poster)
                 .put("background", it.background).put("logo", it.logo).put("overview", it.overview).put("rating", it.rating).put("year", it.year))
         }
-        sp.edit().putString("items", a.toString()).apply()
+        val ids = l.map { it.id }.toSet()
+        sp.edit().putString("items", a.toString()).putStringSet("unsent", (sp.getStringSet("unsent", null).orEmpty() + listOfNotNull(toSend)).filter { it in ids }.toSet()).apply()
+    }
+
+    companion object {
+        /** The titles of [kept] that none of the accounts' lists ([accounts]) shows. */
+        internal fun notHeld(kept: List<HeroItem>, accounts: List<HeroItem>): List<HeroItem> {
+            val ids = accounts.map { it.id }.filter { it.isNotBlank() }.toSet()
+            return kept.filterNot { it.id in ids }
+        }
+
+        /** The keys and ids of [items]. */
+        internal fun names(items: List<HeroItem>): Set<String> = items.flatMap { listOf(it.key, it.id) }.filter { it.isNotBlank() }.toSet()
+
+        /** Whether [item] is one of [names]. */
+        fun among(names: Set<String>, item: HeroItem) = item.key in names || item.id in names
     }
 }

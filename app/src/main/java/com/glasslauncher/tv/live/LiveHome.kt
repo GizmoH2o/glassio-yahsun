@@ -1409,7 +1409,7 @@ object LiveHome {
         return LiveFamily.inBedtime(System.currentTimeMillis(), TimeZone.getDefault(), bed)
     }
 
-    /** Live TV's settings, on [section] (-1: the first screen); Back from them comes back. */
+    /** What the remote's buttons do in Live TV (its [section] of settings); Back from it comes back. */
     @JvmStatic
     fun openSettings(c: Context, section: Int): Intent {
         return HomeApps.liveIntent(c, -1, false).putExtra(Live.EXTRA_SETTINGS, section)

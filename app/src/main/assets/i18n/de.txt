@@ -3,7 +3,6 @@ That's not the PIN	Das ist nicht die PIN
 Apps	Apps
 Move	Verschieben
 Hide from the apps row	Aus der App-Reihe ausblenden
-Apps folder hidden. Show it again: Settings › Apps & icons	App-Ordner ausgeblendet. Wieder zeigen: Einstellungen › Apps & Symbole
  · Kids mode	 · Kindermodus
   (Kids)	  (Kinder)
 Add a profile	Profil hinzufügen
@@ -210,11 +209,9 @@ Main (TMDB)	Haupt (TMDB)
 Reset pictures picked per title	Pro Titel gewählte Bilder zurücksetzen
 Every title is back to the Artwork setting	Alle Titel folgen wieder der Einstellung Bilder
 Reload titles now	Titel jetzt neu laden
-At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Accounts & Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Manage from phone).	Auf einen Blick: eine Reihe unter deinen Apps mit dem Wetter der nächsten Tage, den nächsten Terminen deiner Kalender und Home-Assistant-Werten. Home Assistant richtest du unter Einstellungen › Konten & Home Assistant ein. Lange Links und Tokens fügst du am besten vom Handy ein (Einstellungen › Vom Handy verwalten).
 At a glance row	Reihe Auf einen Blick
 Under the apps on Home	Unter den Apps auf Start
 Weather forecast	Wettervorhersage
-Today and the next four days, for the weather's city (Look & motion)	Heute und die nächsten vier Tage, für die Wetterstadt (Aussehen & Bewegung)
 Calendars	Kalender
 iCal links, like Google Calendar's secret address	iCal-Links, wie die geheime Adresse von Google Kalender
 Add	Hinzufügen
@@ -227,11 +224,9 @@ Its iCal address (https://… or webcal://…, ending .ics)	Seine iCal-Adresse (
 Calendar added	Kalender hinzugefügt
 That isn't a link (it starts with https:// or webcal://)	Das ist kein Link (er beginnt mit https:// oder webcal://)
 Home Assistant readings	Home-Assistant-Werte
-Set its address and token first: Settings › Accounts & Home Assistant	Erst Adresse und Token festlegen: Einstellungen › Konten & Home Assistant
 Choose	Wählen
 Couldn't reach Home Assistant	Home Assistant nicht erreichbar
 Home Assistant has nothing to show	Home Assistant hat nichts anzuzeigen
-Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Continue Watching).	Profile: die Start-Einstellungen jeder Person. Wechsle mit der Profiltaste oben (der runde Buchstabe). Die Konten von Nuvio, Stremio und Trakt gehören dem TV: Jedes Profil wählt, welche sein Weiterschauen liest (Einstellungen › Weiterschauen).
  (Kids)	 (Kinder)
 On now	Jetzt aktiv
 Rename or remove	Umbenennen oder entfernen
@@ -317,7 +312,6 @@ Menu look	Menü-Aussehen
 Clock in the menu	Uhr im Menü
 Date in the menu	Datum im Menü
 Weather in the menu	Wetter im Menü
-Temperature, conditions, high / low, humidity and wind (city in Clock & glass)	Temperatur, Wetterlage, Höchst- / Tiefstwert, Feuchte und Wind (Stadt unter Uhr & Glas)
 City in the menu	Stadt im Menü
 Live TV tab and Following	Tab Live-TV und Folge ich
 Your IPTV channels with a full guide, and the teams and shows you follow (in the menu)	Deine IPTV-Sender mit vollem Guide und die Teams und Sendungen, denen du folgst (im Menü)
@@ -331,15 +325,13 @@ Needs Trakt (Continue Watching)	Braucht Trakt (Weiterschauen)
 Nuvio library	Nuvio-Mediathek
 From your Nuvio account	Aus deinem Nuvio-Konto
 : Nuvio Legacy, the official Nuvio app and forks that sync with it	: Nuvio Legacy, die offizielle Nuvio-App und Varianten, die damit synchronisieren
-Connect your Nuvio account above	Verbinde oben dein Nuvio-Konto
 Save to the Nuvio library too	Auch in der Nuvio-Mediathek speichern
-The + button also saves the title to your Nuvio account (Legacy, official Nuvio and forks see it)	Die +-Taste speichert den Titel auch in deinem Nuvio-Konto (Legacy, offizielles Nuvio und Varianten sehen ihn)
+The + button saves the title to your Nuvio account (Legacy, official Nuvio and forks see it). The TV keeps a title itself only when no account has it	Die +-Taste speichert den Titel in deinem Nuvio-Konto (Legacy, offizielles Nuvio und Varianten sehen ihn). Der Fernseher behält nur Titel, die kein Konto hat
 Stremio library	Stremio-Mediathek
 From your Stremio account	Aus deinem Stremio-Konto
 : the library the Stremio apps show	: die Mediathek der Stremio-Apps
-Connect your Stremio account above	Verbinde oben dein Stremio-Konto
 Save to the Stremio library too	Auch in der Stremio-Mediathek speichern
-The + button also saves the title to your Stremio account	Die +-Taste speichert den Titel auch in deinem Stremio-Konto
+The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it	Die +-Taste speichert den Titel in deinem Stremio-Konto. Der Fernseher behält nur Titel, die kein Konto hat
 Save to the Trakt watchlist too	Auch in der Trakt-Merkliste speichern
 The + button also adds the title on Trakt	Die +-Taste fügt den Titel auch bei Trakt hinzu
 Titles under posters	Titel unter Postern
@@ -374,9 +366,7 @@ Reading what you watch in Nuvio Legacy	Liest, was du in Nuvio Legacy schaust
 Allow USB debugging for Glassio when the TV asks	USB-Debugging für Glassio erlauben, wenn der TV fragt
 Nuvio (official app)	Nuvio (offizielle App)
 : what you're watching in the official Nuvio app	: was du in der offiziellen Nuvio-App schaust
-Sign in to your Nuvio account (Settings › Accounts & Home Assistant) to see what you're watching in the official Nuvio app	Melde dich bei deinem Nuvio-Konto an (Einstellungen › Konten & Home Assistant), um zu sehen, was du in der offiziellen App schaust
 : what you're watching in Stremio	: was du in Stremio schaust
-Sign in to your Stremio account (Settings › Accounts & Home Assistant) to see what you're watching in Stremio	Melde dich bei deinem Stremio-Konto an (Einstellungen › Konten & Home Assistant), um zu sehen, was du in Stremio schaust
 Connect your account below to see what you paused in any app that uses Trakt	Verbinde unten dein Konto, um zu sehen, was du in Apps mit Trakt pausiert hast
 Connect Trakt account	Trakt-Konto verbinden
 Scan a QR code with your phone and enter a short code, no password on the TV	QR-Code mit dem Handy scannen und kurzen Code eingeben, kein Passwort am TV
@@ -384,7 +374,6 @@ Connect Trakt	Trakt verbinden
 This closes by itself once you approve. The code works for about 10 minutes.	Das schließt sich nach der Bestätigung von selbst. Der Code gilt etwa 10 Minuten.
 Sign out of Trakt	Von Trakt abmelden
 Signed out of Trakt	Von Trakt abgemeldet
-How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › System › TV access (ADB). Nothing leaves the TV.	So funktioniert es: Nuvio Legacy schreibt, was du abspielst, ins Protokoll des TVs (Titel, Folge, wie weit). Glassio liest das über die eigene Debugging-Verbindung des TVs (ADB), daher einmal ADB nötig: Einstellungen › System › TV-Zugriff (ADB). Nichts verlässt den TV.
 The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt.	Die offizielle Nuvio-App speichert, was du schaust, in deinem Nuvio-Konto, Stremio in deinem Stremio-Konto: Mit demselben Konto hier erscheint es in Weiterschauen (hier entfernen entfernt es auch dort). Nuvio Arc und Re-Shaped: Verbinde Trakt (und aktiviere es in der App), dann erscheint das Pausierte hier über Trakt.
 Other video apps	Weitere Video-Apps
 Videos you leave partway join the row, and OK opens the same video again	Videos, die du abbrichst, erscheinen in der Reihe, und OK öffnet dasselbe Video wieder
@@ -503,7 +492,6 @@ Reduce motion	Bewegung reduzieren
 No lift, slide or zoom; simple fades only	Kein Anheben, Gleiten oder Zoomen; nur einfaches Überblenden
 High contrast	Hoher Kontrast
 A stronger selection and solid backing behind text	Stärkere Auswahl und fester Hintergrund hinter Text
-Accounts & Home Assistant	Konten & Home Assistant
 Settings	Einstellungen
 Search settings	Einstellungen suchen
 A setting's name, or what it does (empty: all pages)	Name einer Einstellung oder was sie tut (leer: alle Seiten)
@@ -520,8 +508,6 @@ Custom icon	Eigenes Symbol
 Scan the code with your phone (same Wi-Fi): a remote, typing and Live TV search from your phone, open and reorder apps, add-ons, app icons, tokens with a real keyboard, and backups.	Scanne den Code mit dem Handy (gleiches WLAN): Fernbedienung, Tippen und Live-TV-Suche vom Handy, Apps öffnen und sortieren, Add-ons, Symbole, Tokens mit echter Tastatur und Sicherungen.
 QR code	QR-Code
 The TV is not on a network, so the phone page can't start.	Der TV ist in keinem Netzwerk, daher kann die Handy-Seite nicht starten.
-Phone remote is on: this page keeps running at this address (Settings › System).	Die Handy-Fernbedienung ist an: Diese Seite läuft unter dieser Adresse weiter (Einstellungen › System).
-The page stops when you leave this screen. For a remote that always works, turn on Phone remote (Settings › System).	Die Seite stoppt, wenn du diesen Bildschirm verlässt. Für eine immer verfügbare Fernbedienung schalte Handy-Fernbedienung ein (Einstellungen › System).
 Scan with your phone	Mit dem Handy scannen
 Downloads from GitHub and restarts Glass	Lädt von GitHub und startet Glassio neu
 Install	Installieren
@@ -558,7 +544,6 @@ Get started	Los geht's
 Scan a code with your phone	Code mit dem Handy scannen
 Continue	Weiter
 Skip	Überspringen
-Settings › System	Einstellungen › System
 Allow TV access	TV-Zugriff erlauben
 For the screensaver, silent updates and more	Für Bildschirmschoner, stille Updates und mehr
 Go to Home	Zu Start
@@ -957,8 +942,8 @@ Remove from favorites	Aus Favoriten entfernen
 Added to favorites	Zu Favoriten hinzugefügt
 Removed from favorites	Aus Favoriten entfernt
 Row and page options	Optionen für Reihe und Seite
-Remove from Saved	Aus Gespeichert entfernen
-Removed from Saved · %s	Aus Gespeichert entfernt · %s
+Remove from this TV	Von diesem Fernseher entfernen
+Removed from this TV · %s	Von diesem Fernseher entfernt · %s
 Watch the channel	Sender ansehen
 Page options	Seitenoptionen
 Add to My List	Zu Meiner Liste hinzufügen
@@ -975,6 +960,141 @@ Remove from %s	Aus %s entfernen
 OK watches · hold OK on a team for more	OK schaut · OK auf einem Team halten für mehr
 OK opens · hold OK for more	OK öffnet · OK halten für mehr
 In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	In Meine Liste: OK öffnet den Titel wie im Karussell. OK (oder Menü) halten zeigt mehr, auch Entfernen.
+Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).	Noch nichts hier. Beliebte Titel brauchen Internet und einen TMDB-Schlüssel (Einstellungen › Konten und System › Konten).
+Nothing found for them. This needs the internet and a TMDB key (Settings › Accounts and system › Accounts).	Nichts gefunden. Dafür braucht es Internet und einen TMDB-Schlüssel (Einstellungen › Konten und System › Konten).
+The Apple TV look is on. To undo it: Settings › Look › More look settings	Der Apple-TV-Look ist an. Rückgängig: Einstellungen › Aussehen › Mehr zum Aussehen
+Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	Zurück auf dem Startbildschirm startet den Bildschirmschoner. Noch einmal drücken oder unter Einstellungen › Konten und System › Bildschirmschoner ändern
+Apps folder hidden. Show it again: Settings › Home › Apps and icons	App-Ordner ausgeblendet. Wieder zeigen: Einstellungen › Start › Apps und Symbole
+Row hidden. Settings › Home › Rows on Home brings it back	Reihe ausgeblendet. Einstellungen › Start › Reihen auf Start holt sie zurück
+The big picture: titles from your catalogs (Settings › My List and catalogs › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Das große Bild: Titel aus deinen Katalogen (Einstellungen › Listen und Kataloge › Kataloge). Abspielen öffnet einen; Meine Liste speichert ihn; ◀ auf Abspielen und ▶ auf Mediathek wechseln zum vorigen und nächsten Titel. OK auf Abspielen halten: Kein Interesse oder anderes Bild.
+At a glance: a row under your apps with the weather's next days, your calendars' next events and Home Assistant readings. Home Assistant is set up under Settings › Remote and devices › Home Assistant. Long links and tokens are easiest pasted from your phone (Settings › Remote and devices › Phone remote).	Auf einen Blick: eine Reihe unter deinen Apps mit dem Wetter der nächsten Tage, den nächsten Terminen deiner Kalender und Home-Assistant-Werten. Home Assistant richtest du unter Einstellungen › Tasten und Geräte › Home Assistant. Lange Links und Tokens fügst du am besten vom Handy ein (Einstellungen › Tasten und Geräte › Handy-Fernbedienung).
+Today and the next four days, for the weather's city (Look › Clock and weather)	Heute und die nächsten vier Tage, für die Wetterstadt (Aussehen › Uhr und Wetter)
+Set the weather's city first (Look › Clock and weather)	Lege zuerst die Stadt fürs Wetter fest (Aussehen › Uhr und Wetter)
+Set its address and token first: Settings › Remote and devices › Home Assistant	Erst Adresse und Token festlegen: Einstellungen › Tasten und Geräte › Home Assistant
+Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching).	Profile: die Start-Einstellungen jeder Person. Wechsle mit der Profiltaste oben (der runde Buchstabe). Die Konten von Nuvio, Stremio und Trakt gehören dem TV: Jedes Profil wählt, welche sein Weiterschauen liest (Einstellungen › Start › Weiterschauen).
+Temperature, conditions, high / low, humidity and wind (its city is under Clock and weather)	Temperatur, Wetterlage, Höchst- / Tiefstwert, Feuchte und Wind (Uhr und Wetter)
+Sign in to your Nuvio account (Settings › Accounts and system › Accounts) to see what you're watching in the official Nuvio app	Melde dich bei deinem Nuvio-Konto an (Einstellungen › Konten und System › Konten), um zu sehen, was du in der offiziellen App schaust
+Sign in to your Stremio account (Settings › Accounts and system › Accounts) to see what you're watching in Stremio	Melde dich bei deinem Stremio-Konto an (Einstellungen › Konten und System › Konten), um zu sehen, was du in Stremio schaust
+How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	So funktioniert es: Nuvio Legacy schreibt, was du abspielst, ins Protokoll des TVs (Titel, Folge, wie weit). Glassio liest das über die eigene Debugging-Verbindung des TVs (ADB), daher einmal ADB nötig: Einstellungen › Konten und System › Home-Taste und TV-Zugriff. Nichts verlässt den TV.
+Needs the Home button service: Accounts and system › Home button and TV access	Braucht den Dienst für die Home-Taste: Konten und System › Home-Taste und TV-Zugriff
+Buttons in other apps need the Home button service: Accounts and system › Home button and TV access.	Tasten in anderen Apps brauchen den Dienst für die Home-Taste: Konten und System › Home-Taste und TV-Zugriff.
+Open Settings › Remote and devices › Phone remote, scan the QR code, then pick %s	Öffne Einstellungen › Tasten und Geräte › Handy-Fernbedienung, scanne den QR-Code und wähle %s
+Clock and weather	Uhr und Wetter
+More look settings	Mehr zum Aussehen
+Rows on Home	Reihen auf Start
+Posters and cards	Poster und Karten
+Apps and icons	Apps und Symbole
+Top menu	Obere Leiste
+Connection	Verbindung
+Sound and captions	Ton und Untertitel
+Guide health	Zustand der Programmübersicht
+When Live TV opens	Wann Live-TV öffnet
+Sport and alerts	Sport und Hinweise
+Goals and scores	Tore und Ergebnisse
+Reminders	Erinnerungen
+Sport page and tabs	Sportseite und Tabs
+My List and catalogs	Listen und Kataloge
+Lists shown in My List	Listen in Meine Liste
+What + saves to	Wo + speichert
+What you're watching	Was du gerade schaust
+The episodes you finished	Die Folgen, die du beendet hast
+Home's profiles	Profile von Start
+Live TV's profiles	Profile von Live-TV
+PIN	PIN
+Locked channels and shows	Gesperrte Sender und Sendungen
+Kids limits	Grenzen für Kinder
+Remote and devices	Tasten und Geräte
+Live TV's buttons	Tasten in Live-TV
+What the remote's coloured and extra buttons do in Live TV	Was die Farb- und Zusatztasten der Fernbedienung in Live-TV tun
+Home Assistant	Home Assistant
+Nuvio	Nuvio
+Stremio	Stremio
+Trakt	Trakt
+Simkl	Simkl
+Jellyfin	Jellyfin
+Accounts and system	Konten und System
+Allow Glassio	Glassio erlauben
+Updates and about	Updates und Info
+Accounts	Konten
+Back up and restore	Sichern und wiederherstellen
+Home button and TV access	Home-Taste und TV-Zugriff
+Teams and shows you follow	Teams und Sendungen, denen du folgst
+OK, then ◀ ▶ to change	OK, dann ◀ ▶ zum Ändern
+Your title	Dein Titel
+Captions look like this	So sehen Untertitel aus
+Search all settings	Einstellungen suchen
+Reset	Zurücksetzen
+These settings as they first were	Diese Einstellungen wie am Anfang
+Live TV's PIN	PIN von Live-TV
+New parental PIN	Neue Kindersicherungs-PIN
+4 to 8 digits. This setting needs one	4 bis 8 Ziffern. Diese Einstellung braucht eine
+The PIN needs 4 to 8 digits	Die PIN braucht 4 bis 8 Ziffern
+The same PIN again	Dieselbe PIN noch einmal
+4 to 8 digits	4 bis 8 Ziffern
+The PINs don't match	Die PINs stimmen nicht überein
+Wrong PIN	Falsche PIN
+Live TV's settings can't be read just now. Close Settings and open it again.	Die Einstellungen von Live-TV lassen sich gerade nicht lesen. Schließe die Einstellungen und öffne sie erneut.
+A setting's name, or what it does	Name einer Einstellung oder was sie tut
+Phone remote is on: this page keeps running at this address.	Die Handy-Fernbedienung ist an: Diese Seite läuft unter dieser Adresse weiter.
+The page stops when you leave this screen. For a remote that always works, turn on Phone remote.	Die Seite stoppt, wenn du diesen Bildschirm verlässt. Für eine immer verfügbare Fernbedienung schalte Handy-Fernbedienung ein.
+Playlists	Listen
+Add a playlist	Liste hinzufügen
+Subscription	Abo
+Warn before switching	Vor dem Wechsel warnen
+Connection check	Verbindungstest
+Buffer	Puffer
+Live reserve	Live-Reserve
+Stream format	Stream-Format
+Stream health	Stream-Zustand
+OK opens on	OK öffnet bei
+Stream details on the bar	Signaldetails in der Leiste
+Help when a channel keeps stopping	Hilfe, wenn ein Sender oft stoppt
+Audio language	Audiosprache
+Captions	Untertitel
+Audio passthrough	Audio-Passthrough
+Days ahead in the guide	Tage voraus im Guide
+Guide sources	Guide-Quellen
+Guide size	Größe des Programms
+Past days to keep in the guide	Vergangene Tage im Guide
+Hidden categories	Ausgeblendete Kategorien
+Sort channels	Sender sortieren
+Country tags	Länder-Etiketten
+Favorites order	Reihenfolge der Favoriten
+Channel logos	Senderlogos
+Recorded shows	Aufgenommene Sendungen
+Start recordings	Aufnahmen beginnen
+Keep recording	Weiter aufnehmen
+Delete old recordings	Alte Aufnahmen löschen
+Record to a USB drive	Auf USB-Laufwerk aufnehmen
+Design	Design
+Design at night	Design bei Nacht
+My designs	Meine Designs
+Community designs	Designs der Community
+Open when the TV starts	Beim Einschalten öffnen
+Open when the TV wakes up	Beim Aufwachen öffnen
+Previews on the home screen	Vorschauen auf dem Startbildschirm
+Match alerts	Spiel-Alarme
+Hide scores on catch-up	Spielstände in Wiederholungen verbergen
+Remind me before	Erinnern vorher
+Live scores	Live-Ergebnisse
+Goal alerts	Tor-Hinweise
+Red cards	Rote Karten
+Half-time and full-time	Halbzeit und Abpfiff
+Alerts on the home screen	Hinweise auf dem Startbildschirm
+Reminders set	Geplante Erinnerungen
+Series reminders	Serien-Erinnerungen
+When the show starts	Wenn die Sendung beginnt
+Reminder snooze	Erinnerung verschieben
+Profiles	Profile
+Parental PIN	Jugendschutz-PIN
+Locked categories	Gesperrte Kategorien
+Lock adult categories	Erwachsenen-Kategorien sperren
+Lock shows rated	Sendungen sperren ab
+Kids profiles' time a day	Zeit pro Tag in Kids-Profilen
+Kids profiles' bedtime	Schlafenszeit in Kids-Profilen
+Kids profiles' age rating	Altersfreigabe in Kids-Profilen
+Buttons	Tasten
+Settings › Accounts and system	Einstellungen › Konten und System
 Match cards	Spielkarten
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Live-TV-Karten für ein Spiel: in den Farben der Teams mit Wappen und Spielstand, oder das Bild der Sendung
 Team colours	Teamfarben
@@ -985,7 +1105,6 @@ Resume in its app	In der App fortsetzen
 As other cards	Wie andere Karten
 Any other button: back to the page	Jede andere Taste: zurück zur Seite
 OK · More info	OK · Mehr Infos
-Back on Home starts the screensaver. Press it again, or change it in Settings › Screensaver	Zurück auf dem Startbildschirm startet den Bildschirmschoner. Noch einmal drücken oder unter Einstellungen › Bildschirmschoner ändern
 Navigation sounds	Navigationstöne
 A soft tick as the selection moves, a click on OK, as on Apple TV (Live TV too)	Ein leises Ticken beim Bewegen der Auswahl, ein Klick bei OK, wie bei Apple TV (auch in Live-TV)
 Live TV matches Glassio	Live-TV wie Glassio
@@ -1089,7 +1208,6 @@ Searching…	Suche…
 Move this row up	Diese Reihe nach oben
 Move this row down	Diese Reihe nach unten
 Hide this row	Diese Reihe ausblenden
-Row hidden. Settings › Home › Home rows brings it back	Reihe ausgeblendet. Einstellungen › Startseite › Reihen holt sie zurück
 STILL WATCHING?	SCHAUST DU NOCH?
 Keep watching	Weiterschauen
 Done for now	Genug für jetzt
@@ -1126,12 +1244,10 @@ Browse by genre	Nach Genre stöbern
 in your lists	in deinen Listen
 In your lists	In deinen Listen
 From your lists and what's popular now.	Aus deinen Listen und was gerade beliebt ist.
-Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Home).	Noch nichts hier. Beliebte Titel brauchen Internet und einen TMDB-Schlüssel (Einstellungen › Startseite).
 Known for	Bekannt für
 titles	Titel
 Born	Geboren
 in	in
-Nothing found for them. This needs the internet and a TMDB key (Settings › Home).	Nichts gefunden. Dafür braucht es Internet und einen TMDB-Schlüssel (Einstellungen › Startseite).
 Acting	Schauspiel
 Directing	Regie
 Writing	Drehbuch
@@ -1247,7 +1363,6 @@ Prime Video: Home moves as Prime Video does (the selected card stays at the left
 Profile	Profil
 Selected buttons and rows are white	Gewählte Tasten und Zeilen sind weiß
 Settings in panels, in Live TV too	Einstellungen in Feldern, auch in Live-TV
-The Apple TV look is on. To undo it: Settings › Presets	Der Apple-TV-Look ist an. Rückgängig: Einstellungen › Voreinstellungen
 The selected card lifts and leans, with no outline	Die gewählte Karte hebt und neigt sich, ohne Rahmen
 Use the Apple TV look	Apple-TV-Look verwenden
 Who's watching	Wer schaut
@@ -1405,7 +1520,6 @@ The pictures slowly zoom in from the moment they come in: the big picture, an op
 Big picture	Großes Bild
 Cards	Karten
 Both	Beide
-The big picture: titles from your catalogs (Settings › Catalogs). Play opens one; My List saves it; ◀ on Play and ▶ on My Library go to the previous and next title. Hold OK on Play: Not interested, or another picture.	Das große Bild: Titel aus deinen Katalogen (Einstellungen › Kataloge). Abspielen öffnet einen; Meine Liste speichert ihn; ◀ auf Abspielen und ▶ auf Mediathek wechseln zum vorigen und nächsten Titel. OK auf Abspielen halten: Kein Interesse oder anderes Bild.
 Quick: the words fade out as the picture crossfades, and the new ones fade in as it ends (under a second). In steps: one after the other, slower. All at once: words and picture together	Schnell: Der Text blendet aus, während das Bild überblendet, und der neue erscheint, wenn es fertig ist (unter einer Sekunde). In Schritten: nacheinander, langsamer. Alles zugleich: Text und Bild zusammen
 Quick	Schnell
 Motion	Bewegung
@@ -1420,7 +1534,6 @@ Top Shelf	Top Shelf
 As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)	Wie auf Apple TV: Die gewählte App zeigt ihre Titel in einem Band darüber (was du darin schaust, was es dort gibt)
 After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing	Nach ein paar Sekunden auf einem Titel spielt sein Trailer dahinter (wie: Trailer-Modus). Auto schaltet sie ab, wenn sie immer wieder scheitern
 Prayer times	Gebetszeiten
-Set the weather's city first (Look & motion)	Lege zuerst die Stadt fürs Wetter fest (Aussehen & Bewegung)
 Today's five and how long to the next, for %s: worked out on the TV	Die fünf von heute und die Zeit bis zum nächsten, für %s: auf dem Fernseher berechnet
 Method	Methode
 How Fajr and Isha are worked out. Automatic: the one most used where the TV's time zone is	Wie Fadschr und Ischa berechnet werden. Automatisch: die in der Zeitzone des Fernsehers üblichste
@@ -1583,7 +1696,6 @@ Then it goes away by itself	Danach verschwindet sie von selbst
 Until closed	Bis zum Schließen
 Show it now	Jetzt zeigen
 In the middle of the screen (also: menu → Camera, then OK)	In der Bildschirmmitte (auch: Menü → Kamera, dann OK)
-Needs the Home button service: System → Turn it on	Braucht den Dienst für die Home-Taste: System → Einschalten
 Remote buttons (in any app)	Tasten der Fernbedienung (in jeder App)
 Remote mapping	Tastenbelegung
 The multi-view and corner camera buttons	Die Tasten für Mehrfachansicht und Eckkamera
@@ -1669,7 +1781,6 @@ TV input	TV-Eingang
 %s opens…	%s öffnet…
 Choose another button	Andere Taste wählen
 Clear this button	Taste löschen
-Buttons in other apps need the Home button service: System → Home button service.	Tasten in anderen Apps brauchen den Dienst für die Home-Taste: System → Dienst für die Home-Taste.
 Buttons that open something	Tasten, die etwas öffnen
 Open something else	Etwas anderes öffnen
 Remove this button	Diese Taste entfernen
@@ -1810,7 +1921,6 @@ Modern	Modern
 What you've watched on this TV, newest first, from Nuvio, Stremio, Trakt and Live TV. OK on one takes it out.	Was du auf diesem Fernseher gesehen hast, Neuestes zuerst, aus Nuvio, Stremio, Trakt und Live-TV. OK entfernt einen Eintrag.
 Removed from Watch history	Aus dem Verlauf entfernt
 Icon link for %s	Symbol-Link für %s
-Open Settings > Manage from phone, scan the QR code, then pick %s	Öffne Einstellungen > Vom Handy verwalten, scanne den QR-Code und wähle %s
 Home & look	Startseite & Aussehen
 Accounts & this TV	Konten & Fernseher
 Extras	Extras

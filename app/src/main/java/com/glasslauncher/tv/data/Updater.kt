@@ -112,7 +112,7 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
     /** What to do about an install the TV refused, in words. */
     private fun refusal(reason: String): String = when {
         reason.contains("UPDATE_INCOMPATIBLE") || reason.contains("SIGNATURE") ->
-            "Can't update this copy: it was signed differently. Back it up (Settings → System), uninstall Glassio and install it from GitHub"
+            "Can't update this copy: it was signed differently. Back it up (Settings › Accounts and system), uninstall Glassio and install it from GitHub"
         reason.contains("INSUFFICIENT_STORAGE") -> "Not enough space on the TV for the update"
         reason.contains("VERSION_DOWNGRADE") -> "A newer Glassio is already installed"
         else -> "Update failed: $reason"

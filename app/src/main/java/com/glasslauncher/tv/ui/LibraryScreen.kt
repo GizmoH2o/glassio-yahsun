@@ -89,22 +89,21 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     val simklAll by app.library.simklList.collectAsState()
     val jellyfinAll by app.library.jellyfinList.collectAsState()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { app.library.refreshWatchlist(); app.library.refreshNuvio(); app.library.refreshStremio(); app.library.refreshSimkl(); app.library.refreshJellyfin() } }
-    // One tab per list in use: what you saved here, the Nuvio account's library, the Stremio account's, the Trakt
-    // watchlist. Each shows its whole list.
+    // One tab per list in use: the Nuvio account's library, the Stremio account's, the Trakt watchlist. Each shows its whole
+    // list. What the TV itself keeps (no account has it) is in All.
     val airingNow by app.shelf.airing.collectAsState()
     val because = becauseYouWatched()
     val newIds = remember(airingNow) { airingNow.filter { it.out }.map { it.item.id }.toSet() }
     val tabs = buildList<LibraryTab> {
-        if (saved.isNotEmpty()) add(LibraryTab("saved", "Saved", saved))
         if (st.libraryNuvio && app.library.nuvio.connected) add(LibraryTab("nuvio", "Nuvio", nuvioAll, nuvioStatus))
         if (st.libraryStremio && app.library.stremio.connected) add(LibraryTab("stremio", "Stremio", stremioAll, stremioStatus))
         if (st.libraryTrakt && app.cw.trakt.connected) add(LibraryTab("trakt", "Trakt", watch, status))
         if (st.librarySimkl && app.cw.simkl.connected) add(LibraryTab("simkl", "Simkl", simklAll))
         if (st.libraryJellyfin && app.cw.jellyfin.connected) add(LibraryTab("jellyfin", "Jellyfin", jellyfinAll))
         // Everything in one list, when there's more than one: a title in two of them shows once.
-        if (size > 1) {
+        if (size > 1 || saved.isNotEmpty()) {
             val lists = toList()
-            add(0, LibraryTab("all", "All", lists.flatMap { it.items }.distinctBy { it.id.ifBlank { it.key } }))
+            add(0, LibraryTab("all", "All", (saved + lists.flatMap { it.items }).distinctBy { it.id.ifBlank { it.key } }))
         }
         // My List's filters, as Netflix's: films and series of the whole list, then the lists, then what you follow.
         val everything = firstOrNull()?.items.orEmpty()

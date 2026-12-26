@@ -17,7 +17,7 @@ import java.util.Locale
 internal class LiveSettingsPages(
     private val live: Live,
     private val view: LiveView,
-    private val cards: LiveSettingsHome,
+    private val cards: LiveSettingsCards,
     private val shift: Shift,
 ) {
     private val check: LiveCheck = LiveCheck(live, view)
@@ -147,7 +147,7 @@ internal class LiveSettingsPages(
         val x = r.left + 40 * k
         val width = r.width() - 80 * k
         val head = if (a.good) Ui.tr("Tudo certo", "All good") else Ui.tr("Sugerimos uma mudança", "We suggest a change")
-        label.color = if (a.good) LiveSettingsHome.GOOD else LiveSettingsHome.WARN
+        label.color = if (a.good) LiveSettingsCards.GOOD else LiveSettingsCards.WARN
         c.drawText(head, x, r.top + 66 * k, label)
         label.color = LiveTheme.pg(0xFFFFFFFF.toInt())
         val advised = if (a.good) Ui.tr("O sinal ficou estável. Nada a mudar.", "The stream stayed steady. There's nothing to change.")
@@ -252,7 +252,7 @@ internal class LiveSettingsPages(
         if (known) {
             r.set(bar, barY, bar + barW * guidePercent() / 100f, barY + 12 * k)
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            p.color = LiveSettingsHome.GOOD
+            p.color = LiveSettingsCards.GOOD
             c.drawRoundRect(r, 6 * k, 6 * k, p)
         }
         val at = XmltvStore.updatedAt(live)

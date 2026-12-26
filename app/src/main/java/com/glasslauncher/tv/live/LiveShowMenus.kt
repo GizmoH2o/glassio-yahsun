@@ -397,8 +397,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
 
     /** Test hooks: Settings › Guide sources, and a channel's Guide…. */
     fun testGuideSources() {
-        view.openSettings()
-        view.settings.testGuideSources()
+        view.openSettingsFromHome(-1, LiveRows.GUIDE_SOURCE_ROW)
     }
 
     fun testGuidePick(channel: Xtream.Channel) {
