@@ -127,23 +127,41 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private val cache = object : LruCache<String, Art>(64 * 1024) {
-        override fun sizeOf(key: String, value: Art) = value.bmp.width * value.bmp.height * 4 / 1024
+        override fun sizeOf(key: String, value: Art) =
+            value.bmp.width * value.bmp.height * (if (value.onLight === value.bmp) 4 else 8) / 1024
     }
+    /** Those still on a page after [release]: found again, not made twice. */
+    private val alive = java.util.concurrent.ConcurrentHashMap<String, java.lang.ref.WeakReference<Art>>()
 
-    private fun cacheKey(e: AppEntry) = "${settings.iconPack}|${icons.rev.intValue}|${e.pkg}"
+    /** How wide an icon is kept: as wide as the widest tile shows it. */
+    private val iconWidth: Int get() = android.content.res.Resources.getSystem().displayMetrics
+        .let { iconWidthFor(maxOf(it.widthPixels, it.heightPixels), settings.appsPerRow) }
+
+    /** What the icons are made from (the pack, your own, the tiles' size, the focus plate): another one, and they're made again. */
+    val artLook: String get() = "${settings.iconPack}|${icons.rev.intValue}|$iconWidth|${settings.focusColor && settings.focusPlate == "light"}"
+
+    private fun cacheKey(e: AppEntry) = "$artLook|${e.pkg}"
 
     /** Already-decoded artwork, available instantly (no flicker when the dock recomposes). */
-    fun cachedArtwork(e: AppEntry): Art? = cache.get(cacheKey(e))
+    fun cachedArtwork(e: AppEntry): Art? = cacheKey(e).let { cache.get(it) ?: alive[it]?.get() }
+
+    /** Another app is in front: the icons go (about 20 MB), but for the ones a page still holds. */
+    fun release() {
+        cache.evictAll()
+        alive.values.removeAll { it.get() == null }
+    }
 
     /** Custom icon, else the icon pack's, else the app's banner, else its icon. */
     suspend fun artwork(e: AppEntry): Art? {
         val key = cacheKey(e)
-        cache.get(key)?.let { return it }
+        cachedArtwork(e)?.let { cache.put(key, it); return it }
+        val onLight = settings.focusColor && settings.focusPlate == "light"
+        val width = iconWidth
         return withContext(Dispatchers.Default) {
             runCatching {
                 val custom = icons.fileFor(e.pkg)
-                val bmp: Bitmap = if (custom.exists()) {
-                    android.graphics.BitmapFactory.decodeFile(custom.absolutePath) ?: error("bad custom icon")
+                val made: Bitmap = if (custom.exists()) {
+                    decodeCustom(custom, width) ?: error("bad custom icon")
                 } else if (Inputs.isInput(e.pkg)) {
                     Inputs.icon(e.label)
                 } else if (e.pkg == com.glasslauncher.tv.ui.MusicUi.DOCK_PKG) {
@@ -156,9 +174,12 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
                     val wide = iw > 0 && ih > 0 && iw.toFloat() / ih > 1.3f
                     d.toBitmap(if (wide) 640 else 256)
                 }
+                val bmp = shrink(made, width)
                 val transparent = isTransparent(bmp)
-                Art(bmp.asImageBitmap(), transparent, isLight(bmp), if (transparent) darkenWhites(bmp).asImageBitmap() else bmp.asImageBitmap())
-                    .also { cache.put(key, it) }
+                val image = bmp.asImageBitmap()
+                // The darkened copy only for the light focus plate: nothing else shows it.
+                Art(image, transparent, isLight(bmp), if (transparent && onLight) darkenWhites(bmp).asImageBitmap() else image)
+                    .also { cache.put(key, it); alive[key] = java.lang.ref.WeakReference(it) }
             }.getOrNull()
         }
     }
@@ -174,6 +195,19 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
         val id = if (banner != 0) banner else icon
         if (id == 0) null else res.getDrawableForDensity(id, android.util.DisplayMetrics.DENSITY_XXHIGH, null)
     }.getOrNull()
+
+    /** Your own picture for an app (up to 1600 wide), read at no more than it takes to shrink it well. */
+    private fun decodeCustom(f: java.io.File, width: Int): Bitmap? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)
+        var sample = 1
+        while (o.outWidth / (sample * 2) >= width) sample *= 2
+        return android.graphics.BitmapFactory.decodeFile(f.absolutePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    /** No wider than the tiles show it (never made bigger). */
+    private fun shrink(b: Bitmap, width: Int): Bitmap =
+        if (b.width <= width) b else Bitmap.createScaledBitmap(b, width, (b.height.toLong() * width / b.width).toInt().coerceAtLeast(1), true)
 
     /** White / light-grey parts (lettering) turn near-black; coloured parts keep their colour. */
     private fun darkenWhites(src: Bitmap): Bitmap {
@@ -240,3 +274,9 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
         return bmp
     }
 }
+
+/**
+ * How wide an icon is kept on a screen [screen] wide with [perRow] apps a row: a tile's share of it, the Apps folder's
+ * six a row and Recents (a fifth of the screen) counted in; never over 640, what the banners are drawn at. Pure.
+ */
+internal fun iconWidthFor(screen: Int, perRow: Int): Int = (screen / perRow.coerceIn(1, 5)).coerceIn(160, 640)

@@ -71,12 +71,44 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         runCatching { coil3.SingletonImageLoader.get(this).memoryCache?.clear() }
         com.glasslauncher.tv.ui.GlassCache.trim()
         com.glasslauncher.tv.ui.trimPageCaches()
+        releaseIcons()
+    }
+
+    /** The apps' icons are out of memory while another app is in front; made again shortly after coming back. */
+    @Volatile private var iconsOut = false
+    private fun releaseIcons() {
+        if (shown > 0 || !::apps.isInitialized) return
+        iconsOut = true
+        apps.release()
+    }
+    private fun iconsBack() {
+        if (!iconsOut) return
+        iconsOut = false
+        scope.launch {
+            kotlinx.coroutines.delay(1_000)       // the page first
+            for (e in apps.apps.value) { if (iconsOut) break; runCatching { apps.artwork(e) } }
+        }
+    }
+
+    /**
+     * Another app, or Live TV, in front. Glassio's home-key service keeps it running, so Android never asks it for
+     * memory the way it asks a closed app, nor tells it that it's hidden (it holds that back while the service counts):
+     * on a small TV (2 GB) its pictures stayed while you watched, and the TV swapped and stuttered. There they go after
+     * a minute away (a quick trip out and back keeps them).
+     */
+    private fun leftHome() {
+        if (settings.memTier != 0 && !smallTv) return
+        val at = android.os.SystemClock.elapsedRealtime()
+        hiddenAt = at
+        scope.launch {
+            kotlinx.coroutines.delay(60_000)
+            if (shown == 0 && hiddenAt == at) releasePictures("in the background")
+        }
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!::settings.isInitialized) return     // Live TV's processes keep no Glassio pictures
-        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) hiddenAt = System.currentTimeMillis()
         @Suppress("DEPRECATION") when {
             // In the background and Android is looking for memory: everything that can be made again goes.
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
@@ -84,16 +116,10 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
                 runCatching { coil3.SingletonImageLoader.get(this).memoryCache?.clear() }
                 com.glasslauncher.tv.ui.GlassCache.trim()
                 com.glasslauncher.tv.ui.trimPageCaches()
+                releaseIcons()
             }
-            // Another app in front. Glassio's home-key service keeps it running, so Android never asks it for
-            // memory the way it asks a closed app: on a small TV (2 GB) its pictures stayed while you watched, and the
-            // TV swapped and stuttered. There they go after a minute away (a quick trip out and back keeps them).
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> if (settings.memTier == 0 || smallTv) {
-                val at = hiddenAt; scope.launch {
-                    kotlinx.coroutines.delay(60_000)
-                    if (shown == 0 && hiddenAt == at) releasePictures("in the background")
-                }
-            }
+            // Another app in front: its own screens closing say so (leftHome), this doesn't always come.
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {}
             // In front and memory is getting short (older Android): half the decoded pictures, the screen stays.
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
                 com.glasslauncher.tv.data.Glog.w("Low memory (level $level): halving the picture cache")
@@ -203,9 +229,10 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         settings.writeThemeFile()
         profiles = com.glasslauncher.tv.data.HomeProfiles(this, settings)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityStarted(a: android.app.Activity) { if (shown++ == 0) com.glasslauncher.tv.data.HueSync.resume() }
+            override fun onActivityStarted(a: android.app.Activity) { if (shown++ == 0) { com.glasslauncher.tv.data.HueSync.resume(); iconsBack() } }
             override fun onActivityStopped(a: android.app.Activity) {
                 shown = (shown - 1).coerceAtLeast(0)
+                if (shown == 0) leftHome()
                 // Glassio left for an app or a film: the Hue lights go back as they were (or as chosen).
                 if (shown == 0 && android.os.SystemClock.uptimeMillis() - screenOffAt > 5000) com.glasslauncher.tv.data.HueSync.leave(settings, settings.hueLeave)
             }

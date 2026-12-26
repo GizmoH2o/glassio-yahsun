@@ -1960,7 +1960,7 @@ private fun AppTile(
                     preview.chunked(3).forEach { row ->
                         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                             row.forEach { e ->
-                                val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.settings.iconPack, app.icons.rev.intValue) { value = app.apps.artwork(e) }
+                                val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.apps.artLook) { value = app.apps.artwork(e) }
                                 Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape((3 * s).dp)).background(Color.White.copy(alpha = 0.06f))) {
                                     IconArt(art, "", app.settings.tileStyle, s * 0.35f)
                                 }
@@ -1970,7 +1970,7 @@ private fun AppTile(
                     }
                 }
             } else {
-                val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, app.settings.iconPack, app.icons.rev.intValue) { value = app.apps.artwork(entry) }
+                val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, app.apps.artLook) { value = app.apps.artwork(entry) }
                 // Colour on focus (Settings › Apps & icons), as in the original Glassio's dock: the icons white at rest,
                 // the selected one in its own colours on the focus plate chosen.
                 if (app.settings.focusColor) {

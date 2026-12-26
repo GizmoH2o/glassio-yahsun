@@ -2253,10 +2253,8 @@ private fun DockTile(
     alwaysLabel: Boolean = false, label: String = entry.label, flat: Boolean = false,
     edges: Set<androidx.compose.ui.focus.FocusDirection> = emptySet(),
 ) {
-    val rev = app.icons.rev.intValue
-    val pack = app.settings.iconPack
     val style = app.settings.tileStyle
-    val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, pack, rev) { value = app.apps.artwork(entry) }
+    val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, app.apps.artLook) { value = app.apps.artwork(entry) }
     val solid = style == "amoled" || style == "bow"
     val colorOnFocus = app.settings.focusColor
     TileFrame(s, radius, moving, label, alwaysLabel, modifier, onFocus, onMoveKey, onClick, onLong, solid, app.settings.tileLift, app.settings.edgeBounce, edges) { focused, r ->
