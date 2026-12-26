@@ -1230,13 +1230,15 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         // Made again each second and as something comes in, not on every frame of a title scrolling by.
         val up = SystemClock.uptimeMillis()
         var n = peekCard
-        if (n == null || n.channel !== ch || peekCardAhead != peekAhead || up - peekCardAt >= 1000) {
+        val shows = view.guideShows.programsOf(ch)
+        if (n == null || n.channel !== ch || peekShows !== shows || peekCardAhead != peekAhead || up - peekCardAt >= 1000) {
             n = peekContent(ch, now)
+            peekShows = shows
             peekCard = n
             peekCardAhead = peekAhead
             peekCardAt = up
         }
-        info.drawPeek(c, n, peekAhead - LivePlayerInfo.firstShown(peekAhead), peekHint, a) { y ->
+        info.drawPeek(c, n, if (shows == null) -1 else peekAhead - LivePlayerInfo.firstShown(peekAhead), peekHint, a) { y ->
             val mid = y - Ui.halfCap(meta)
             box.set(X * k, mid - 22 * k, (X + 78) * k, mid + 22 * k)
             view.drawLogoBare(c, ch, box, 1f, false, true)
@@ -1247,6 +1249,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     }
 
     private var peekCard: LivePlayerInfo.Content? = null
+    /** The shows the card was made from: others (they've come, or changed) and it's made again at once. */
+    private var peekShows: List<Xtream.Program>? = null
     private var peekCardAhead = 0
     private var peekCardAt = 0L
     private var peekHint = ""
@@ -1283,18 +1287,16 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             n.end = p.end
             n.at = now
             n.body = LiveNames.about(live, p.title, if (ep == null) p.about else LiveEpisode.aboutWithout(p.about, p.sub)) ?: ""
-            if (n.pictured) {
-                n.picture = p.icon
-                if (n.picture.isEmpty()) n.picture = known?.backdrop ?: ""
-                if (n.picture.isEmpty()) n.picture = LiveArt.of(live, p, again)
-            }
+            if (n.pictured) n.picture = LiveNextChannels.pictureOf(live, p, known, again)
         }
         val first = LivePlayerInfo.firstShown(peekAhead)
         val row: MutableList<LivePlayerInfo.Later> = ArrayList()
         if (list != null && at >= 0) for (i in at + first until Math.min(list.size, at + first + LivePlayerInfo.PEEK_SHOWS)) row.add(showCard(ch, list[i], i == at))
+        // Its guide still on its way: the row's places, so the card doesn't move when it comes.
+        if (list == null) for (i in 0 until LivePlayerInfo.PEEK_SHOWS) row.add(LivePlayerInfo.Later("", "", "", Runnable { }))
         n.later = row
         peekHint = if (ahead) Ui.tr("OK para lembrar ou gravar   ·   ◀ ▶ outros programas", "OK to remind or record   ·   ◀ ▶ other shows")
-            else if (row.size > 1) Ui.tr("OK para assistir   ·   ▶ mais tarde", "OK to watch   ·   ▶ later shows") else Ui.tr("OK para assistir", "OK to watch")
+            else if (list != null && row.size > 1) Ui.tr("OK para assistir   ·   ▶ mais tarde", "OK to watch   ·   ▶ later shows") else Ui.tr("OK para assistir", "OK to watch")
         return n
     }
 

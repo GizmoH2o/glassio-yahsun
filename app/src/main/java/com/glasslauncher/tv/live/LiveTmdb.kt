@@ -99,6 +99,10 @@ internal object LiveTmdb {
         }
     }
 
+    /** Whether the show called `title` is being looked up right now. */
+    @JvmStatic
+    fun asking(title: String?): Boolean = synchronized(FOUND) { ASKING.contains(LiveArt.name(title)) }
+
     /** TMDB's facts for programme `p`, or null (not found, or asking: `found` runs when it comes). */
     @JvmStatic
     fun of(c: Context, p: Xtream.Program, found: Runnable?): Info? {

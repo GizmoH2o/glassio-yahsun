@@ -239,6 +239,14 @@ class LivePlayerRulesTest {
         assertEquals(0, LivePlayerInfo.nearest(floatArrayOf(), 5f))
     }
 
+    @Test fun `the channels either side are made ready, the way you're going first`() {
+        assertEquals(listOf(6, 7, 4), LiveNextChannels.around(20, 5, 1))
+        assertEquals(listOf(4, 3, 6), LiveNextChannels.around(20, 5, -1))
+        assertEquals(listOf(0, 1, 18), LiveNextChannels.around(20, 19, 1))
+        assertEquals(listOf(1), LiveNextChannels.around(2, 0, 1))
+        assertEquals(emptyList<Int>(), LiveNextChannels.around(1, 0, 1))
+    }
+
     @Test fun `another channel's row slides only once the last of its four is passed`() {
         assertEquals(0, LivePlayerInfo.firstShown(0))
         assertEquals(0, LivePlayerInfo.firstShown(3))

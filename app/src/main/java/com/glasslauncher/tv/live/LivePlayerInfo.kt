@@ -281,7 +281,7 @@ internal class LivePlayerInfo(private val view: LiveView) {
         c.save()
         c.translate(0f, (PEEK_ROW_Y - LATER_Y) * k)
         for (i in n.later.indices) if (i != slot) drawLater(c, n.later[i], X + i * (wide + LATER_GAP), wide, false)
-        if (slot < n.later.size) drawLater(c, n.later[slot], X + slot * (wide + LATER_GAP), wide, true)
+        if (slot in n.later.indices) drawLater(c, n.later[slot], X + slot * (wide + LATER_GAP), wide, true)
         c.restore()
         time.color = SOFT
         c.drawText(hint, X * k, (if (n.later.isEmpty()) PEEK_ROW_Y + 24 else PEEK_ROW_Y + LATER_H + 48) * k, time)

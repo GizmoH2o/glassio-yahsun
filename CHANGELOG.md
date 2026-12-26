@@ -42,6 +42,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: a channel listing a match a day early hid the real one, so a team could show no channel and no Remind me.
 - Fixed: hiding a team's scores works at once.
 - On a show's page, Back from a menu (Remind me, Every episode, Follow, Stream info) returns to the page. The menu of a show on another day says which day.
+- Looking through channels with ▲ ▼ no longer reloads each one: the channels either side are made ready, with their shows and pictures.
 - Fixed: asking by voice for a game, or a reminder for it, said Today for one on another day.
 - Asking by voice for a team's game no longer picks a classic or a replay from years ago when there's a real one coming.
 - Fixed: a long game title ran out of its card at the top right. "What's on tonight?" shows again what OK does.

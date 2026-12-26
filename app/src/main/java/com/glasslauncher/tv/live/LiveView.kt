@@ -258,6 +258,7 @@ internal class LiveView(a: Live) : View(a) {
     @JvmField val listPage = LiveListPage(this)
     /** Each channel's shows. */
     @JvmField val guideShows = LiveGuideShows(this)
+    val nextChannels = LiveNextChannels(this)
     /** A channel's and a show's menus. */
     @JvmField val showMenus = LiveShowMenus(this)
     /** Asked by voice. */
@@ -628,6 +629,7 @@ internal class LiveView(a: Live) : View(a) {
     fun tuned() {
         dip.target = 0f
         if (dip.value > 0.5f) tunedAt = android.os.SystemClock.uptimeMillis()
+        nextChannels.settled()
         invalidate()
     }
 
@@ -1529,7 +1531,9 @@ internal class LiveView(a: Live) : View(a) {
         if (list.isEmpty()) return
         var at = 0
         for (i in 0 until list.size) if (list[i].id == from.id) at = i
-        val next = list[(at + dir + list.size) % list.size]
+        at = (at + dir + list.size) % list.size
+        val next = list[at]
+        nextChannels.ready(list, at, dir)
         guideShows.programs(next)     // its guide, if it isn't here yet
         overlay.peek(next)
         LiveSpeech.say(this, spoken(next))

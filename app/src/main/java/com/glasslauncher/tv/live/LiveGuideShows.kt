@@ -98,6 +98,7 @@ internal class LiveGuideShows(view: LiveView) : LivePart(view) {
             }
             view.postInvalidate()
         }
+        view.nextChannels.arrived(channel)
     }
 
     private fun fetchGuide(channel: Xtream.Channel, had: List<Xtream.Program>?) {
