@@ -1800,6 +1800,27 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     }
     fun liveNote() = Note(if (liveFailed) "Live TV's settings can't be read just now. Close Settings and open it again." else "Reading Live TV's settings…")
     val sources = (pages + listOf(
+        Category("On demand") {
+            val here by androidx.compose.runtime.produceState(true) { value = kotlinx.coroutines.withContext(Dispatchers.IO) { com.glasslauncher.tv.live.VodCatalog.has(ctx) } }
+            val ways = listOf("button" to "Show a button", "auto" to "By itself", "off" to "Off")
+            fun skip(name: String, about: String, which: String) = Adjust(name, about, { ways.firstOrNull { it.first == st.vodSkip(which) }?.second ?: ways[0].second },
+                { st.setVodSkip(which, cycle(ways.map { w -> w.first }, st.vodSkip(which), it)) }, { ways.map { it.second } })
+            if (!here) listOf(Note("No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens."))
+            else buildList {
+                add(Toggle("On demand from your provider", "Films and series in your IPTV provider's library, beside Nuvio and Stremio on More info and in the TV guide", { st.onDemand }, { st.onDemand = it }))
+                add(Toggle("Save progress to Stremio and Nuvio", "Where you stopped and what you finished on demand, in the accounts you're signed in to", { st.vodTrack }, { st.vodTrack = it }))
+                add(Toggle("Play the next episode", "By itself as one ends. Off: it asks first", { st.vodAutoplay }, { st.vodAutoplay = it }))
+                val counts = listOf(0, 2, 3, 4, 5)
+                fun said(n: Int) = if (n == 0) "Never" else "$n episodes"
+                add(Adjust("Are you still watching?", "Asked after this many episodes in a row with no button pressed", { said(st.vodStill) }, { st.vodStill = cycle(counts, st.vodStill, it) }, { counts.map(::said) }))
+                add(skip("Skip intros", "The opening of an episode or a film", "Intro"))
+                add(skip("Skip recaps", "Previously on…", "Recap"))
+                add(skip("Skip outros", "An episode's ending and its preview of the next", "Outro"))
+                add(skip("Skip end credits", "A film's credits, on to any scene after them", "Credits"))
+                add(Toggle("Anime skip times", "Openings and endings of anime, looked up in AniSkip too", { st.vodSkipAnime }, { st.vodSkipAnime = it }))
+                add(Note("Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows."))
+            }
+        },
         Category("Look & motion") {
             buildList {
                 add(Adjust("Language", "Glassio and Live TV. Auto follows the TV's language",

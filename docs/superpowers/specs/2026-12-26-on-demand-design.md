@@ -54,6 +54,15 @@ codecs, and whether avi plays.
   else the episode list.
 - **Player:** seek, resume or start over, length, sound tracks, subtitles, next episode (card near the end). No channel
   keys, buffer or go live. Back returns to where it was opened.
+- **Skipping (asked for on 2026-12-26):** a button for the opening, the recap, an episode's ending (with its preview of
+  the next) and a film's credits, each "Show a button" (at first), "By itself" or "Off" in the settings. By itself, it
+  shows "Watch intro" for a few seconds, to go back. The times come from TheIntroDB, then IntroDB, and AniSkip for
+  anime (its own switch); a time marked on a file more than 20 s longer or shorter than this one isn't used. Only the
+  title's public id, its season, episode and length are sent. None known: no button.
+- **Next episode:** a card counts down 10 s from the credits, or shows for the last 30 s when they aren't marked. Off
+  in the settings: it asks and waits.
+- **Are you still watching?** After 3 episodes in a row with no button pressed (2 to 5, or never), it pauses and asks;
+  after 5 minutes with no answer it closes, the place kept.
 - **One stream at a time:** Live TV's stream stops first. When recordings hold the account's streams, it says which.
   Failures say whether it was the connection limit, a missing file or a format the TV can't play.
 - **Tracking:** position on pause, on leaving and once a minute; finished at 92%, as Continue Watching counts it. To
@@ -61,8 +70,9 @@ codecs, and whether avi plays.
   account, or no IMDb id, it stays on the TV only.
 - **Continue Watching:** one card a title; watched last on demand, OK resumes on demand.
 - **Parental:** Live TV's age lock and PIN, by TMDB's age; Kids mode offers only what it already shows.
-- **Settings:** "On demand from your provider", on by default, shown only when the provider has a library. In backups;
-  the index isn't.
+- **Settings:** their own group, "On demand", in My List and catalogs: the provider's library on or off, progress to the
+  accounts, the next episode, still watching, and each kind of skip. With no library it says so. In backups; the index
+  isn't.
 - **Playlists:** Xtream, and films and series inside M3U lists (tested with sample files only). MAG portals left out:
   none to test with. Trakt and Simkl aren't written to.
 

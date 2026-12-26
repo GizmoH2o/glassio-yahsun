@@ -96,7 +96,7 @@ internal object LiveLogos {
     }
 
     /** Mostly see-through, and what's drawn is dark (sampled on a grid). */
-    private fun dark(b: Bitmap): Boolean {
+    fun dark(b: Bitmap): Boolean {
         val w = b.width
         val h = b.height
         var seen = 0

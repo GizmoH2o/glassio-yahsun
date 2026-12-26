@@ -754,9 +754,7 @@ internal class LiveView(a: Live) : View(a) {
             floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
         LiveTheme.overVideo { overlay.size(k, w, h) }
         styledWith = LiveTheme.loads
-        subtitles.subtitlePaint = null
-        subtitles.sampleLayout = null
-        subtitles.subtitleLayout = null
+        subtitles.captionsChanged()
         guideCells.gTitle = null     // the guide's paints, for the new size
         listPage.lName = null      // and the list's
         settings.size(k)

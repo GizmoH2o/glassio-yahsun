@@ -220,7 +220,7 @@ fun UpNextHost(app: com.glasslauncher.tv.GlassApp, s: Float, restore: androidx.c
                         val now = System.currentTimeMillis()
                         Handoff.inARow = if (c.upNext && now - Handoff.inARowAt < 3 * 3_600_000L) Handoff.inARow + 1 else if (c.upNext) 1 else 0
                         Handoff.inARowAt = now
-                        card = null; NuvioLaunch.play(ctx, app.settings, app.http, c)
+                        card = null; com.glasslauncher.tv.data.VodCards.play(app, ctx, c)
                     }
                     DsButton(if (still) "Done for now" else "Not now", s) { if (still) Handoff.inARow = 0; card = null; backTo++ }
                 }

@@ -187,6 +187,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     lateinit var weather: com.glasslauncher.tv.data.Weather; private set
     lateinit var updater: com.glasslauncher.tv.data.Updater; private set
     lateinit var library: com.glasslauncher.tv.data.Library; private set
+    /** What's played on demand, to Continue Watching and the accounts. */
+    val vodSync by lazy { com.glasslauncher.tv.data.VodSync(this) }
     /** The home screen's library rows: Airing this week, Movies, Series, and Continue Watching's new episodes. */
     lateinit var shelf: com.glasslauncher.tv.data.HomeShelf; private set
     lateinit var recs: com.glasslauncher.tv.data.Recs
@@ -286,6 +288,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         catalogs.stremioAccount = { library.stremio.addons() }
         cw.nuvio = library.nuvio
         cw.stremio = library.stremio
+        cw.vod = vodSync
         library.onNuvioConnected = { cw.syncNuvioNow() }
         library.onStremioConnected = { cw.syncStremioNow() }
         shelf = com.glasslauncher.tv.data.HomeShelf(settings, http, library, cw, scope).also { it.start() }

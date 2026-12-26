@@ -264,6 +264,12 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         val labels: MutableList<String> = java.util.ArrayList(labels)
         val icons: MutableList<String> = java.util.ArrayList(icons)
         val actions: MutableList<Runnable> = java.util.ArrayList(actions)
+        VodOpen.of(context, p)?.let { v ->
+            val at = if (icons.firstOrNull() == "play") 1 else 0      // beside watching it
+            labels.add(at, Ui.tr("Assistir sob demanda", "Watch on demand"))
+            icons.add(at, "tv")
+            actions.add(at, Runnable { VodOpen.play(context, v) })
+        }
         labels.add(Ui.tr("Mais informações", "More info"))
         icons.add("info")
         actions.add(Runnable {
@@ -422,6 +428,16 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         })
     }
 
+    /** OK going down on a show in the guide: whether it's on demand is looked up, for the menu or page it opens. */
+    fun prepare() {
+        if (view.guidePage.gCol != 1) return
+        val channel = view.guidePage.guideChannels().getOrNull(view.guidePage.gRow) ?: return
+        if (channel.smart) return
+        val list = view.guideShows.programs(channel)
+        val at = programAt(list, view.guidePage.gTime)
+        if (at >= 0) VodOpen.prepare(context, list!![at])
+    }
+
     /**
      * OK held in the guide: on the show on now of a channel with catch-up, a choice of starting it over or the
      * favorites; anywhere else, straight in or out of the favorites.
@@ -527,6 +543,11 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                 }
                 openShowPage(channel, p!!, pl, pi, pa)
             })
+            VodOpen.of(c, p)?.let { v ->
+                labels.add(1, Ui.tr("Assistir sob demanda", "Watch on demand"))
+                icons.add(1, "tv")
+                actions.add(1, Runnable { VodOpen.play(c, v) })
+            }
         }
         labels.add(if (Xtream.isFavorite(lineup, channel.id)) Ui.tr("Tirar dos favoritos", "Remove from favorites")
         else Ui.tr("Pôr nos favoritos", "Add to favorites"))

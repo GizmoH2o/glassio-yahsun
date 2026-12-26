@@ -2147,3 +2147,31 @@ On the music page. White or black turn the other way round when selected	Na pág
 Shuffle	Aleatório
 Previous	Anterior
 Stop	Parar
+On demand	Sob demanda
+Watch on demand	Assistir sob demanda
+On demand from your provider	Sob demanda do seu provedor
+Films and series in your IPTV provider's library, beside Nuvio and Stremio on More info and in the TV guide	Filmes e séries do seu provedor de IPTV, ao lado do Nuvio e do Stremio em Mais informações e no guia de TV
+Save progress to Stremio and Nuvio	Salvar o progresso no Stremio e no Nuvio
+Where you stopped and what you finished on demand, in the accounts you're signed in to	Onde você parou e o que terminou, nas contas conectadas
+Play the next episode	Reproduzir o próximo episódio
+By itself as one ends. Off: it asks first	Sozinho quando um termina. Desligado: pergunta antes
+Are you still watching?	Ainda está assistindo?
+Asked after this many episodes in a row with no button pressed	Pergunta depois desta quantidade de episódios seguidos sem apertar nada
+2 episodes	2 episódios
+3 episodes	3 episódios
+4 episodes	4 episódios
+5 episodes	5 episódios
+Skip intros	Pular aberturas
+The opening of an episode or a film	A abertura de um episódio ou filme
+Skip recaps	Pular resumos
+Previously on…	Anteriormente em…
+Skip outros	Pular encerramentos
+An episode's ending and its preview of the next	O fim de um episódio e a prévia do próximo
+Skip end credits	Pular créditos finais
+A film's credits, on to any scene after them	Os créditos de um filme, até a cena depois deles, se houver
+Show a button	Mostrar um botão
+By itself	Sozinho
+Anime skip times	Tempos de pulo para anime
+Openings and endings of anime, looked up in AniSkip too	Aberturas e encerramentos de anime, buscados também no AniSkip
+Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	Os tempos de pulo são feitos por espectadores do TheIntroDB, IntroDB e AniSkip: onde não há, nenhum botão aparece.
+No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Ainda não há filmes nem séries do seu provedor de IPTV. São buscados uma vez por dia, ao abrir a TV ao vivo.

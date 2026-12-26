@@ -20,7 +20,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.speech.RecognizerIntent
-import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
@@ -35,7 +34,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
@@ -44,13 +42,8 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioCapabilities
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -67,7 +60,6 @@ import java.util.IdentityHashMap
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import java.util.function.Predicate
@@ -131,18 +123,6 @@ internal class Live : Activity() {
         private const val STARVED_MS = 6_000L
         private const val MAX_RECONNECTS = 4
 
-        /** The HTTP status the server answered with, when that's what failed (else 0). */
-        private fun httpStatus(e: Throwable): Int {
-            var t: Throwable? = e
-            while (t != null) {
-                if (t is HttpDataSource.InvalidResponseCodeException) {
-                    return t.responseCode
-                }
-                t = t.cause
-            }
-            return 0
-        }
-
         /** The freeze watch runs once per process (CrashLog). */
         private var freezesWatched = false
 
@@ -198,10 +178,10 @@ internal class Live : Activity() {
             return if (recordings > 0 && max > 0 && recordings + 1 == max) Math.max(0, gap - sinceClosed) else 0
         }
 
-        private val RATES = floatArrayOf(24f, 25f, 30f, 48f, 50f, 60f)
 
         /** A cue that is a picture with a place of its own (DVB, PGS); null for the rest. */
-        private fun picture(cue: Cue): LiveSubtitles.Picture? {
+        @JvmStatic
+        fun picture(cue: Cue): LiveSubtitles.Picture? {
             val b = cue.bitmap ?: return null
             if (b.width <= 0 || b.height <= 0) return null
             val wide = if (cue.size == Cue.DIMEN_UNSET) 0.8f else cue.size
@@ -211,10 +191,6 @@ internal class Live : Activity() {
             else LiveSubtitlePlace.span(cue.line, cue.lineAnchor, tall)
             return LiveSubtitles.Picture(b, floatArrayOf(x[0], y[0], x[1], y[1]))
         }
-
-        private fun track(f: Format): LiveTrackNames.Track = LiveTrackNames.Track(f.label, f.language,
-            MimeTypes.APPLICATION_CEA608 == f.sampleMimeType || MimeTypes.APPLICATION_CEA708 == f.sampleMimeType,
-            f.channelCount, f.roleFlags and C.ROLE_FLAG_DESCRIBES_VIDEO != 0)
 
         /** How long the channel on has been watched (LiveWatchTime): every half minute it plays. */
         private const val COUNT_S = 30
@@ -467,7 +443,7 @@ internal class Live : Activity() {
 
         override fun onPlayerError(e: PlaybackException) {
             // The connection broke: the home's own, or the provider's? Asked first, unless it was just now.
-            if (recordingFile == null && playing != null && e.errorCode in 2000..2003 && httpStatus(e) <= 0 && !LiveNet.known()) {
+            if (recordingFile == null && playing != null && e.errorCode in 2000..2003 && LivePlayers.httpStatus(e) <= 0 && !LiveNet.known()) {
                 val mine = startId
                 val asked = playing
                 val past = catchup
@@ -481,13 +457,13 @@ internal class Live : Activity() {
         }
 
         private fun failed(e: PlaybackException) {
-            if (recordingFile == null && playing != null && httpStatus(e) <= 0 && LiveNet.down()) {
+            if (recordingFile == null && playing != null && LivePlayers.httpStatus(e) <= 0 && LiveNet.down()) {
                 AppLog.w("live: " + playing!!.name + ": the home's own connection is down")
                 waitForNet()
                 return
             }
             // Never the address: it carries the login. The server's answer, when it turned the stream down.
-            val status = httpStatus(e)
+            val status = LivePlayers.httpStatus(e)
             AppLog.w("live: " + e.errorCodeName + (if (status > 0) " (HTTP $status)" else "") + " on " + format +
                 (if (playing == null) "" else ", " + playing!!.name))
             if (e.errorCode != PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && wasReady) noteStop()
@@ -551,8 +527,7 @@ internal class Live : Activity() {
                 tuneAt = 0
             }
             view.tuned()   // the picture is there: it fades in from black
-            measuredFps = 0f        // another stream: its rate counted again
-            fpsFrames = -1
+            frameRate.reset()        // another stream: its rate counted again
             matchFrameRate()
         }
 
@@ -1369,18 +1344,9 @@ internal class Live : Activity() {
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(20_000)
             .setTransferListener(speedWatch)
-        // Audio passthrough off: Dolby and DTS are decoded here (as if the TV took only PCM) rather than sent on.
-        val passthrough = LiveOptions.passthrough(this)
-        val renderers = object : DefaultRenderersFactory(this) {
-            override fun buildAudioSink(c: Context, floatOutput: Boolean, playbackParams: Boolean): AudioSink? {
-                if (passthrough) return super.buildAudioSink(c, floatOutput, playbackParams)
-                return DefaultAudioSink.Builder(c).setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
-                    .setEnableFloatOutput(floatOutput).setEnableAudioTrackPlaybackParams(playbackParams).build()
-            }
-        }.setEnableDecoderFallback(true)
         val tracks = DefaultTrackSelector(this)
         trackSelector = tracks
-        tracks.setParameters(subtitlePrefs(tracks.buildUponParameters()
+        tracks.setParameters(LivePlayers.subtitles(tracks.buildUponParameters()
             .setTunnelingEnabled(LiveOptions.tunneling(this)),
             LiveOptions.subtitles(this)).setPreferredAudioLanguage(audioPref()))
         // A TS stream's closed captions (CEA-608, in the video, as US channels send them) show as a subtitle track
@@ -1390,7 +1356,7 @@ internal class Live : Activity() {
                 .setSampleMimeType(MimeTypes.APPLICATION_CEA608).setAccessibilityChannel(1)
                 .setLabel(Ui.tr("Legendas (CC)", "Closed captions")).build()))
         loadGuard = LiveOptions.loadControl(LiveOptions.buffer(this))
-        val p = ExoPlayer.Builder(this, renderers)
+        val p = ExoPlayer.Builder(this, LivePlayers.renderers(this))
             .setMediaSourceFactory(DefaultMediaSourceFactory(LiveGrowingSource.Factory(
                 Xtream.resolving(this, DefaultDataSource.Factory(this, http)), BooleanSupplier { catchupGrowing() }), extractors!!))
             .setTrackSelector(tracks)
@@ -2205,7 +2171,7 @@ internal class Live : Activity() {
         val a = pl.audioFormat
         if (v != null) {
             b.append(Ui.tr("Imagem", "Picture")).append(": ").append(v.width).append(" × ").append(v.height)
-            val fps = if (v.frameRate > 0) v.frameRate else measuredFps
+            val fps = if (v.frameRate > 0) v.frameRate else frameRate.measured
             if (fps > 0) b.append("  ·  ").append(Math.round(fps)).append(" fps")
             if (v.sampleMimeType != null) b.append("  ·  ").append(v.sampleMimeType!!.substring(v.sampleMimeType!!.indexOf('/') + 1).uppercase(Locale.ROOT))
         }
@@ -2562,55 +2528,14 @@ internal class Live : Activity() {
             setDisplayMode(0)
             return
         }
-        val f = pl.videoFormat
-        val fps = if (f != null && f.frameRate > 0) f.frameRate else measuredFps     // the stream's own, else counted
+        val fps = frameRate.of(pl)
         if (fps <= 0) return
-        val d = windowManager.defaultDisplay
-        val now = d.mode
-        var best: Display.Mode? = null
-        for (m in d.supportedModes) {
-            if (m.physicalWidth != now.physicalWidth || m.physicalHeight != now.physicalHeight) continue
-            val times = (m.refreshRate / fps).toDouble()
-            val whole = Math.round(times).toDouble()
-            if (whole < 1 || Math.abs(times - whole) > 0.01 * whole) continue
-            if (best == null || m.refreshRate < best.refreshRate) best = m
-        }
+        val best = LivePlayers.mode(windowManager.defaultDisplay, fps)
         if (best != null) setDisplayMode(best.modeId)
         AppLog.w("live: video " + fps + " fps, screen " + (if (best == null) "kept" else best.refreshRate.toString() + " Hz"))
     }
 
-    /**
-     * The video's frame rate as counted from the frames shown (most live streams don't say theirs), rounded to the
-     * usual rates; 0 till it's known. And the count it was measured from.
-     */
-    private var measuredFps = 0f
-    private var fpsFrames: Long = -1
-    private var fpsSince: Long = 0
-
-    /** Every few seconds while it plays: the frames shown since the last look give the rate (a stall is no rate). */
-    private fun measureFps() {
-        val dc = if (player == null) null else player!!.videoDecoderCounters
-        if (dc == null || player!!.playbackState != Player.STATE_READY || !player!!.isPlaying) {
-            fpsFrames = -1
-            return
-        }
-        dc.ensureUpdated()
-        val frames = dc.renderedOutputBufferCount.toLong()
-        val up = SystemClock.uptimeMillis()
-        if (fpsFrames >= 0 && up - fpsSince >= 1500 && frames > fpsFrames) {
-            val seen = (frames - fpsFrames) * 1000f / (up - fpsSince)
-            var rate = 0f
-            for (r in RATES) if (Math.abs(seen - r) <= r * 0.04f) rate = r
-            if (rate > 0 && rate != measuredFps) {
-                val first = measuredFps <= 0
-                measuredFps = rate
-                val f = player!!.videoFormat
-                if (first && (f == null || f.frameRate <= 0)) matchFrameRate()       // auto frame rate, now it's known
-            }
-        }
-        fpsFrames = frames
-        fpsSince = up
-    }
+    private val frameRate = LivePlayers.Fps()
 
     /** The screen mode this window asks for (0: the TV's own). */
     private fun setDisplayMode(id: Int) {
@@ -2646,7 +2571,7 @@ internal class Live : Activity() {
             out.add(LiveBadgeArt.Tag(LiveBadgeArt.resolutionId(lines),
                 if (lines >= 2000) "4K" else if (lines >= 1400) "1440p" else if (lines >= 1000) "1080p" else if (lines >= 700) "720p" else "SD"))
             // The video's frame rate: the stream's own, else counted.
-            val fps = if (v.frameRate > 0) v.frameRate else measuredFps
+            val fps = if (v.frameRate > 0) v.frameRate else frameRate.measured
             if (fps > 0) out.add(LiveBadgeArt.Tag("", (if (Math.abs(fps - Math.round(fps)) < 0.05f) Math.round(fps).toString()
             else String.format(Locale.ROOT, "%.2f", fps)) + " FPS"))
             if (MimeTypes.VIDEO_H265 == v.sampleMimeType) out.add(LiveBadgeArt.Tag(LiveBadgeArt.videoId(v.sampleMimeType), "HEVC"))
@@ -2677,14 +2602,7 @@ internal class Live : Activity() {
     }
 
     /** The tracks of `type` (C.TRACK_TYPE_AUDIO or TEXT) the TV can play, by name (language, or a number). */
-    fun trackNames(type: Int): MutableList<String> {
-        val out: MutableList<LiveTrackNames.Track> = ArrayList()
-        for (g in player?.currentTracks?.groups ?: return ArrayList()) {
-            if (g.type != type) continue
-            for (i in 0 until g.length) if (g.isTrackSupported(i)) out.add(track(g.getTrackFormat(i)))
-        }
-        return LiveTrackNames.names(out)
-    }
+    fun trackNames(type: Int): MutableList<String> = LivePlayers.names(player, type)
 
     private val captionWatch = LiveCaptionWatch()
 
@@ -2706,30 +2624,7 @@ internal class Live : Activity() {
     fun tracksKnown(): Boolean = player?.currentTracks?.isEmpty == false
 
     /** Which of trackNames(type) plays, or -1 (none: subtitles off). */
-    fun selectedTrack(type: Int): Int {
-        val pl = player ?: return -1
-        var n = 0
-        for (g in pl.currentTracks.groups) {
-            if (g.type != type) continue
-            for (i in 0 until g.length) {
-                if (!g.isTrackSupported(i)) continue
-                if (g.isTrackSelected(i)) return n
-                n++
-            }
-        }
-        return -1
-    }
-
-    /**
-     * Subtitles on (the TV's language, else English, else one with no language: closed captions) or off, for every
-     * stream from now on.
-     */
-    private fun <B : TrackSelectionParameters.Builder> subtitlePrefs(p: B, on: Boolean): B {
-        val l = Locale.getDefault()
-        p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !on)
-        if (on) p.setPreferredTextLanguages(l.language, "en").setSelectUndeterminedTextLanguage(true)
-        return p
-    }
+    fun selectedTrack(type: Int): Int = LivePlayers.selected(player, type)
 
     /** The audio language every stream starts in when it has it (null: the stream's own choice). */
     private fun audioPref(): String? {
@@ -2749,7 +2644,7 @@ internal class Live : Activity() {
     fun setSubtitlesOn(on: Boolean) {
         LiveOptions.setSubtitles(this, on)
         val pl = player ?: return
-        pl.trackSelectionParameters = subtitlePrefs(pl.trackSelectionParameters.buildUpon()
+        pl.trackSelectionParameters = LivePlayers.subtitles(pl.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT), on).build()
         if (!on) view.subtitles.clear()
     }
@@ -2760,7 +2655,7 @@ internal class Live : Activity() {
         val p = pl.trackSelectionParameters.buildUpon()
         if (type == C.TRACK_TYPE_TEXT) {
             LiveOptions.setSubtitles(this, index >= 0)
-            subtitlePrefs(p, index >= 0)
+            LivePlayers.subtitles(p, index >= 0)
             main.removeCallbacks(captionCheck)
             if (index >= 0) {
                 captionWatch.asked()
@@ -2772,30 +2667,21 @@ internal class Live : Activity() {
             view.subtitles.clear()
             return
         }
-        var n = 0
-        for (g in pl.currentTracks.groups) {
-            if (g.type != type) continue
-            for (i in 0 until g.length) {
-                if (!g.isTrackSupported(i)) continue
-                if (n++ == index) {
-                    // An audio track with a language: that language from now on, on every channel that has it.
-                    val lang = g.getTrackFormat(i).language
-                    val clean = LiveTrackNames.clean(lang)
-                    if (type == C.TRACK_TYPE_AUDIO && lang != null && !clean.isEmpty()) {
-                        LiveOptions.setAudioLanguage(this, clean)
-                        p.setPreferredAudioLanguage(clean)
-                        if (playing != null && LiveOptions.keepChannelTracks(this)) LiveOptions.setChannelAudio(this, playing!!.id, lang)
-                    }
-                    if (type == C.TRACK_TYPE_TEXT && playing != null && LiveOptions.keepChannelTracks(this) &&
-                        lang != null && !lang.isEmpty() && lang != "und") {
-                        LiveOptions.setChannelText(this, playing!!.id, lang)
-                    }
-                    pl.trackSelectionParameters = p.setTrackTypeDisabled(type, false)
-                        .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)).build()
-                    return
-                }
-            }
+        val (group, i) = LivePlayers.at(pl, type, index) ?: return
+        // An audio track with a language: that language from now on, on every channel that has it.
+        val lang = group.getFormat(i).language
+        val clean = LiveTrackNames.clean(lang)
+        if (type == C.TRACK_TYPE_AUDIO && lang != null && !clean.isEmpty()) {
+            LiveOptions.setAudioLanguage(this, clean)
+            p.setPreferredAudioLanguage(clean)
+            if (playing != null && LiveOptions.keepChannelTracks(this)) LiveOptions.setChannelAudio(this, playing!!.id, lang)
         }
+        if (type == C.TRACK_TYPE_TEXT && playing != null && LiveOptions.keepChannelTracks(this) &&
+            lang != null && !lang.isEmpty() && lang != "und") {
+            LiveOptions.setChannelText(this, playing!!.id, lang)
+        }
+        pl.trackSelectionParameters = p.setTrackTypeDisabled(type, false)
+            .setOverrideForType(TrackSelectionOverride(group, i)).build()
     }
 
     /** The full guide, when it's on and old (or now: the settings' Update now); the guide reads the new one after. */
@@ -3297,7 +3183,7 @@ internal class Live : Activity() {
                     view.restyle()
                 }
             }
-            measureFps()
+            if (frameRate.look(player)) matchFrameRate()       // auto frame rate, now it's known
             if (player == null || playing == null || shifted() || recordingFile != null || askingRating || !player!!.playWhenReady) return
             val pl = player!!
             val up = SystemClock.uptimeMillis()

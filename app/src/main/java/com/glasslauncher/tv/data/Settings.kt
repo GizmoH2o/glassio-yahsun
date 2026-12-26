@@ -638,6 +638,18 @@ class Settings(private val ctx: Context) {
     var cwStills: Boolean get() = b("cwStills", true); set(v) = putB("cwStills", v)
     /** Continue Watching: the next episode takes the place of one you finished. */
     var cwUpNext: Boolean get() = b("cwUpNext", true); set(v) = putB("cwUpNext", v)
+
+    // On demand, from the IPTV provider. Live TV's process reads these (VodCatalog.prefs).
+    var onDemand: Boolean get() = b("onDemand", true); set(v) = putB("onDemand", v)
+    var vodAutoplay: Boolean get() = b("vodAutoplay", true); set(v) = putB("vodAutoplay", v)
+    /** "Are you still watching?" after this many episodes by themselves; 0: never. */
+    var vodStill: Int get() = i("vodStill", 3); set(v) = putI("vodStill", v)
+    /** What's done with an opening, a recap, an episode's ending, a film's credits: "off", "button", "auto". */
+    fun vodSkip(which: String): String = s("vodSkip$which", "button")
+    fun setVodSkip(which: String, v: String) = putS("vodSkip$which", v)
+    /** What's played on demand kept in the Stremio and Nuvio accounts too. */
+    var vodTrack: Boolean get() = b("vodTrack", true); set(v) = putB("vodTrack", v)
+    var vodSkipAnime: Boolean get() = b("vodSkipAnime", true); set(v) = putB("vodSkipAnime", v)
     /** Continue Watching: Live TV's past shows you left partway join the row. */
     var cwCatchup: Boolean get() = b("cwCatchup", true); set(v) = putB("cwCatchup", v)
     /** Continue Watching: other video apps' switches ("pkg" on, "-pkg" off; AppsWatching.isOn). */

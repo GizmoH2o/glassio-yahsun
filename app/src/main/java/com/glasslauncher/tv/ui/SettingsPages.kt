@@ -24,7 +24,7 @@ object SettingsPages {
     const val MENU = "Menu & themes"; const val MY_LIST = "My List"; const val CATALOG = "Catalogs"; const val CONTINUE = "Continue Watching"
     const val HISTORY = "Watch history"; const val SIGN_INS = "Nuvio, Stremio & Home Assistant"; const val SAVER = "Screensaver"
     const val DEVICE = "System"; const val CAMERAS = "Cameras"; const val MUSIC = "Music"; const val BUTTONS = "Remote mapping"
-    const val HUE = "Hue lights"; const val SPEED = "Performance"; const val ABOUT = "About"; const val LIVE = "Live TV"
+    const val HUE = "Hue lights"; const val SPEED = "Performance"; const val ABOUT = "About"; const val LIVE = "Live TV"; const val VOD = "On demand"
 
     // Groups other screens open by name.
     const val PHONE = "Phone remote"
@@ -75,6 +75,7 @@ object SettingsPages {
             Group("Lists shown in My List", listOf("Trakt watchlist in My List", "Nuvio library", "Stremio library")),
             Group("What + saves to", listOf("Save to the Nuvio library too", "Save to the Stremio library too", "Save to the Trakt watchlist too")),
             One(SIGN_INS, "Open titles in"),
+            Group("On demand", listOf("On demand from your provider", "Play the next episode", "Are you still watching?", "Skip intros", "Skip end credits")),
             Group("Watch history", listOf("What you're watching", "The episodes you finished")),
         )),
         Page("Family", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17.5 14c2.3.5 3.5 2.5 3.5 6", Preview.NONE, listOf(
@@ -178,7 +179,7 @@ object SettingsPages {
             HOME_BUTTON to listOf("Open Glassio when the TV starts", "Replace Google TV's home", "Home button opens Glassio", "Back from standby: Glassio", "Turn on the accessibility service",
                 "Turn it on with ADB", "Choose default home app", "TV access (ADB):"),
         )),
-        CAMERAS to Src("Cameras"), MUSIC to Src("Music"), BUTTONS to Src("Buttons"), HUE to Src("Hue lights"), SPEED to Src("Performance"), ABOUT to Src("Updates and about"),
+        VOD to Src("On demand"), CAMERAS to Src("Cameras"), MUSIC to Src("Music"), BUTTONS to Src("Buttons"), HUE to Src("Hue lights"), SPEED to Src("Performance"), ABOUT to Src("Updates and about"),
     )
 
     val SOURCES: Set<String> = PLACES.keys

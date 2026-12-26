@@ -1030,6 +1030,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             if (e.repeatCount == 0) {
                 view.okDown = true
                 view.okHeld = false
+                showMenus.prepare()
             } else if (view.okDown && !view.okHeld) {
                 view.okHeld = true
                 showMenus.heldOk(false)

@@ -22,10 +22,14 @@ object VodCatalog {
 
     private fun file(c: Context, list: String): File = File(File(c.filesDir, DIR), Xtream.accountId(c) + "-" + list + ".idx")
 
-    /** Settings › Live TV › On demand from your provider. */
+    /** Home's settings, as they are now (it writes them in a process of its own). */
     @Suppress("DEPRECATION")
     @JvmStatic
-    fun on(c: Context): Boolean = c.applicationContext.getSharedPreferences("glass", Context.MODE_MULTI_PROCESS).getBoolean("onDemand", true)
+    fun prefs(c: Context): android.content.SharedPreferences = c.applicationContext.getSharedPreferences("glass", Context.MODE_MULTI_PROCESS)
+
+    /** Settings › My List and catalogs › On demand. */
+    @JvmStatic
+    fun on(c: Context): Boolean = prefs(c).getBoolean("onDemand", true)
 
     /** Whether the playlist in use has films or series on demand (so far as it's known). */
     @JvmStatic

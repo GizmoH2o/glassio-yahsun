@@ -16,7 +16,7 @@ import java.net.URL
  */
 class StremioAccount(ctx: Context) {
     private val sp = ctx.getSharedPreferences("glass_stremio", Context.MODE_PRIVATE)
-    private val api = "https://api.strem.io/api/"
+    private val api get() = AccountsTest.base?.plus("/stremio/") ?: "https://api.strem.io/api/"
     private val link = "https://link.stremio.com/api/v2/"
 
     val connected: Boolean get() = authKey.isNotBlank()
@@ -168,16 +168,51 @@ class StremioAccount(ctx: Context) {
         if (item == null) {
             if (!add) return true
             val now = iso(System.currentTimeMillis())
-            return put(JSONObject().put("_id", id).put("name", name.ifBlank { "Untitled" }).put("type", if (type == "movie") "movie" else "series")
-                .put("poster", poster.ifBlank { JSONObject.NULL }).put("posterShape", "poster").put("removed", false).put("temp", false)
-                .put("_ctime", now).put("state", freshState())
-                .put("behaviorHints", JSONObject().put("defaultVideoId", JSONObject.NULL).put("featuredVideoId", JSONObject.NULL).put("hasScheduledVideos", false)))
+            return put(newItem(id, type, name, poster, now))
         }
         if (add == (!item.optBoolean("removed") && !item.optBoolean("temp"))) return true
         item.put("removed", !add)
         if (add) item.put("temp", false)
         put(item)
     }.getOrElse { Glog.w("Stremio library change", it); false }
+
+    private fun newItem(id: String, type: String, name: String, poster: String, now: String) =
+        JSONObject().put("_id", id).put("name", name.ifBlank { "Untitled" }).put("type", if (type == "movie") "movie" else "series")
+            .put("poster", poster.ifBlank { JSONObject.NULL }).put("posterShape", "poster").put("removed", false).put("temp", false)
+            .put("_ctime", now).put("state", freshState())
+            .put("behaviorHints", JSONObject().put("defaultVideoId", JSONObject.NULL).put("featuredVideoId", JSONObject.NULL).put("hasScheduledVideos", false))
+
+    /**
+     * Where a film or an episode is, as Stremio's own player saves it in the title's library item (a title not in the
+     * Library gets one that's only being watched, as Stremio's does). Watched to its end: once more, its episode's bit
+     * set among [videos] (the series', in Stremio's order), and the series on to its next. Something watched on another
+     * device since stays. Whether it's settled, false to try again.
+     */
+    fun setProgress(p: WatchPoint, videos: List<StremioWatched.Video>, name: String, poster: String, now: Long): Boolean = runCatching {
+        val had = items(listOf(p.imdb)) ?: return false
+        val item = had.firstOrNull { it.optString("_id") == p.imdb } ?: newItem(p.imdb, p.type, name, poster, iso(now)).put("removed", true)
+        val s = item.optJSONObject("state") ?: freshState().also { item.put("state", it) }
+        if (ms(s.optString("lastWatched")) > p.time + 1000) return true
+        if (s.optString("video_id") != p.key) s.put("video_id", p.key).put("overallTimeWatched", s.optLong("overallTimeWatched") + s.optLong("timeWatched"))
+            .put("timeWatched", 0).put("flaggedWatched", 0)
+        s.put("lastWatched", iso(p.time)).put("timeWatched", s.optLong("timeWatched") + p.spent).put("timeOffset", p.at.coerceAtLeast(1)).put("duration", p.length)
+        if (p.done) {
+            if (s.optInt("flaggedWatched") == 0) s.put("flaggedWatched", 1).put("timesWatched", s.optInt("timesWatched") + 1)
+            s.put("timeOffset", 0)
+            val at = videos.indexOfFirst { it.id == p.key }
+            if (at >= 0) {
+                val ids = videos.map { it.id }
+                StremioWatched.read(s.optString("watched"), ids)?.let { it[at] = true; s.put("watched", StremioWatched.write(it, ids)) }
+                videos.drop(at + 1).firstOrNull { it.season > 0 && it.released in 1..now }?.let { next ->
+                    s.put("video_id", next.id).put("timeOffset", 1).put("overallTimeWatched", s.optLong("overallTimeWatched") + s.optLong("timeWatched"))
+                        .put("timeWatched", 0).put("flaggedWatched", 0)
+                }
+            }
+        }
+        if (item.optBoolean("temp") && s.optInt("timesWatched") == 0) item.put("removed", true)
+        if (item.optBoolean("removed")) item.put("temp", true)
+        put(item)
+    }.getOrElse { Glog.w("Stremio progress", it); false }
 
     /** Takes a title out of what's being watched (Continue Watching here, so in Stremio too): back to its start. */
     fun rewind(id: String): Boolean = runCatching {

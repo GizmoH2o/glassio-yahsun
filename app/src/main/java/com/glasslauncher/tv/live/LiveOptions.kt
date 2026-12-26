@@ -136,6 +136,8 @@ internal object LiveOptions {
         /** The longest it waits for it: longer when it has grown. */
         @JvmField @Volatile var holdMs: Long = HOLD_MS
         private var readySince: Long = 0
+        /** It holds all it may: no more of the reserve would come. */
+        @Volatile private var full = false
         /** It could go on, and waits for the rest of the reserve. */
         @JvmField @Volatile var holding = false
 
@@ -169,13 +171,15 @@ internal object LiveOptions {
             }
             val up = SystemClock.uptimeMillis()
             if (readySince == 0L) readySince = up
-            holding = !goOn(p.bufferedDurationUs / 1000, reserveMs, up - readySince, holdMs)
+            holding = !full && !goOn(p.bufferedDurationUs / 1000, reserveMs, up - readySince, holdMs)
             if (!holding) readySince = 0
             return !holding
         }
 
         override fun shouldContinueLoading(p: LoadControl.Parameters): Boolean {
+            full = false
             if (d.shouldContinueLoading(p)) { starvedSince = 0; return true }
+            full = p.bufferedDurationUs >= 500_000
             if (p.bufferedDurationUs >= 500_000) { starvedSince = 0; return false }
             if (starvedSince == 0L) starvedSince = SystemClock.uptimeMillis()
             return d.getAllocator(p.playerId).totalBytesAllocated < CAP

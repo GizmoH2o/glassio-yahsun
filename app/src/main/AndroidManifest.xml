@@ -85,6 +85,8 @@
 
         <!-- Home's sleep timer (the quick panel): the TV to sleep at its time. -->
         <receiver android:name=".data.SleepReceiver" android:exported="false"/>
+        <!-- Where the on demand player is (it runs in Live TV's process): only Home's writes to the accounts. -->
+        <receiver android:name=".data.VodProgressReceiver" android:exported="false"/>
 
         <!-- Home Assistant's camera (a doorbell) over whatever is on: a card, the window around it see-through. -->
         <activity
@@ -190,6 +192,15 @@
         <!-- Multiview: two to four channels at once, from Live TV (its task, its process). -->
         <activity
             android:name=".live.Multiview"
+            android:process=":live"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.live"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:theme="@style/Theme.Glass.Live"/>
+        <!-- A film or an episode from the provider's library, on demand (its task, its process). -->
+        <activity
+            android:name=".live.VodPlayer"
             android:process=":live"
             android:exported="false"
             android:taskAffinity="${applicationId}.live"

@@ -4,7 +4,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.text.TextPaint
-import android.text.TextUtils
 import android.view.KeyEvent
 
 /**
@@ -12,7 +11,7 @@ import android.view.KeyEvent
  * next show starts as this one finishes. ◀ ▶ go between its two buttons, OK presses one, Back is Not now. While the
  * player's bar is in use the card only shows, out of its way.
  */
-internal class LiveNextCard(private val view: LiveView) {
+internal class LiveNextCard(private val view: android.view.View) {
     private val r = RectF()
     private var head: Paint? = null
     private var name: Paint? = null
@@ -45,12 +44,12 @@ internal class LiveNextCard(private val view: LiveView) {
         view.invalidate()
     }
 
-    /** Another question than what's next: its own line (the seconds after it), any time, with its own second button. */
+    /** Another question than what's next: its own line (the seconds after it, -1 for none), any time, with its own second button. */
     fun ask(headline: String?, title: String?, label: String?, no: String?, left: Int, play: Runnable?, refuse: Runnable?) {
         show(title, label, left, play, refuse)
         this.headline = headline
         this.no = no
-        LiveSpeech.say(view, headline + left + ". " + title)
+        LiveSpeech.say(view, headline + (if (left < 0) "" else left) + ". " + title)
         view.invalidate()
     }
 
@@ -131,7 +130,7 @@ internal class LiveNextCard(private val view: LiveView) {
         fill.color = LiveTheme.cardOverVideo()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
-        c.drawText(if (headline == null) Ui.tr("A seguir em ", "Up next in ") + left else headline + left + " s", x + pad, y + 50 * k, head)
+        c.drawText((headline ?: Ui.tr("A seguir em ", "Up next in ")) + if (left < 0) "" else if (headline == null) "$left" else "$left s", x + pad, y + 50 * k, head)
         fit.set(name)
         Marquee.line(c, title, x + pad, y + 98 * k, W * k - 2 * pad, name, k, true)
         var bx = x + pad

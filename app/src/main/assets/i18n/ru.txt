@@ -2148,3 +2148,31 @@ On the music page. White or black turn the other way round when selected	На с
 Shuffle	Вперемешку
 Previous	Предыдущий
 Stop	Стоп
+On demand	По запросу
+Watch on demand	Смотреть по запросу
+On demand from your provider	По запросу от вашего провайдера
+Films and series in your IPTV provider's library, beside Nuvio and Stremio on More info and in the TV guide	Фильмы и сериалы вашего IPTV-провайдера, рядом с Nuvio и Stremio в «Подробнее» и в телегиде
+Save progress to Stremio and Nuvio	Сохранять прогресс в Stremio и Nuvio
+Where you stopped and what you finished on demand, in the accounts you're signed in to	Где вы остановились и что досмотрели — в подключённых аккаунтах
+Play the next episode	Включать следующую серию
+By itself as one ends. Off: it asks first	Сама, когда закончится предыдущая. Выкл.: сначала спросит
+Are you still watching?	Вы ещё смотрите?
+Asked after this many episodes in a row with no button pressed	Спросит после стольких серий подряд без нажатий
+2 episodes	2 серии
+3 episodes	3 серии
+4 episodes	4 серии
+5 episodes	5 серий
+Skip intros	Пропускать заставки
+The opening of an episode or a film	Начальная заставка серии или фильма
+Skip recaps	Пропускать краткое содержание
+Previously on…	В предыдущих сериях…
+Skip outros	Пропускать концовки
+An episode's ending and its preview of the next	Конец серии и анонс следующей
+Skip end credits	Пропускать финальные титры
+A film's credits, on to any scene after them	Титры фильма, до сцены после них, если она есть
+Show a button	Показывать кнопку
+By itself	Автоматически
+Anime skip times	Метки пропуска для аниме
+Openings and endings of anime, looked up in AniSkip too	Опенинги и эндинги аниме — ещё и из AniSkip
+Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	Метки делают зрители TheIntroDB, IntroDB и AniSkip: где их нет, кнопка не появится.
+No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Пока нет фильмов и сериалов от вашего IPTV-провайдера. Их ищут раз в день, при открытии ТВ.

@@ -100,6 +100,8 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         bringHome()
         if (com.glasslauncher.tv.data.LiveCards.isLive(item)) com.glasslauncher.tv.data.LiveCards.open(app, item)
         else if (com.glasslauncher.tv.data.AppsWatching.isIt(item)) com.glasslauncher.tv.data.AppsWatching.open(app, item)
+        else if (app.settings.cwOk == "resume" && com.glasslauncher.tv.data.VodCards.isIt(item))
+            com.glasslauncher.tv.data.VodCards.resume(app, item) { app.requestTitle.value = item }
         else if (app.settings.cwOk == "resume" && com.glasslauncher.tv.data.NuvioLaunch.playable(app, app.settings))
             com.glasslauncher.tv.data.NuvioLaunch.resume(app, app.settings, app.http, item)
         else app.requestTitle.value = item

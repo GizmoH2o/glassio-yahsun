@@ -11,6 +11,8 @@ data class TitleDetails(
     val runtime: String, val genres: List<String>, val cast: List<String>,
     /** Season number to its episodes, in order; specials (season 0) last. */
     val seasons: Map<Int, List<Episode>>,
+    /** TMDB's id, 0 when it isn't said. */
+    val tmdb: Int = 0,
 ) {
     data class Episode(val season: Int, val number: Int, val name: String, val overview: String, val thumb: String, val released: Long)
 
@@ -42,6 +44,7 @@ data class TitleDetails(
                 overview = m.text("description"), background = m.text("background"), logo = m.text("logo"),
                 rating = m.optString("imdbRating").toDoubleOrNull()?.let { String.format(java.util.Locale.US, "%.1f", it) }.orEmpty(),
                 year = year, runtime = m.text("runtime"), genres = strings("genres").take(3), cast = strings("cast").take(5).map { it.replace("&apos;", "'").replace("&#39;", "'").replace("&quot;", "\"").replace("&amp;", "&") }, seasons = ordered,
+                tmdb = m.optInt("moviedb_id"),
             )
         }
 

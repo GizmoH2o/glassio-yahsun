@@ -2147,3 +2147,31 @@ On the music page. White or black turn the other way round when selected	Sur la 
 Shuffle	Aléatoire
 Previous	Précédent
 Stop	Arrêter
+On demand	À la demande
+Watch on demand	Voir à la demande
+On demand from your provider	À la demande de votre fournisseur
+Films and series in your IPTV provider's library, beside Nuvio and Stremio on More info and in the TV guide	Films et séries de votre fournisseur IPTV, à côté de Nuvio et Stremio dans Plus d'infos et dans le guide TV
+Save progress to Stremio and Nuvio	Enregistrer la progression dans Stremio et Nuvio
+Where you stopped and what you finished on demand, in the accounts you're signed in to	Où vous vous êtes arrêté et ce que vous avez terminé, dans les comptes connectés
+Play the next episode	Lire l'épisode suivant
+By itself as one ends. Off: it asks first	Tout seul à la fin d'un épisode. Désactivé : demande d'abord
+Are you still watching?	Vous regardez toujours ?
+Asked after this many episodes in a row with no button pressed	Demandé après ce nombre d'épisodes sans appuyer sur un bouton
+2 episodes	2 épisodes
+3 episodes	3 épisodes
+4 episodes	4 épisodes
+5 episodes	5 épisodes
+Skip intros	Passer les génériques de début
+The opening of an episode or a film	Le début d'un épisode ou d'un film
+Skip recaps	Passer les résumés
+Previously on…	Précédemment dans…
+Skip outros	Passer les fins
+An episode's ending and its preview of the next	La fin d'un épisode et l'aperçu du suivant
+Skip end credits	Passer le générique de fin
+A film's credits, on to any scene after them	Le générique d'un film, jusqu'à la scène qui suit s'il y en a une
+Show a button	Afficher un bouton
+By itself	Automatiquement
+Anime skip times	Repères pour les animés
+Openings and endings of anime, looked up in AniSkip too	Openings et endings d'animés, cherchés aussi dans AniSkip
+Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	Les repères viennent des spectateurs de TheIntroDB, IntroDB et AniSkip : sans repère, aucun bouton ne s'affiche.
+No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Pas encore de films ni de séries de votre fournisseur IPTV. Ils sont cherchés une fois par jour, à l'ouverture de la TV en direct.

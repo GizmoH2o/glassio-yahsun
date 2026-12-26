@@ -2,7 +2,6 @@ package com.glasslauncher.tv.live
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
@@ -14,13 +13,6 @@ import java.util.Locale
 internal class LiveNotices(view: LiveView) : LivePart(view) {
     companion object {
         private const val UP_NEXT_S = 10
-
-        private const val NOTICE_IN = 260L
-        private const val NOTICE_HOLD = 2600L
-        private const val NOTICE_OUT = 220L
-
-        private fun easeOut(x: Float): Float { val v = Math.max(0f, Math.min(1f, x)); return 1 - (1 - v) * (1 - v) * (1 - v) }
-        private fun easeIn(x: Float): Float { val v = Math.max(0f, Math.min(1f, x)); return v * v * v }
 
         private const val GOAL_MS = 6000L
         private const val GOAL_OFFER_MS = 10_000L
@@ -87,54 +79,16 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
 
     /** A message for two seconds. */
     fun flash(message: String?) {
-        // As Glassio's notice: a pill at the top that slides down, then goes (not a box in the middle of the picture).
-        notice = message ?: ""
-        noticeAt = android.os.SystemClock.uptimeMillis()
-        noticeTop = if (view.mode == LiveView.WATCH && view.overlay.tall()) 84f else 168f     // over the name of a channel that's loading
-        if (!notice.isEmpty()) LiveSpeech.say(view, notice)
-        invalidate()
+        flash.show(message, if (view.mode == LiveView.WATCH && view.overlay.tall()) 84f else 168f)     // over the name of a channel that's loading
     }
+
+    private val flash = LiveFlash(view)
 
     /** Whether a message is up. */
-    fun showing(): Boolean = notice.isNotEmpty() && android.os.SystemClock.uptimeMillis() - noticeAt <= NOTICE_IN + NOTICE_HOLD + NOTICE_OUT
+    fun showing(): Boolean = flash.showing()
 
-    private var notice = ""
-    private var noticeAt: Long = 0
-    private var noticeTop = 168f
-    private val noticeFill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val noticeRim = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val noticeText = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val noticeBox = RectF()
-
-    /** The flash message, as Glassio's notice (its look, place and motion). True while it's moving or up. */
-    fun drawNotice(c: Canvas): Boolean {
-        if (notice.isEmpty()) return false
-        val t = android.os.SystemClock.uptimeMillis() - noticeAt
-        if (t > NOTICE_IN + NOTICE_HOLD + NOTICE_OUT) { notice = ""; return false }
-        val a = if (t < NOTICE_IN) easeOut(t / NOTICE_IN.toFloat())
-        else if (t < NOTICE_IN + NOTICE_HOLD) 1f else 1f - easeIn((t - NOTICE_IN - NOTICE_HOLD) / NOTICE_OUT.toFloat())
-        noticeText.typeface = Ui.medium
-        noticeText.textSize = Ui.step(26 * k)
-        noticeText.color = 0xFFFFFFFF.toInt()
-        val s = view.ellipsize(notice, noticeText, 1200 * k)
-        val tw = noticeText.measureText(s)
-        val padX = 44 * k
-        val hh = 26 * k * 0.72f + 44 * k
-        val top = noticeTop * k - (1f - a) * 44 * k
-        noticeBox.set(w / 2f - tw / 2 - padX, top, w / 2f + tw / 2 + padX, top + hh)
-        val alpha = Math.round(255 * a)
-        noticeFill.color = 0xFF232327.toInt()
-        noticeFill.alpha = alpha
-        c.drawRoundRect(noticeBox, hh / 2, hh / 2, noticeFill)
-        noticeRim.style = Paint.Style.STROKE
-        noticeRim.strokeWidth = 1.2f * k
-        noticeRim.color = 0x1AFFFFFF
-        noticeRim.alpha = Math.round(0x1A * a)
-        c.drawRoundRect(noticeBox, hh / 2, hh / 2, noticeRim)
-        noticeText.alpha = alpha
-        c.drawText(s, w / 2f - tw / 2, noticeBox.centerY() + Ui.halfCap(noticeText), noticeText)
-        return true
-    }
+    /** The flash message. True while it's moving or up. */
+    fun drawNotice(c: Canvas): Boolean = flash.draw(c, k, w)
 
     // MARK: - Subscription
 

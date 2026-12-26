@@ -121,6 +121,7 @@ class ContinueWatching(
         // A Jellyfin server, usually in the house: as often as Trakt.
         if (settings.cwJellyfin && settings.continueMode != "off" && jellyfin.connected &&
             now - (syncedAt["Jellyfin"] ?: 0L) > every()) { syncedAt["Jellyfin"] = now; syncJellyfin() }
+        vod?.again()
         // A new episode of a series you finished comes out with nothing here changing.
         if (now - builtAt > 6 * 3600_000L) rebuildItems()
     }
@@ -253,6 +254,7 @@ class ContinueWatching(
             val list = entries.value.filterNot { it.app == "Stremio" }.toMutableList()
             for (p in latest) {
                 if (p.percent >= 92) { if (p.type != "movie" && p.season > 0 && finish(p.id, p.season, p.episode, p.at, "Stremio")) noted = true; continue }
+                if (p.percent < 1) continue      // the next episode, only lined up there
                 val e = CwEntry(p.id, if (p.type == "movie") 0 else p.season, if (p.type == "movie") 0 else p.episode, p.percent, p.at, "Stremio")
                 val other = list.firstOrNull { it.imdb == p.id }
                 if (other != null && other.at >= p.at) continue
@@ -375,6 +377,16 @@ class ContinueWatching(
         }
     }
 
+    /** Set by GlassApp's: what waits for the accounts of what's played on demand. */
+    @Volatile var vod: VodSync? = null
+
+    /** Played on demand, in Glassio's own player: the title's card, whichever account it's followed in too. */
+    fun onDemand(p: WatchPoint) {
+        val e = CwEntry(p.imdb, p.season, p.episode, p.percent, p.time, VodSync.APP)
+        if (entries.value.any { it.imdb == e.imdb && it.at > e.at }) return
+        upsert(e)
+    }
+
     @Synchronized
     private fun upsert(e: CwEntry) {
         // One entry per title: a newer episode of the same series replaces the older one.
@@ -436,6 +448,7 @@ class ContinueWatching(
             "Nuvio" -> nuvio?.connected == true
             "Trakt" -> trakt.connected
             "Stremio" -> e.type == "movie" && stremio?.connected == true
+            VodSync.APP -> true
             else -> false
         }
     }
@@ -448,6 +461,7 @@ class ContinueWatching(
                 "Nuvio" -> nuvio?.markWatched(e.imdb, e.type, title, e.season, e.episode) == true
                 "Trakt" -> trakt.markWatched(e.imdb, e.type, e.season, e.episode)
                 "Stremio" -> stremio?.markWatched(e.imdb) == true
+                VodSync.APP -> { vod?.told(WatchPoint(e.imdb, e.season, e.episode, title, 100, 100, 0, System.currentTimeMillis(), true)) { done(true) }; return@launch }
                 else -> false
             }
             if (ok) {
@@ -475,6 +489,13 @@ class ContinueWatching(
         entries.value.firstOrNull { it.key == key && it.app == "Stremio" }?.let { e ->
             val sa = stremio
             if (sa != null) scope.launch(Dispatchers.IO) { sa.rewind(e.imdb) }
+        }
+        // Played on demand: out of the accounts it was told to.
+        if (e?.app == VodSync.APP) {
+            vod?.forget(e.imdb)
+            val p = WatchPoint(e.imdb, e.season, e.episode, "", 0, 0, 0, 0, false)
+            val nu = nuvio?.takeIf { it.connected }; val sa = stremio?.takeIf { it.connected }
+            scope.launch(Dispatchers.IO) { nu?.removeProgress(listOf(p.nuvioKey)); sa?.rewind(e.imdb) }
         }
         // Simkl (from upstream Glassio): its paused item goes too.
         if (e?.app == "Simkl") refs("Simkl").optString(key).toLongOrNull()?.let { id -> scope.launch(Dispatchers.IO) { simkl.removePlayback(id) } }

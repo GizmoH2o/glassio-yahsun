@@ -801,7 +801,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                             // OK plays the title (as on its page); any other button brings the page back, and does nothing else.
                             cineHidden && ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown -> {
                                 val t = trailerItem
-                                if (ev.isSelect && t != null && NuvioLaunch.playable(ctx, settings)) NuvioLaunch.play(ctx, settings, app.http, app.cw.items.value.firstOrNull { it.key == t.key } ?: t)
+                                if (ev.isSelect && t != null && NuvioLaunch.playable(ctx, settings)) com.glasslauncher.tv.data.VodCards.play(app, ctx, app.cw.items.value.firstOrNull { it.key == t.key } ?: t)
                                 cineHidden = false; cineSwallowUp = true; true
                             }
                             cineSwallowUp && ev.type == androidx.compose.ui.input.key.KeyEventType.KeyUp -> { cineSwallowUp = false; true }

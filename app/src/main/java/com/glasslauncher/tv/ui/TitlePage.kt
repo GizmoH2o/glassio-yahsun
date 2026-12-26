@@ -118,6 +118,20 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val links by produceState(emptyList<StreamLinks.Link>(), item.key) {
         value = withContext(Dispatchers.IO) { runCatching { StreamLinks.forTitle(ctx, app.http, item.id, item.name, shown.platform) }.getOrDefault(emptyList()) }
     }
+    // In the IPTV provider's own library: another way to watch it (Settings › My List and catalogs › On demand).
+    val onDemand by produceState<com.glasslauncher.tv.live.VodPlay?>(null, item.key, details) {
+        value = withContext(Dispatchers.IO) { runCatching { com.glasslauncher.tv.data.VodCards.find(app, item, details) }.getOrNull() }
+    }
+    fun playOnDemand(p: com.glasslauncher.tv.live.VodPlay) { runCatching { com.glasslauncher.tv.live.VodOpen.play(ctx, p.art(shown.background, shown.logo)) } }
+    fun episodeMenu(e: TitleDetails.Episode): (() -> Unit)? {
+        val v = onDemand ?: return null
+        return {
+            onDialog(MenuDialog("S${e.season} E${e.number}" + if (e.name.isBlank()) "" else " · ${e.name}", buildList {
+                if (canPlay) add(Lang.tr("Play") to { NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number) })
+                add(Lang.tr("Watch on demand") to { playOnDemand(v.at(e.season, e.number, e.name)) })
+            }, picture = e.thumb.ifBlank { item.background }, sub = item.name, card = true, shape = MenuArt.WIDE))
+        }
+    }
     val mine by app.library.mine.collectAsState()
     val inLibrary = com.glasslauncher.tv.data.Library.among(mine, item)
     val kids = st.kidsMode
@@ -211,9 +225,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         }
     }
     LaunchedEffect(theirs) { if (theirs.isNotEmpty()) { delay(120); runCatching { withEntry.req.requestFocus() } } }
-    LaunchedEffect(item.key, canPlay || links.isNotEmpty()) {
+    LaunchedEffect(item.key, canPlay || links.isNotEmpty() || onDemand != null) {
         delay(120)
-        runCatching { (if (canPlay || links.isNotEmpty()) first else iconsReq).requestFocus() }
+        runCatching { (if (canPlay || links.isNotEmpty() || onDemand != null) first else iconsReq).requestFocus() }
         // The system may have put the focus on a row lower down first, scrolling there: the page starts at its top.
         scroll.scrollTo(0)
     }
@@ -237,7 +251,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val otherApps = if (full) links.drop(1) else emptyList()
     val anywhere = onNow.size + recorded.size + otherApps.size + later.size
     // The sections under the first screen, as its bar names them; Down goes to the first.
-    val primary = canPlay || links.isNotEmpty()
+    val primary = canPlay || links.isNotEmpty() || onDemand != null
     val sections = buildList {
         if (hasSeasons) add("Episodes")
         if (anywhere > 0) add("Where to watch")
@@ -412,13 +426,14 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         if (canPlay) BigPlay(
                             if (resume != null) (if (resume.upNext) "Play" else "Resume") + (resume.sub.takeIf { it.isNotBlank() }?.let { " $it" } ?: "") else "Play",
                             s, playMod,
-                        ) { NuvioLaunch.play(ctx, st, app.http, resume ?: item) }
+                        ) { com.glasslauncher.tv.data.VodCards.play(app, ctx, resume ?: item) }
+                        else if (onDemand != null) BigPlay("On demand", s, playMod) { onDemand?.let { playOnDemand(it) } }
                         else links.firstOrNull()?.let { l ->
                             BigPlay(l.service, s, playMod) { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") } }
                         }
                         val moreActs = buildList<Pair<String, () -> Unit>> {
                             if (!kids && st.homeMine) add(Lang.tr("Add to a collection") to { onDialog(collectionMenu(app, ctx, scope, item, onDialog)) })
-                            otherApps.forEach { l -> add(Lang.tr("Open in") + " " + l.service to { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }; Unit }) }
+                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add(Lang.tr("Open in") + " " + l.service to { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }; Unit }) }
                             if (!kids) add(Lang.tr("Not interested") to {
                                 st.heroHidden = (st.heroHidden + item.key).distinct()
                                 toast(ctx, "${item.name} won't show on the big picture again (Settings › Home to bring it back)")
@@ -426,6 +441,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             })
                         }
                         val icons = buildList<Triple<String, String, () -> Unit>> {
+                            if (canPlay) onDemand?.let { v -> add(Triple("demand", "On demand") { playOnDemand(v) }) }
                             add(Triple(if (inLibrary) "check" else "plus", if (inLibrary) "In My List" else "My List") {
                                 if (inLibrary) onDialog(leaveMyList(app, ctx, item))
                                 else { app.library.add(item); toast(ctx, "Added to My List · ${item.name}") }
@@ -454,7 +470,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             }
                         }
                         val where = buildList {
-                            if (canPlay) links.firstOrNull()?.let { add(Lang.tr("Also in") + " " + it.service) }
+                            if (canPlay || onDemand != null) links.firstOrNull()?.let { add(Lang.tr("Also in") + " " + it.service) }
                             nextAiring?.let { add(Lang.tr("On") + " " + it.channelName + "  " + LiveHome.whenLine(it)) }
                         }
                         // Apple TV: one line, always there (the button's name, or where else it is): the title above it never moves.
@@ -573,8 +589,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                                 (if (i == onAtStill) Modifier.focusRequester(epEntry.req) else Modifier)
                                     .nav(up = toSeason, down = below(epEntry.req), left = if (i == 0) FocusRequester.Cancel else null, right = if (i == eps.lastIndex) FocusRequester.Cancel else null),
                                 watched = seen && !current,
-                                onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) }.orEmpty()) {
+                                onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) }.orEmpty(), onLong = episodeMenu(e)) {
                                 if (canPlay) NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number)
+                                else if (onDemand != null) playOnDemand(onDemand!!.at(e.season, e.number, e.name))
                                 else toast(ctx, "No app for titles on this TV: Nuvio or Stremio plays them")
                             }
                         }
@@ -632,8 +649,9 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                                         .nav(up = if (i == 0) above(epEntry.req) else null, down = if (i == eps.lastIndex) below(epEntry.req) else null, left = toSeason, right = FocusRequester.Cancel),
                                     watched = seen && !current,
                                     // On your channels soon (Live TV's guide): when, and where.
-                                    onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) + " · " + a.channelName }.orEmpty()) {
+                                    onTv = airingOf(e, airings)?.let { a -> Lang.tr("On TV") + " · " + LiveHome.whenLine(a) + " · " + a.channelName }.orEmpty(), onLong = episodeMenu(e)) {
                                     if (canPlay) NuvioLaunch.openEpisode(ctx, st, app.http, item, e.season, e.number)
+                                    else if (onDemand != null) playOnDemand(onDemand!!.at(e.season, e.number, e.name))
                                     else toast(ctx, "No app for titles on this TV: Nuvio or Stremio plays them")
                                 }
                             }
@@ -816,7 +834,7 @@ private const val EPISODES_W = 560f
  * picture (and what's left of it), its date and its story.
  */
 @Composable
-private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now: Long, progress: Float, modifier: Modifier, watched: Boolean = false, onTv: String = "", onClick: () -> Unit) {
+private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now: Long, progress: Float, modifier: Modifier, watched: Boolean = false, onTv: String = "", onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
     val name = e.name.ifBlank { "Episode ${e.number}" }
@@ -826,7 +844,7 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
     Box(
         modifier.fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
-            .tvPress(onKey = backKey(), onClick = onClick)
+            .tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
             .animateContentSize(androidx.compose.animation.core.tween(220))
             .clip(RoundedCornerShape((Ds.R_ROW * s).dp)).background(if (focused) th.sel else Color.Transparent)
             .padding(horizontal = (10 * s).dp, vertical = (if (focused) 8 else 5).let { (it * s).dp }),
@@ -866,7 +884,7 @@ private fun EpisodeLine(e: TitleDetails.Episode, series: HeroItem, s: Float, now
  * when it's to come; under it its number and name, then its date or when it's on your channels. Selected, it lifts.
  */
 @Composable
-private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, now: Long, progress: Float, modifier: Modifier, watched: Boolean = false, onTv: String = "", onClick: () -> Unit) {
+private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, now: Long, progress: Float, modifier: Modifier, watched: Boolean = false, onTv: String = "", onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
     val name = e.name.ifBlank { "Episode ${e.number}" }
@@ -874,7 +892,7 @@ private fun EpisodeStill(e: TitleDetails.Episode, series: HeroItem, s: Float, no
     val upcoming = e.released > now
     val th = LocalTheme.current
     Column(Modifier.width((176 * s).dp).scrollInside()) {
-        Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey(), onClick = onClick)
+        Box(modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused, Ds.R_ROW, 1.06f).background(th.surfaceHi), contentAlignment = Alignment.Center) {
             // An episode picture that won't load (some add-ons' links don't): the show's own picture instead, not grey.
             var thumbFailed by remember(e.thumb) { mutableStateOf(false) }
@@ -1031,6 +1049,13 @@ private fun RoundIcon(icon: String, name: String, s: Float, modifier: Modifier, 
                     drawRoundRect(fg, androidx.compose.ui.geometry.Offset(0.04f * w, 0.18f * w), androidx.compose.ui.geometry.Size(0.92f * w, 0.64f * w),
                         androidx.compose.ui.geometry.CornerRadius(0.14f * w), style = stroke)
                     drawPath(p(0.4f, 0.34f, 0.66f, 0.5f, 0.4f, 0.66f).apply { close() }, fg)
+                }
+                // On demand: a screen on its stand, a play in it.
+                "demand" -> {
+                    drawRoundRect(fg, androidx.compose.ui.geometry.Offset(0.04f * w, 0.1f * w), androidx.compose.ui.geometry.Size(0.92f * w, 0.62f * w),
+                        androidx.compose.ui.geometry.CornerRadius(0.12f * w), style = stroke)
+                    drawPath(p(0.42f, 0.26f, 0.66f, 0.41f, 0.42f, 0.56f).apply { close() }, fg)
+                    drawPath(p(0.3f, 0.92f, 0.7f, 0.92f), fg, style = stroke)
                 }
                 "stack" -> { drawRoundRect(fg, androidx.compose.ui.geometry.Offset(0.08f * w, 0.08f * w), androidx.compose.ui.geometry.Size(0.84f * w, 0.84f * w),
                     androidx.compose.ui.geometry.CornerRadius(0.16f * w), style = stroke); drawPath(p(0.5f, 0.3f, 0.5f, 0.7f), fg, style = stroke); drawPath(p(0.3f, 0.5f, 0.7f, 0.5f), fg, style = stroke) }

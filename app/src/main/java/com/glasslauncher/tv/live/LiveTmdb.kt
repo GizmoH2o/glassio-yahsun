@@ -206,6 +206,35 @@ internal object LiveTmdb {
         return none
     }
 
+    /** A title's ids, and the age it's rated (LiveRating.NONE: nobody rated it, or there's no TMDB key). */
+    class Facts(@JvmField val tmdb: Int, @JvmField val imdb: String, @JvmField val age: Int)
+
+    private val FACTS: MutableMap<String, Facts> = java.util.concurrent.ConcurrentHashMap()
+
+    /** By either of its ids ("" or 0: not known). Background thread; IOException when TMDB doesn't answer. */
+    @JvmStatic
+    @Throws(IOException::class)
+    fun facts(c: Context, tv: Boolean, tmdb: Int, imdb: String): Facts {
+        val key = Prefs.tmdbKey(c)
+        if (key.isEmpty() || tmdb <= 0 && imdb.isEmpty()) return Facts(tmdb, imdb, LiveRating.NONE)
+        val memo = "$tv $tmdb $imdb"
+        FACTS[memo]?.let { return it }
+        try {
+            var id = tmdb
+            if (id <= 0) {
+                val found = LiveArt.get(key, "/find/$imdb?external_source=imdb_id").optJSONArray(if (tv) "tv_results" else "movie_results")
+                id = found?.optJSONObject(0)?.optInt("id") ?: 0
+                if (id <= 0) return Facts(0, imdb, LiveRating.NONE)
+            }
+            val d = LiveArt.get(key, (if (tv) "/tv/" else "/movie/") + id + "?append_to_response=external_ids," + if (tv) "content_ratings" else "release_dates")
+            val age = if (tv) tvAge(d.optJSONObject("content_ratings")) else movieAge(d.optJSONObject("release_dates"))
+            val tt = imdb.ifEmpty { (d.optJSONObject("external_ids")?.optString("imdb_id") ?: "").takeIf { it.startsWith("tt") } ?: "" }
+            return Facts(id, tt, if (age < 0) LiveRating.NONE else age).also { FACTS[memo] = it }
+        } catch (e: JSONException) {
+            throw IOException("unexpected answer")
+        }
+    }
+
     /** IMDb's rating for that IMDb id, from Cinemeta (as Glassio's own pages get it); "" when it has none. */
     private fun imdbRating(tv: Boolean, imdbId: String?): String {
         if (imdbId == null || !imdbId.startsWith("tt")) return ""

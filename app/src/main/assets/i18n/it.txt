@@ -2147,3 +2147,31 @@ On the music page. White or black turn the other way round when selected	Nella p
 Shuffle	Casuale
 Previous	Precedente
 Stop	Ferma
+On demand	On demand
+Watch on demand	Guarda on demand
+On demand from your provider	On demand dal tuo fornitore
+Films and series in your IPTV provider's library, beside Nuvio and Stremio on More info and in the TV guide	Film e serie del tuo fornitore IPTV, accanto a Nuvio e Stremio in Altre info e nella guida TV
+Save progress to Stremio and Nuvio	Salva i progressi su Stremio e Nuvio
+Where you stopped and what you finished on demand, in the accounts you're signed in to	Dove ti sei fermato e cosa hai finito, negli account collegati
+Play the next episode	Riproduci il prossimo episodio
+By itself as one ends. Off: it asks first	Da solo quando uno finisce. Disattivato: prima chiede
+Are you still watching?	Stai ancora guardando?
+Asked after this many episodes in a row with no button pressed	Chiesto dopo questi episodi di fila senza premere tasti
+2 episodes	2 episodi
+3 episodes	3 episodi
+4 episodes	4 episodi
+5 episodes	5 episodi
+Skip intros	Salta le sigle
+The opening of an episode or a film	L'apertura di un episodio o film
+Skip recaps	Salta i riassunti
+Previously on…	Nelle puntate precedenti…
+Skip outros	Salta i finali
+An episode's ending and its preview of the next	Il finale di un episodio e l'anteprima del successivo
+Skip end credits	Salta i titoli di coda
+A film's credits, on to any scene after them	I titoli di un film, fino all'eventuale scena successiva
+Show a button	Mostra un pulsante
+By itself	Da solo
+Anime skip times	Tempi di salto per anime
+Openings and endings of anime, looked up in AniSkip too	Opening ed ending degli anime, cercati anche su AniSkip
+Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	I tempi di salto sono creati dagli spettatori di TheIntroDB, IntroDB e AniSkip: dove mancano, non compare nessun pulsante.
+No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Ancora nessun film o serie dal tuo fornitore IPTV. Si cercano una volta al giorno, all'apertura della TV in diretta.

@@ -411,7 +411,7 @@ internal fun HomePage(
     val toTitle: (HeroItem) -> Unit = { item -> titleFromPart = inPart; onTitle(item) }
     /** OK on a card: its page, or straight to playing (Settings › Home › OK on a card); with no player app, always its page. */
     val openCard: (HeroItem) -> Unit = { item ->
-        if (settings.cardOk == "play" && NuvioLaunch.playable(ctx, settings)) NuvioLaunch.play(ctx, settings, app.http, item) else toTitle(item)
+        if (settings.cardOk == "play" && NuvioLaunch.playable(ctx, settings)) com.glasslauncher.tv.data.VodCards.play(app, ctx, item) else toTitle(item)
     }
     LaunchedEffect(restoreFocus) { if (restoreFocus > 0) { delay(60); inPart = titleFromPart; runCatching { (if (fromMore) heroMore else req(titleFromPart)).requestFocus() }; fromMore = false } }
     // The row with the focus went (its last card taken out, a row turned off): the focus to the row below, else the
@@ -786,6 +786,7 @@ internal fun HomePage(
                             onOpen = {
                                 if (LiveCards.isLive(item)) LiveCards.open(ctx, item)
                                 else if (AppsWatching.isIt(item)) AppsWatching.open(ctx, item)
+                                else if (settings.cwOk == "resume" && com.glasslauncher.tv.data.VodCards.isIt(item)) com.glasslauncher.tv.data.VodCards.resume(app, item) { openCard(item) }
                                 else if (settings.cwOk == "resume" && NuvioLaunch.playable(ctx, settings)) NuvioLaunch.resume(ctx, settings, app.http, item)
                                 else openCard(item)
                             },
@@ -1475,6 +1476,7 @@ private fun airIn(at: Long, now: Long): String {
 private fun sourceTag(source: String): Pair<String, Color>? = when (source) {
     "Nuvio", "Nuvio Legacy" -> "Nuvio" to Color(0xFF4FA3FF)
     "Stremio" -> "Stremio" to Color(0xFF8A5AF0)
+    com.glasslauncher.tv.data.VodSync.APP -> "On demand" to Color(0xFF35C08E)
     else -> null
 }
 
@@ -2032,9 +2034,11 @@ private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlin
         lines += "Open in ${item.source}" to { AppsWatching.open(ctx, item) }
         show(item.sub.ifBlank { item.source }, true)
     } else if (!live) {
-        if (NuvioLaunch.playable(ctx, settings)) lines += (if (item.upNext) "Play" else "Resume") to { NuvioLaunch.resume(ctx, settings, app.http, item) }
+        val vod = com.glasslauncher.tv.data.VodCards
+        if (vod.isIt(item)) lines += (if (item.upNext) "Play" else "Resume") to { vod.resume(app, item) { onTitle(item) } }
+        if (NuvioLaunch.playable(ctx, settings) && !vod.isIt(item)) lines += (if (item.upNext) "Play" else "Resume") to { NuvioLaunch.resume(ctx, settings, app.http, item) }
         lines += "Open" to { onTitle(item) }
-        for (t in NuvioLaunch.others(ctx, settings, item))
+        for (t in listOfNotNull(NuvioLaunch.resolve(ctx, settings, item).takeIf { vod.isIt(item) && NuvioLaunch.playable(ctx, settings) }) + NuvioLaunch.others(ctx, settings, item))
             lines += "Open in ${NuvioLaunch.shortName(t)}" to { NuvioLaunch.open(ctx, settings, app.http, item, t) }
         if (app.cw.canMarkWatched(item.key)) lines += (if (item.sub.isNotBlank()) "Mark ${item.sub} as watched" else "Mark as watched") to {
             app.cw.markWatched(item.key, item.name) { ok ->

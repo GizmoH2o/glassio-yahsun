@@ -27,7 +27,7 @@ class NuvioAccount(ctx: Context) {
     val loginPage: String get() = sp.getString("loginPage", "").orEmpty().ifBlank { if (custom) "" else OFFICIAL_LOGIN }
     val custom: Boolean get() = server.isNotBlank()
     private val key: String get() = if (custom) customKey else BuildConfig.NUVIO_ANON_KEY
-    private val base: String get() = if (custom) server else OFFICIAL
+    private val base: String get() = AccountsTest.base?.plus("/nuvio") ?: if (custom) server else OFFICIAL
 
     /**
      * Uses a self-hosted backend ([url] blank: the official one again). Signs out first: an account's tokens
@@ -299,6 +299,28 @@ class NuvioAccount(ctx: Context) {
         if (c !in 200..299) { Glog.w("Nuvio mark watched: HTTP $c"); lastError = "Nuvio answered HTTP $c" }
         c in 200..299
     }.getOrElse { Glog.w("Nuvio mark watched", it); false }
+
+    /**
+     * Where a film or an episode is, as the Nuvio apps save it: that row alone. Watched to its end, it's marked watched and
+     * its row goes, as theirs does. [look]: first whether another device has watched it since (its row stays then). Whether
+     * it's settled, false to try again.
+     */
+    fun setProgress(p: WatchPoint, look: Boolean, profile: Int = 1): Boolean = runCatching {
+        if (look) {
+            val had = watchProgress(profile) ?: return false
+            if (had.any { it.id == p.imdb && it.season == p.season && it.episode == p.episode && it.at > p.time + 1000 }) return true
+        }
+        if (p.done) return markWatched(p.imdb, p.type, p.name, p.season, p.episode, profile) && removeProgress(listOf(p.nuvioKey), profile)
+        var tok = access() ?: return false
+        val row = JSONObject().put("content_id", p.imdb).put("content_type", p.type).put("video_id", p.key)
+            .put("season", if (p.movie) JSONObject.NULL else p.season).put("episode", if (p.movie) JSONObject.NULL else p.episode)
+            .put("position", p.at).put("duration", p.length).put("last_watched", p.time).put("progress_key", p.nuvioKey)
+        val body = JSONObject().put("p_profile_id", profile).put("p_origin_client_id", clientId).put("p_entries", JSONArray().put(row))
+        var c = call("/rest/v1/rpc/sync_push_watch_progress", body, tok).first
+        if (c == 401) { tok = access(tok) ?: return false; c = call("/rest/v1/rpc/sync_push_watch_progress", body, tok).first }
+        if (c !in 200..299) { Glog.w("Nuvio progress: HTTP $c"); lastError = "Nuvio answered HTTP $c" }
+        c in 200..299
+    }.getOrElse { Glog.w("Nuvio progress", it); false }
 
     /** Takes titles out of the account's watch progress (removed from Continue Watching here, so in Nuvio too). */
     fun removeProgress(keys: List<String>, profile: Int = 1): Boolean = runCatching {

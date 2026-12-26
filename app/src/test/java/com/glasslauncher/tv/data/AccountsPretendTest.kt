@@ -186,4 +186,89 @@ class AccountsPretendTest {
         refuse = true
         assertTrue(runCatching { j.search("x") }.isFailure); assertFalse(j.connected)
     }
+
+    // MARK: - Played on demand
+
+    private val soon = System.currentTimeMillis()
+    private fun point(s: Int = 1, e: Int = 2, done: Boolean = false) = WatchPoint("tt1234567", s, e, "Show", 600_000, 2_400_000, 60_000, soon, done)
+    private fun nuvio() = NuvioAccount(ctx).also { prefs.getValue("glass_nuvio").m.putAll(mapOf("access" to "A", "refresh" to "R", "exp" to soon + 86400_000L)) }
+
+    @Test fun `Nuvio is sent that row alone`() {
+        val n = nuvio()
+        answer = { 200 to "[]" }
+        assertTrue(n.setProgress(point(), look = true))
+        val b = JSONObject(asked.single { "sync_push_watch_progress" in it.path }.body)
+        val row = b.getJSONArray("p_entries").getJSONObject(0)
+        assertEquals(1, b.getJSONArray("p_entries").length())
+        assertEquals("tt1234567", row.getString("content_id")); assertEquals("series", row.getString("content_type"))
+        assertEquals("tt1234567:1:2", row.getString("video_id")); assertEquals("tt1234567_s1e2", row.getString("progress_key"))
+        assertEquals(600_000L, row.getLong("position")); assertEquals(2_400_000L, row.getLong("duration")); assertEquals(soon, row.getLong("last_watched"))
+        asked.clear()
+        assertTrue(n.setProgress(point(0, 0), look = false))
+        val film = JSONObject(asked.single().body).getJSONArray("p_entries").getJSONObject(0)
+        assertTrue(film.isNull("season")); assertEquals("movie", film.getString("content_type")); assertEquals("tt1234567", film.getString("progress_key"))
+    }
+
+    @Test fun `Nuvio keeps what was watched since, marks a finished one, and says when it failed`() {
+        val n = nuvio()
+        answer = { a -> 200 to if ("pull_watch_progress" in a.path)
+            """[{"content_id":"tt1234567","content_type":"series","season":1,"episode":2,"position":1,"duration":10,"last_watched":${soon + 60_000},"progress_key":"k"}]""" else "[]" }
+        assertTrue(n.setProgress(point(), look = true))
+        assertTrue(asked.none { "push" in it.path || "delete" in it.path })
+        asked.clear(); answer = { 200 to "[]" }
+        assertTrue(n.setProgress(point(done = true), look = true))
+        assertTrue(asked.any { "sync_push_watched_items" in it.path }); assertTrue(asked.last().let { "sync_delete_watch_progress" in it.path && "tt1234567_s1e2" in it.body })
+        assertTrue(asked.none { "sync_push_watch_progress" in it.path })
+        answer = { 500 to "" }
+        assertFalse(n.setProgress(point(), look = false))
+    }
+
+    private val episodes = StremioWatched.order(org.json.JSONArray((1..4).map {
+        JSONObject().put("id", "tt1234567:1:$it").put("season", 1).put("episode", it).put("released", if (it < 4) "2020-01-01T00:00:00Z" else "2090-01-01T00:00:00Z") }))
+    private fun stremio(item: JSONObject?) = StremioAccount(ctx).also {
+        prefs.getValue("glass_stremio").m["authKey"] = "K"
+        answer = { a -> 200 to if ("datastoreGet" in a.path) """{"result":${if (item == null) "[]" else "[$item]"}}""" else """{"result":{"success":true}}""" }
+    }
+    private fun sent() = JSONObject(asked.last { "datastorePut" in it.path }.body).getJSONArray("changes").getJSONObject(0)
+
+    @Test fun `Stremio's new title is being watched, not in the Library`() {
+        assertTrue(stremio(null).setProgress(point(), episodes, "Show", "", soon))
+        val i = sent()
+        assertTrue(i.getBoolean("removed")); assertTrue(i.getBoolean("temp"))
+        i.getJSONObject("state").let {
+            assertEquals("tt1234567:1:2", it.getString("video_id")); assertEquals(600_000L, it.getLong("timeOffset")); assertEquals(60_000L, it.getLong("timeWatched"))
+            assertEquals(2_400_000L, it.getLong("duration")); assertEquals(0, it.getInt("timesWatched"))
+        }
+    }
+
+    @Test fun `Stremio's saved title keeps everything else, and goes on to its next episode`() {
+        val had = JSONObject().put("_id", "tt1234567").put("type", "series").put("name", "Mine").put("removed", false).put("temp", false).put("other", "kept")
+            .put("state", JSONObject().put("video_id", "tt1234567:1:1").put("timeWatched", 5).put("overallTimeWatched", 7).put("timesWatched", 1).put("lastWatched", "2020-01-01T00:00:00Z")
+                .put("watched", StremioWatched.write(booleanArrayOf(true, false, false, false), episodes.map { it.id })))
+        assertTrue(stremio(had).setProgress(point(done = true), episodes, "Show", "", soon))
+        val i = sent()
+        assertEquals("Mine", i.getString("name")); assertEquals("kept", i.getString("other")); assertFalse(i.getBoolean("removed")); assertFalse(i.getBoolean("temp"))
+        val s = i.getJSONObject("state")
+        assertEquals("tt1234567:1:3", s.getString("video_id")); assertEquals(1L, s.getLong("timeOffset")); assertEquals(2, s.getInt("timesWatched"))
+        assertEquals(listOf(true, true, false, false), StremioWatched.read(s.getString("watched"), episodes.map { it.id })!!.toList())
+        // The next one isn't out yet: it stays on the last.
+        assertTrue(stremio(null).setProgress(point(e = 3, done = true), episodes, "Show", "", soon))
+        assertEquals("tt1234567:1:3", sent().getJSONObject("state").getString("video_id")); assertEquals(0L, sent().getJSONObject("state").getLong("timeOffset"))
+    }
+
+    @Test fun `Stremio watched since on another device stays, a refused write is tried again`() {
+        val had = JSONObject().put("_id", "tt1234567").put("type", "series").put("state", JSONObject().put("lastWatched", StremioAccount.iso(soon + 60_000)))
+        assertTrue(stremio(had).setProgress(point(), episodes, "", "", soon))
+        assertTrue(asked.none { "datastorePut" in it.path })
+        val a = stremio(null)
+        answer = { 500 to "" }
+        assertFalse(a.setProgress(point(), episodes, "", "", soon))
+    }
+
+    @Test fun `what waits for an account adds up`() {
+        val p = point(done = true).then(WatchPoint("tt1234567", 1, 2, "Show", 5, 10, 40_000, soon + 1, false))
+        assertTrue(p.done); assertEquals(100_000L, p.spent); assertEquals(5L, p.at); assertEquals(soon + 1, p.time)
+        assertEquals(p.key, WatchPoint.of(p.json())!!.key)
+        assertEquals(null, WatchPoint.of(JSONObject().put("imdb", "x").put("length", 1)))
+    }
 }

@@ -305,7 +305,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                     val t = mineNow.firstOrNull { it.name.equals(cmd.title, true) } ?: withContext(Dispatchers.IO) { app.recs.search(cmd.title).firstOrNull() }
                     if (t == null) { query.value = cmd.title; return@launch }
                     val cwOne = app.cw.items.value.firstOrNull { it.key == t.key }
-                    if (NuvioLaunch.playable(ctx, app.settings)) NuvioLaunch.play(ctx, app.settings, app.http, cwOne ?: t) else onTitle(t)
+                    if (NuvioLaunch.playable(ctx, app.settings)) com.glasslauncher.tv.data.VodCards.play(app, ctx, cwOne ?: t) else onTitle(t)
                 }
             }
         }
