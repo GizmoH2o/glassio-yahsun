@@ -47,7 +47,7 @@ internal object FollowStore {
     val changed = mutableIntStateOf(0)
     /** A reminder or a recording set: drawn again. */
     val marks = mutableIntStateOf(0)
-    /** Goes up when one is stopped from its menu or its page: Following puts the focus on another. */
+    /** Goes up when one is stopped from its menu or its page, or the first are followed: Following puts the focus on its cards. */
     val stopped = mutableIntStateOf(0)
     /** The card open on Following. */
     val open = mutableStateOf<String?>(null)

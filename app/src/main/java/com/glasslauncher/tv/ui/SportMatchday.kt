@@ -522,7 +522,7 @@ private fun MatchdayHero(
         val buttonsTop = heroH - 38f * grow - 25f
         if (split) {
             // The crests give way to a larger text size: the names and the buttons keep their room.
-            val crest = (buttonsTop - 107f - 10f - 34f * grow).coerceIn(64f, 118f)
+            val crest = (buttonsTop - 107f - 8f - 36f * grow - 14f).coerceIn(64f, 118f)
             Side(g.match!!.homeLogo, g.home, g.homeColor, crest, s, Modifier.align(Alignment.TopStart).padding(start = (EDGE * s).dp))
             Side(g.match.awayLogo, g.away, g.awayColor, crest, s, Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp))
             if (g.scored) Column(Modifier.align(Alignment.TopCenter).padding(top = (111 * s).dp).width((440 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -565,7 +565,7 @@ private fun MatchdayHero(
             RawText(Lang.tr(g.league), color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.align(Alignment.TopStart).padding(top = (buttonsTop * s).dp).fillMaxWidth().padding(horizontal = (EDGE * s).dp)
-            .onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = onDown), verticalAlignment = Alignment.CenterVertically) {
+            .onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = onDown).stopAtRowEnd(), verticalAlignment = Alignment.CenterVertically) {
             val onAir = g.onAir(now)
             HeroButton(if (onAir) "Watch" else if (g.reminded) "Reminder set" else "Remind me", s, grow, Modifier.focusRequester(first).nav(left = FocusRequester.Cancel), play = onAir) {
                 if (onAir) actions.watch(g.a) else actions.remind(g)
@@ -661,7 +661,7 @@ private fun MatchdayQuiet(title: String, sub: String, s: Float, firstMod: Modifi
     Column(Modifier.fillMaxSize().padding(start = (EDGE * s).dp, top = (130 * s).dp, end = (EDGE * s).dp)) {
         Text(title, color = LocalTheme.current.ink, fontSize = (28.5f * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
         if (sub.isNotEmpty()) Text(sub, color = LocalTheme.current.text2, fontSize = (14.5f * s).sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = (8 * s).dp))
-        Row(Modifier.padding(top = (24 * s).dp).onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = onDown)) {
+        Row(Modifier.padding(top = (24 * s).dp).onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = onDown).stopAtRowEnd()) {
             buttons.forEachIndexed { i, (label, go) -> SportPill(label, s, g, if (i == 0) firstMod else Modifier, onClick = go) }
         }
     }

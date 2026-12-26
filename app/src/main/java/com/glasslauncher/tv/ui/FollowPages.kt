@@ -227,7 +227,7 @@ private fun TeamPage(app: GlassApp, term: String, first: FocusRequester, menu: (
                 // (A show's line ends with its channel.)
                 ChannelWords(if (one == null) "" else statusLine(one, now), if (show) one?.now?.game?.a?.country.orEmpty() else "", Color.White, 16f, s, Modifier.padding(top = (3 * s).dp), weight = FontWeight.Bold)
             }
-            Row(Modifier.offset((48 * s).dp, (162 * s).dp).onUpDown(up = { true }, down = { runCatching { (if (tabs.size > 1) tabReq else listReq).requestFocus() }; true })) {
+            Row(Modifier.offset((48 * s).dp, (162 * s).dp).onUpDown(up = { true }, down = { runCatching { (if (tabs.size > 1) tabReq else listReq).requestFocus() }; true }).stopAtRowEnd()) {
                 val x = one?.now?.game
                 val list = ArrayList<Triple<String, Boolean, () -> Unit>>()
                 if (x != null) list += Triple(if (x.onAir(now)) "Watch" else if (x.reminded) "Reminder set" else "Remind me", x.onAir(now)) { actions.ok(x) }
@@ -634,10 +634,10 @@ private fun PickSkeleton(s: Float, still: Boolean) {
 /** A TV in America: its leagues first (by its time zone: many TVs elsewhere are set to US English). */
 internal fun americas(): String = if (java.util.TimeZone.getDefault().id.startsWith("America/")) "US" else ""
 
-/** Nothing followed yet: who do you support? [top]: where its teams start. [onClose]: Not now, or done. */
+/** Nothing followed yet: who do you support? [top]: where its teams start. [onClose]: Not now (false), or done. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun FollowFirst(app: GlassApp, first: FocusRequester, toTabs: FocusRequester?, top: Float, onClose: () -> Unit) {
+internal fun FollowFirst(app: GlassApp, first: FocusRequester, toTabs: FocusRequester?, top: Float, onClose: (Boolean) -> Unit) {
     val s = LocalScale.current
     val g = textGrow()
     val t = LocalTheme.current
@@ -666,7 +666,7 @@ internal fun FollowFirst(app: GlassApp, first: FocusRequester, toTabs: FocusRequ
                     val picked = teams.filter { it.name in chosen }
                     picked.forEach { FollowStore.pick(app, it.term, it.name, tell = false) }
                     if (picked.isNotEmpty()) toast(app, "Following ${picked.joinToString(", ") { it.short }}")
-                    onClose()
+                    onClose(picked.isNotEmpty())
                 }
                 SportPill("See them all", s, g * 1.15f, Modifier.nav(right = first)) { FollowHere.instead(FollowAsk.More, doReq) }
             }

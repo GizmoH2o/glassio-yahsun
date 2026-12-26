@@ -88,11 +88,19 @@ object FollowDay {
         return if (a == key || " $a ".contains(" $key ")) g.awayShort else if (b == key || " $b ".contains(" $key ")) g.homeShort else ""
     }
 
-    /** The guide's games and the league's fixtures as one list: a fixture the guide has is the guide's. */
+    /** The guide's games and the league's fixtures as one list: a fixture the guide has is the guide's, once (the boards not in yet, its other listings are still apart). */
     @JvmStatic
     fun ahead(term: String, games: List<SportDay.Game>, fixtures: List<LiveTeamInfo.Game>): List<Match> {
         fun same(g: SportDay.Game, f: LiveTeamInfo.Game) = abs(g.start - f.start) < 3 * HOUR || f.start in g.a.start..g.a.end
-        val out = games.mapTo(ArrayList()) { g -> Match(g.start, g, fixtures.firstOrNull { same(g, it) }, term) }
+        val of = games.associateWith { g -> fixtures.filter { same(g, it) }.minByOrNull { abs(g.start - it.start) } }
+        fun rank(g: SportDay.Game) = (if (g.live) 4 else 0) + (if (g.crests) 2 else 0) + (if (g.versus) 1 else 0)
+        val kept = games.filterIndexed { i, g ->
+            val f = of[g]
+            f == null || games.withIndex().none { (j, x) ->
+                j != i && of[x] === f && (x.match == null || g.match == null || x.match === g.match) && (rank(x) > rank(g) || rank(x) == rank(g) && j < i)
+            }
+        }
+        val out = kept.mapTo(ArrayList()) { g -> Match(g.start, g, of[g], term) }
         for (f in fixtures) if (games.none { same(it, f) }) out.add(Match(f.start, null, f, term))
         out.sortBy { it.start }
         return out

@@ -50,6 +50,19 @@ class FollowDayTest {
         assertEquals(false, o.ahead[1].home)
     }
 
+    @Test fun `two listings of one fixture are one match, till the boards tell`() {
+        val build = game(air("Football: Matchday Live", now + 70 * h, now + 74 * h))
+        val own = game(air("Arsenal v Wrexham", now + 71 * h, now + 73 * h))
+        val fix = listOf(fixture("Wrexham", now + 71 * h, true), fixture("Leeds", now + 140 * h, false))
+        val o = team(build, own, fix = fix)
+        assertEquals(listOf("Wrexham", "Leeds"), o.ahead.map { it.other })
+        assertTrue(o.now!!.game === own)
+        // Two games of a day stay two.
+        val one = game(air("Arsenal v Wrexham", now + 70 * h, now + 72 * h), match("Arsenal", "Wrexham"))
+        val two = game(air("Arsenal v Wrexham", now + 72 * h, now + 74 * h), match("Arsenal", "Wrexham"))
+        assertEquals(2, team(one, two, fix = listOf(fixture("Wrexham", now + 70 * h, true), fixture("Wrexham", now + 72 * h, true))).ahead.size)
+    }
+
     @Test fun `who it's against without the boards, home or away not claimed`() {
         val g = game(air("Arsenal v Wrexham", now + h))
         assertEquals("Wrexham", FollowDay.other("Arsenal", g))

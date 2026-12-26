@@ -29,6 +29,9 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Fixed: hiding a team's scores works at once.
 - Fixed: team crests appear sooner, and no longer stay as letters.
 - Score alerts say SCORE, not GOAL, in games played for points, and no longer come for every basket in basketball.
+- Fixed: Live TV stayed black when it opened on a channel your provider has removed. It says so and plays the last channel you watched.
+- Fixed: in Search, the first card of a row was cut off at the left when highlighted, and the Live TV filter also showed episodes.
+- Fixed: Following could open with Follow more highlighted, or name the same match twice, while the guide was still being read.
 
 ## 5.1.0 — 2026-12-24
 

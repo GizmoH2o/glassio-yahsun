@@ -1803,7 +1803,8 @@ internal class Live : Activity() {
             playing = null
             catchup = null
         }
-        if (askChannel >= 0 || askResume >= 0) {
+        // (A channel the provider no longer has, from an old card: the last one watched instead, and asked() says so.)
+        if (askChannel >= 0 && find(askChannel) != null || askResume >= 0 && find(askResume) != null) {
             asked()
             return
         }
@@ -1984,6 +1985,8 @@ internal class Live : Activity() {
                 if (Xtream.isFavorite(lineup, ch.id)) view.useCategory(Xtream.FAVORITES)
                 view.toVideo()
                 if (playing == null || playing!!.id != ch.id) play(ch)
+            } else {
+                channelGone()
             }
         }
         if (askGuide) {
@@ -2018,8 +2021,14 @@ internal class Live : Activity() {
             if (ch != null && resumeProgram != null && resumeProgram!!.end > resumeProgram!!.start) {
                 view.toVideo()
                 playCatchup(ch, resumeProgram!!, resumeFrom)
+            } else if (ch == null) {
+                channelGone()
             }
         }
+    }
+
+    private fun channelGone() {
+        view.notices.flash(Ui.tr("Esse canal não está mais na lista", "That channel isn't in the list any more"))
     }
 
     private fun readIntent(intent: Intent?) {

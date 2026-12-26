@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,12 +180,22 @@ internal fun FollowingPage(app: GlassApp, first: FocusRequester, toTabs: FocusRe
         focusFirst(if (FollowStore.toShow && left != null && left.terms.any { left.kind(it) == LivePopular.Kind.SHOW }) showsReq else first)
     }
 
-    if (kit != null && kit.terms.isEmpty()) { FollowFirst(app, first, toTabs, if (embedded) 20f else 14f) { runCatching { toTabs?.requestFocus() } }; return }
+    // The loading shapes hold the focus; it's the first card's as they go (unless you had moved off them).
+    val loading = kit == null || ones == null
+    val waiting by rememberUpdatedState(loading)
+    var onShapes by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) { if (!loading && onShapes) { onShapes = false; if (!over) focusFirst(first) } }
+
+    if (kit != null && kit.terms.isEmpty()) {
+        FollowFirst(app, first, toTabs, if (embedded) 20f else 14f) { followed ->
+            if (followed) { FollowStore.toShow = false; FollowStore.stopped.intValue++ } else runCatching { toTabs?.requestFocus() }
+        }
+        return
+    }
     val byTerm = remember(ones) { ones.orEmpty().associateBy { it.term } }
     val terms = kit?.terms.orEmpty()
     val teams = terms.filter { kit!!.kind(it) != LivePopular.Kind.SHOW }
     val shows = terms.filter { kit!!.kind(it) == LivePopular.Kind.SHOW }
-    val loading = kit == null || ones == null
     if (over) LaunchedEffect(loading) { focusFirst(if (!loading && FollowStore.toShow && shows.isNotEmpty()) showsReq else first) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -198,11 +209,11 @@ internal fun FollowingPage(app: GlassApp, first: FocusRequester, toTabs: FocusRe
         if (!embedded) Row(Modifier.fillMaxWidth().padding(start = (EDGE * s).dp, end = ((EDGE - 8) * s).dp, top = (top * s).dp).height((30 * s * g).dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Following", color = t.ink, fontSize = (24 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            if (kit != null) SportPill("Follow more", s, g, Modifier.focusRequester(moreReq).then(if (teams.isEmpty() && !loading) Modifier.focusRequester(first) else Modifier)
+            if (kit != null) SportPill("Follow more", s, g, Modifier.focusRequester(moreReq).nav(right = FocusRequester.Cancel).then(if (teams.isEmpty() && !loading) Modifier.focusRequester(first) else Modifier)
                 .onUpDown(up = { runCatching { toTabs?.requestFocus() }; true }, down = { runCatching { (if (teams.isEmpty()) showsReq else first).requestFocus() }; true })) { FollowHere.more(moreReq) }
         }
         Box(Modifier.padding(top = ((top + head) * s).dp)) {
-            if (loading) FollowSkeleton(s, tall, tile, 20f + 24f * g + 8f, Modifier.focusRequester(first).onUpDown(up = { runCatching { toTabs?.requestFocus() }; true }))
+            if (loading) FollowSkeleton(s, tall, tile, 20f + 24f * g + 8f, Modifier.focusRequester(first).onFocusChanged { if (it.isFocused) onShapes = true else if (waiting) onShapes = false }.onUpDown(up = { runCatching { toTabs?.requestFocus() }; true }))
             else if (teams.isNotEmpty() || embedded) FollowCards(app, teams, byTerm, kit!!, now, tall, s, first, embedded, actions, menu, { FollowStore.toShow = false; FollowStore.stopped.intValue++ },
                 up = { runCatching { (if (embedded) toTabs else moreReq)?.requestFocus() } }, down = { if (shows.isNotEmpty()) runCatching { showsReq.requestFocus() } })
         }
