@@ -34,6 +34,9 @@ import java.util.function.Supplier
  */
 internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     companion object {
+        /** Closed captions are on, but the channel sends none. */
+        fun noCaptionsYet(): String = Ui.tr("Ainda não veio nenhuma legenda deste canal", "No captions have come from this channel yet")
+
         const val PLAY = 1
         const val LIVE = 4
         const val START_OVER = 5
@@ -2162,7 +2165,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val list = ArrayList<LivePlayerTray.Tile>()
         list.add(LivePlayerTray.Tile(Ui.tr("Legendas", "Captions"), "captions",
             captions.firstOrNull { it.chosen }.let { if (it == null || captions[0].chosen) off else it.text + ", " + SIZES[size] }, listOf(
-                LivePlayerTray.Group(Ui.tr("Legendas", "Captions"), captions, wait ?: Ui.tr("Sem legendas neste canal", "No subtitles on this channel")),
+                LivePlayerTray.Group(Ui.tr("Legendas", "Captions"), captions, wait ?: if (captions.isEmpty()) Ui.tr("Sem legendas neste canal", "No subtitles on this channel")
+                    else if (live.captionsSilent()) noCaptionsYet() else ""),
                 LivePlayerTray.Group(Ui.tr("Tamanho", "Size"), SIZES.mapIndexed { i, s ->
                     LivePlayerTray.Choice(s, i == size, "") {
                         LiveOptions.setCaptions(live, i, LiveOptions.ccColor(live), LiveOptions.ccStyle(live))

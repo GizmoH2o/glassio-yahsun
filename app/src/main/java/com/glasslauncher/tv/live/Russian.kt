@@ -1223,6 +1223,7 @@ internal object Russian {
             "Mono" -> "Моно"
             "audio description" -> "тифлокомментарий"
             "Shown once the channel plays" -> "Появится, когда канал заработает"
+            "No captions have come from this channel yet" -> "С этого канала субтитры пока не приходили"
             "Captions" -> "Субтитры"
             "Size" -> "Размер"
             "Background" -> "Фон"

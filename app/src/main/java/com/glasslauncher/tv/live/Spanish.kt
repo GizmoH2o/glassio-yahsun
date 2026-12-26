@@ -1214,6 +1214,7 @@ internal object Spanish {
             "Mono" -> "Mono"
             "audio description" -> "audiodescripción"
             "Shown once the channel plays" -> "Se muestra cuando el canal empiece"
+            "No captions have come from this channel yet" -> "Este canal aún no ha enviado subtítulos"
             "Captions" -> "Subtítulos"
             "Size" -> "Tamaño"
             "Background" -> "Fondo"

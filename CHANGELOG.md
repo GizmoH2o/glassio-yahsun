@@ -29,6 +29,8 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - They replace the Audio & Subtitles card and the separate lists for the source, the picture and the sleep timer.
 - Sound tracks have clear names: the language even when the channel sends a broken code, "Original" for the original language, Stereo or 5.1 when there's no language, and a number when two are the same.
 - While a channel loads, its captions and sound say they're shown once it plays, not that it has none.
+- Many channels offer closed captions but send none. With captions on for a minute and nothing coming, the panel says so, and a notice tells you once after you turn them on.
+- Subtitles that come as pictures, as many European channels send them, now show. They follow the captions' size; their letters and colours are the channel's.
 
 **One menu on every card**
 - Hold OK (or press Menu) on any card and the same menu opens: what it's about at the top, what you'd most likely want first, and anything that removes last, in red.

@@ -38,6 +38,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -198,6 +199,18 @@ internal class Live : Activity() {
         }
 
         private val RATES = floatArrayOf(24f, 25f, 30f, 48f, 50f, 60f)
+
+        /** A cue that is a picture with a place of its own (DVB, PGS); null for the rest. */
+        private fun picture(cue: Cue): LiveSubtitles.Picture? {
+            val b = cue.bitmap ?: return null
+            if (b.width <= 0 || b.height <= 0) return null
+            val wide = if (cue.size == Cue.DIMEN_UNSET) 0.8f else cue.size
+            val tall = if (cue.bitmapHeight == Cue.DIMEN_UNSET) wide * b.height / b.width * 16 / 9 else cue.bitmapHeight
+            val x = if (cue.position == Cue.DIMEN_UNSET) LiveSubtitlePlace.span(0.5f, 1, wide) else LiveSubtitlePlace.span(cue.position, cue.positionAnchor, wide)
+            val y = if (cue.line == Cue.DIMEN_UNSET || cue.lineType != Cue.LINE_TYPE_FRACTION) LiveSubtitlePlace.span(0.95f, 2, tall)
+            else LiveSubtitlePlace.span(cue.line, cue.lineAnchor, tall)
+            return LiveSubtitles.Picture(b, floatArrayOf(x[0], y[0], x[1], y[1]))
+        }
 
         private fun track(f: Format): LiveTrackNames.Track = LiveTrackNames.Track(f.label, f.language,
             MimeTypes.APPLICATION_CEA608 == f.sampleMimeType || MimeTypes.APPLICATION_CEA708 == f.sampleMimeType,
@@ -443,6 +456,7 @@ internal class Live : Activity() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            watchCaptions()
             if (isPlaying && shiftPlaying && shiftStamp < 0) shift?.let { s ->      // for the home screen to go on from exactly here (LiveKeep)
                 val offset = shiftOffset
                 Thread({ s.entryAt(offset)?.let { e -> if (offset == shiftOffset) shiftStamp = e.zero } }, "shift-stamp").start()
@@ -553,17 +567,22 @@ internal class Live : Activity() {
         }
 
         override fun onTracksChanged(tracks: Tracks) {
+            watchCaptions()
             view.tracksChanged()     // audio and subtitle choices, the stream's tags
         }
 
         override fun onCues(cues: CueGroup) {
+            if (cues.cues.isNotEmpty()) captionWatch.came()
             val sb = StringBuilder()
+            val pictures = ArrayList<LiveSubtitles.Picture>()
             for (cue in cues.cues) {
+                picture(cue)?.let { pictures.add(it) }
                 if (cue.text == null) continue
                 if (sb.length > 0) sb.append('\n')
                 sb.append(cue.text)
             }
             view.subtitles.setSubtitle(sb.toString())
+            view.subtitles.setPictures(pictures)
         }
     }
 
@@ -928,6 +947,7 @@ internal class Live : Activity() {
                 dropEarly()
                 it.removeListener(listener)
                 player = null
+                watchCaptions()
                 LiveKeep.trail(it)
             }
         } else {
@@ -1391,6 +1411,8 @@ internal class Live : Activity() {
         player!!.removeListener(listener)
         player!!.release()
         player = null
+        view.subtitles.clear()
+        watchCaptions()
     }
 
     // MARK: - Signing in and the channel list
@@ -2654,6 +2676,22 @@ internal class Live : Activity() {
         return LiveTrackNames.names(out)
     }
 
+    private val captionWatch = LiveCaptionWatch()
+
+    private fun watchCaptions() = captionWatch.on(playing?.id ?: 0, selectedTrack(C.TRACK_TYPE_TEXT), player?.isPlaying == true, SystemClock.uptimeMillis())
+
+    /** Captions are on and the channel has sent none for a while (what's said of it, in the panel and once as a notice). */
+    fun captionsSilent(): Boolean = captionWatch.silent(SystemClock.uptimeMillis())
+
+    private val captionCheck: Runnable = object : Runnable {
+        override fun run() {
+            if (player == null || selectedTrack(C.TRACK_TYPE_TEXT) < 0) return
+            if (captionWatch.tell(SystemClock.uptimeMillis())) {
+                if (!view.overlay.trayOpen()) view.notices.flash(LiveOverlay.noCaptionsYet())     // the panel says it itself
+            } else if (captionWatch.asking()) main.postDelayed(this, 5000)
+        }
+    }
+
     /** The channel's tracks have come (before that, having none says nothing about it). */
     fun tracksKnown(): Boolean = player?.currentTracks?.isEmpty == false
 
@@ -2703,7 +2741,7 @@ internal class Live : Activity() {
         val pl = player ?: return
         pl.trackSelectionParameters = subtitlePrefs(pl.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT), on).build()
-        if (!on) view.subtitles.setSubtitle("")
+        if (!on) view.subtitles.clear()
     }
 
     /** Plays track `index` of trackNames(type); -1 turns the type off (subtitles off). Subtitles: remembered. */
@@ -2713,10 +2751,15 @@ internal class Live : Activity() {
         if (type == C.TRACK_TYPE_TEXT) {
             LiveOptions.setSubtitles(this, index >= 0)
             subtitlePrefs(p, index >= 0)
+            main.removeCallbacks(captionCheck)
+            if (index >= 0) {
+                captionWatch.asked()
+                main.postDelayed(captionCheck, 5000)
+            }
         }
         if (index < 0) {
             pl.trackSelectionParameters = p.setTrackTypeDisabled(type, true).build()
-            view.subtitles.setSubtitle("")
+            view.subtitles.clear()
             return
         }
         var n = 0
@@ -4501,6 +4544,13 @@ internal class Live : Activity() {
      * The video at its own shape, as large as the screen allows (letterboxed or pillarboxed). In the guide's window it
      * keeps that layout and is scaled and moved there: a transform, so the move animates without a relayout.
      */
+    /** Where the whole video is on the screen (past its edges when zoomed): left, top, right, bottom. */
+    fun videoPlace(): FloatArray {
+        val lp = surface.layoutParams as FrameLayout.LayoutParams
+        if (lp.width <= 0 || lp.height <= 0) return floatArrayOf(0f, 0f, root.width.toFloat(), root.height.toFloat())
+        return floatArrayOf(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + lp.width).toFloat(), (lp.topMargin + lp.height).toFloat())
+    }
+
     private fun layoutVideo(animate: Boolean) {
         val sw = root.width
         val sh = root.height

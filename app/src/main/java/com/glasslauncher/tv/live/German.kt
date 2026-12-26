@@ -1223,6 +1223,7 @@ internal object German {
             "Mono" -> "Mono"
             "audio description" -> "Audiodeskription"
             "Shown once the channel plays" -> "Erscheint, sobald der Sender läuft"
+            "No captions have come from this channel yet" -> "Von diesem Sender kamen bisher keine Untertitel"
             "Captions" -> "Untertitel"
             "Size" -> "Größe"
             "Background" -> "Hintergrund"

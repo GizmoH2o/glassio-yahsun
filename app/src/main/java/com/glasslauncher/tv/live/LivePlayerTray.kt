@@ -19,7 +19,7 @@ internal class LivePlayerTray(private val view: LiveView) {
     /** What a setting can be: its words, whether it is that now, what OK does, a line about it. */
     class Choice(@JvmField val text: String, @JvmField val chosen: Boolean, @JvmField val about: String, @JvmField val pick: Runnable)
 
-    /** A setting: its name over its choices, or `note` when it has none here. */
+    /** A setting: its name over its choices, or `note` when it has none here; with choices, the note is the line over them. */
     class Group(@JvmField val name: String, @JvmField val choices: List<Choice>, @JvmField val note: String = "")
 
     /** A tile; `press`: what OK does on one without settings of its own. */
@@ -117,10 +117,14 @@ internal class LivePlayerTray(private val view: LiveView) {
         scroll.target = target()
     }
 
+    /** What there is to say of the tile's settings that have choices. */
+    private fun noteOver(t: Tile): String = t.groups.firstOrNull { it.choices.isNotEmpty() && it.note.isNotEmpty() }?.note ?: ""
+
     private fun speak() {
         val t = tiles[tile]
         if (at < 0) {
-            LiveSpeech.say(view, t.name + ", " + t.value)
+            val note = noteOver(t)
+            LiveSpeech.say(view, t.name + ", " + t.value + (if (note.isEmpty()) "" else ", $note"))
             return
         }
         var i = at
@@ -293,6 +297,7 @@ internal class LivePlayerTray(private val view: LiveView) {
             }
             x += groupW(g) + GROUP_GAP
         }
+        if (line.isEmpty()) line = noteOver(tiles[tile])
         if (line.isNotEmpty()) Marquee.line(c, line, LEFT * k, ABOUT_Y * k, (RIGHT - LEFT) * k, about, k, true)
     }
 

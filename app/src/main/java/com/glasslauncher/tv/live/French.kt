@@ -1212,6 +1212,7 @@ internal object French {
             "Mono" -> "Mono"
             "audio description" -> "audiodescription"
             "Shown once the channel plays" -> "Visible dès que la chaîne joue"
+            "No captions have come from this channel yet" -> "Aucun sous-titre reçu de cette chaîne pour l'instant"
             "Captions" -> "Sous-titres"
             "Size" -> "Taille"
             "Background" -> "Fond"
