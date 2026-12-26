@@ -56,7 +56,7 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
     fun watch(): JSONObject {
         val keep = JSONArray()
         kept().take(20).forEach { h ->
-            keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster.ifBlank { h.background.takeIf { it.startsWith("http") }.orEmpty() })
+            keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster.ifBlank { if (h.background.startsWith("file:")) "/api/keep/art?key=" + java.net.URLEncoder.encode(h.key, "UTF-8") else h.background })
                 .put("progress", h.progress.toDouble()).put("live", com.glasslauncher.tv.data.LiveCards.isLive(h)))
         }
         val apps = JSONArray()
@@ -182,6 +182,12 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
 
     /** The music's cover as a PNG (null: none). */
     fun art(): ByteArray? = com.glasslauncher.tv.data.NowPlaying.track.value?.art?.let { png(it, 240) }
+
+    /** The picture of a Keep watching title that's only on the TV (one an app gave with what it played). */
+    fun keepArt(key: String): ByteArray? {
+        val at = kept().firstOrNull { it.key == key }?.background?.takeIf { it.startsWith("file://") } ?: return null
+        return android.graphics.BitmapFactory.decodeFile(at.removePrefix("file://"))?.let { png(it, 480) }
+    }
 
     internal companion object {
         /** [n] of [home]'s apps: the most used first ([usage]: time on screen), then the rest in Home's order. Pure. */

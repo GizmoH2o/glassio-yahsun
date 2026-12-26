@@ -89,8 +89,8 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         // The Remote and Watch tabs.
         if (method == "GET" && path == "/api/remote") { respond(c, 200, "application/json", remoteApi.remote().toString()); return }
         if (method == "GET" && path == "/api/watch") { respond(c, 200, "application/json", remoteApi.watch().toString()); return }
-        if (method == "GET" && (path == "/api/app/icon" || path == "/api/now/art")) {
-            val png = runCatching { if (path == "/api/now/art") remoteApi.art() else remoteApi.icon(java.net.URLDecoder.decode(query(q, "pkg"), "UTF-8"), square = query(q, "shape") == "square") }.getOrNull()
+        if (method == "GET" && (path == "/api/app/icon" || path == "/api/now/art" || path == "/api/keep/art")) {
+            val png = runCatching { if (path == "/api/now/art") remoteApi.art() else if (path == "/api/keep/art") remoteApi.keepArt(query(q, "key")) else remoteApi.icon(java.net.URLDecoder.decode(query(q, "pkg"), "UTF-8"), square = query(q, "shape") == "square") }.getOrNull()
             if (png == null) respond(c, 404, "text/plain", "None") else respondBytes(c, "image/png", png)
             return
         }
@@ -781,7 +781,7 @@ if(d.volume){vol=d.volume.v;volMax=d.volume.max;document.getElementById('vv').te
 function vb(dir){if(vol<0)return;vol=Math.max(0,Math.min(volMax,vol+dir));document.getElementById('vv').textContent=vol;setTimeout(rLoad,700)}
 function wLoad(){get('/api/watch').then(function(d){WV=d;document.getElementById('kwho').textContent=d.profile?'· '+d.profile:'';
 var K=document.getElementById('keep');K.textContent='';document.getElementById('keepbox').classList.toggle('hide',!d.keep.length);
-d.keep.forEach(function(x){var c=el('div','po'),i=el('img');i.src=x.poster||'';i.alt=x.title;i.loading='lazy';c.appendChild(i);
+d.keep.forEach(function(x){var c=el('div','po'),i=el('img');i.src=x.poster&&x.poster[0]=='/'?img(x.poster):x.poster||'';i.alt=x.title;i.loading='lazy';c.appendChild(i);
 if(x.progress>0){var pb=el('div','pb'),pi=el('i');pi.style.width=Math.round(x.progress*100)+'%';pb.appendChild(pi);c.appendChild(pb)}
 c.appendChild(el('b','',x.title));c.appendChild(el('span','',x.live?'Live TV':(x.sub||'')));c.onclick=function(){say('...',true);api('/api/cw/open',{key:x.key}).then(function(r){say(r.ok?'Opening '+r.message:r.error,r.ok)})};K.appendChild(c)});
 liveRow(d.live);var G=document.getElementById('appgrid');G.textContent='';d.apps.forEach(function(a){var c=el('div','ap'),i=el('img');i.src=img('/api/app/icon?shape=square&pkg='+encodeURIComponent(a.pkg));i.alt='';i.loading='lazy';c.appendChild(i);c.appendChild(el('div','',a.label));

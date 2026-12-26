@@ -39,7 +39,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 
 **Other video apps in Continue Watching**
 - Videos you leave partway in **SmartTube** join Continue Watching on Home and on the phone remote, with their picture and how much is left. OK opens the same video, where you stopped. Finished ones leave by themselves.
-- Other video apps (VLC, Kodi, Plex, and any that says what it plays) can join too: each has its own switch in Settings › Continue Watching. SmartTube's starts on, the others' off.
+- Any other video app that says what it plays joins by itself too, such as VLC, Kodi or Plex: OK opens the app. Each has its own switch in Settings › Continue Watching, to turn it off. Songs from music apps stay out.
 - An app that keeps what it plays to itself, such as Netflix, can't be shown.
 
 **Also**

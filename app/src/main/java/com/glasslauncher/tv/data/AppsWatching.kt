@@ -20,7 +20,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Other video apps in Continue Watching (SmartTube, VLC…; a switch each in Settings › Continue Watching). Google TV lets
+ * Other video apps in Continue Watching: any that says what it plays (SmartTube, VLC…; a switch each in Settings › Continue Watching). Google TV lets
  * only its own launcher read what apps put in its row, so Glassio follows what an app says it is playing while it plays
  * (its media session, through [MusicListener]'s access, as [NowPlaying] does for music): the title, the picture, how far.
  * What's left partway becomes a card. SmartTube names the YouTube video, so OK opens that very one, and it carries on where
@@ -80,8 +80,13 @@ object AppsWatching {
         list.filter { !it.hidden && it.title.isNotBlank() && it.at >= since && on(it.pkg) }
             .groupBy { it.pkg }.values.flatMap { l -> l.sortedByDescending { it.at }.take(PER_APP) }.sortedByDescending { it.at }
 
-    /** Whether [pkg]'s switch is on: as chosen ("pkg" on, "-pkg" off), else SmartTube alone. */
-    fun isOn(chosen: List<String>, pkg: String) = if (pkg in chosen) true else if ("-$pkg" in chosen) false else youtube(pkg)
+    /** Whether [pkg]'s switch is on: any app's is, until it's turned off ("-pkg"). */
+    fun isOn(chosen: List<String>, pkg: String) = "-$pkg" !in chosen
+
+    /** A song, not a video: music apps say the same things of theirs. It has an album, or an artist and a song's length. */
+    fun song(pkg: String, artist: String, album: String, duration: Long) =
+        !youtube(pkg) && (album.isNotBlank() || artist.isNotBlank() && duration < SONG)
+    private const val SONG = 12 * 60_000L
     fun choose(chosen: List<String>, pkg: String, on: Boolean) = chosen.filter { it != pkg && it != "-$pkg" } + if (on) pkg else "-$pkg"
 
     /** With their own way in, through their accounts or the log. */
@@ -190,7 +195,7 @@ object AppsWatching {
 
     // MARK: - Which apps
 
-    /** Known to say what they play; any other is offered once it has played something. */
+    /** Known to say what they play; any other has its switch once it has played something. */
     private val KNOWN = listOf("com.google.android.youtube.tv", "org.videolan.vlc", "org.xbmc.kodi", "com.plexapp.android")
 
     /** The apps with a switch, SmartTube first: package and name. */
@@ -284,6 +289,7 @@ object AppsWatching {
         val duration = m.getLong(MediaMetadata.METADATA_KEY_DURATION)
         if (id.isEmpty() || duration < SHORTEST || duration > LONGEST) return null
         val pkg = c.packageName
+        if (song(pkg, text(MediaMetadata.METADATA_KEY_ARTIST), text(MediaMetadata.METADATA_KEY_ALBUM), duration)) return null
         val known = sp(app).getStringSet("seen", emptySet()).orEmpty()
         if (pkg !in known) sp(app).edit().putStringSet("seen", known + pkg).apply()
         if ((app as? GlassApp)?.settings?.let { isOn(it.cwApps, pkg) } != true) return null

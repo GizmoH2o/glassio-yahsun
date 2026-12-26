@@ -62,8 +62,14 @@ class AppsWatchingTest {
         assertEquals(1, AppsWatching.shown(l, { it == tube }, 9).size)
     }
 
-    @Test fun `SmartTube is on until turned off, the others off until turned on`() {
-        assertTrue(AppsWatching.isOn(emptyList(), tube)); assertFalse(AppsWatching.isOn(emptyList(), "org.videolan.vlc"))
+    @Test fun `songs aren't videos`() {
+        assertTrue(AppsWatching.song("some.player", "The Hails", "", 4 * min)); assertTrue(AppsWatching.song("some.player", "", "An album", 60 * min))
+        assertFalse(AppsWatching.song("some.player", "", "", 4 * min)); assertFalse(AppsWatching.song("some.player", "A studio", "", 90 * min))
+        assertFalse(AppsWatching.song(tube, "Blender", "", 4 * min))       // a YouTube video's channel
+    }
+
+    @Test fun `every app is on until turned off`() {
+        assertTrue(AppsWatching.isOn(emptyList(), tube)); assertTrue(AppsWatching.isOn(emptyList(), "some.player"))
         val c = AppsWatching.choose(AppsWatching.choose(emptyList(), tube, false), "org.videolan.vlc", true)
         assertFalse(AppsWatching.isOn(c, tube)); assertTrue(AppsWatching.isOn(c, "org.videolan.vlc"))
         assertEquals(listOf("org.videolan.vlc", tube), AppsWatching.choose(c, tube, true))
