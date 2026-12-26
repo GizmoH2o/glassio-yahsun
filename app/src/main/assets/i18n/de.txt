@@ -595,7 +595,6 @@ Glass	Glas
 Title backdrops	Titel-Hintergründe
 My picture	Mein Bild
 My video	Mein Video
-OK opens · hold OK to remove	OK öffnet · OK halten entfernt
 Nothing here yet. On the home screen, press + next to Play to save a title.	Noch nichts hier. Drücke auf dem Startbildschirm + neben Abspielen, um einen Titel zu speichern.
 Nothing in this list yet.	Noch nichts in dieser Liste.
 Suggested	Vorschläge
@@ -768,7 +767,6 @@ Rename	Umbenennen
 Row name	Name der Reihe
 Leave it empty for the usual name	Leer lassen für den üblichen Namen
 All	Alle
-Remove it from its own tab · %s	Im eigenen Tab entfernen · %s
 Surprise me	Überrasch mich
 Beta updates	Beta-Updates
 Also offer test builds: newer, and more likely to have problems	Auch Testversionen anbieten: neuer, aber eher mit Problemen
@@ -958,6 +956,25 @@ Add to favorites	Zu Favoriten hinzufügen
 Remove from favorites	Aus Favoriten entfernen
 Added to favorites	Zu Favoriten hinzugefügt
 Removed from favorites	Aus Favoriten entfernt
+Row and page options	Optionen für Reihe und Seite
+Remove from Saved	Aus Gespeichert entfernen
+Removed from Saved · %s	Aus Gespeichert entfernt · %s
+Watch the channel	Sender ansehen
+Page options	Seitenoptionen
+Add to My List	Zu Meiner Liste hinzufügen
+Remove from My List	Aus Meiner Liste entfernen
+Added to My List · %s	Zu Meiner Liste hinzugefügt · %s
+Removed from My List · %s	Aus Meiner Liste entfernt · %s
+Remove from the Trakt watchlist	Aus der Trakt-Merkliste entfernen
+Remove from Simkl's Plan to watch	Aus „Plan to watch“ von Simkl entfernen
+Removed from Simkl's Plan to watch · %s	Aus „Plan to watch“ von Simkl entfernt · %s
+Remove from my Jellyfin favourites	Aus meinen Jellyfin-Favoriten entfernen
+Removed from your Jellyfin favourites · %s	Aus deinen Jellyfin-Favoriten entfernt · %s
+Remove from recent searches	Aus den letzten Suchen entfernen
+Remove from %s	Aus %s entfernen
+OK watches · hold OK on a team for more	OK schaut · OK auf einem Team halten für mehr
+OK opens · hold OK for more	OK öffnet · OK halten für mehr
+In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	In Meine Liste: OK öffnet den Titel wie im Karussell. OK (oder Menü) halten zeigt mehr, auch Entfernen.
 Match cards	Spielkarten
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Live-TV-Karten für ein Spiel: in den Farben der Teams mit Wappen und Spielstand, oder das Bild der Sendung
 Team colours	Teamfarben
@@ -1450,7 +1467,6 @@ Where the News page's headlines come from	Woher die Schlagzeilen der Nachrichten
 Page look	Seitenstil
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Jede Seite: Startseite, Meine Liste, Live-TV, Sport, Suche, Titelseiten und Einstellungen. Apple TV: Karten und Zeilen heben sich mit weichem Schatten, ohne Rahmen und Hinweiszeilen; Filter in einer Leiste; die Einstellungen erklären die gewählte Zeile unten. Klassisch: wie bisher
 In My List: under every poster, not only the selected one	In Meine Liste: unter jedem Poster, nicht nur unter dem gewählten
-In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	In Meine Liste: OK öffnet den Titel wie im Karussell. OK (oder Menü) halten entfernt ihn.
 The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Auch die Add-ons deines Nuvio-Kontos (%s). Was schon hier ist, kommt nicht doppelt
 The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Auch die Add-ons deines Stremio-Kontos (%s). Was schon hier ist, kommt nicht doppelt
 https://…/manifest.json or stremio://…	https://…/manifest.json oder stremio://…

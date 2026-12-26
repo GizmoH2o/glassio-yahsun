@@ -121,17 +121,21 @@ class Library(
         else saved.value.filterNot { it.key == item.key }
         saved.value = l; save(l)
         if ((settings.libraryToNuvio || settings.syncAll) && nuvio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
-            if (nuvio.setSaved(now, listOf(item))) refreshNuvio()
+            if (!now) nuvioList.value = nuvioList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
+            if (nuvio.setSaved(now, listOf(item)) || !now) refreshNuvio()
         }
         if (settings.libraryToStremio && stremio.connected && item.id.isNotBlank() && !item.id.startsWith("jf:")) scope.launch(Dispatchers.IO) {
-            if (stremio.setSaved(now, item.id, item.type.lowercase(), item.name, item.poster)) refreshStremio()
+            if (!now) stremioList.value = stremioList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
+            if (stremio.setSaved(now, item.id, item.type.lowercase(), item.name, item.poster) || !now) refreshStremio()
         }
         if ((settings.libraryToTrakt || settings.syncAll) && trakt.connected && item.id.startsWith("tt")) scope.launch(Dispatchers.IO) {
-            if (trakt.setWatchlist(now, listOf(item))) refreshWatchlist()
+            if (!now) watchlist.value = watchlist.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
+            if (trakt.setWatchlist(now, listOf(item)) || !now) refreshWatchlist()
         }
         val sk = simkl
         if ((settings.libraryToSimkl || settings.syncAll) && sk?.connected == true && item.id.startsWith("tt")) scope.launch(Dispatchers.IO) {
-            if (sk.setPlanToWatch(now, listOf(item))) refreshSimkl()
+            if (!now) simklList.value = simklList.value.filterNot { it.id == item.id }     // gone at once; back if it couldn't be
+            if (sk.setPlanToWatch(now, listOf(item)) || !now) refreshSimkl()
         }
         return now
     }

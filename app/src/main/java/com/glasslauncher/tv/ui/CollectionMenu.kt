@@ -35,5 +35,6 @@ internal fun collectionMenu(app: GlassApp, ctx: android.content.Context, scope: 
         }
         Unit
     }
-    return MenuDialog("Add to a collection", options)
+    return MenuDialog(item.name, options, picture = item.poster.ifBlank { item.background }, sub = "Add to a collection", card = true,
+        shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)
 }

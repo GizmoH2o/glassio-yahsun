@@ -245,6 +245,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<DialogState?>(null) }
+    val showDialog: (DialogState) -> Unit = remember { { d -> dialog = d } }
     /** Kids mode: Home's PIN first ([then] once it's right). No PIN set: at once. */
     val askPin: (then: () -> Unit) -> Unit = { then ->
         val pin = settings.homePin
@@ -334,6 +335,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     // OK on the Posters screensaver: that title's page, rising in on its own (no card it came from).
     // (One watcher for good: clearing the request mustn't cancel the opening it started.)
     val openTitleNow by androidx.compose.runtime.rememberUpdatedState(openTitle)
+    // Hold OK on a title's card, on every page over Home (Home gives its own, with the row's lines).
+    val titleHold: ((com.glasslauncher.tv.data.HeroItem) -> Unit)? = remember(settings.kidsMode) {
+        if (settings.kidsMode) null else ({ t -> dialog = titleMenu(app, ctx, t, scope, showDialog, { openTitleNow(it) }) })
+    }
+    @Composable fun Held(content: @Composable () -> Unit) = CompositionLocalProvider(LocalTitleMenu provides titleHold, LocalAsk provides showDialog, content = content)
     // Which home screen this is: with two copies open (Home's own and one in an app's task), what's asked for goes to
     // the one asked, else the one last in front, never to a copy out of sight (AskFor).
     val me = System.identityHashCode(androidx.compose.ui.platform.LocalContext.current)
@@ -828,13 +834,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     onAppMenu = { showMenu(it, false) },
                     onFolder = { folderOpen = true },
                     onFolderMenu = { dialog = MenuDialog("Apps", listOf(
+                        "Open" to { folderOpen = true },
                         "Move" to { movingPkg = FOLDER },
                         "Hide from the apps row" to {
                             settings.showFolder = false
                             scope.launch { delay(80); runCatching { appsFocus.requestFocus() } }
                             com.glasslauncher.tv.ui.toast(ctx, "Apps folder hidden. Show it again: Settings › Apps & icons")
                         },
-                    )) },
+                    ), card = true) },
                     onLibrary = { onScreen(Screen.Library) },
                     onTrailer = { id, t -> trailer = id; trailerItem = t; trailerPlaying = false; if (id != null) trailerOver = false }, trailerOver = trailerOver,
                     down = pageDown,
@@ -981,12 +988,12 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
                 tabBody(tabPage) { tabPage ->
                 Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv || tabPage == Screen.Following && settings.sportPage) 0.dp else (48 * s).dp)) {
-                    if (tabPage == Screen.Library) LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() }
+                    if (tabPage == Screen.Library) Held { LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() } }
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
-                    if (tabPage == Screen.News) NewsScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
-                    if (tabPage == Screen.Search) SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle)
+                    if (tabPage == Screen.News) Held { NewsScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() } }
+                    if (tabPage == Screen.Search) Held { SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle) }
                 }
                 }
                 // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the
@@ -1000,13 +1007,13 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             FollowHost(app, motionOff)
             // A row opened as a page (the card sheet's See all), over Home; a title opens over it, and Back from that comes back here.
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
-                RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } }
+                Held { RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } } }
             }
             PageLayer(if (screen == Screen.Title) titleStack.lastOrNull() else null, motionOff, origin = titleOrigin, title = true) { t ->
                 androidx.compose.runtime.key(t.key) {
                     // A genre's or a person's page goes on the same stack (Back and the titles opened from it work the same).
-                    if (com.glasslauncher.tv.data.Browse.isPage(t)) BrowsePage(app, t, s, onClose = closeTitle, onOpen = openTitle)
-                    else TitlePage(app, t, s, onClose = closeTitle, onOpen = openTitle, onDialog = { dialog = it })
+                    Held { if (com.glasslauncher.tv.data.Browse.isPage(t)) BrowsePage(app, t, s, onClose = closeTitle, onOpen = openTitle)
+                    else TitlePage(app, t, s, onClose = closeTitle, onOpen = openTitle, onDialog = { dialog = it }) }
                 }
             }
             // The card's picture growing into the page (Apple TV's), over the page as it settles in.
@@ -1144,13 +1151,26 @@ internal fun profileMenu(app: GlassApp, ctx: android.content.Context, askPin: ((
     return MenuDialog("Who's watching?", options)
 }
 
+/** An app's tile at the top of its menu. */
+@Composable
+internal fun AppHead(app: GlassApp, e: AppEntry) {
+    val art by androidx.compose.runtime.produceState(app.apps.cachedArtwork(e), e.pkg, app.apps.artLook) { value = app.apps.artwork(e) }
+    Box(Modifier.width(96.dp).height(60.dp).clip(RoundedCornerShape(9.dp)).background(if (app.settings.tileStyle == "bow") Color.White else Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
+        art?.let { IconArt(it, e.label, app.settings.tileStyle, 0.6f) }
+    }
+}
+
 private fun appMenu(
     app: GlassApp, e: AppEntry, ctx: android.content.Context,
     startMove: (() -> Unit)?, pickIcon: () -> Unit,
 ): DialogState {
     val hidden = e.pkg in app.settings.hiddenApps
     val opts = mutableListOf<Pair<String, () -> Unit>>()
-    if (hidden) opts += "Open" to { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }
+    opts += "Open" to { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }
+    if (startMove != null) opts += "Move" to startMove
+    opts += "Change icon" to pickIcon
+    // App lock (Settings › Apps & icons): unlocking asks for the code.
+    opts += (if (com.glasslauncher.tv.ui.AppLock.locked(app, e.pkg)) "Unlock" else "Lock") to { com.glasslauncher.tv.ui.AppLock.toggle(app, ctx, e) }
     opts += "App info" to {
         runCatching {
             ctx.startActivity(
@@ -1159,12 +1179,8 @@ private fun appMenu(
             )
         }.onFailure { toast(ctx, "App info is not available on this device") }
     }
-    if (startMove != null) opts += "Move" to startMove
-    opts += "Change icon" to pickIcon
     opts += (if (hidden) "Show in dock" else "Hide") to { app.apps.toggleHidden(e.pkg) }
-    // App lock (Settings › Apps & icons): unlocking asks for the code.
-    opts += (if (com.glasslauncher.tv.ui.AppLock.locked(app, e.pkg)) "Unlock" else "Lock") to { com.glasslauncher.tv.ui.AppLock.toggle(app, ctx, e) }
-    return MenuDialog(e.label, opts)
+    return MenuDialog(e.label, opts, card = true, head = { AppHead(app, e) })
 }
 
 /** The picture a title shows: the Settings choice, or the one picked for it with a long press. */

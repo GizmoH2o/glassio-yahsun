@@ -176,12 +176,19 @@ internal class SportActions(
         val now = System.currentTimeMillis()
         val list = ArrayList<Pair<String, () -> Unit>>()
         if (g.a.end > now || g.live) {
-            list += "Watch ${g.a.channelName}${if (g.a.country.isEmpty()) "" else " · " + g.a.country}" to { watch(g.a) }
+            // What OK does on it comes first, as on every card.
+            val go = "Watch ${g.a.channelName}${if (g.a.country.isEmpty()) "" else " · " + g.a.country}" to { watch(g.a) }
             if (g.a.start > now) list += (if (g.reminded) "Cancel the reminder" else "Remind me") to { remind(g) }
+            if (g.onAir(now)) list.add(0, go) else list += go
             list += (if (g.recorded) "Cancel the recording" else "Record") to { record(g) }
         } else list += "Watch the replay" to { past(g) }
         if (g.channels.size > 1 && (g.a.end > now || g.live)) list += "Channels" to { channels(g) }
-        menu(MenuDialog(g.name, list))
+        menu(MenuDialog(g.name, list, picture = g.a.art.ifBlank { g.a.logo }, sub = channelLine(g.a), card = true, shape = if (g.a.art.isBlank()) MenuArt.LOGO else MenuArt.WIDE))
+    }
+
+    /** Hold OK on a show or a replay: the menu every channel's card has. */
+    fun more(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, a: LiveHome.Airing) {
+        liveMenu(ctx, scope, a, { watch(a) }, { toggle(a, it) }, show = menu)
     }
 }
 
@@ -402,7 +409,8 @@ internal fun MatchdayPage(
                                 val here = remember { FocusRequester() }
                                 FollowTile(term, kit, ones?.firstOrNull { it.term == term }, now, s, g,
                                     (if (i == 0) firstMod else Modifier).focusRequester(here)
-                                        .then(if (i == 0 && early.isEmpty()) Modifier.focusRequester(listReq) else Modifier)) {
+                                        .then(if (i == 0 && early.isEmpty()) Modifier.focusRequester(listReq) else Modifier),
+                                    onLong = { menu(followMenu(ctx, app, term, menu, { scope.launch { delay(300); runCatching { followReq.requestFocus() } } }) { FollowHere.open(FollowAsk.Team(term), here) }) }) {
                                     if (kit.kind(term) == LivePopular.Kind.SHOW) FollowStore.show = term else { FollowStore.open.value = term; FollowStore.second.value = false }
                                     FollowStore.toShow = kit.kind(term) == LivePopular.Kind.SHOW
                                     FollowHere.open(FollowAsk.All, here)
@@ -422,7 +430,7 @@ internal fun MatchdayPage(
                         PageRow("Replays and shows", s, g, held, Modifier, shows[0].key()) { firstMod ->
                             items(shows.size, key = { "s:" + shows[it].key() }) { i ->
                                 val a = shows[i]
-                                ProgramCard(a, s, rev, a.onNow(now), if (i == 0) firstMod else Modifier) { if (a.onNow(System.currentTimeMillis())) actions.watch(a) else actions.toggle(a, true) }
+                                ProgramCard(a, s, rev, a.onNow(now), if (i == 0) firstMod else Modifier, onLong = { actions.more(ctx, scope, a) }) { if (a.onNow(System.currentTimeMillis())) actions.watch(a) else actions.toggle(a, true) }
                             }
                         }
                     }
@@ -567,7 +575,7 @@ private fun MatchdayHero(
         Row(Modifier.align(Alignment.TopStart).padding(top = (buttonsTop * s).dp).fillMaxWidth().padding(horizontal = (EDGE * s).dp)
             .onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = onDown).stopAtRowEnd(), verticalAlignment = Alignment.CenterVertically) {
             val onAir = g.onAir(now)
-            HeroButton(if (onAir) "Watch" else if (g.reminded) "Reminder set" else "Remind me", s, grow, Modifier.focusRequester(first).nav(left = FocusRequester.Cancel), play = onAir) {
+            HeroButton(if (onAir) "Watch" else if (g.reminded) "Reminder set" else "Remind me", s, grow, Modifier.focusRequester(first).nav(left = FocusRequester.Cancel), play = onAir, onLong = { actions.more(g) }) {
                 if (onAir) actions.watch(g.a) else actions.remind(g)
             }
             if (!onAir) HeroButton(if (g.recorded) "Recording set" else "Record", s, grow) { actions.record(g) }
@@ -638,11 +646,11 @@ private fun Digits(n: String, size: Float, align: TextAlign, modifier: Modifier)
     RawText(n, color = Color.White, fontSize = fixed(size), lineHeight = fixed(size), fontWeight = FontWeight.Black, letterSpacing = fixed(-size * 0.02f), textAlign = align, maxLines = 1, modifier = modifier)
 
 @Composable
-internal fun HeroButton(label: String, s: Float, g: Float, modifier: Modifier = Modifier, play: Boolean = false, onClick: () -> Unit) {
+internal fun HeroButton(label: String, s: Float, g: Float, modifier: Modifier = Modifier, play: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val fg = if (focused) INK else Color.White
     Row(
-        modifier.padding(end = (9 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick)
+        modifier.padding(end = (9 * s).dp).onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onClick = onClick)
             .height((38 * s * g).dp).clip(RoundedCornerShape(50)).background(if (focused) Color.White else INK.copy(alpha = 0.55f)).padding(horizontal = (19 * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -796,7 +804,7 @@ private fun PlainTile(label: String, s: Float, g: Float, modifier: Modifier, onC
 
 /** What's followed: its crest on its own colour, and how its game stands or when the next one is. */
 @Composable
-private fun FollowTile(term: String, kit: FollowKit, one: FollowDay.One?, now: Long, s: Float, g: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun FollowTile(term: String, kit: FollowKit, one: FollowDay.One?, now: Long, s: Float, g: Float, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit) {
     val t = LocalTheme.current
     var focused by remember { mutableStateOf(false) }
     val m = one?.now
@@ -811,7 +819,7 @@ private fun FollowTile(term: String, kit: FollowKit, one: FollowDay.One?, now: L
     }
     val color = kit.color(term)
     val ink = if (focused) t.selInk else Color.White
-    Row(modifier.width((163 * s * (1f + (g - 1f) * 0.6f)).dp).height((72 * s * g).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick)
+    Row(modifier.width((163 * s * (1f + (g - 1f) * 0.6f)).dp).height((72 * s * g).dp).onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onClick = onClick)
         .clip(RoundedCornerShape((11 * s).dp)).background(if (focused) t.sel else Color(color)).padding(horizontal = (9 * s).dp), verticalAlignment = Alignment.CenterVertically) {
         val crest = kit.crests[term].orEmpty()
         if (crest.isNotEmpty()) {

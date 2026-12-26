@@ -95,6 +95,13 @@ object NuvioLaunch {
             listOf(JELLYFIN).filter { it != main && onJellyfin(ctx, item) != null }
     }
 
+    /** Every installed app [item] can open in, the one it opens in by itself first. */
+    fun all(ctx: Context, s: Settings, item: HeroItem): List<String> {
+        val main = resolve(ctx, s, item)
+        val there = if (main == JELLYFIN) onJellyfin(ctx, item) != null else installed(ctx, pkgOf(ctx, main))
+        return (if (there) listOf(main) else emptyList()) + others(ctx, s, item)
+    }
+
     /** "Nuvio", "Nuvio Legacy", "Stremio"…: a target's short name for "Open in …". */
     fun shortName(target: String) = if (target == "official") "Nuvio" else NAMES[target] ?: target
 

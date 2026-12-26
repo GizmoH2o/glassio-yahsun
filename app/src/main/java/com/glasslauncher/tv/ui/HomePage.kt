@@ -717,12 +717,14 @@ internal fun HomePage(
                                     }
                                 }
                                 onDialog(MenuDialog(shown.name, listOf(
+                                    "Open" to { fromMore = true; shownKey = shown.key; toTitle(shown) },
+                                    "Another picture" to nextPicture,
                                     "Not interested" to {
                                         settings.heroHidden = (settings.heroHidden + shown.key).distinct()
                                         toast(ctx, "${shown.name} won't show here again (Settings › Home to bring it back)")
                                     },
-                                    "Another picture" to nextPicture,
-                                )))
+                                ), picture = shown.poster.ifBlank { shown.background }, sub = sheetSub(shown), common = true, card = true,
+                                    shape = if (shown.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
                             },
                             reason = if (shown.key == slide?.key) picks.reasons[shown.key] else null,
                             steps = steps,
@@ -767,7 +769,7 @@ internal fun HomePage(
                     CardRow(s, req(Part.Airing), above(Part.Airing), below(Part.Airing), airing.map { it.item.key + ":" + it.episode.season + ":" + it.episode.episode }) { i, mod ->
                         val a = airing[i]
                         AiringCard(a, s, mod, onFocused = { selected = a.item }, onOpen = { openCard(a.item) },
-                            onHold = { onDialog(titleMenu(app, ctx, a.item, scope, onDialog)) })
+                            onHold = { onDialog(titleMenu(app, ctx, a.item, scope, onDialog, toTitle, home = true)) })
                     }
                 }
                 }
@@ -783,7 +785,7 @@ internal fun HomePage(
                                 else if (settings.cwOk == "resume" && NuvioLaunch.playable(ctx, settings)) NuvioLaunch.resume(ctx, settings, app.http, item)
                                 else openCard(item)
                             },
-                            onHold = { watchMenu(app, ctx, scope, item, onDialog) })
+                            onHold = { watchMenu(app, ctx, scope, item, onDialog, toTitle) })
                     }
                 }
                 }
@@ -798,7 +800,7 @@ internal fun HomePage(
                             PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item },
                                 onOpen = { openCard(item) },
-                                onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog)) })
+                                onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, home = true)) })
                         }
                     }
                     if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
@@ -812,7 +814,7 @@ internal fun HomePage(
                         val item = list[i]
                         PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
-                            onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, c)) })
+                            onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, from = c, home = true)) })
                     }
                     if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
@@ -825,7 +827,7 @@ internal fun HomePage(
                         val item = list[i]
                         PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
-                            onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog)) })
+                            onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, home = true)) })
                     }
                     if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
@@ -854,17 +856,17 @@ internal fun HomePage(
                             k == "weather" && w != null -> WeatherWidget(w.city, w.temp(settings.weatherF), weatherDays, settings.weatherF, s, mod) { app.weather.reload() }
                             k == "prayer" && prayers != null -> PrayerWidget(weatherFound.substringBefore(",").ifBlank { settings.weatherCity }, prayers.first, prayers.second,
                                 widgetNow, settings.clock24h, s, mod, onClick = {}, onHold = {
-                                    onDialog(MenuDialog(Lang.tr("Prayer times"), listOf("Remove from Home" to { settings.widgetPrayer = false })))
+                                    onDialog(MenuDialog(Lang.tr("Prayer times"), listOf("Remove from Home" to { settings.widgetPrayer = false }), common = true, row = RowHere.name, card = true))
                                 })
                             k == "wifi" && wifiCode != null -> com.glasslauncher.tv.data.GuestWifi.name(app).let { n ->
                                 WifiWidget(n, s, mod, onClick = { onDialog(WifiCodeDialog(n, wifiCode)) }, onHold = {
-                                    onDialog(MenuDialog(Lang.tr("Guest Wi-Fi"), listOf("Remove from Home" to { settings.widgetWifi = false })))
+                                    onDialog(MenuDialog(Lang.tr("Guest Wi-Fi"), listOf("Remove from Home" to { settings.widgetWifi = false }), common = true, row = RowHere.name, card = true))
                                 })
                             }
                             k == "calendar" -> CalendarWidget(agenda, widgetNow, s, mod) { widgetBump++ }
                             else -> readings.firstOrNull { "ha:" + it.id == k }?.let { r ->
                                 HaWidget(r, s, mod, onClick = { widgetBump++ }, onHold = {
-                                    onDialog(MenuDialog(r.name, listOf("Remove from Home" to { settings.haEntities = settings.haEntities - r.id })))
+                                    onDialog(MenuDialog(r.name, listOf("Remove from Home" to { settings.haEntities = settings.haEntities - r.id }), common = true, row = RowHere.name, card = true))
                                 })
                             }
                         }
@@ -891,7 +893,10 @@ internal fun HomePage(
                                 section(p, if (now) Lang.tr("On now on your channels") else Lang.tr("Starting soon"), if (now) "Live TV" else Lang.tr("OK sets a reminder")) {
                                     CardRow(s, req(p), above(p), below(p), list.map { "${it.channel}:${it.start}" }) { i, mod ->
                                         val a = list[i]
-                                        ProgramCard(a, s, liveRev, now, mod) {
+                                        ProgramCard(a, s, liveRev, now, mod, onLong = {
+                                            liveMenu(ctx, scope, a, set = { remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { com.glasslauncher.tv.live.LiveHome.toggle(ctx, a, remind) }); liveRev++ } },
+                                                home = true, show = onDialog)
+                                        }) {
                                             if (a.onNow(System.currentTimeMillis())) Handoff.goLive(a.title.ifBlank { a.channelName }, (if (a.number > 0) "${a.number} " else "") + a.channelName, a.art) {
                                                 runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, a.channel, false)) }
                                             }
@@ -1991,68 +1996,51 @@ private fun AppTile(
 
 // ───────────────────────────── menus ─────────────────────────────
 
-/** Hold OK on a title in a row: open it in your other app; save it to (or take it out of) your Library. */
-private fun titleMenu(app: GlassApp, ctx: android.content.Context, item: HeroItem, scope: kotlinx.coroutines.CoroutineScope, onDialog: (DialogState) -> Unit, from: com.glasslauncher.tv.data.MyCollection? = null): DialogState {
-    val settings = app.settings
-    val options = ArrayList<Pair<String, () -> Unit>>()
-    for (t in NuvioLaunch.others(ctx, settings, item))
-        options += "Open in ${NuvioLaunch.shortName(t)}" to { NuvioLaunch.open(ctx, settings, app.http, item, t) }
-    val inNuvio = app.library.nuvioList.value.any { it.key == item.key }
-    val inStremio = app.library.stremioList.value.any { it.key == item.key }
-    if (app.library.has(item.key)) options += "Remove from My List" to { app.library.toggle(item); toast(ctx, "Removed from My List · ${item.name}") }
-    else options += "Add to My List" to { app.library.toggle(item); toast(ctx, "Added to My List · ${item.name}") }
-    if (inNuvio) options += "Remove from my Nuvio library" to {
-        app.library.removeFromNuvio(item) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Nuvio library · ${item.name}" else "Nuvio: couldn't remove ${item.name}") }
-    }
-    if (inStremio) options += "Remove from my Stremio library" to {
-        app.library.removeFromStremio(item) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Stremio library · ${item.name}" else "Stremio: couldn't remove ${item.name}") }
-    }
-    if (settings.homeMine) options += "Add to a collection" to {
-        scope.launch { delay(80); onDialog(collectionMenu(app, ctx, scope, item, onDialog)) }
-        Unit
-    }
-    if (from != null) options += "Remove from ${from.name}" to {
-        settings.myCollections = Collections.write(Collections.toggle(Collections.parse(settings.myCollections), from.slot, item))
-        toast(ctx, "Removed from ${from.name} · ${item.name}")
-    }
-    return MenuDialog(item.name, options, picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), common = true, row = RowHere.name)
-}
-
-/** Hold OK on Continue watching: a title's menu (other app, mark watched, remove), a channel's (record, remove). */
-private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, item: HeroItem, onDialog: (DialogState) -> Unit) {
+/**
+ * Hold OK on Continue watching: carry on, its page, your other apps, mark it watched, your lists; a channel's: watch and
+ * record. Taking it out of the row is a line of its own on every one.
+ */
+private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, item: HeroItem, onDialog: (DialogState) -> Unit, onTitle: (HeroItem) -> Unit) {
     val settings = app.settings
     val cards = LiveCards
-    val remove = {
-        if (cards.isLive(item)) cards.hide(ctx, item) else if (AppsWatching.isIt(item)) AppsWatching.hide(ctx, item) else app.cw.remove(item.key)
+    val live = cards.isLive(item); val app1 = AppsWatching.isIt(item)
+    val lines = ArrayList<Pair<String, () -> Unit>>()
+    val remove = "Remove from Continue Watching" to {
+        if (live) cards.hide(ctx, item) else if (app1) AppsWatching.hide(ctx, item) else app.cw.remove(item.key)
         toast(ctx, "Removed from Continue Watching · ${item.name}")
     }
-    val channel = item.id.removePrefix("ch:").toIntOrNull()
-    if (AppsWatching.isIt(item)) onDialog(MenuDialog(item.name, listOf(
-        "Open in ${item.source}" to { AppsWatching.open(ctx, item) },
-        "Remove from Continue Watching" to { remove() },
-    ), picture = item.background, sub = item.sub.ifBlank { item.source }, common = true, row = RowHere.name))
-    else if (!cards.isLive(item)) {
-        val options = ArrayList<Pair<String, () -> Unit>>()
+    fun show(sub: String, wide: Boolean) {
+        val pic = if (wide) item.background.ifBlank { item.poster } else item.poster.ifBlank { item.background }
+        // (A channel with nothing of its show: its logo.)
+        onDialog(MenuDialog(item.name, lines + remove, picture = pic.ifBlank { item.logo }, sub = sub, common = true, row = RowHere.name, card = true,
+            shape = if (pic.isBlank()) MenuArt.LOGO else if (wide || item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
+    }
+    if (app1) {
+        lines += "Open in ${item.source}" to { AppsWatching.open(ctx, item) }
+        show(item.sub.ifBlank { item.source }, true)
+    } else if (!live) {
+        if (NuvioLaunch.playable(ctx, settings)) lines += (if (item.upNext) "Play" else "Resume") to { NuvioLaunch.resume(ctx, settings, app.http, item) }
+        lines += "Open" to { onTitle(item) }
         for (t in NuvioLaunch.others(ctx, settings, item))
-            options += "Open in ${NuvioLaunch.shortName(t)}" to { NuvioLaunch.open(ctx, settings, app.http, item, t) }
-        if (app.cw.canMarkWatched(item.key)) options += (if (item.sub.isNotBlank()) "Mark ${item.sub} as watched" else "Mark as watched") to {
+            lines += "Open in ${NuvioLaunch.shortName(t)}" to { NuvioLaunch.open(ctx, settings, app.http, item, t) }
+        if (app.cw.canMarkWatched(item.key)) lines += (if (item.sub.isNotBlank()) "Mark ${item.sub} as watched" else "Mark as watched") to {
             app.cw.markWatched(item.key, item.name) { ok ->
                 toast(ctx, if (ok) "Marked as watched · ${item.name}" else "Couldn't mark ${item.name} as watched. Try again")
             }
         }
-        // The same as every card's sheet: My List here too.
-        if (app.library.has(item.key)) options += "Remove from My List" to { app.library.toggle(item); toast(ctx, "Removed from My List · ${item.name}") }
-        else options += "Add to My List" to { app.library.toggle(item); toast(ctx, "Added to My List · ${item.name}") }
-        options += "Remove from Continue Watching" to { remove() }
-        onDialog(MenuDialog(item.name, options, picture = item.poster.ifBlank { item.background }, sub = sheetSub(item), common = true, row = RowHere.name))
-    } else if (item.type == cards.TYPE_RECORDING || channel == null) remove()
-    else scope.launch {
-        // A channel on now (the last one, a followed match): record what's on, or take the card out.
-        val recording = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.glasslauncher.tv.live.LiveHome.recordingNow(ctx, channel) }.getOrDefault(false)
-        }
-        onDialog(MenuDialog(item.name, listOf(
-            (if (recording) "Stop recording" else "Record this show") to {
+        lines += listLines(app, ctx, item)
+        show(sheetSub(item), false)
+    } else {
+        lines += "Watch" to { LiveCards.open(ctx, item) }
+        val channel = item.id.removePrefix("ch:").toIntOrNull()
+        val sub = item.sub.ifBlank { "Live TV" }
+        if (item.type == cards.TYPE_RECORDING || channel == null) show(sub, true)
+        else scope.launch {
+            // A channel on now (the last one, a followed match): what's on can be recorded too.
+            val recording = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.glasslauncher.tv.live.LiveHome.recordingNow(ctx, channel) }.getOrDefault(false)
+            }
+            lines += (if (recording) "Stop recording" else "Record this show") to {
                 scope.launch {
                     val said = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching { com.glasslauncher.tv.live.LiveHome.recordNow(ctx, channel) }.getOrElse { "Couldn't record: ${it.message}" }
@@ -2060,9 +2048,9 @@ private fun watchMenu(app: GlassApp, ctx: android.content.Context, scope: kotlin
                     toast(ctx, said)
                 }
                 Unit
-            },
-            "Remove from Continue Watching" to { remove() },
-        ), picture = item.background.ifBlank { item.poster }, sub = item.sub.ifBlank { "Live TV" }, common = true, row = RowHere.name))
+            }
+            show(sub, true)
+        }
     }
 }
 

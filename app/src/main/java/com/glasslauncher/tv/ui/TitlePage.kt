@@ -186,6 +186,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val withEntry = remember { RowEntry() }
     val scope = rememberCoroutineScope()
     val full = st.titleRich
+    val holdLive = liveHold()
     val airings by produceState(emptyList<LiveHome.Airing>(), item.key, full) {
         // This title itself, not an episode of another show that happens to share its name (The Assassin, a T J Hooker).
         value = if (!full) emptyList() else withContext(Dispatchers.IO) {
@@ -430,7 +431,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                                 toast(ctx, if (now) "Added to My List · ${item.name}" else "Removed from My List · ${item.name}")
                             })
                             if (trailerIds != null) add(Triple("trailer", "Trailer") { trailerOn = true })
-                            if (moreActs.isNotEmpty()) add(Triple("more", "More") { onDialog(MenuDialog(item.name, moreActs)) })
+                            if (moreActs.isNotEmpty()) add(Triple("more", "More") { onDialog(MenuDialog(item.name, moreActs, picture = item.poster.ifBlank { item.background },
+                                sub = sheetSub(item), card = true, shape = if (item.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER)) })
                         }
                         Row(Modifier.graphicsLayer { alpha = uiA }, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                             icons.forEachIndexed { i, (icon, name, act) ->
@@ -656,7 +658,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         else scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, true) }) }
                     }
                     itemsIndexed(onNow, key = { _, a -> "now:${a.channel}:${a.start}" }) { i, a ->
-                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(i), titleTag = a.country) { airing(a) }
+                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(i), titleTag = a.country, onLong = { holdLive(a) }) { airing(a) }
                     }
                     itemsIndexed(recorded, key = { _, a -> "rec:${a.recording}" }) { i, a ->
                         TextCard(a.channelName.ifBlank { a.title }, "Your recording", s, place(onNow.size + i), titleTag = if (a.channelName.isBlank()) "" else a.country) { ctx.startActivity(LiveHome.openRecording(ctx, a.recording)) }
@@ -667,7 +669,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         }
                     }
                     itemsIndexed(later, key = { _, a -> "later:${a.channel}:${a.start}" }) { i, a ->
-                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(onNow.size + recorded.size + otherApps.size + i), titleTag = a.country) { airing(a) }
+                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(onNow.size + recorded.size + otherApps.size + i), titleTag = a.country, onLong = { holdLive(a) }) { airing(a) }
                     }
                 }
                 }
@@ -951,6 +953,7 @@ private fun SectionBar(sections: List<String>, current: String, s: Float, modifi
 @Composable
 internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val ctx = LocalContext.current
+    val hold = LocalTitleMenu.current
     var focused by remember { mutableStateOf(false) }
     var loaded by remember(h.poster) { mutableStateOf(h.poster.isBlank()) }
     val app = ctx.applicationContext as com.glasslauncher.tv.GlassApp
@@ -964,7 +967,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .tvPress(onKey = backKey(), onClick = onClick)
+                .tvPress(onLong = hold?.let { { it(h) } }, onKey = backKey(), onClick = onClick)
                 .posterTilt(focused)
                 .cardFocus(s, focused, apple = apple)
                 .background(LocalTheme.current.surfaceHi)

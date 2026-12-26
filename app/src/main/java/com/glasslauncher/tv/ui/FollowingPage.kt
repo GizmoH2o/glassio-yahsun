@@ -247,11 +247,11 @@ internal fun followActions(app: GlassApp, menu: (DialogState) -> Unit, channels:
 }
 
 /** Hold OK on one followed: its page, its scores, and stopping. */
-private fun followMenu(ctx: android.content.Context, app: GlassApp, term: String, menu: (DialogState) -> Unit, stopped: () -> Unit, openPage: () -> Unit): MenuDialog {
+internal fun followMenu(ctx: android.content.Context, app: GlassApp, term: String, menu: (DialogState) -> Unit, stopped: () -> Unit, openPage: () -> Unit): MenuDialog {
     val list = arrayListOf<Pair<String, () -> Unit>>("Open" to openPage)
     if (FollowStore.kit.value?.kind(term) == LivePopular.Kind.TEAM) list += scoresChoice(ctx, term, menu) { FollowStore.changed.intValue++; MatchArtRev.value.intValue++ }
     list += "Stop following" to { FollowStore.pick(app, term); stopped() }
-    return MenuDialog(term, list)
+    return MenuDialog(term, list, picture = FollowStore.kit.value?.crests?.get(term).orEmpty(), card = true, shape = MenuArt.BADGE)
 }
 
 /**

@@ -66,7 +66,7 @@ import kotlinx.coroutines.withContext
 /**
  * The Library, like the Apple TV app's: a calm grey page, posters five to a row with a soft shadow.
  * Its lists in tabs (what you saved with +, the Nuvio and Stremio libraries, the Trakt watchlist), shown when in use.
- * OK opens the title, hold OK (or Menu) removes it.
+ * OK opens the title, hold OK (or Menu) shows its menu (CardMenu), where it can be taken out of the lists it is in.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -95,40 +95,26 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     val because = becauseYouWatched()
     val newIds = remember(airingNow) { airingNow.filter { it.out }.map { it.item.id }.toSet() }
     val tabs = buildList<LibraryTab> {
-        if (saved.isNotEmpty()) add(LibraryTab("saved", "Saved", saved, "") { it: HeroItem ->
-            app.library.remove(it.key); toast(ctx, "Removed · ${it.name}")
-        })
-        if (st.libraryNuvio && app.library.nuvio.connected) add(LibraryTab("nuvio", "Nuvio", nuvioAll, nuvioStatus) { it: HeroItem ->
-            app.library.removeFromNuvio(it) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Nuvio library · ${it.name}" else "Nuvio: couldn't remove ${it.name}") }
-        })
-        if (st.libraryStremio && app.library.stremio.connected) add(LibraryTab("stremio", "Stremio", stremioAll, stremioStatus) { it: HeroItem ->
-            app.library.removeFromStremio(it) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Stremio library · ${it.name}" else "Stremio: couldn't remove ${it.name}") }
-        })
-        if (st.libraryTrakt && app.cw.trakt.connected) add(LibraryTab("trakt", "Trakt", watch, status) { it: HeroItem ->
-            app.library.removeFromWatchlist(it); toast(ctx, "Removed from the Trakt watchlist · ${it.name}")
-        })
-        if (st.librarySimkl && app.cw.simkl.connected) add(LibraryTab("simkl", "Simkl", simklAll, "") { it: HeroItem ->
-            val gone = app.library.removeFromSimkl(it); toast(ctx, if (gone) "Removed from Simkl's Plan to watch · ${it.name}" else "Kept on Simkl: removing it would delete your rating · ${it.name}")
-        })
-        if (st.libraryJellyfin && app.cw.jellyfin.connected) add(LibraryTab("jellyfin", "Jellyfin", jellyfinAll, "") { it: HeroItem ->
-            app.library.removeFromJellyfin(it) { ok -> toast(ctx.applicationContext, if (ok) "Removed from your Jellyfin favourites · ${it.name}" else "Jellyfin: couldn't remove ${it.name}") }
-        })
+        if (saved.isNotEmpty()) add(LibraryTab("saved", "Saved", saved))
+        if (st.libraryNuvio && app.library.nuvio.connected) add(LibraryTab("nuvio", "Nuvio", nuvioAll, nuvioStatus))
+        if (st.libraryStremio && app.library.stremio.connected) add(LibraryTab("stremio", "Stremio", stremioAll, stremioStatus))
+        if (st.libraryTrakt && app.cw.trakt.connected) add(LibraryTab("trakt", "Trakt", watch, status))
+        if (st.librarySimkl && app.cw.simkl.connected) add(LibraryTab("simkl", "Simkl", simklAll))
+        if (st.libraryJellyfin && app.cw.jellyfin.connected) add(LibraryTab("jellyfin", "Jellyfin", jellyfinAll))
         // Everything in one list, when there's more than one: a title in two of them shows once.
         if (size > 1) {
             val lists = toList()
-            add(0, LibraryTab("all", "All", lists.flatMap { it.items }.distinctBy { it.id.ifBlank { it.key } }, "") { it: HeroItem ->
-                toast(ctx, "Remove it from its own tab · ${it.name}")
-            })
+            add(0, LibraryTab("all", "All", lists.flatMap { it.items }.distinctBy { it.id.ifBlank { it.key } }))
         }
         // My List's filters, as Netflix's: films and series of the whole list, then the lists, then what you follow.
         val everything = firstOrNull()?.items.orEmpty()
         val films = everything.filter { it.type.equals("movie", true) }
         val series = everything.filter { !it.type.equals("movie", true) }
         if (films.isNotEmpty() && series.isNotEmpty()) {
-            add(1.coerceAtMost(size), LibraryTab("series", "Series", series, "") { it: HeroItem -> toast(ctx, "Remove it from its own tab · ${it.name}") })
-            add(1.coerceAtMost(size), LibraryTab("films", "Films", films, "") { it: HeroItem -> toast(ctx, "Remove it from its own tab · ${it.name}") })
+            add(1.coerceAtMost(size), LibraryTab("series", "Series", series))
+            add(1.coerceAtMost(size), LibraryTab("films", "Films", films))
         }
-        if (st.menuLive && st.menuFollowing) add(LibraryTab(FOLLOWING, "Following", emptyList(), "") { })
+        if (st.menuLive && st.menuFollowing) add(LibraryTab(FOLLOWING, "Following", emptyList()))
     }
     var tabKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     /** A filter has the focus (set as one takes it), so a change of page under them keeps it there. */
@@ -146,7 +132,25 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     }
     // Back from a title's page: on the poster it came from.
     var lastKey by remember { mutableStateOf<String?>(null) }
+    val selPill = remember { FocusRequester() }
     val lastFocus = remember { FocusRequester() }
+    val hold = LocalTitleMenu.current
+    // The selected poster was taken out of the list: the one that comes into its place, else the filter.
+    var lastAt by remember { mutableStateOf(0) }
+    /** The poster whose menu was opened, till an arrow is pressed: if it goes, the TV gives the focus to a filter by itself. */
+    var held by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(shown.map { it.key }) {
+        val at = shown.indexOfFirst { it.key == lastKey }
+        if (at >= 0) lastAt = at
+        else if (lastKey != null && (!pillsFocused || held == lastKey) && active) {
+            held = null
+            lastKey = shown.getOrNull(lastAt.coerceAtMost(shown.lastIndex))?.key
+            repeat(6) {
+                delay(60)
+                if (runCatching { (if (lastKey == null) selPill else lastFocus).requestFocus() }.getOrDefault(false) == true) return@LaunchedEffect
+            }
+        }
+    }
     var wasActive by remember { mutableStateOf(active) }
     // Down from the tabs: the poster it was on, else the first (the list may have changed).
     LaunchedEffect(downAsk) {
@@ -155,7 +159,6 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     LaunchedEffect(active) { if (active && !wasActive) { delay(60); runCatching { lastFocus.requestFocus() } }; wasActive = active }
 
     // Moving onto Following (or off it) changes the page under the filters: the focus stays on the filter.
-    val selPill = remember { FocusRequester() }
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val backScope = androidx.compose.runtime.rememberCoroutineScope()
     var atPills by remember { mutableStateOf(true) }
@@ -182,7 +185,10 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TabPageTint.color.value = null } }
     // The tint itself is drawn by the tab page behind it, over the whole screen (TabPageTint): drawn here too, it was
     // twice as strong below the tabs as up behind them, and their strip showed as a band.
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+        if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) held = null
+        false
+    }) {
         // The heading and the filters: one and the same for every list, Following too, so moving from one filter to
         // the next never takes the selection off it (two copies of the row lost it for a moment: to Home in the bar).
         Column(Modifier.padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (34 * s).dp)) {
@@ -191,7 +197,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
                 Spacer(Modifier.height((4 * s).dp))
                 Text(
                     if (following) "OK watches · hold OK on a team for more"
-                    else if (hasAny) "OK opens · hold OK to remove" else "Nothing here yet. On the home screen, press + next to Play to save a title.",
+                    else if (hasAny) "OK opens · hold OK for more" else "Nothing here yet. On the home screen, press + next to Play to save a title.",
                     color = LocalTheme.current.ink.copy(alpha = 0.55f), fontSize = (10 * s).sp,
                 )
             }
@@ -212,7 +218,7 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
                     val surprise = !following && shown.isNotEmpty()
                     // Apple TV: the filters together in one glass bar (a segmented control), the selected one lit in it.
                     if (tabs.size > 1) FilterBar(apple, s) { tabs.forEachIndexed { i, t -> TabPill(t.label, t.key == tab?.key, i == 0, i == tabs.lastIndex && !surprise, s, toTabs,
-                        down.then(if (t.key == tab?.key) Modifier.focusRequester(selPill) else Modifier)) { tabKey = t.key; pillsFocused = true; atPills = true } } }
+                        down.then(if (t.key == tab?.key) Modifier.focusRequester(selPill) else Modifier)) { if (held == null) tabKey = t.key; pillsFocused = true; atPills = true } } }
                     if (surprise) DsButton("Surprise me", s, down.nav(up = toTabs)) { onTitle(shown.random()) }
                 }
             }
@@ -245,9 +251,9 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
                     Poster(it, it.id in newIds, s, st.libraryTitles, apple, Modifier.animateItem(fadeInSpec = androidx.compose.animation.core.tween(260, delayMillis = (i % 10) * 18),
                         placementSpec = androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow), fadeOutSpec = androidx.compose.animation.core.tween(140))
                         .then(if (i == 0) Modifier.focusRequester(first) else Modifier).then(if (i < cols && tabs.size <= 1) Modifier.nav(up = toTabs) else Modifier).then(if (it.key == lastKey) Modifier.focusRequester(lastFocus) else Modifier),
-                        onFocused = { lastKey = it.key; pillsFocused = false; atPills = i < cols },
+                        onFocused = { lastKey = it.key; lastAt = i; pillsFocused = false; atPills = i < cols },
                         onOpen = { if (st.cardOk == "play" && NuvioLaunch.playable(ctx, st)) NuvioLaunch.open(ctx, st, app.http, it) else onTitle(it) },
-                        onRemove = { tab.remove(it) })
+                        onHold = hold?.let { h -> { held = it.key; h(it) } })
                 }
                 // At the end of everything: Because you watched (the title last watched), as Home's row has it.
                 if (tab.key == tabs.firstOrNull()?.key) because?.let { (seen, list) ->
@@ -269,8 +275,8 @@ fun LibraryScreen(app: GlassApp, active: Boolean = true, downAsk: Int = 0, toTab
     }
 }
 
-/** One of the Library's lists: its tab, its titles, why it couldn't be read ("" when it could), how a title leaves it. */
-private class LibraryTab(val key: String, val label: String, val items: List<HeroItem>, val status: String, val remove: (HeroItem) -> Unit)
+/** One of the Library's lists: its tab, its titles, why it couldn't be read ("" when it could). */
+private class LibraryTab(val key: String, val label: String, val items: List<HeroItem>, val status: String = "")
 
 /**
  * A tab: a pill, lit when it's the list shown, white when the focus is on it; the focus coming onto it shows its list.
@@ -325,7 +331,7 @@ private fun Section(title: String, s: Float) {
 }
 
 @Composable
-private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, apple: Boolean, modifier: Modifier, onFocused: () -> Unit = {}, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, apple: Boolean, modifier: Modifier, onFocused: () -> Unit = {}, onOpen: () -> Unit, onHold: (() -> Unit)?) {
     var loaded by remember(item.key) { mutableStateOf(false) }
     val ctx = LocalContext.current
     var focused by remember { mutableStateOf(false) }
@@ -358,9 +364,7 @@ private fun Poster(item: HeroItem, isNew: Boolean, s: Float, titles: Boolean, ap
                 .watchedBar(item.key, s)
                 .border(if (focused && !apple && !prime) (1.8f * s).dp else 0.dp, if (focused && !apple && !prime) th.ink else Color.Transparent, shape)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .tvPress(onLong = onRemove, onKey = { ev ->
-                    if (ev.key == Key.Menu) { if (ev.type == KeyEventType.KeyDown) onRemove(); true } else false
-                }, onClick = onOpen),
+                .tvPress(onLong = onHold, onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
             RawText(item.name, color = th.ink.copy(alpha = 0.6f), fontSize = (10 * s).sp, textAlign = TextAlign.Center,

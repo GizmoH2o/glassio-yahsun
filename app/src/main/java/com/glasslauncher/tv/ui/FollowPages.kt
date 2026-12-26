@@ -213,7 +213,7 @@ private fun TeamPage(app: GlassApp, term: String, first: FocusRequester, menu: (
                 })
             })
             add("Stop following" to stop)
-        }))
+        }, picture = kit?.crests?.get(term).orEmpty(), card = true, shape = MenuArt.BADGE))
     }
 
     Box(Modifier.fillMaxSize().clipToBounds()) {
@@ -241,7 +241,7 @@ private fun TeamPage(app: GlassApp, term: String, first: FocusRequester, menu: (
                 }
                 if (kind == LivePopular.Kind.TEAM) scoresChoice(ctx, term, menu) { FollowStore.changed.intValue++; MatchArtRev.value.intValue++ }.let { (l, go) -> list += Triple(l, false, go) }
                 list += Triple("More", false, more)
-                list.forEachIndexed { i, (l, play, go) -> HeroButton(l, s, g.coerceAtMost(1.25f), if (i == 0) Modifier.focusRequester(first) else Modifier, play = play, onClick = go) }
+                list.forEachIndexed { i, (l, play, go) -> HeroButton(l, s, g.coerceAtMost(1.25f), if (i == 0) Modifier.focusRequester(first) else Modifier, play = play, onLong = if (i == 0) one?.now?.game?.let { x -> { actions.more(x) } } else null, onClick = go) }
             }
         }
 
@@ -276,7 +276,7 @@ private fun TeamPage(app: GlassApp, term: String, first: FocusRequester, menu: (
                             }
                             T_REPLAYS -> itemsIndexed(one.more, key = { i, a -> "m$i:" + a.key() }) { i, a ->
                                 val live = a.onNow(now)
-                                PlateRow(s, g, rowMod(i), onLong = {}, onClick = { if (a.onNow(System.currentTimeMillis())) actions.watch(a) else actions.toggle(a, true) }) { ink, soft ->
+                                PlateRow(s, g, rowMod(i), onLong = { actions.more(ctx, scope, a) }, onClick = { if (a.onNow(System.currentTimeMillis())) actions.watch(a) else actions.toggle(a, true) }) { ink, soft ->
                                     Cell(if (live) Lang.tr("On now") else dayAndTime(a.start, now), 180f, s, soft)
                                     Cell(a.title, 0f, s, ink, bold = true)
                                     ChannelWords(a.channelName, a.country, soft, 15f, s, Modifier.width((190 * s).dp).padding(end = (12 * s).dp))
@@ -290,7 +290,7 @@ private fun TeamPage(app: GlassApp, term: String, first: FocusRequester, menu: (
                                 }
                             }
                             T_RESULTS -> itemsIndexed(known!!.results, key = { i, _ -> "r$i" }) { i, x ->
-                                PlateRow(s, g, rowMod(i), onLong = {}, onClick = {}) { ink, soft ->
+                                PlateRow(s, g, rowMod(i), onLong = null, onClick = {}) { ink, soft ->
                                     Cell(Dates.shortDay(x.start), 180f, s, soft)
                                     Cell(if (x.other.isEmpty()) x.score.ifEmpty { x.title } else x.other + " " + Lang.tr(if (x.home) "at home" else "away"), 0f, s, ink, bold = true)
                                     if (x.own.isNotEmpty()) {
@@ -358,7 +358,7 @@ private fun TabWord(name: String, on: Boolean, s: Float, modifier: Modifier, onS
 
 /** A row of a team's page on its own plate. */
 @Composable
-private fun PlateRow(s: Float, g: Float, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit, content: @Composable RowScope.(ink: Color, soft: Color) -> Unit) {
+private fun PlateRow(s: Float, g: Float, modifier: Modifier, onLong: (() -> Unit)?, onClick: () -> Unit, content: @Composable RowScope.(ink: Color, soft: Color) -> Unit) {
     val t = LocalTheme.current
     var focused by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().height((54 * s * g).dp).onFocusChanged { focused = it.isFocused }.tvPress(onLong = onLong, onClick = onClick).clip(RoundedCornerShape((11 * s).dp))

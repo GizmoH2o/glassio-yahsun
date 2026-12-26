@@ -595,7 +595,6 @@ Glass	Стекло
 Title backdrops	Фоны титулов
 My picture	Моя картинка
 My video	Моё видео
-OK opens · hold OK to remove	OK открывает · удерживайте OK для удаления
 Nothing here yet. On the home screen, press + next to Play to save a title.	Здесь пока пусто. На главном экране нажмите + рядом со «Смотреть», чтобы сохранить титул.
 Nothing in this list yet.	В этом списке пока пусто.
 Suggested	Предложенные
@@ -768,7 +767,6 @@ Rename	Переименовать
 Row name	Название ряда
 Leave it empty for the usual name	Оставьте пустым для обычного названия
 All	Все
-Remove it from its own tab · %s	Удалите на его вкладке · %s
 Surprise me	Удиви меня
 Beta updates	Бета-обновления
 Also offer test builds: newer, and more likely to have problems	Предлагать и тестовые версии: новее, но возможны проблемы
@@ -958,6 +956,25 @@ Add to favorites	Добавить в избранное
 Remove from favorites	Убрать из избранного
 Added to favorites	Добавлено в избранное
 Removed from favorites	Убрано из избранного
+Row and page options	Параметры ряда и страницы
+Remove from Saved	Убрать из сохранённых
+Removed from Saved · %s	Убрано из сохранённых · %s
+Watch the channel	Смотреть канал
+Page options	Параметры страницы
+Add to My List	Добавить в Мой список
+Remove from My List	Убрать из Моего списка
+Added to My List · %s	Добавлено в Мой список · %s
+Removed from My List · %s	Убрано из Моего списка · %s
+Remove from the Trakt watchlist	Убрать из списка Trakt
+Remove from Simkl's Plan to watch	Убрать из «Plan to watch» в Simkl
+Removed from Simkl's Plan to watch · %s	Убрано из «Plan to watch» в Simkl · %s
+Remove from my Jellyfin favourites	Убрать из избранного Jellyfin
+Removed from your Jellyfin favourites · %s	Убрано из избранного Jellyfin · %s
+Remove from recent searches	Убрать из недавних запросов
+Remove from %s	Убрать из: %s
+OK watches · hold OK on a team for more	OK — смотреть · удерживайте OK на команде, чтобы увидеть больше
+OK opens · hold OK for more	OK — открыть · удерживайте OK, чтобы увидеть больше
+In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	В Моём списке: OK открывает фильм, как в карусели. Удерживайте OK (или Меню), чтобы увидеть больше, в том числе «Убрать».
 Match cards	Карточки матчей
 Live TV's cards for a match: in its teams' colours with their crests and the score, or the show's picture	Карточки Live TV для матча: в цветах команд с их эмблемами и счётом, или картинка передачи
 Team colours	Цвета команд
@@ -1450,7 +1467,6 @@ Where the News page's headlines come from	Откуда берутся загол
 Page look	Вид страниц
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Все страницы: главная, «Мой список», ТВ-каналы, спорт, поиск, страницы титулов и настройки. Apple TV: карточки и строки приподнимаются с мягкой тенью, без рамок и подсказок; фильтры в одной панели; настройки поясняют выбранную строку внизу. Классика: как раньше
 In My List: under every poster, not only the selected one	В «Мой список»: под каждым постером, а не только под выбранным
-In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	В «Мой список»: OK открывает титул, как в карусели. Удерживайте OK (или «Меню»), чтобы удалить.
 The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Также дополнения вашего аккаунта Nuvio (%s). Уже добавленные не повторяются
 The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Также дополнения вашего аккаунта Stremio (%s). Уже добавленные не повторяются
 https://…/manifest.json or stremio://…	https://…/manifest.json или stremio://…

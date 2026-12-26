@@ -22,6 +22,13 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - On a show that's still to come, OK sets a reminder. Hold OK on any card to record it, start it over, or add the channel to your favorites.
 - **Live TV opens on** (Settings › Home) chooses the list the page starts with.
 
+**One menu on every card**
+- Hold OK (or press Menu) on any card and the same menu opens: what it's about at the top, what you'd most likely want first, and anything that removes last, in red.
+- **My List no longer removes a title the moment you hold OK.** Its menu opens the title, opens it in your apps, or takes it out of each list it's in, on All, Films and Series too.
+- Continue Watching's cards start with Resume or Watch. A recording there, and a recent search, now ask before they go too.
+- Posters in Search, on a title's page and in a row's own page have the menu, and so do channels on Home, in Search, Sport and News.
+- Moving or hiding a row, the sleep timer and the page's settings are together behind **Row and page options**, so the menu is short.
+
 **The player's Info, redesigned**
 - The show's picture, its description and how far it is stand together, with one row of buttons and the next three shows on the channel side by side.
 - Only what you're on is lit. A button opens out to its name as you reach it, and what's used less is under **More**: series, picture, stream info, TV guide.

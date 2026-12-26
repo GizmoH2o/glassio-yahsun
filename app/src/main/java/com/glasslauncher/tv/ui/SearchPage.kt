@@ -148,6 +148,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         else (saved + watch + nuvio + stremio).distinctBy { it.key }.filter { it.name.contains(q.trim(), ignoreCase = true) }.take(20)
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val ask = LocalAsk.current
+    val hold = liveHold()
     val allApps by app.apps.apps.collectAsState()
     val appsAll = remember(q, allApps) { if (q.length < 2) emptyList() else app.apps.ordered(includeHidden = true).filter { it.label.contains(q, ignoreCase = true) }.take(8) }
     // The filters along the top (one search for everything, as the streaming apps' search): each list only under its own.
@@ -472,7 +474,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                     DsHeading("On TV", s)
                     PrimeRow(modifier = Modifier.leftRoom(s), state = showRow.state, contentPadding = PaddingValues(start = (LEFT_ROOM * s).dp, end = (EDGE * s).dp, top = (4 * s).dp, bottom = (4 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         itemsIndexed(shows, key = { _, a -> a.key() }) { i, a ->
-                            TextCard(a.title, LiveHome.whenLine(a) + "  ·  " + a.channelName, s, showRow.of(i).nav(up = above(showRow), down = below(showRow), left = if (i == 0) resultsLeft else null, right = edge(i == shows.lastIndex)), subTag = a.country) {
+                            TextCard(a.title, LiveHome.whenLine(a) + "  ·  " + a.channelName, s, showRow.of(i).nav(up = above(showRow), down = below(showRow), left = if (i == 0) resultsLeft else null, right = edge(i == shows.lastIndex)), subTag = a.country, onLong = { hold(a) }) {
                                 if (a.onNow(System.currentTimeMillis())) ctx.startActivity(LiveHome.open(ctx, a.channel, false))
                                 else scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, true) }) }
                             }
@@ -578,8 +580,11 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 Spacer(Modifier.height((10 * s).dp))
                 Text(if (q.isEmpty()) "Recent searches" else "Suggestions", color = Text2, fontSize = (8.5f * s).sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height((3 * s).dp))
-                // Hold OK on a recent search: it's forgotten (just that one).
-                side.forEach { w -> SideLine(w, s, Modifier.nav(right = toResults), onLong = if (q.isEmpty()) ({ RecentSearches.remove(ctx, w); recentRev++; toast(ctx, Lang.tr("Removed from recent searches")) }) else null) { query.value = w.take(60) } }
+                // Hold OK on a recent search: its menu, to forget just that one.
+                side.forEach { w -> SideLine(w, s, Modifier.nav(right = toResults), onLong = if (q.isEmpty()) ({ ask(MenuDialog(w, listOf(
+                    "Search" to { query.value = w.take(60) },
+                    "Remove from recent searches" to { RecentSearches.remove(ctx, w); recentRev++; toast(ctx, Lang.tr("Removed from recent searches")) },
+                ), sub = "Recent searches", card = true)) }) else null) { query.value = w.take(60) } }
                 if (q.isEmpty()) SideLine(Lang.tr("Clear recent searches"), s, Modifier.nav(right = toResults), dim = true) { RecentSearches.clear(ctx); recentRev++ }
             }
         }
@@ -630,20 +635,22 @@ private fun Key(label: String, s: Float, lastKey: MutableState<String>, keyFocus
 
 @Composable
 private fun ChannelCard(a: LiveHome.Airing, s: Float, modifier: Modifier, onClick: () -> Unit) {
-    TextCard((if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title, s, modifier, titleTag = a.country, onClick = onClick)
+    val hold = liveHold()
+    TextCard((if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title, s, modifier, titleTag = a.country,
+        onLong = { hold(a) }, onClick = onClick)
 }
 
 /** A plain card of text (a channel, an app). */
 @Composable
 internal fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
     /** A Live TV channel's country, as its tag after the title's line or the sub line ("" none), as everywhere else. */
-    titleTag: String = "", subTag: String = "", onClick: () -> Unit) {
+    titleTag: String = "", subTag: String = "", onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val th = LocalTheme.current
     Column(
         modifier.width((150 * s).dp)
             .onFocusChanged { focused = it.isFocused }
-            .tvPress(onKey = backKey(), onClick = onClick)
+            .tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
             .cardFocus(s, focused, apple = LocalAppleCards.current)
             .background(if (focused) th.sel else th.surface)
             .padding(horizontal = (9 * s).dp, vertical = (7 * s).dp),

@@ -772,7 +772,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
                     { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
-                Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) to remove it."),
+                Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included."),
             )
         },
         Category("Catalogs") {
@@ -2023,6 +2023,7 @@ private suspend fun delay150() = kotlinx.coroutines.delay(150)
 private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.coroutines.CoroutineScope, show: (DialogState) -> Unit) {
     val hidden = e.pkg in app.settings.hiddenApps
     val opts = mutableListOf<Pair<String, () -> Unit>>()
+    opts += "Open app" to { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }
     opts += (if (hidden) "Show in dock" else "Hide from dock") to { app.apps.toggleHidden(e.pkg) }
     opts += "Icon from a link" to {
         show(TextEntry("Icon link for ${e.label}", "", "https://…/icon.png") { u ->
@@ -2031,8 +2032,7 @@ private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.cor
     }
     opts += "Icon from my phone (Manage from phone)" to { toast(ctx, "Open Settings > Manage from phone, scan the QR code, then pick ${e.label}") }
     if (app.icons.has(e.pkg)) opts += "Reset to the original icon" to { app.icons.reset(e.pkg) }
-    opts += "Open app" to { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }
-    show(MenuDialog(e.label, opts))
+    show(MenuDialog(e.label, opts, card = true, head = { AppHead(app, e) }))
 }
 
 @Composable

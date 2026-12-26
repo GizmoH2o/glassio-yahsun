@@ -265,25 +265,7 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
     val set: (LiveHome.Airing, Boolean) -> Unit = { x, remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, x, remind) }); rev++ } }
     val ok: (LiveHome.Airing) -> Unit = { x -> if (x.start > System.currentTimeMillis()) set(x, true) else watch(x) }
     val startOver: (LiveHome.Airing) -> Unit = { x -> open(ctx, LiveHome.openCatchup(ctx, x)) }
-    val more: (LiveHome.Airing) -> Unit = { x ->
-        scope.launch {
-            val mine = withContext(Dispatchers.IO) { LiveHome.isFavorite(ctx, x) }
-            val t = System.currentTimeMillis()
-            val l = ArrayList<Pair<String, () -> Unit>>()
-            l += "Watch" to { watch(x) }
-            if (LiveHome.canStartOver(x, t)) l += "Start over" to { startOver(x) }
-            if (x.start > t) l += (if (x.remind) "Cancel the reminder" else "Remind me") to { set(x, true) }
-            if (x.end > t) l += (if (x.record) "Cancel the recording" else "Record") to { set(x, false) }
-            l += (if (mine) "Remove from favorites" else "Add to favorites") to {
-                scope.launch {
-                    withContext(Dispatchers.IO) { LiveHome.setFavorite(ctx, x, !mine) }
-                    toast(ctx, if (mine) "Removed from favorites" else "Added to favorites")
-                    again++
-                }
-            }
-            dialog = MenuDialog(x.title.ifBlank { x.channelName }, l, picture = x.art, sub = channelLine(x))
-        }
-    }
+    val more: (LiveHome.Airing) -> Unit = { x -> liveMenu(ctx, scope, x, { watch(x) }, { set(x, it) }, { again++ }) { dialog = it } }
 
     var inRow by remember { mutableStateOf(false) }
     /** In the row till Up leaves it: a card that goes under the selection takes the focus off it, but you haven't left. */
@@ -302,7 +284,7 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
                     // (The first button is one button whatever it does: the focus stays on it as a show starts.)
                     val keys = Modifier.onUpDown(up = { runCatching { toTabs?.requestFocus() }; toTabs != null }, down = { runCatching { tabReq.requestFocus() }.isSuccess })
                     val ahead = a != null && a.start > now
-                    DsButton(if (!ahead) "Watch" else if (a!!.remind) "Cancel the reminder" else "Remind me", s, keys.focusRequester(watchReq), primary = !inRow) { if (a == null) watch(null) else ok(a) }
+                    DsButton(if (!ahead) "Watch" else if (a!!.remind) "Cancel the reminder" else "Remind me", s, keys.focusRequester(watchReq), primary = !inRow, onLong = a?.let { x -> { more(x) } }) { if (a == null) watch(null) else ok(a) }
                     if (a != null && LiveHome.canStartOver(a, now)) DsButton("Start over", s, keys) { startOver(a) }
                     DsButton("TV guide", s, keys) { open(ctx, LiveHome.open(ctx, -1, true)) }
                     // One search: Glassio's own, on its Live TV filter.
@@ -1117,7 +1099,45 @@ internal suspend fun focusFirst(req: FocusRequester, tries: Int = 25): Boolean {
     return false
 }
 
-private fun channelLine(a: LiveHome.Airing) = (if (a.number > 0) "${a.number}  ·  " else "") + a.channelName
+internal fun channelLine(a: LiveHome.Airing) = (if (a.number > 0) "${a.number}  ·  " else "") + a.channelName
+
+/** The menu below for a plain card of text (Search, a title's page): shown over the page it's on. */
+@Composable
+internal fun liveHold(): (LiveHome.Airing) -> Unit {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ask = LocalAsk.current
+    return { a -> liveMenu(ctx, scope, a, set = { remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, remind) }) } }, show = ask) }
+}
+
+/**
+ * Hold OK on a channel or a show, on any page: watch it, start it over, a reminder, a recording, your favorites. [set]:
+ * its reminder (true) or its recording set or cancelled. [home]: on Home, with the lines for the row and the page.
+ */
+internal fun liveMenu(ctx: Context, scope: kotlinx.coroutines.CoroutineScope, x: LiveHome.Airing, watch: () -> Unit = { open(ctx, LiveHome.open(ctx, x.channel, false)) },
+    set: (Boolean) -> Unit, favorites: () -> Unit = {}, home: Boolean = false, show: (DialogState) -> Unit) {
+    val row = if (home) RowHere.name else ""
+    scope.launch {
+        val mine = withContext(Dispatchers.IO) { LiveHome.isFavorite(ctx, x) }
+        val t = System.currentTimeMillis()
+        val l = ArrayList<Pair<String, () -> Unit>>()
+        // What OK does on it comes first: the reminder before it starts, else watching.
+        if (x.start <= t) l += "Watch" to watch
+        if (LiveHome.canStartOver(x, t)) l += "Start over" to { open(ctx, LiveHome.openCatchup(ctx, x)) }
+        if (x.start > t) l += (if (x.remind) "Cancel the reminder" else "Remind me") to { set(true) }
+        if (x.start > t) l += "Watch the channel" to watch
+        if (x.end > t) l += (if (x.record) "Cancel the recording" else "Record") to { set(false) }
+        l += (if (mine) "Remove from favorites" else "Add to favorites") to {
+            scope.launch {
+                withContext(Dispatchers.IO) { LiveHome.setFavorite(ctx, x, !mine) }
+                toast(ctx, if (mine) "Removed from favorites" else "Added to favorites")
+                favorites()
+            }
+        }
+        show(MenuDialog(x.title.ifBlank { x.channelName }, l, picture = x.art.ifBlank { x.logo }, sub = channelLine(x), common = home, row = row,
+            card = true, shape = if (x.art.isBlank()) MenuArt.LOGO else MenuArt.WIDE))
+    }
+}
 
 private fun open(ctx: Context, i: Intent) {
     try { ctx.startActivity(i) } catch (e: Exception) { toast(ctx, "Live TV couldn't open") }
@@ -1365,6 +1385,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     // The channel the big card watches: BBC News when you have it (its headlines are BBC's), else your first news channel.
     val bbc = channels.firstOrNull { com.glasslauncher.tv.live.LiveNews.key(it.channelName) == "bbc news" } ?: channels.firstOrNull()
     val watch: (LiveHome.Airing) -> Unit = { open(ctx, LiveHome.open(ctx, it.channel, false)) }
+    val ask = LocalAsk.current
     val askedBefore = remember { downAsk }
     LaunchedEffect(downAsk) { if (downAsk > askedBefore) runCatching { first.requestFocus() } }
     LaunchedEffect(rows != null || channels.isNotEmpty()) { if (!TabHandoff.holding(Screen.News)) focusFirst(first) }
@@ -1401,7 +1422,9 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
                         NewsRow(s) {
                             items(channels.size, key = { "ch:" + channels[it].channel }) { i ->
                                 val a = channels[i]
-                                ProgramCard(a, s, rev, true, if (i == 0 && hero == null) Modifier.focusRequester(first).nav(up = toTabs) else Modifier) { watch(a) }
+                                ProgramCard(a, s, rev, true, if (i == 0 && hero == null) Modifier.focusRequester(first).nav(up = toTabs) else Modifier, onLong = {
+                                    liveMenu(ctx, newsScope, a, set = { remind -> newsScope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, remind) }); rev++ } }, show = ask)
+                                }) { watch(a) }
                             }
                         }
                     }
