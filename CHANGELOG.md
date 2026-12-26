@@ -41,6 +41,7 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Settings is fully in your language: about 650 titles, descriptions and choices that stayed in English now show in German, Spanish, French, Italian, Portuguese and Russian.
 - Unneeded apps: a long description is no longer cut off after two lines.
 - The player bar shown by itself no longer has its times and Up next on top of the channels.
+- Who's watching: Add profile lights up when you're on it; it went darker instead.
 - Watch history names every series: one that is in none of your lists no longer shows as a number like tt5607616.
 - The country tag shows beside the channel's name on Sport and Following too.
 - Fixed: Live TV could close by itself, rarely, while Settings counted the guide, a show's page looked for other times, or a voice search looked for a match.

@@ -242,12 +242,16 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                     SoftShadow.draw(c, lifted, r, 26 * k, 12 * k * on, Ui.alpha(0xA6000000.toInt(), on))
                 }
                 c.drawCircle(cx, cy, r, fill)
+                if (add && lift) {      // see-through, its own shadow darkened it: it takes the focus' color, as every button
+                    fill.color = Ui.alpha(LiveTheme.tile, on)
+                    c.drawCircle(cx, cy, r, fill)
+                }
                 if (on > 0.01f && !lift) {
                     ring.color = Ui.alpha(LiveTheme.tile, on)     // the focus in the style's color
                     c.drawCircle(cx, cy, r + 10 * k, ring)
                 }
                 if (add) {
-                    Symbols.draw(context, c, "add", cx, cy, 72 * k, LiveTheme.pg(0xE6FFFFFF.toInt()))
+                    Symbols.draw(context, c, "add", cx, cy, 72 * k, if (lift && on > 0.5f) LiveTheme.ink else LiveTheme.pg(0xE6FFFFFF.toInt()))
                 } else {
                     val letter = if (p!!.name!!.isEmpty()) "?" else p.name!!.substring(0, 1).uppercase(Ui.locale())
                     c.drawText(letter, cx, cy + Ui.halfCap(initial), initial)
