@@ -50,6 +50,8 @@ object AppsWatching {
     fun youtube(pkg: String) = "smarttube" in pkg || "smartyoutubetv" in pkg
     fun videoId(pkg: String, id: String): String? = id.takeIf { youtube(pkg) && VIDEO_ID.matches(it) }
 
+    private fun picture(id: String, size: String) = "https://i.ytimg.com/vi/$id/$size.jpg"
+
     /** Watched to the end, or as good as (the credits, the end cards). */
     fun done(position: Long, duration: Long) = position >= duration * 95 / 100 || duration - position < 20_000L
 
@@ -104,7 +106,7 @@ object AppsWatching {
         list = runCatching {
             val f = file(c)
             if (!f.exists()) emptyList() else JSONArray(f.readText()).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o ->
-                Seen(o.getString("pkg"), o.getString("id"), o.optString("title"), o.optString("by"), o.optString("art"),
+                Seen(o.getString("pkg"), o.getString("id"), o.optString("title"), o.optString("by"), o.optString("art").takeIf { !it.endsWith("/hqdefault.jpg") }.orEmpty(),
                     o.optLong("duration"), o.optLong("position"), o.optLong("at"), o.optBoolean("hidden"))
             } } }
         }.getOrElse { Glog.w("Other apps' list", it); emptyList() }
@@ -138,10 +140,19 @@ object AppsWatching {
             val o = runCatching { app.http.json("https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D$id", 30L * 24 * 3600_000) }.getOrNull() ?: return@let
             change(app) { l -> l.map { if (it.key == s.key) it.copy(title = o.optString("title"), by = o.optString("author_name")) else it } }
         }
+        for (s in list) if (s.art.isBlank() && !s.hidden && isOn(st.cwApps, s.pkg)) videoId(s.pkg, s.id)?.let { id ->
+            // The wide picture; an old video has only a small one that's wide (the others have black bars above and below).
+            val art = runCatching {
+                val c = java.net.URL(picture(id, "hq720")).openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "HEAD"; c.connectTimeout = 5000; c.readTimeout = 5000
+                try { when (c.responseCode) { 200 -> picture(id, "hq720"); 404 -> picture(id, "mqdefault"); else -> null } } finally { c.disconnect() }
+            }.getOrNull() ?: return@let
+            change(app) { l -> l.map { if (it.key == s.key) it.copy(art = art) else it } }
+        }
         val since = if (st.cwDays > 0) System.currentTimeMillis() - st.cwDays * 24L * 3600_000 else 0L
         val cards = if (st.continueMode == "off") emptyList() else shown(list, { isOn(st.cwApps, it) && launch(app, it) != null }, since).map { s ->
             HeroItem(
-                key = "app:${s.key}", id = s.id, type = PLATFORM, name = s.title, poster = "", background = s.art, logo = "", overview = "",
+                key = "app:${s.key}", id = s.id, type = PLATFORM, name = s.title, poster = "", background = s.art.ifBlank { videoId(s.pkg, s.id)?.let { picture(it, "mqdefault") }.orEmpty() }, logo = "", overview = "",
                 rating = "", year = "", genres = emptyList(), platform = PLATFORM, progress = (s.position.toFloat() / s.duration).coerceIn(0f, 1f),
                 sub = s.by, source = label(app, s.pkg), watchedAt = s.at,
             )
@@ -276,7 +287,8 @@ object AppsWatching {
         val known = sp(app).getStringSet("seen", emptySet()).orEmpty()
         if (pkg !in known) sp(app).edit().putStringSet("seen", known + pkg).apply()
         if ((app as? GlassApp)?.settings?.let { isOn(it.cwApps, pkg) } != true) return null
-        val art = videoId(pkg, id)?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+        // (A YouTube video's picture is found by its id, in [refresh].)
+        val art = videoId(pkg, id)?.let { "" }
             ?: text(MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI).takeIf { it.startsWith("http") }
             ?: (m.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON))?.let { keep(app, "$pkg|$id", it) }
         Seen(pkg, id, title, text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE), art.orEmpty(), duration, 0L, 0L)

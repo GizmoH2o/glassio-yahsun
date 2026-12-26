@@ -220,7 +220,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 Marquee.line(c, a.toString(), tx, r.top + 208 * k, w, sub, k, on, this)
                 val b = StringBuilder()
                 if (n.max > 0) b.append(n.max).append(if (n.max == 1) Ui.tr(" canal por vez", " stream at once") else Ui.tr(" canais ao mesmo tempo", " streams at once"))
-                if (n.guideAt > 0) b.append(if (b.length > 0) "  ·  " else "").append(Ui.tr("guia ", "guide ")).append(Ui.time(n.guideAt))
+                if (n.guideAt > 0) b.append(if (b.length > 0) "  ·  " else "").append(Ui.tr("guia ", "guide ")).append(LiveCatchup.lastTime(n.guideAt, System.currentTimeMillis()))
                 Marquee.line(c, b.toString(), tx, r.top + 240 * k, w, sub, k, on, this)
                 val d = StringBuilder()
                 if (n.recordings > 0) d.append(n.recordings).append(if (n.recordings == 1) Ui.tr(" gravação", " recording") else Ui.tr(" gravações", " recordings"))

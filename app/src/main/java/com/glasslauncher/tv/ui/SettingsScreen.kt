@@ -805,6 +805,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         },
         Category("Continue Watching") {
             val cwList by app.cw.entries.collectAsState()
+            val cwVideos by com.glasslauncher.tv.data.AppsWatching.items.collectAsState()
             // The list's titles by name (its entries hold only IMDb ids): the row's cards first, then Cinemeta (kept a week).
             val cwNames by androidx.compose.runtime.produceState(emptyMap<String, String>(), cwList) {
                 val known = app.cw.items.value.associate { it.key to it.name }.filterValues { it.isNotBlank() }
@@ -872,7 +873,12 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Note("How the other video apps work: while one plays, Glassio sees the title and how far it is, as the TV's remote control does. An app that doesn't say so (Netflix and some others) can't be shown. One that isn't in the list appears once it has played something."))
                 add(Note("How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › System › TV access (ADB). Nothing leaves the TV."))
                 add(Note("The official Nuvio app saves what you watch to your Nuvio account, and Stremio to your Stremio account: signed in to the same account here, it shows up in Continue Watching (taking a title out here takes it out there too). Nuvio Arc and Re-Shaped: connect Trakt (and turn on Trakt in that app) and what you pause there shows up here through Trakt."))
-                add(Act("Clear the list", "${cwList.size} titles", "") { app.cw.clear(); com.glasslauncher.tv.data.AppsWatching.clear(app) })
+                add(Act("Clear the list", "${cwList.size + cwVideos.size} titles", "") { app.cw.clear(); com.glasslauncher.tv.data.AppsWatching.clear(app) })
+                cwVideos.forEach { v ->
+                    add(Act(v.name, "${v.source} · ${(v.progress * 100).toInt()}% watched", "Remove") {
+                        com.glasslauncher.tv.data.AppsWatching.hide(app, v); toast(ctx, "${v.name} removed from Continue Watching")
+                    })
+                }
                 cwList.forEach { e ->
                     val name = cwNames[e.key] ?: e.imdb
                     add(Act(name + if (e.season > 0) "  ·  S${e.season} · E${e.episode}" else "", "${e.app} · ${e.percent}% watched", "Remove") {
@@ -2063,7 +2069,7 @@ private fun RowView(row: SRow, s: Float, app: GlassApp, onApp: (AppEntry) -> Uni
             val lightPlate = onLightPlate(th, f)
             if (row.value.isNotEmpty()) Text(if (row.ok == true) "✓  " + row.value else row.value,
                 color = when (row.ok) { true -> if (lightPlate) Ds.GoodOnWhite else Ds.Good; false -> if (lightPlate) Ds.BadOnWhite else Ds.Bad; else -> if (f) th.selInk else Text2 },
-                fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold)
+                fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = (12 * s).dp))
         }
         is AppItem -> {
             val e = row.entry

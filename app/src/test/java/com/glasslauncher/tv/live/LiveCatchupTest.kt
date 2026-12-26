@@ -164,4 +164,16 @@ class LiveCatchupTest {
         assertEquals(1, XmltvStore.pastDaysOf(0, 7))
         assertEquals(0, XmltvStore.pastDaysOf(0, 0))
     }
+
+    @org.junit.Test
+    fun lastTimeSaysTheDayUnlessItsToday() {
+        val c = java.util.Calendar.getInstance()
+        c.set(2026, 11, 26, 2, 16, 0)
+        val now = c.timeInMillis
+        fun at(day: Int, h: Int): Long { c.set(2026, 11, day, h, 24, 0); return c.timeInMillis }
+        org.junit.Assert.assertEquals(Ui.time(at(26, 1)), LiveCatchup.lastTime(at(26, 1), now))
+        org.junit.Assert.assertEquals("Yesterday " + Ui.time(at(25, 2)), LiveCatchup.lastTime(at(25, 2), now))
+        org.junit.Assert.assertEquals("Thu " + Ui.time(at(24, 2)), LiveCatchup.lastTime(at(24, 2), now))
+        org.junit.Assert.assertEquals("18 Dec", LiveCatchup.lastTime(at(18, 2), now))
+    }
 }

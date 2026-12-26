@@ -601,7 +601,14 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         val col = Ui.clamp(fCol.value)
         val fy = rowY(fRow.value, 0f)
         val away = if (gHead > 0) 0.3f else 1f     // a header button has the focus: the row's focus faint
-        if (col < 0.99f && !c3) {      // the channels' column has the focus: a red tile on the row
+        // Nothing in this category (no favorites yet): it says so, with no row to light up.
+        if (rows.isEmpty() && lineup != null && gCat < lineup!!.categories.size) {
+            val empty = if (gCat == 0 && gFilter == F_ALL) Ui.tr("Nenhum favorito ainda: segure OK num programa do guia.", "No favorites yet: hold OK on a show in the guide.")
+            else if (lineup!!.categories[gCat] === view.history) Ui.tr("Os canais que você assistir aparecem aqui.", "Channels you watch show up here.")
+            else Ui.tr("Nenhum canal aqui.", "No channels here.")
+            Marquee.line(c, empty, G_LOGO_X * k, rowY(0f, 0f) + G_ROW_H / 2 * k + Ui.halfCap(guideCells.gSub!!), (G_GRID_R - G_LOGO_X) * k, guideCells.gSub!!, k, true)
+        }
+        if (col < 0.99f && !c3 && rows.isNotEmpty()) {      // the channels' column has the focus: a red tile on the row
             view.focusRect.set((G_LOGO_X - 14) * k, fy, G_COL_R * k, fy + G_ROW_H * k)
             fill.shader = null
             fill.color = Ui.alpha(LiveTheme.tile, (1 - col) * away)
@@ -682,7 +689,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             guideCells.drawRowCells(c, channel, y, now, false)
         }
         // The programs' focus: one white tile gliding along the row and between rows, a little bigger, raised.
-        if (col > 0.01f) {
+        if (col > 0.01f && rows.isNotEmpty()) {
             val x1 = Math.max(G_GRID_X * k, timeX(fA.value))
             val x2 = Math.min(G_GRID_R * k, timeX(fB.value)) - (if (c3) 9 else 6) * k
             view.focusRect.set(x1, fy, Math.max(x1 + 12 * k, x2), fy + G_ROW_H * k)

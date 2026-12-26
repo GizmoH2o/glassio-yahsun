@@ -62,6 +62,9 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 - Score alerts say SCORE, not GOAL, in games played for points, and no longer come for every basket in basketball.
 - Fixed: Live TV stayed black when it opened on a channel your provider has removed. It says so and plays the last channel you watched.
 - Fixed: in Search, the first card of a row was cut off at the left when highlighted, and the Live TV filter also showed episodes.
+- Fixed: with more than one playlist, switching away and back could turn a playlist's full guide off, and Smart channels with it.
+- A category with nothing in it, such as Favorites before you have any, says so in the guide; it showed a blank white bar.
+- Playlists: the time a playlist's guide was updated is the right one after you add another, and says the day when it isn't today.
 - Fixed: Following could open with Follow more highlighted, or name the same match twice, while the guide was still being read.
 - Fixed: Live TV could close by itself when its channels were read again with the guide open, or when you left it while a search was still going.
 - Fixed: signing out left some of that account's files behind, and a guide still updating could end up under the next account.

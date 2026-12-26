@@ -380,7 +380,10 @@ internal object LivePlaylists {
             val list = all(c)
             val now = active(c)
             journal(c, now, null, false, now)
-            if (now != null) stash(c, now)
+            if (now != null) {
+                for (p in list) if (p.id!! == now) p.guideAt = XmltvStore.updatedAt(c)
+                stash(c, now)
+            }
             save(c, list, null, now)
             journalDone(c)
         }
@@ -517,7 +520,7 @@ internal object LivePlaylists {
         if (!File(dir, "settings.json").exists()) try {
             for (k in OPTION_SETS) s.put(k, JSONArray(opt.getStringSet(k, HashSet())))
             s.put("guideUrl", opt.getString("guideUrl", ""))
-            s.put("fullGuide", opt.getBoolean("fullGuide", false))
+            s.put("fullGuide", LiveOptions.fullGuide(c))      // on when never touched
             s.put("guideLinks", opt.getString("guideLinks", "[]"))
             s.put("guideProvider", opt.getBoolean("guideProvider", true))
             s.put("guideMigrated", opt.getBoolean("guideMigrated", false))
@@ -593,7 +596,7 @@ internal object LivePlaylists {
                         while (a != null && i < a.length()) set.add(a.optString(i++))
                         e.putStringSet(k, set)
                     }
-                    e.putString("guideUrl", s.optString("guideUrl")).putBoolean("fullGuide", s.optBoolean("fullGuide"))
+                    e.putString("guideUrl", s.optString("guideUrl")).putBoolean("fullGuide", s.optBoolean("fullGuide", true))
                         .putString("guideLinks", s.optString("guideLinks", "[]")).putBoolean("guideProvider", s.optBoolean("guideProvider", true))
                         .putBoolean("guideMigrated", s.optBoolean("guideMigrated", false))
                     val languages = s.optJSONObject("languages")

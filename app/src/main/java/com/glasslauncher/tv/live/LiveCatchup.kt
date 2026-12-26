@@ -76,6 +76,14 @@ internal object LiveCatchup {
         else SimpleDateFormat("EEE", Ui.locale()).format(Date(`when`))
     }
 
+    /** When something was last done: "2:24 AM" today, "Yesterday 2:24 AM", "Thu 2:24 AM", and "18 Dec" from a week on. */
+    @JvmStatic
+    fun lastTime(at: Long, now: Long): String {
+        val days = daysAgo(at, now)
+        return if (days <= 0) Ui.time(at) else if (days < 7) dayName(at, now) + " " + Ui.time(at)
+        else SimpleDateFormat("d MMM", Ui.locale()).format(Date(at))
+    }
+
     /** The day of something still to come: "Today", "Tomorrow", else "Sun 27 Dec" ([dayName] is for what's over). */
     @JvmStatic
     fun comingDay(at: Long, now: Long): String {
