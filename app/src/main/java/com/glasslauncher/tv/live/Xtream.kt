@@ -851,10 +851,23 @@ internal object Xtream {
     private val REPEAT_MARKS: Set<String> = HashSet(Arrays.asList("repeat", "rpt", "rerun", "recorded"))
     private val MARK_PREFIX =
         Pattern.compile("(?i)^(new|live|premiere)\\s*[:|\\-–]\\s*")
+    private val SPACES = Pattern.compile("\\s{2,}")
+
+    /** Two spaces of any kind side by side (what SPACES is for). */
+    private fun spaced(t: String): Boolean {
+        var before = false
+        for (ch in t) {
+            val space = ch <= ' ' || ch.code > 127 && Character.isSpaceChar(ch) || ch == '\u0085'
+            if (space && before) return true
+            before = space
+        }
+        return false
+    }
 
     /**
      * The new and live marks providers put in titles: superscripts (ᴺᵉʷ, ᴸᶦᵛᵉ), in brackets ("(New)", "[LIVE]") or
      * first ("LIVE: …"). They come out of the title and set the flags (only ever on: running it twice is the same).
+     * It runs for every show of a guide (400,000): each pattern only on a title that has what it starts with.
      */
     @JvmStatic
     fun mark(p: Program) {
@@ -870,7 +883,7 @@ internal object Xtream {
         var i = 0
         while (i < t.length) {
             var j = i
-            while (j < t.length && Character.getType(t[j]) == Character.MODIFIER_LETTER.toInt()) j++
+            while (j < t.length && t[j].code > 127 && Character.getType(t[j]) == Character.MODIFIER_LETTER.toInt()) j++
             if (j - i >= 3) {      // a run of superscript letters: a mark when it reads as one
                 val w = Normalizer.normalize(t.substring(i, j), Normalizer.Form.NFKC)
                     .replace('ɪ', 'i').lowercase(Locale.ROOT)
@@ -893,21 +906,25 @@ internal object Xtream {
             i++
         }
         if (out != null) t = out.toString()
-        var m = MARK_BRACKET.matcher(t)
-        while (m.find()) {
-            val w = m.group(1)!!.lowercase(Locale.ROOT)
-            if (w == "new" || w == "premiere") p.fresh = true
-            else if (REPEAT_MARKS.contains(w)) p.repeat = true
-            else p.live = true
+        if (t.indexOf('(') >= 0 || t.indexOf('[') >= 0) {
+            val m = MARK_BRACKET.matcher(t)
+            while (m.find()) {
+                val w = m.group(1)!!.lowercase(Locale.ROOT)
+                if (w == "new" || w == "premiere") p.fresh = true
+                else if (REPEAT_MARKS.contains(w)) p.repeat = true
+                else p.live = true
+            }
+            t = m.replaceAll(" ")!!
         }
-        t = m.replaceAll(" ")
-        m = MARK_PREFIX.matcher(t)
-        if (m.find()) {
-            if (m.group(1)!!.equals("live", ignoreCase = true)) p.live = true
-            else p.fresh = true
-            t = t!!.substring(m.end())
+        if (!t.isEmpty() && "nlpNLP".indexOf(t[0]) >= 0) {
+            val m = MARK_PREFIX.matcher(t)
+            if (m.find()) {
+                if (m.group(1)!!.equals("live", ignoreCase = true)) p.live = true
+                else p.fresh = true
+                t = t.substring(m.end())
+            }
         }
-        t = t!!.replace(Regex("\\s{2,}"), " ").jtrim()
+        t = (if (spaced(t)) SPACES.matcher(t).replaceAll(" ") else t).jtrim()
         // "WDAY News Encore" (a song's title has its dash: "Artist – Encore").
         if ((t.endsWith(" Encore") || t.endsWith(" Repeat")) && t.indexOf('–') < 0) p.repeat = true
         if (!t.isEmpty()) p.title = t

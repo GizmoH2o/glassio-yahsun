@@ -315,6 +315,8 @@ internal object French {
             "Also starting at " -> "Commence aussi à "
             "Keep past shows through updates" -> "Garder les programmes passés"
             "Older shows on catch-up channels" -> "Programmes anciens sur les chaînes en replay"
+            "Fast guide reader" -> "Lecteur de guide rapide"
+            "Reads the full guide with less work for the TV. Turn it off if anything is missing from the guide." -> "Lit le guide complet avec moins de travail pour la TV. Désactivez-le s'il manque quelque chose dans le guide."
             "Find guides by channel name" -> "Trouver les guides par nom de chaîne"
             "HD versions of SD channels" -> "Versions HD des chaînes SD"
             "Each update keeps what's over, up to the days above. The guide takes more room." -> "Chaque mise à jour garde ce qui est passé, jusqu'aux jours ci-dessus. Le guide prend plus de place."

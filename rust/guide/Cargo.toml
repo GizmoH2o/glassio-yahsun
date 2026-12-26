@@ -1,0 +1,21 @@
+[package]
+name = "glassio_guide"
+version = "1.0.0"
+edition = "2021"
+description = "Glassio's TV guide (XMLTV) reader: only the channels and days kept, as the file comes in"
+license-file = "../../LICENSE"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+memchr = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# Unwinding stays: a bug in here is caught at the door (jni.rs) and Kotlin's own reader takes over.
+panic = "unwind"

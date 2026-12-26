@@ -1678,7 +1678,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 view.sortChanged()
             }
             2 -> {     // Guide
-                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "premieres")
+                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "fastGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "premieres")
                 view.restyle()
                 if (LiveOptions.guideShiftMinutes(c) != 0) shiftGuide(c, 0)
                 if (LiveOptions.guideCompact(c)) sizeGuide(c, false)
@@ -1864,7 +1864,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             OK_OPENS_ROW, STREAM_LINE_ROW, TROUBLE_ROW, REWIND_INTO_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, SPEED_ROW,
             RESERVE_ROW, TITLE_ROW, INFO_PICTURE_ROW, PLAYER_STAYS_ROW, HIDE_ALL_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, SNOOZE_ROW,
             BEST_ROW, WARN_ROW, TELL_ROW, PLAYER_LOGO_ROW, LOGO_SOURCE_ROW, CHANNEL_MARK_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW,
-            GUIDE_START_ROW, FULL_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SHIFT_ROW, BOOT_ROW, WAKE_ROW, HOME_ROW, MATCH_ROW,
+            GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SHIFT_ROW, BOOT_ROW, WAKE_ROW, HOME_ROW, MATCH_ROW,
             MATCH_STYLE_ROW, REMIND_WATCHING_ROW, SCORES_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, UP_NEXT_ROW, GOALS_ROW,
             MATCH_NEWS_ROW, RED_CARD_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW,
             AGE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, PREVIEW_ROW, REMIND_LEAD_ROW, RECORD_EARLY_ROW,

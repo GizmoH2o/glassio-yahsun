@@ -1,4 +1,6 @@
 import java.util.Properties
+import org.gradle.kotlin.dsl.support.serviceOf
+import org.gradle.process.ExecOperations
 
 plugins {
     id("com.android.application")
@@ -114,6 +116,45 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
+
+// The full guide's reader (rust/guide), for the TV's two kinds of processor. Without Rust on the computer the app is built
+// without it and reads the guide with its own reader (slower): tools/release.sh doesn't publish that.
+val guideLibs = layout.buildDirectory.dir("generated/guideLibs")
+val rustGuide = rootProject.file("rust/guide")
+val buildGuideReader by tasks.registering {
+    inputs.files(fileTree(rustGuide) { exclude("target") })
+    outputs.dir(guideLibs)
+    val sdk = android.sdkDirectory
+    val out = guideLibs.get().asFile
+    val exec = serviceOf<ExecOperations>()
+    doLast {
+        out.deleteRecursively()
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        val cargo = (System.getenv("PATH") ?: "").split(File.pathSeparator).map { File(it, if (windows) "cargo.exe" else "cargo") }.firstOrNull { it.exists() }
+        val ndk = File(sdk, "ndk").listFiles()?.filter { File(it, "toolchains/llvm/prebuilt").exists() }?.maxByOrNull { it.name }
+        if (cargo == null || ndk == null) {
+            logger.warn("No Rust or no Android NDK here: built without the fast guide reader")
+            return@doLast
+        }
+        val bin = File(File(ndk, "toolchains/llvm/prebuilt").listFiles()!!.first(), "bin")
+        for ((abi, target, clang) in listOf(
+            Triple("armeabi-v7a", "armv7-linux-androideabi", "armv7a-linux-androideabi28-clang"),
+            Triple("arm64-v8a", "aarch64-linux-android", "aarch64-linux-android28-clang"))) {
+            val built = exec.exec {
+                isIgnoreExitValue = true
+                workingDir = rustGuide
+                environment("CARGO_TARGET_" + target.uppercase().replace('-', '_') + "_LINKER", File(bin, if (windows) "$clang.cmd" else clang).path)
+                // Pages of 16 KB, which newer devices have.
+                environment("CARGO_TARGET_" + target.uppercase().replace('-', '_') + "_RUSTFLAGS", "-Clink-arg=-Wl,-z,max-page-size=16384")
+                commandLine(cargo.path, "build", "--release", "--locked", "--quiet", "--lib", "--target", target)
+            }
+            if (built.exitValue != 0) throw GradleException("rust/guide didn't build for $abi (above). No Android targets yet? rustup target add $target")
+            File(rustGuide, "target/$target/release/libglassio_guide.so").copyTo(File(out, "$abi/libglassio_guide.so"), overwrite = true)
+        }
+    }
+}
+android.sourceSets["main"].jniLibs.srcDir(guideLibs)
+tasks.named("preBuild") { dependsOn(buildGuideReader) }
 
 // The changelog goes into the app, for What's new after an update.
 val copyChangelog by tasks.registering(Copy::class) {

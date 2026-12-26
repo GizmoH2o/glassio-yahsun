@@ -727,6 +727,12 @@ internal object LiveOptions {
         sp(c).edit().putBoolean("catchupTable", on).apply()
     }
 
+    /** Whether the full guide is read by RustGuide (KotlinGuide otherwise). */
+    @JvmStatic
+    fun fastGuide(c: Context): Boolean {
+        return sp(c).getBoolean("fastGuide", true)
+    }
+
     /** Whether a channel with no guide takes the one with exactly its name. */
     @JvmStatic
     fun matchNames(c: Context): Boolean {

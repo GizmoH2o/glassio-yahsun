@@ -52,6 +52,13 @@ if [ "$CERT" != "$RELEASE_CERT" ]; then
   echo "The APK isn't signed with Glassio Yahsun's release key (got ${CERT:-none}): check RELEASE_STORE_FILE in local.properties." >&2
   exit 1
 fi
+# The full guide's fast reader (rust/guide), for both kinds of processor: a computer without Rust builds without it.
+for ABI in armeabi-v7a arm64-v8a; do
+  if ! python -c "import sys, zipfile; sys.exit('lib/$ABI/libglassio_guide.so' not in zipfile.ZipFile(sys.argv[1]).namelist())" app/build/outputs/apk/release/app-release.apk; then
+    echo "The APK has no guide reader for $ABI: install Rust with its Android targets, and the Android NDK." >&2
+    exit 1
+  fi
+done
 # On a real TV (TV=<ip>:5555): its main screens opened, no release when one crashes or doesn't come up.
 if [ -n "${TV:-}" ]; then
   # The first Python that runs: on Windows python3 can be only the Microsoft Store's shortcut.

@@ -1103,6 +1103,10 @@ internal class Live : Activity() {
                 XmltvStore.fetch(applicationContext, Xtream.saved(applicationContext), null)
                 return
             }
+            if (i.getBooleanExtra("guidecheck", false)) {     // both guide readers over the same file
+                GuideCheck.run(applicationContext)
+                return
+            }
             if (i.getBooleanExtra("aboutshow", false)) {      // About the show, as the player's button opens it
                 view.showMenus.aboutPlaying()
                 return

@@ -32,6 +32,10 @@ What changed in each Glassio Yahsun release, newest first. `tools/release.sh` pu
 **Long text scrolls**
 - A title or channel name too long for its place scrolls when it's highlighted, on Home, Sport, Following and in Live TV. Turn it off with **Scroll long text** (Settings › Look & motion › Advanced).
 
+**A quicker guide**
+- The full guide updates about 40% sooner, with less work for the TV while you watch. Its file is now read by a small part of Glassio written in Rust.
+- Should anything be missing from the guide, **Fast guide reader** in Live TV's settings goes back to the reader from before.
+
 **Also**
 - Settings is fully in your language: about 650 titles, descriptions and choices that stayed in English now show in German, Spanish, French, Italian, Portuguese and Russian.
 - Unneeded apps: a long description is no longer cut off after two lines.

@@ -66,6 +66,10 @@ How the code is laid out, and how to add or fix something without breaking what 
 
 You need JDK 17 and the Android SDK (Android Studio has both).
 
+The full guide's fast reader is Rust (`rust/guide`; its tests: `cargo test` there). With Rust and the Android NDK on the
+computer the build includes it (`rustup target add armv7-linux-androideabi aarch64-linux-android` once); without them
+the app still builds, and reads the guide with its Kotlin reader.
+
 ```sh
 ./gradlew testDebugUnitTest   # unit tests (seconds, no TV needed)
 ./gradlew lintDebug           # Android lint

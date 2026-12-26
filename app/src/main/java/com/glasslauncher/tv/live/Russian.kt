@@ -327,6 +327,8 @@ internal object Russian {
             "Also starting at " -> "Также начинается в "
             "Keep past shows through updates" -> "Сохранять прошедшие передачи"
             "Older shows on catch-up channels" -> "Старые передачи на каналах с архивом"
+            "Fast guide reader" -> "Быстрое чтение гида"
+            "Reads the full guide with less work for the TV. Turn it off if anything is missing from the guide." -> "Читает полный гид с меньшей нагрузкой на ТВ. Выключите, если в гиде чего-то не хватает."
             "Find guides by channel name" -> "Искать гид по названию канала"
             "HD versions of SD channels" -> "HD-версии SD-каналов"
             "Each update keeps what's over, up to the days above. The guide takes more room." -> "Каждое обновление сохраняет прошедшее, до указанных выше дней. Гид занимает больше места."

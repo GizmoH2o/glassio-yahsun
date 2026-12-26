@@ -71,6 +71,8 @@ internal object LiveTags {
         return at > 0 && numbersAt(title, at + 3) != 0
     }
 
+    private val NUMBERS = Pattern.compile("^s\\d+ ?e\\d+ ?")
+
     /** The episode a description starts with, its numbers and its own title; null without both. */
     @JvmStatic
     fun episode(about: String?): String? {
@@ -80,7 +82,7 @@ internal object LiveTags {
         val line = Xtream.fold(about.substring(0, nl))
         val e = line.indexOf('e')
         // After the numbers there's a title, and not just "Episode 6" over again.
-        val rest = line.replaceFirst(Regex("^s\\d+ ?e\\d+ ?"), "")
+        val rest = NUMBERS.matcher(line).replaceFirst("")
         return if (rest.isEmpty() || e < 0) null else line
     }
 

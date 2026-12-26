@@ -327,6 +327,8 @@ internal object German {
             "Also starting at " -> "Beginnt ebenfalls um "
             "Keep past shows through updates" -> "Vergangene Sendungen behalten"
             "Older shows on catch-up channels" -> "Ältere Sendungen bei Catch-up-Sendern"
+            "Fast guide reader" -> "Schneller Guide-Leser"
+            "Reads the full guide with less work for the TV. Turn it off if anything is missing from the guide." -> "Liest den vollständigen Guide mit weniger Arbeit für den TV. Ausschalten, wenn im Guide etwas fehlt."
             "Find guides by channel name" -> "Guides über den Sendernamen finden"
             "HD versions of SD channels" -> "HD-Versionen von SD-Sendern"
             "Each update keeps what's over, up to the days above. The guide takes more room." -> "Jede Aktualisierung behält Vergangenes bis zu den Tagen oben. Der Guide braucht mehr Platz."

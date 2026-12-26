@@ -3,8 +3,6 @@ package com.glasslauncher.tv.live
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.Process
-import android.util.Xml
-import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import java.io.BufferedInputStream
 import java.io.BufferedReader
@@ -19,7 +17,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.LinkedHashMap
 import java.util.Locale
@@ -748,7 +745,12 @@ internal object XmltvStore {
                 Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
                 try {
                     val t0 = System.currentTimeMillis()
-                    val n = build(c, wanted, pastDays, days)
+                    val n = try {
+                        build(c, wanted, pastDays, days)
+                    } catch (e: RustGuide.Broke) {
+                        AppLog.w("guide: the fast reader broke; read again without it")
+                        build(c, wanted, pastDays, days)
+                    }
                     AppLog.w("guide: " + n + " programs for " + wanted.size + " guide channels in " +
                         (System.currentTimeMillis() - t0) / 1000 + " s, " + c.getDatabasePath(DB).length() / 1_000_000 + " MB")
                     val r = replaced
@@ -780,7 +782,8 @@ internal object XmltvStore {
         val w = SQLiteDatabase.openOrCreateDatabase(building, null)
         // Thrown away unless it's finished: no journal on the disk and no waiting for the disk at each step (it's made
         // to be there for sure once, before it's put to use).
-        for (pragma in arrayOf("journal_mode=MEMORY", "synchronous=OFF", "temp_store=MEMORY")) {
+        for (pragma in arrayOf("journal_mode=MEMORY", "synchronous=OFF", "temp_store=MEMORY",
+            "cache_size=-8000")) {      // 8 MB while it's built: with less, the marks and the index read it back from the disk
             w.rawQuery("PRAGMA $pragma", null).use { q ->
                 q.moveToFirst()
             }
@@ -805,17 +808,16 @@ internal object XmltvStore {
             val allName = w.compileStatement("INSERT OR IGNORE INTO allnames VALUES (?, ?, ?)")
             val seen: MutableSet<String> = HashSet()
             val starts: MutableMap<String, Long> = HashMap()
-            // Which source each guide channel's listings come from: the first that has any.
-            val owner: MutableMap<String, Int> = HashMap()
-            val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.ROOT)
             val zone = TimeZone.getDefault()
             // By title, its listings marked NEW or LIVE ({start, live ? 1 : 0, episode}), to carry to its other listings.
             val marked: MutableMap<String, MutableList<LongArray>> = HashMap()
             val tags = LiveTags.Reader()
+            val titles: MutableMap<String, Named> = HashMap()
             for (si in sources.indices) {
                 val source = sources[si]
                 val step = if (sources.size > 1) (si + 1).toString() + "/" + sources.size + " · " else ""
                 val before = count
+                val owned = HashSet(seen)      // each guide channel's listings come from the first source that has any
                 var listed = 0      // its channels (all of them, used or not)
                 val conn = URL(source.url).openConnection() as HttpURLConnection
                 var opened: InputStream? = null      // closed after it: a GZIPInputStream left open leaks its Inflater
@@ -843,184 +845,90 @@ internal object XmltvStore {
                             return n
                         }
                     }
-                    val input = BufferedInputStream(raw, 1 shl 16)
-                    input.mark(2)
-                    val gzip = input.read() == 0x1f && input.read() == 0x8b     // .xml.gz, or gzip on the way
-                    input.reset()
-                    val xml: InputStream = if (gzip) GZIPInputStream(input, 1 shl 16) else input
+                    val xml = unzipped(raw)
                     opened = xml
-                    val p = Xml.newPullParser()
-                    p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-                    p.setInput(xml, null)
                     w.beginTransaction()
-                    var e = p.eventType
-                    var firstPass = true
-                    while (true) {
-                        // (Java's for loop moved on at the end of each pass, `continue` included: here at the start of the next.)
-                        if (!firstPass) e = p.next()
-                        firstPass = false
-                        if (e == XmlPullParser.END_DOCUMENT) break
-                        if (e == XmlPullParser.START_TAG && "channel" == p.name) {     // its logo (<icon src=…>)
-                            val id = p.getAttributeValue(null, "id")
-                            val key = id?.lowercase(Locale.ROOT) ?: ""
-                            var src = ""
-                            var shownName = ""
-                            var depth = 1
-                            while (depth > 0) {
-                                val t = p.next()
-                                if (t == XmlPullParser.START_TAG) {
-                                    if (depth == 1 && "display-name" == p.name) {
-                                        val text = p.nextText().jtrim()     // ends on its end tag: the depth stays
-                                        if (shownName.isEmpty()) shownName = text
-                                        continue
-                                    }
-                                    if (depth == 1 && "icon" == p.name && src.isEmpty()) {
-                                        val s = p.getAttributeValue(null, "src")
-                                        if (s != null && s.startsWith("http")) src = s
-                                    }
-                                    depth++
-                                } else if (t == XmlPullParser.END_TAG) {
-                                    depth--
-                                } else if (t == XmlPullParser.END_DOCUMENT) {
-                                    break
-                                }
-                            }
-                            if (!src.isEmpty() && wanted.contains(key)) {
+                    // Only what's still to have: a channel an earlier source listed is that one's.
+                    val since: MutableMap<String, Long> = HashMap()
+                    for (key in wanted) if (!owned.contains(key)) since[key] = Math.max(from, now - DAY * daysOf(days, key))
+                    read(c, xml, GuideWanted(since, to), object : GuideTaker {
+                        override fun channel(id: String, name: String, icon: String) {
+                            val key = id.lowercase(Locale.ROOT)
+                            if (key.isEmpty()) return
+                            if (!icon.isEmpty() && wanted.contains(key)) {
                                 logo.bindString(1, key)
-                                logo.bindString(2, src)
+                                logo.bindString(2, icon)
                                 logo.executeInsert()
                             }
-                            if (!shownName.isEmpty() && wanted.contains(key)) {
+                            if (!name.isEmpty() && wanted.contains(key)) {
                                 nameRow.bindString(1, key)
-                                nameRow.bindString(2, shownName)
+                                nameRow.bindString(2, name)
                                 nameRow.executeInsert()
                             }
-                            if (!key.isEmpty()) {
-                                allName.bindString(1, key)
-                                allName.bindString(2, if (shownName.isEmpty()) id.jtrim() else shownName)
-                                allName.bindString(3, source.name)
-                                allName.executeInsert()
-                                listed++
+                            allName.bindString(1, key)
+                            allName.bindString(2, if (name.isEmpty()) id.jtrim() else name)
+                            allName.bindString(3, source.name)
+                            allName.executeInsert()
+                            listed++
+                        }
+
+                        override fun show(s: GuideShow) {
+                            val key = s.key
+                            val start = s.start
+                            var fresh = s.fresh
+                            var repeat = s.repeat
+                            val live = s.live
+                            seen.add(key)
+                            // What it says besides its marks: when it was first shown.
+                            if (LiveMarks.firstShownBefore(if (s.shownDay.isEmpty()) s.airDay else s.shownDay, start, zone)) repeat = true
+                            if (!repeat && !fresh && !live && LiveMarks.firstShownNow(s.airDay, start, zone)) fresh = true
+                            // The title without the marks written in it, and those marks.
+                            val named = titles.getOrPut(s.title) {
+                                if (titles.size > 4000) titles.clear()
+                                Named(s.title)
                             }
-                            continue
-                        }
-                        if (e != XmlPullParser.START_TAG || "programme" != p.name) continue
-                        val channel = p.getAttributeValue(null, "channel")
-                        val key = channel?.lowercase(Locale.ROOT) ?: ""
-                        val start = time(p.getAttributeValue(null, "start"), utc)
-                        val stop = time(p.getAttributeValue(null, "stop"), utc)
-                        val owned = owner[key]
-                        if (!wanted.contains(key) || start <= 0 || stop <= start || stop <= from || stop <= now - DAY * daysOf(days, key) || start >= to || (owned != null && owned != si)) {
-                            skip(p)
-                            continue
-                        }
-                        if (owned == null) owner[key] = si
-                        var title = ""
-                        var sub = ""
-                        var about = ""
-                        var icon = ""
-                        var fresh = false
-                        var live = false
-                        var inRating = false
-                        var repeat = false
-                        var shownDay = ""
-                        var airDay = ""
-                        var age = -1
-                        var depth = 1
-                        while (depth > 0) {
-                            val t = p.next()
-                            if (t == XmlPullParser.START_TAG) {
-                                val n = p.name
-                                if (inRating && depth == 2 && "value" == n) {     // <rating><value>TV-14</value></rating>
-                                    age = Math.max(age, ageOf(p.nextText()))
-                                    continue
-                                }
-                                if (depth == 1 && "rating" == n) inRating = true
-                                if (depth == 1 && ("title" == n || "sub-title" == n || "desc" == n)) {
-                                    val text = p.nextText().jtrim()     // ends on its end tag: the depth stays
-                                    if ("title" == n && title.isEmpty()) title = text
-                                    else if ("sub-title" == n && sub.isEmpty()) sub = text
-                                    else if ("desc" == n && about.isEmpty()) about = text
-                                    continue
-                                }
-                                if (depth == 1 && "date" == n) {       // a whole date is when it was first shown; a year says nothing
-                                    if (airDay.isEmpty()) airDay = LiveMarks.dayOf(p.nextText().jtrim())
-                                    else p.nextText()
-                                    continue
-                                }
-                                if (depth == 1 && "episode-num" == n) {
-                                    val aired = "original-air-date" == p.getAttributeValue(null, "system")
-                                    val text = p.nextText().jtrim()
-                                    if (aired) airDay = LiveMarks.dayOf(text)
-                                    continue
-                                }
-                                if (depth == 1 && "previously-shown" == n) shownDay = LiveMarks.dayOf(p.getAttributeValue(null, "start"))
-                                if (depth == 1 && ("new" == n || "premiere" == n)) fresh = true
-                                if (depth == 1 && "live" == n) live = true
-                                if (depth == 1 && "previously-shown" == n) repeat = true
-                                if (depth == 1 && "icon" == n && icon.isEmpty()) {
-                                    val src = p.getAttributeValue(null, "src")
-                                    if (src != null && src.startsWith("http")) icon = src
-                                }
-                                depth++
-                            } else if (t == XmlPullParser.END_TAG) {
-                                depth--
-                                if (depth == 1) inRating = false
-                            } else if (t == XmlPullParser.END_DOCUMENT) {
-                                break
+                            val show = named.show
+                            if (fresh || live || named.fresh || named.live) {
+                                marked.getOrPut(show) { ArrayList(2) }
+                                    .add(longArrayOf(start, if (live || named.live) 1 else 0, LiveMarks.episodeId(s.sub, s.about).toLong()))
+                            }
+                            // The same programme twice in the file: the first one stays.
+                            if (starts.containsKey(key + start)) return
+                            if (starts.size > 200_000) starts.clear()
+                            starts[key + start] = s.stop
+                            val sub = s.sub
+                            val episode = if (sub.length > 120) sub.substring(0, 119).jtrim() + "…" else sub
+                            var about = s.about
+                            if (!sub.isEmpty()) about = if (about.isEmpty()) sub else sub + "\n" + about
+                            if (about.length > ABOUT_MAX) about = about.substring(0, ABOUT_MAX - 1).jtrim() + "…"
+                            insert.bindString(1, key)
+                            insert.bindLong(2, start)
+                            insert.bindLong(3, s.stop)
+                            insert.bindString(4, s.title + (if (fresh) " [New]" else "") + (if (live) " [Live]" else ""))
+                            insert.bindString(5, show)
+                            insert.bindString(6, about)
+                            insert.bindString(7, s.icon)
+                            insert.bindLong(8, s.age.toLong())
+                            insert.bindString(9, episode)
+                            insert.bindLong(10, if (repeat && !fresh && !live) 1 else 0)
+                            if (!s.icon.isEmpty()) pictures++
+                            val rowId = insert.executeInsert()
+                            tags.add(rowId, key, start, s.stop, named.title, show, about, fresh || named.fresh, live || named.live)
+                            if (++count % 5000 == 0L) {     // a transaction every few thousand: fast, the journal stays small
+                                w.setTransactionSuccessful()
+                                w.endTransaction()
+                                w.beginTransaction()
+                                progress = step + (if (length > 0) Math.min(99L, readCount[0] * 100 / length).toString() + "%"
+                                    else String.format(Locale.ROOT, "%,d", count))
                             }
                         }
-                        // What it says besides its marks: when it was first shown.
-                        if (LiveMarks.firstShownBefore(if (shownDay.isEmpty()) airDay else shownDay, start, zone)) repeat = true
-                        if (!repeat && !fresh && !live && LiveMarks.firstShownNow(airDay, start, zone)) fresh = true
-                        // The title without the marks written in it, and those marks.
-                        val named = Xtream.Program()
-                        named.title = title
-                        named.about = ""
-                        Xtream.mark(named)
-                        val show = Xtream.fold(named.title)
-                        if (fresh || live || named.fresh || named.live) {
-                            var shows = marked[show]
-                            if (shows == null) {
-                                shows = ArrayList(2)
-                                marked[show] = shows
-                            }
-                            shows.add(longArrayOf(start, if (live || named.live) 1 else 0, LiveMarks.episodeId(sub, about).toLong()))
-                        }
-                        // The same programme twice (two guide sources for one channel): the first one stays.
-                        val had = starts[key + start]
-                        if (had != null) continue
-                        if (starts.size > 200_000) starts.clear()
-                        starts[key + start] = stop
-                        val episode = if (sub.length > 120) sub.substring(0, 119).jtrim() + "…" else sub
-                        if (!sub.isEmpty()) about = if (about.isEmpty()) sub else sub + "\n" + about
-                        if (about.length > ABOUT_MAX) about = about.substring(0, ABOUT_MAX - 1).jtrim() + "…"
-                        insert.bindString(1, key)
-                        insert.bindLong(2, start)
-                        insert.bindLong(3, stop)
-                        insert.bindString(4, title + (if (fresh) " [New]" else "") + (if (live) " [Live]" else ""))
-                        insert.bindString(5, show)
-                        insert.bindString(6, about)
-                        insert.bindString(7, icon)
-                        insert.bindLong(8, age.toLong())
-                        insert.bindString(9, episode)
-                        insert.bindLong(10, if (repeat && !fresh && !live) 1 else 0)
-                        if (!icon.isEmpty()) pictures++
-                        val rowId = insert.executeInsert()
-                        tags.add(rowId, key, start, stop, named.title, show, about, fresh || named.fresh, live || named.live)
-                        seen.add(key)
-                        if (++count % 5000 == 0L) {     // a transaction every few thousand: fast, the journal stays small
-                            w.setTransactionSuccessful()
-                            w.endTransaction()
-                            w.beginTransaction()
-                            progress = step + (if (length > 0) Math.min(99L, readCount[0] * 100 / length).toString() + "%"
-                                else String.format(Locale.ROOT, "%,d", count))
-                        }
-                    }
+                    })
                     w.setTransactionSuccessful()
                     w.endTransaction()
                     LiveGuideSources.setStatus(c, source.url!!, String.format(Locale.ROOT, Ui.tr("%,d canais, %,d programas · %s", "%,d channels, %,d programs · %s"),
                         listed, count - before, Ui.time(System.currentTimeMillis())))
+                } catch (e: RustGuide.Broke) {
+                    throw e      // read again, the whole guide, the other way (fetch)
                 } catch (e: Exception) {
                     if (e !is IOException && e !is XmlPullParserException && e !is RuntimeException) throw e
                     val why = if (e.message == null) e.javaClass.simpleName else e.message!!
@@ -1078,6 +986,43 @@ internal object XmltvStore {
         progress = ""
         AppLog.w("guide: $pictures with a picture")
         return count
+    }
+
+    /** A title without the marks written in it, those marks, and what searches compare: the same ones come again and again. */
+    private class Named(raw: String) {
+        val title: String
+        val fresh: Boolean
+        val live: Boolean
+        val show: String
+
+        init {
+            val p = Xtream.Program()
+            p.title = raw
+            p.about = ""
+            Xtream.mark(p)
+            title = p.title!!
+            fresh = p.fresh
+            live = p.live
+            show = Xtream.fold(title)
+        }
+    }
+
+    /** The file unzipped when it's .xml.gz, or gzip on the way. */
+    @JvmStatic
+    fun unzipped(raw: InputStream): InputStream {
+        val input = BufferedInputStream(raw, 1 shl 16)
+        input.mark(2)
+        val gzip = input.read() == 0x1f && input.read() == 0x8b
+        input.reset()
+        return if (gzip) GZIPInputStream(input, 1 shl 16) else input
+    }
+
+    /** The file through the fast reader, or Kotlin's own: the setting off, no library for this TV, or another alphabet's file. */
+    private fun read(c: Context, xml: InputStream, wanted: GuideWanted, to: GuideTaker) {
+        val text = BufferedInputStream(xml, 1 shl 16)
+        val fast = LiveOptions.fastGuide(c) && RustGuide.ready() && RustGuide.reads(text)
+        AppLog.w("guide: reading with " + (if (fast) "Rust" else "Kotlin"))
+        if (fast) RustGuide.read(text, wanted, to) else KotlinGuide.read(text, wanted, to)
     }
 
     private fun daysOf(days: Map<String, Int>, key: String): Int {
@@ -1183,43 +1128,5 @@ internal object XmltvStore {
             w.endTransaction()
         }
         AppLog.w("guide: marks carried to $live more LIVE and $fresh more NEW")
-    }
-
-    /** Past the element the parser is on (its start tag), children and all. */
-    @Throws(IOException::class, XmlPullParserException::class)
-    private fun skip(p: XmlPullParser) {
-        var depth = 1
-        while (depth > 0) {
-            val t = p.next()
-            if (t == XmlPullParser.START_TAG) depth++
-            else if (t == XmlPullParser.END_TAG) depth--
-            else if (t == XmlPullParser.END_DOCUMENT) return
-        }
-    }
-
-    /** An XMLTV time ("20261021140000 +0100", the zone optional: then UTC) in ms; 0 when it isn't one. */
-    private fun time(s: String?, utc: Calendar): Long {
-        if (s == null || s.length < 12) return 0
-        try {
-            val y = Integer.parseInt(s.substring(0, 4))
-            val mo = Integer.parseInt(s.substring(4, 6))
-            val d = Integer.parseInt(s.substring(6, 8))
-            val h = Integer.parseInt(s.substring(8, 10))
-            val mi = Integer.parseInt(s.substring(10, 12))
-            val sec = if (s.length >= 14 && Character.isDigit(s[12])) Integer.parseInt(s.substring(12, 14)) else 0
-            utc.clear()
-            utc.set(y, mo - 1, d, h, mi, sec)
-            var t = utc.timeInMillis
-            val plus = s.indexOf('+', 12)
-            val minus = s.indexOf('-', 12)
-            val at = if (plus >= 0) plus else minus
-            if (at >= 0 && s.length >= at + 5) {
-                val off = Integer.parseInt(s.substring(at + 1, at + 3)) * 60 + Integer.parseInt(s.substring(at + 3, at + 5))
-                t -= (if (plus >= 0) 1 else -1) * off * 60_000L
-            }
-            return t
-        } catch (e: NumberFormatException) {
-            return 0
-        }
     }
 }

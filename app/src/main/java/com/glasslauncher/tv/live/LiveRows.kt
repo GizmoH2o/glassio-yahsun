@@ -189,6 +189,7 @@ internal abstract class LiveRows {
             SMART_ADD_ROW -> Ui.tr("Adicionar um canal inteligente", "Add a Smart channel")
             KEEP_PAST_ROW -> Ui.tr("Guardar programas passados", "Keep past shows through updates")
             CATCHUP_TABLE_ROW -> Ui.tr("Mais passado nos canais com reprise", "Older shows on catch-up channels")
+            FAST_GUIDE_ROW -> Ui.tr("Leitor rápido do guia", "Fast guide reader")
             MATCH_NAMES_ROW -> Ui.tr("Achar o guia pelo nome", "Find guides by channel name")
             HD_TWINS_ROW -> Ui.tr("Versão HD dos canais SD", "HD versions of SD channels")
             GROW_ROW -> Ui.tr("Reserva maior após paradas", "Longer reserve after stops")
@@ -407,6 +408,7 @@ internal abstract class LiveRows {
             SMART_ADD_ROW -> return ""
             KEEP_PAST_ROW -> return onOff(LiveOptions.keepPast(c))
             CATCHUP_TABLE_ROW -> return onOff(LiveOptions.catchupTable(c))
+            FAST_GUIDE_ROW -> return onOff(LiveOptions.fastGuide(c))
             MATCH_NAMES_ROW -> return onOff(LiveOptions.matchNames(c))
             HD_TWINS_ROW -> return onOff(LiveOptions.hdTwins(c))
             GROW_ROW -> return onOff(LiveOptions.growReserve(c))
@@ -742,6 +744,8 @@ internal abstract class LiveRows {
                     "Each update keeps what's over, up to the days above. The guide takes more room.")
                 CATCHUP_TABLE_ROW -> return Ui.tr("Canais com reprise buscam programas mais antigos no provedor.",
                     "Catch-up channels ask your provider for older shows.")
+                FAST_GUIDE_ROW -> return Ui.tr("Lê o guia completo com menos trabalho para a TV. Desligue se faltar algo no guia.",
+                    "Reads the full guide with less work for the TV. Turn it off if anything is missing from the guide.")
                 MATCH_NAMES_ROW -> return Ui.tr("Um canal sem guia usa o de nome igual, se só um tiver esse nome.",
                     "A channel with no guide takes the one with its exact name, when only one has it.")
                 CLASHES_ROW -> return Ui.tr("Marca as gravações que passam do número de telas da sua conta.",
@@ -1001,6 +1005,7 @@ internal abstract class LiveRows {
             SMART_NEW_ROW -> LiveOptions.smartNew(c)
             KEEP_PAST_ROW -> LiveOptions.keepPast(c)
             CATCHUP_TABLE_ROW -> LiveOptions.catchupTable(c)
+            FAST_GUIDE_ROW -> LiveOptions.fastGuide(c)
             MATCH_NAMES_ROW -> LiveOptions.matchNames(c)
             HD_TWINS_ROW -> LiveOptions.hdTwins(c)
             GROW_ROW -> LiveOptions.growReserve(c)
@@ -1049,7 +1054,7 @@ internal abstract class LiveRows {
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SHORT_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
+            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SHORT_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
@@ -1157,6 +1162,7 @@ internal abstract class LiveRows {
             SMART_NEW_ROW -> { LiveOptions.setSmartNew(c, !LiveOptions.smartNew(c)); on.relist(); announce(); return }
             KEEP_PAST_ROW -> { LiveOptions.setKeepPast(c, !LiveOptions.keepPast(c)); announce(); return }
             CATCHUP_TABLE_ROW -> { LiveOptions.setCatchupTable(c, !LiveOptions.catchupTable(c)); announce(); return }
+            FAST_GUIDE_ROW -> { LiveOptions.setFlagOption(c, "fastGuide", !LiveOptions.fastGuide(c)); announce(); return }
             MATCH_NAMES_ROW -> { LiveOptions.setMatchNames(c, !LiveOptions.matchNames(c)); on.relist(); announce(); return }
             HD_TWINS_ROW -> { LiveOptions.setHdTwins(c, !LiveOptions.hdTwins(c)); on.relist(); announce(); return }
             GROW_ROW -> { LiveOptions.setFlagOption(c, "growReserve", !LiveOptions.growReserve(c)); announce(); return }
@@ -1585,6 +1591,7 @@ internal abstract class LiveRows {
         internal const val RESERVE_ROW = 271
         internal const val TITLE_ROW = 272
         internal const val INFO_PICTURE_ROW = 277
+        internal const val FAST_GUIDE_ROW = 278
         internal const val BADGE_LOOK_ROW = 273
         internal const val BRIDGE_ROW = 274
         internal const val GROW_ROW = 275
@@ -1670,7 +1677,7 @@ internal abstract class LiveRows {
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
                 RESET_ROW),
-            intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
+            intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
             intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, SHORT_ROW, RESET_ROW),
