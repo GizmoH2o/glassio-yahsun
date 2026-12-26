@@ -19,7 +19,7 @@ internal object Spanish {
             "Skip credits" -> "Saltar créditos"
             "Playing" -> "Reproduciendo"
             "OK tries again  ·  Back leaves" -> "OK: reintentar  ·  Atrás: salir"
-            "Another season…" -> "Otra temporada…"
+            "Episode " -> "Episodio "
             "Watched" -> "Visto"
             "Specials" -> "Especiales"
             "Season " -> "Temporada "

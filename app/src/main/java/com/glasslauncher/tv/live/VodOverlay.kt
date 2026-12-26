@@ -489,6 +489,11 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             line.strokeWidth = 6 * k
             line.color = 0xE6FFFFFF.toInt()
             Ui.spinner(c, width / 2f, 540 * k, 34 * k, up % 1000 / 1000f, line)
+            val slowly = live.slowly()
+            if (slowly.isNotEmpty()) {
+                small.color = -1
+                c.drawText(slowly, width / 2f, 628 * k, small)
+            }
             moving = true
         }
         val a = Ui.clamp(appear.value)

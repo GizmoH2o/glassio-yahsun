@@ -78,8 +78,8 @@ class VodPlay(
          */
         fun filled(asked: Boolean, buffered: Long): Float = if (!asked) 0.12f else 0.3f + 0.7f * (maxOf(0L, buffered) / START_MS.toFloat()).coerceAtMost(1f)
 
-        /** What it needs in hand to begin, ms. */
-        const val START_MS = 1500
+        /** What it needs in hand to begin, ms: with half of it, slow files stopped again just after their first picture. */
+        const val START_MS = 3000
 
         /** After it ran out `times` in one sitting, how much to gather before going on, ms: one longer wait, not a stop every few seconds. */
         fun reserve(times: Int): Long = if (times <= 0) 0 else minOf(24_000L, 6_000L shl minOf(times - 1, 2))
@@ -99,10 +99,12 @@ class VodPlay(
             .minWithOrNull(compareBy({ it.season }, { it.number }))
 
         /** "S2 E5 · Its title" (a title that only says the number again is left out). */
-        fun label(season: Int, number: Int, title: String): String {
-            val t = VodIndex.split(title)?.third ?: title
-            val bare = t.isBlank() || Regex("(?i)(episode|episódio|capítulo|folge|épisode|эпизод|серия)?\\s*\\d+").matches(t.trim())
-            return "S$season E$number" + if (bare) "" else "  ·  " + t.trim()
+        fun label(season: Int, number: Int, title: String): String = "S$season E$number" + title(title).let { if (it.isEmpty()) "" else "  ·  $it" }
+
+        /** An episode's own title, "" when the provider's only says its number. */
+        fun title(said: String): String {
+            val t = (VodIndex.split(said)?.third ?: said).trim()
+            return if (Regex("(?i)(episode|episódio|capítulo|folge|épisode|эпизод|серия)?\\s*\\d+").matches(t)) "" else t
         }
     }
 

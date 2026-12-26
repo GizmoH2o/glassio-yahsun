@@ -76,6 +76,17 @@ codecs, and whether avi plays.
 - **Playlists:** Xtream, and films and series inside M3U lists (tested with sample files only). MAG portals left out:
   none to test with. Trakt and Simkl aren't written to.
 
+- **Episodes and seasons** (one screen, `VodPicker`): the series' logo and its seasons down the left, the season's
+  episodes beside them. Moving along the seasons changes the episodes at once; no list behind another. A row: a 16:9
+  still, number and title, length and date, two lines of story. How far it was watched is a bar on the still and
+  "12 min left"; a watched one is dimmed with a tick (this TV's places, and both accounts' watched episodes, asked of
+  Home's process). It opens on the episode that's on, else the first not over. Stills and stories are TMDB's (`VodSeason`),
+  the provider's own when there's no key or no answer, the number when there's neither.
+- **Opening**: the title's backdrop, dimmed, with its logo filling from the left as the stream loads (its name when it has
+  no logo), gone at the first picture. The ring is only for loading in the middle.
+- **A provider that sends slowly**: each time it runs out more is gathered before going on (6, 12, 24 s), and from the
+  second time it says so.
+
 ## Order
 
 Catalogue and matching; player; buttons and pickers; tracking and Continue Watching; settings, locks, translations. Unit

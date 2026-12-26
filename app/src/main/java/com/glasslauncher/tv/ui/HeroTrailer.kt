@@ -178,7 +178,7 @@ private fun trailerView(ctx: android.content.Context, ids: String, muted: Boolea
     // onRenderProcessGone). Bound to Glassio's priority, as it was, Android closed Glassio with it: a crash to the eye.
     // (The web view raises it again while its video plays, so TrailerMemory stops it first when memory is critical.)
     setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true)
-    TrailerMemory.playing[this] = Runnable { onEnded() }
+    TrailerMemory.playing[this] = Runnable { onPause(); stopLoading(); loadUrl("about:blank"); onEnded() }
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     settings.mediaPlaybackRequiresUserGesture = false
@@ -394,7 +394,8 @@ fun CinematicChrome(progress: () -> Float, alpha: () -> Float, s: Float, modifie
 /**
  * The trailers on screen, each with how to end it. A small TV (1.8 GB) ran out of memory with a trailer playing, and
  * Android closed Glassio with it (a crash to the eye). When Android says memory is critical (GlassApp.onTrimMemory), the
- * trailers end first: about 200 MB back, the picture again where the trailer was, Glassio still up.
+ * trailers end first: about 200 MB back, the picture again where the trailer was, Glassio still up. They end too as
+ * something else opens over the page (MainActivity.onPause): on they played, with sound, under a film.
  */
 object TrailerMemory {
     /** Each trailer's view (web view or Glassio's player), with how to end it (taken out as it's released). Main thread only. */

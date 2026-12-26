@@ -19,7 +19,7 @@ internal object German {
             "Skip credits" -> "Abspann überspringen"
             "Playing" -> "Läuft"
             "OK tries again  ·  Back leaves" -> "OK: erneut versuchen  ·  Zurück: verlassen"
-            "Another season…" -> "Andere Staffel…"
+            "Episode " -> "Folge "
             "Watched" -> "Gesehen"
             "Specials" -> "Specials"
             "Season " -> "Staffel "

@@ -419,7 +419,8 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             Band(apple, s, Modifier.fillMaxWidth().then(if (apple) Modifier.heightIn(min = (154 * textGrow() * s).dp) else Modifier.height(bandH))
                 .graphicsLayer { translationY = (1f - uiA) * (size.height + foot.intValue - (78 * s).dp.toPx()) }
                 .padding(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (8 * s).dp, bottom = (if (apple) 10 * s else 0f).dp), buttons = {
-                Column(Modifier.width(((if (apple) 250 else 228) * s).dp).wordsIn(0.3f), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+                // (On demand's button beside them: as much wider, so "Resume S1 E2" keeps its room.)
+                Column(Modifier.width((((if (apple) 250 else 228) + if (canPlay && onDemand != null) 36 else 0) * s).dp).wordsIn(0.3f), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
                     var label by remember { mutableStateOf("") }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                         val playMod = Modifier.weight(1f).focusRequester(first).nav(up = FocusRequester.Cancel, down = below(top), left = FocusRequester.Cancel)

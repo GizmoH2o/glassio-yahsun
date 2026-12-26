@@ -97,7 +97,7 @@ class NativeTrailer(
                 next(ended = false)
             }
         })
-        TrailerMemory.playing[this] = Runnable { onEnded() }
+        TrailerMemory.playing[this] = Runnable { release(); onEnded() }      // (at once: a page that's left isn't composed again)
         TrailerGuard.arm(ctx)
         VideoDecoders.app = ctx.applicationContext
         start()

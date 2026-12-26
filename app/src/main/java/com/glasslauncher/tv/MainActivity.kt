@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.glasslauncher.tv.ui.TrailerMemory.endAll()      // (one that was just coming in)
         (application as GlassApp).cw.inFront = false     // away (another app, Live TV): the accounts less often
     }
 
@@ -242,6 +243,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         com.glasslauncher.tv.ui.MiniLive.paused()
+        com.glasslauncher.tv.ui.TrailerMemory.endAll()
         resumed = false
         (application as GlassApp).settings.let { com.glasslauncher.tv.ui.HomeGround.save(this, com.glasslauncher.tv.ui.themeFor(it.theme, it.dockStyle, it.highContrast)) }
         com.glasslauncher.tv.ui.Notice.front = false

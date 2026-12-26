@@ -58,6 +58,17 @@ object VodPlaces {
         return out
     }
 
+    /** The places kept here, and Continue Watching's of that series where it's newer (or the only one). */
+    @JvmStatic
+    fun every(c: Context, p: VodPlay): Map<String, Place> {
+        val out = HashMap(all(c))
+        if (p.imdb.isNotEmpty()) for (o in entries(c)) if (o.optString("imdb") == p.imdb) {
+            val key = VodPlay.key(true, p.imdb, p.tmdb, p.name, o.optInt("s"), o.optInt("e"))
+            newest(out[key], Place(-1, 0, o.optInt("p"), o.optLong("at"), false))?.let { out[key] = it }
+        }
+        return out
+    }
+
     /** Where to go on with it: this TV's own place, or Continue Watching's when that's newer. */
     @JvmStatic
     fun of(c: Context, p: VodPlay): Place? = newest(all(c)[p.key()], elsewhere(c, p.imdb, p.season, p.episode))

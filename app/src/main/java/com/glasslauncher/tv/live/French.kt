@@ -19,7 +19,7 @@ internal object French {
             "Skip credits" -> "Passer le générique de fin"
             "Playing" -> "Lecture"
             "OK tries again  ·  Back leaves" -> "OK : réessayer  ·  Retour : quitter"
-            "Another season…" -> "Autre saison…"
+            "Episode " -> "Épisode "
             "Watched" -> "Vu"
             "Specials" -> "Hors-série"
             "Season " -> "Saison "

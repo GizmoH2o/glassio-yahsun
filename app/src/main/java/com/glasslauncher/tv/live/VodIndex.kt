@@ -25,7 +25,9 @@ class VodEntry(@JvmField val ref: String, @JvmField val tmdb: Int, @JvmField val
 }
 
 /** An episode the provider has: `ref` as VodEntry's. */
-class VodEpisode(@JvmField val ref: String, @JvmField val season: Int, @JvmField val number: Int, @JvmField val ext: String, @JvmField val title: String)
+class VodEpisode(@JvmField val ref: String, @JvmField val season: Int, @JvmField val number: Int, @JvmField val ext: String, @JvmField val title: String,
+    /** What the provider says of it: a picture's address, the story, how long, when it was first on ("2008-01-20"); "" and 0 when it doesn't. */
+    @JvmField val picture: String = "", @JvmField val plot: String = "", @JvmField val minutes: Int = 0, @JvmField val date: String = "")
 
 /** A title to look for: TMDB's id (0: not known), the year it came out (0: not known), what it's called. */
 class VodAsk(@JvmField val tv: Boolean, @JvmField val tmdb: Int, @JvmField val year: Int, @JvmField val names: List<String>)
@@ -139,7 +141,10 @@ object VodIndex {
                 val n = e.optInt("episode_num", -1)
                 if (ref.isBlank() || ref == "null" || n < 0) continue
                 val said = e.optString("title").takeIf { it != "null" }.orEmpty()
-                out += VodEpisode(ref, e.optInt("season", number), n, e.optString("container_extension").takeIf { it != "null" }.orEmpty(), if (isEpisode(said)) split(said)?.third.orEmpty() else said)
+                val info = e.optJSONObject("info")      // ([] when there's none)
+                fun say(vararg keys: String) = keys.firstNotNullOfOrNull { k -> info?.optString(k)?.trim()?.takeIf { it.isNotEmpty() && it != "null" } }.orEmpty()
+                out += VodEpisode(ref, e.optInt("season", number), n, e.optString("container_extension").takeIf { it != "null" }.orEmpty(), if (isEpisode(said)) split(said)?.third.orEmpty() else said,
+                    say("movie_image", "cover_big").takeIf { it.startsWith("http") }.orEmpty(), say("plot", "overview"), (info?.optInt("duration_secs") ?: 0) / 60, say("releasedate", "release_date", "air_date"))
             }
         }
         val all = o.opt("episodes")

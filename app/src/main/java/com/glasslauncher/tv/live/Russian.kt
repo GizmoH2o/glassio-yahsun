@@ -27,7 +27,7 @@ internal object Russian {
             "Skip credits" -> "Пропустить титры"
             "Playing" -> "Воспроизводится"
             "OK tries again  ·  Back leaves" -> "OK: повторить  ·  Назад: выйти"
-            "Another season…" -> "Другой сезон…"
+            "Episode " -> "Серия "
             "Watched" -> "Просмотрено"
             "Specials" -> "Спецвыпуски"
             "Season " -> "Сезон "

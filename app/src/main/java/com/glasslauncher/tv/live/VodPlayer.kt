@@ -202,6 +202,7 @@ internal class VodPlayer : Activity() {
         play = p
         asking = false
         asked = false
+        framed = false
         wantedAt = at
         leftAt = -1
         val mine = ++token
@@ -295,7 +296,7 @@ internal class VodPlayer : Activity() {
         episodes = all
         asking = true
         view.quiet()
-        VodPicker.show(this, if (now == null) p else p.with(now), all, now?.season ?: 1, { finish() }) { open(p.with(it), -1) }
+        VodPicker.show(this, if (now == null) p else p.with(now), all, now?.season ?: 1, false, { finish() }) { open(p.with(it), -1) }
     }
 
     /** The provider hasn't that episode: another copy's, else the ones it has to choose from. */
@@ -308,7 +309,7 @@ internal class VodPlayer : Activity() {
         asking = true
         view.quiet()
         view.flash(Ui.tr("O provedor não tem ", "The provider doesn't have ") + VodPlay.label(play.season, play.episode, ""))
-        VodPicker.show(this, play, all, play.season, { finish() }) { open(play.with(it), -1) }
+        VodPicker.show(this, play, all, play.season, false, { finish() }) { open(play.with(it), -1) }
     }
 
     /** Its address, from the copy asked for (a series': the episode in it). */
@@ -383,6 +384,10 @@ internal class VodPlayer : Activity() {
     private var stops = 0
     private var sought = false
 
+    /** What's said while it gathers more, again and again: that it's the provider, and how far along it is; "" the first time. */
+    fun slowly(): String = if (stops < 2 || sought) "" else Ui.tr("O provedor envia este título devagar: carregando mais antes de continuar", "The provider is sending this slowly: loading more before going on") +
+        "  ·  " + minOf(99, (player?.totalBufferedDuration ?: 0) * 100 / VodPlay.reserve(stops)) + "%"
+
     /** How full the logo is, 0..1. */
     fun filled(): Float = if (ready) 1f else VodPlay.filled(asked, player?.totalBufferedDuration ?: 0)
     private var asked = false
@@ -396,10 +401,10 @@ internal class VodPlayer : Activity() {
             if (state == Player.STATE_BUFFERING && ready && !sought) {
                 loader?.reserveMs = VodPlay.reserve(++stops)
                 AppLog.w("on demand: ran out, " + stops + " so far")
-                if (stops == 2) view.flash(Ui.tr("O provedor envia este título devagar: carregando mais antes de continuar", "The provider is sending this slowly: loading more before going on"))
             }
             if (state == Player.STATE_READY) sought = false
             if (state == Player.STATE_READY && !ready) first()
+            uncover()
             if (state == Player.STATE_ENDED && ready) ended()
             view.changed()
         }
@@ -416,7 +421,8 @@ internal class VodPlayer : Activity() {
 
         override fun onRenderedFirstFrame() {
             if (pendingPercent > 0) return
-            view.picture()
+            framed = true
+            uncover()
             matchFrameRate()
         }
 
@@ -437,6 +443,14 @@ internal class VodPlayer : Activity() {
         override fun onCues(cues: CueGroup) {
             view.captions(cues.cues.mapNotNull { it.text }.joinToString("\n"), cues.cues.mapNotNull { Live.picture(it) })
         }
+    }
+
+    /** Its first picture is drawn: often while it still loads, a still one. */
+    private var framed = false
+
+    /** The opening goes once it plays: until then its logo goes on filling, not a ring over a still picture. */
+    private fun uncover() {
+        if (framed && ready && player?.playbackState == Player.STATE_READY) view.picture()
     }
 
     /** It can play: the length is known. */
@@ -840,7 +854,7 @@ internal class VodPlayer : Activity() {
         }
     }
 
-    fun pickEpisode() = VodPicker.show(this, play, episodes, play.season) { if (it.season != play.season || it.number != play.episode) go(it) }
+    fun pickEpisode() = VodPicker.show(this, play, episodes, play.season, true) { if (it.season != play.season || it.number != play.episode) go(it) }
 
     private fun choose(title: String, names: List<String>, now: Int, icon: String, picked: (Int) -> Unit) {
         LiveSheet.menu(this).setTitle(title).setIcons(*Array(names.size) { icon })

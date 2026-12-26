@@ -44,6 +44,20 @@ class VodSync(private val app: GlassApp) {
         }
     }
 
+    private val asks = Executors.newSingleThreadExecutor()
+
+    /** Both accounts' watched episodes of a series, season × 10000 + number; within the few seconds a receiver has. */
+    fun watched(imdb: String, done: (Set<Int>) -> Unit) = asks.execute {
+        val out = HashSet<Int>()
+        try {
+            if (app.library.stremio.connected) runCatching {
+                val meta = app.http.json("https://v3-cinemeta.strem.io/meta/series/$imdb.json", 24L * 3600_000).optJSONObject("meta")
+                app.library.stremio.watched(imdb, StremioWatched.order(meta?.optJSONArray("videos"))).forEach { out += it.season * 10000 + it.episode }
+            }.onFailure { Glog.w("On demand: watched", it) }
+            if (app.library.nuvio.connected) app.library.nuvio.watchedEpisodes()?.forEach { if (it.imdb == imdb) out += it.season * 10000 + it.episode }
+        } finally { done(out) }
+    }
+
     /** From the accounts' own round: what's still waiting, now and then. */
     fun again() {
         if (file.length() < 3 || System.currentTimeMillis() - tried < 120_000L) return
@@ -108,6 +122,20 @@ class VodSync(private val app: GlassApp) {
         fun tell(c: Context, p: WatchPoint) =
             c.sendBroadcast(Intent(c, VodProgressReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra(EXTRA, p.json().toString()))
 
+        private const val WATCHED = "watched"
+
+        /** The episodes of a series the accounts have as watched (season × 10000 + number), asked of Home's process; [got] on the main thread. */
+        fun watched(c: Context, imdb: String, got: (Set<Int>) -> Unit) = c.sendOrderedBroadcast(
+            Intent(c, VodProgressReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra(WATCHED, imdb), null,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    val l = resultData.orEmpty().split(',').mapNotNullTo(HashSet()) { it.toIntOrNull() }
+                    if (l.isNotEmpty()) got(l)
+                }
+            }, null, 0, null, null)
+
+        internal fun wanted(i: Intent): String? = i.getStringExtra(WATCHED)
+
         internal fun point(i: Intent): WatchPoint? = WatchPoint.of(runCatching { JSONObject(i.getStringExtra(EXTRA).orEmpty()) }.getOrNull())
     }
 }
@@ -115,8 +143,13 @@ class VodSync(private val app: GlassApp) {
 /** Where the on demand player is (VodSync.tell), received in Home's process. */
 class VodProgressReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        val p = VodSync.point(i) ?: return
         val app = c.applicationContext as? GlassApp ?: return
+        VodSync.wanted(i)?.let { imdb ->
+            val going = goAsync()
+            app.vodSync.watched(imdb) { runCatching { going.resultData = it.joinToString(","); going.finish() } }
+            return
+        }
+        val p = VodSync.point(i) ?: return
         val going = goAsync()
         // (Kept in its file before anything is sent: a slow account can't lose it.)
         app.vodSync.told(p) { runCatching { going.finish() } }

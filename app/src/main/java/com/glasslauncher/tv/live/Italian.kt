@@ -19,7 +19,7 @@ internal object Italian {
             "Skip credits" -> "Salta titoli di coda"
             "Playing" -> "In riproduzione"
             "OK tries again  ·  Back leaves" -> "OK: riprova  ·  Indietro: esci"
-            "Another season…" -> "Un'altra stagione…"
+            "Episode " -> "Episodio "
             "Watched" -> "Visto"
             "Specials" -> "Speciali"
             "Season " -> "Stagione "

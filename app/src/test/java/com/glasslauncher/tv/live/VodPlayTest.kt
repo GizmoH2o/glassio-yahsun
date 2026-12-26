@@ -107,7 +107,7 @@ class VodPlayTest {
     }
 
     @Test fun `the logo fills as it loads`() {
-        val steps = listOf(VodPlay.filled(false, 0), VodPlay.filled(true, 0), VodPlay.filled(true, 700), VodPlay.filled(true, 1500))
+        val steps = listOf(VodPlay.filled(false, 0), VodPlay.filled(true, 0), VodPlay.filled(true, 1400), VodPlay.filled(true, 3000))
         assertEquals(steps.sorted(), steps)
         assertEquals(1f, VodPlay.filled(true, 9000), 0.001f)
     }

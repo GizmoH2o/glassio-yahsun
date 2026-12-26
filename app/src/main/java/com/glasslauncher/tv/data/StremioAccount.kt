@@ -234,6 +234,13 @@ class StremioAccount(ctx: Context) {
         put(item)
     }.getOrElse { Glog.w("Stremio mark watched", it); false }
 
+    /** The episodes of a series marked watched in Stremio, among [videos] (the series', in Stremio's order). */
+    fun watched(id: String, videos: List<StremioWatched.Video>): List<StremioWatched.Video> {
+        val said = items(listOf(id))?.firstOrNull()?.optJSONObject("state")?.optString("watched") ?: return emptyList()
+        val bits = StremioWatched.read(said, videos.map { it.id }) ?: return emptyList()
+        return videos.filterIndexed { i, _ -> bits[i] }
+    }
+
     private fun freshState() = JSONObject().put("lastWatched", JSONObject.NULL).put("timeWatched", 0).put("timeOffset", 0)
         .put("overallTimeWatched", 0).put("timesWatched", 0).put("flaggedWatched", 0).put("duration", 0)
         .put("video_id", JSONObject.NULL).put("watched", JSONObject.NULL).put("noNotif", false)
