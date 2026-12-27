@@ -1034,6 +1034,7 @@ Guide sources	Guide-Quellen
 Guide size	Größe des Programms
 Past days to keep in the guide	Vergangene Tage im Guide
 Hidden categories	Ausgeblendete Kategorien
+Hidden channels	Ausgeblendete Sender
 Sort channels	Sender sortieren
 Country tags	Länder-Etiketten
 Favorites order	Reihenfolge der Favoriten

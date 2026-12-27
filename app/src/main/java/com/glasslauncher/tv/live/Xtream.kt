@@ -650,7 +650,8 @@ internal object Xtream {
         if (!f.exists()) return ""
         val stamp = f.lastModified() * 31 + f.length()
         return lineupKey(stamp, login(c).format, mergeKeeping(c), Ui.language) + "|fav" + favoritesStamp(c) +
-            "|who" + LiveProfiles.active(c).id + "|kids" + LiveProfiles.kids(c)
+            "|who" + LiveProfiles.active(c).id + "|kids" + LiveProfiles.kids(c) +
+            "|out" + LiveOptions.hiddenChannels(c).hashCode()
     }
 
     /** What a merged list depends on, as one string: the same key, the same list. Pure. */

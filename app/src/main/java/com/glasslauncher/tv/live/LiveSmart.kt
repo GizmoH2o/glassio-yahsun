@@ -142,7 +142,7 @@ internal object LiveSmart {
         if (rule == FOLLOWING) {
             for (o in LiveHome.airings(c, LiveFollow.all(c), now, AHEAD, FOUND_MAX)) add(found, o[1] as Xtream.Program, o[0] as Xtream.Channel)
         } else if (rule == NEW) {
-            val own = ArrayList<Xtream.Channel>(Xtream.favorites(c))
+            val own = ArrayList<Xtream.Channel>(LiveHide.favorites(c))
             own.addAll(Xtream.recent(c))
             val read = ArrayList<String>()
             val hide = LiveHide.away(c)

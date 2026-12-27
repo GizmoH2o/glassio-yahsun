@@ -636,6 +636,28 @@ internal class LiveView(a: Live) : View(a) {
         invalidate()
     }
 
+    /** Hides `ch`: out of every list at once, the focus on the next; the saved list, the home screen and the alerts follow (syncHidden). */
+    fun hideChannel(ch: Xtream.Channel) {
+        val l = lineup ?: return
+        LiveOptions.hideChannel(context, ch, ch.name ?: "")
+        if (live.playing()?.id == ch.id) {
+            goneId = ch.id
+            goneAt = l.categories.getOrNull(playCat)?.channels?.indexOfFirst { it.id == ch.id } ?: -1
+        }
+        val ids = setOf(ch.id)
+        if (l.everyone == null) l.everyone = ArrayList(l.all())
+        l.away = HashSet(l.away).apply { add(ch.id) }
+        for (list in listOf(allCategories, providerOrder)) LiveHide.takeOut(list, ids) { it === history || it === smartGroup }
+        history.channels.removeAll { it.id == ch.id }
+        hiddenChanged()
+        guidePage.relisted(guidePage.gCat, null)
+        settings.syncHidden()
+    }
+
+    // The playing channel, hidden: where it was in the list ↑ ↓ go through, so they go on from there.
+    private var goneId = -1
+    private var goneAt = -1
+
     private fun idAt(i: Int): String? {
         return if (i >= 0 && i < lineup!!.categories.size) lineup!!.categories[i].id else ""
     }
@@ -1925,8 +1947,8 @@ internal class LiveView(a: Live) : View(a) {
         if (playing == null || playCat >= lineup!!.categories.size) return
         val list = lineup!!.categories[playCat].channels
         if (list.isEmpty()) return
-        var at = 0
-        for (i in 0 until list.size) if (list[i].id == playing.id) at = i
+        var at = list.indexOfFirst { it.id == playing.id }
+        if (at < 0) at = if (playing.id != goneId || goneAt < 0) 0 else if (dir > 0) goneAt - 1 else goneAt
         live.play(list[(at + dir + list.size) % list.size])
     }
 
@@ -2187,6 +2209,10 @@ internal class LiveView(a: Live) : View(a) {
     fun toggleFavorite(channel: Xtream.Channel) {
         if (lineup == null || lineup!!.categories.isEmpty()) return
         val on = !Xtream.isFavorite(lineup, channel.id)
+        if (on && lineup!!.away.contains(channel.id) && LiveOptions.hiddenChannels(context).contains(channel.id)) {      // hidden while it plays: wanted after all
+            LiveOptions.showChannel(context, listOf(channel.id))
+            live.relist()
+        }
         val favs = lineup!!.categories[0].channels
         if (on) favs.add(channel)
         else for (i in favs.size - 1 downTo 0) if (favs[i].id == channel.id) favs.removeAt(i)

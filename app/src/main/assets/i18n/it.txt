@@ -1033,6 +1033,7 @@ Guide sources	Fonti della guida
 Guide size	Dimensione della guida
 Past days to keep in the guide	Giorni passati da tenere nella guida
 Hidden categories	Categorie nascoste
+Hidden channels	Canali nascosti
 Sort channels	Ordina i canali
 Country tags	Etichette del paese
 Favorites order	Ordine dei preferiti

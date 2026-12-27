@@ -312,6 +312,7 @@ internal abstract class LiveRows {
             REMIND_AUTO_ROW -> Ui.tr("Quando o programa começa", "When the show starts")
             SEPARATE_ROW -> Ui.tr("Mantidos separados", "Kept separate")
             HIDDEN_ROW -> Ui.tr("Categorias ocultas", "Hidden categories")
+            HIDDEN_CHANNELS_ROW -> Ui.tr("Canais ocultos", "Hidden channels")
             ORDER_ROW -> Ui.tr("Ordem dos favoritos", "Favorites order")
             PIN_ROW -> Ui.tr("PIN dos pais", "Parental PIN")
             LOCKED_ROW -> Ui.tr("Categorias bloqueadas", "Locked categories")
@@ -557,11 +558,11 @@ internal abstract class LiveRows {
             HISTORY_ROW -> return LiveOptions.historyMax(c).toString()
             HAND_GUIDES_ROW -> {
                 val n = LiveChannelEdits.guided(c).size
-                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString() + Ui.tr(" canais", " channels")
+                return if (n == 0) Ui.tr("Nenhum", "None") else channels(n)
             }
             CLEAR_HISTORY_ROW -> {
                 val n = Xtream.recent(c).size
-                return if (n == 0) Ui.tr("Vazio", "Empty") else n.toString() + Ui.tr(" canais", " channels")
+                return if (n == 0) Ui.tr("Vazio", "Empty") else channels(n)
             }
             EXPORT_ROW, IMPORT_ROW -> return if (LiveBackup.available()) Ui.tr("Downloads", "Downloads") else "—"
             SERIES_ROW, SERIES_RECORD_ROW -> {
@@ -585,12 +586,18 @@ internal abstract class LiveRows {
                 return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
             }
             HIDDEN_ROW -> return countOf(LiveOptions.hidden(c))
-            ORDER_ROW -> return on.favorites().size.toString() + Ui.tr(" canais", " channels")
+            HIDDEN_CHANNELS_ROW -> {
+                val n = LiveOptions.hiddenOnes(c).size
+                return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
+            }
+            ORDER_ROW -> return channels(on.favorites().size)
             PIN_ROW -> return if (LiveOptions.hasPin(c)) Ui.tr("Ligado", "On") else Ui.tr("Desligado", "Off")
             LOCKED_ROW -> return if (LiveOptions.hasPin(c)) countOf(LiveOptions.locked(c)) else "—"
             else -> return ""
         }
     }
+
+    private fun channels(n: Int): String = n.toString() + (if (n == 1) Ui.tr(" canal", " channel") else Ui.tr(" canais", " channels"))
 
     /** How many of the provider's categories are in `ids` (a category it dropped no longer counts). */
     protected fun countOf(ids: Set<String>): String {
@@ -937,6 +944,8 @@ internal abstract class LiveRows {
                 SEPARATE_ROW -> return Ui.tr("Canais juntados que você mostra separados (segure OK num canal no guia).",
                     "Merged channels you show separately (hold OK on a channel in the guide).")
                 HIDDEN_ROW -> return Ui.tr("Categorias do provedor que você não usa.", "Your provider's categories you don't use: out of the lists, the alerts and the suggestions. A favorite, or a channel in your own groups, stays.")
+                HIDDEN_CHANNELS_ROW -> return Ui.tr("Canais ocultados um a um (segure OK num canal, depois Ocultar): fora de todas as listas, da busca e do Início. O número do canal ainda o abre.",
+                    "Channels hidden one by one (hold OK on a channel, then Hide): out of every list, search and Home. Typing the channel's number still opens it.")
                 ORDER_ROW -> return Ui.tr("A ordem dos favoritos, aqui e no Início.", "Your favorites' order, here and on the home screen.")
                 PIN_ROW -> return Ui.tr("Um PIN para as categorias bloqueadas.", "A PIN for the locked categories.")
                 AGE_ROW -> return (Ui.tr("Programas com essa classificação ou mais pedem o PIN: a classificação do guia, senão a do TMDB.",
@@ -1649,6 +1658,7 @@ internal abstract class LiveRows {
         internal const val PLACES_ROW = 293
         internal const val FOLD_ROW = 294
         internal const val JOIN_ROW = 295
+        internal const val HIDDEN_CHANNELS_ROW = 296
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1726,7 +1736,7 @@ internal abstract class LiveRows {
             intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
-            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, FOLD_ROW, JOIN_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
+            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, FOLD_ROW, JOIN_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, HIDDEN_CHANNELS_ROW, ORDER_ROW,
                 RESET_ROW),
             intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, DATES_ROW, KICKS_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),

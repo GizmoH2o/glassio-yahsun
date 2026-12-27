@@ -1033,6 +1033,7 @@ Guide sources	Sources du guide
 Guide size	Taille du guide
 Past days to keep in the guide	Jours passés à garder dans le guide
 Hidden categories	Catégories masquées
+Hidden channels	Chaînes masquées
 Sort channels	Trier les chaînes
 Country tags	Étiquettes de pays
 Favorites order	Ordre des favoris

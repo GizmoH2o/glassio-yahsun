@@ -160,7 +160,7 @@ internal object LiveAirDates {
         IO.execute {
             try {
                 val shows = HashSet<String>()
-                for (ch in Xtream.favorites(app)) {
+                for (ch in LiveHide.favorites(app)) {
                     if (shows.size >= FAVORITES) break
                     for (p in XmltvStore.programs(app, ch.epg, now, now + DAY) ?: continue) {
                         if (p.live || p.repeat || shows.size >= FAVORITES || episodeOf(p.about) == null || !shows.add(p.title)) continue

@@ -69,7 +69,7 @@ class LiveRowsService : Service() {
 
         override val on = object : On {
             override val context: Context get() = app
-            override fun favorites(): List<Xtream.Channel> = Xtream.favorites(app)
+            override fun favorites(): List<Xtream.Channel> = LiveHide.favorites(app)
             override fun providerCategories(): List<Xtream.Category> =
                 categories ?: (Xtream.saved(app)?.categories?.drop(2) ?: emptyList()).also { categories = it }
             override fun flash(text: String?) { said = text }

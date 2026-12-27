@@ -298,7 +298,7 @@ internal object LiveFollow {
         private val seconds: Map<Int, Int>
 
         init {
-            for (f in Xtream.favorites(c)) favorites.add(f.id)
+            for (f in LiveHide.favorites(c)) favorites.add(f.id)
             for (r in Xtream.recent(c)) recent.add(r.id)
             seconds = LiveWatchTime.totals(c)
         }

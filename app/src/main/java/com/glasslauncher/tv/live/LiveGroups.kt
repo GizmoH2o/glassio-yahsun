@@ -92,6 +92,7 @@ internal object LiveGroups {
     @JvmStatic
     fun apply(c: Context, l: Xtream.Lineup) {
         val all = read(c)
+        val hidden = LiveOptions.hiddenChannels(c)
         var at = min(2, l.categories.size)
         for (name in names(c)) {
             val ids = all.optJSONArray(name)
@@ -101,7 +102,7 @@ internal object LiveGroups {
             var i = 0
             while (ids != null && i < ids.length()) {
                 val ch = l.find(ids.optInt(i))
-                if (ch != null) cg.channels.add(ch)
+                if (ch != null && !hidden.contains(ch.id)) cg.channels.add(ch)
                 i++
             }
             if (!cg.channels.isEmpty()) l.categories.add(at++, cg)

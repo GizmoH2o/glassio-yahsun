@@ -1034,6 +1034,7 @@ Guide sources	Источники телегида
 Guide size	Размер программы
 Past days to keep in the guide	Прошедшие дни в гиде
 Hidden categories	Скрытые категории
+Hidden channels	Скрытые каналы
 Sort channels	Сортировка каналов
 Country tags	Метки стран
 Favorites order	Порядок избранного

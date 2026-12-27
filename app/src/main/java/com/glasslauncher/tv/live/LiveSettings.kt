@@ -77,6 +77,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         private const val GUIDE_PAGE = 12
         private const val GALLERY = 13
         private const val BUTTONS = 14
+        private const val HIDDEN_CHANNELS = 15
     }
 
     /** The section open (ROWS). */
@@ -202,6 +203,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             SCHEDULE -> scheduled.size
             SERIES -> series.size
             SEPARATE -> separate.size
+            HIDDEN_CHANNELS -> hiddenOnes.size
             KEYS -> LiveKeys.SLOTS.size
             else -> 0
         }
@@ -216,6 +218,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private var series: MutableList<LiveSeries.Rule> = ArrayList()
     /** The channels kept apart from their similar ones, {group, name} (read when their list opens). */
     private var separate: MutableList<Array<String>> = ArrayList()
+    /** The channels hidden one by one (read when their list opens). */
+    private var hiddenOnes: List<LiveOptions.HiddenChannel> = emptyList()
 
     private fun favorites(): MutableList<Xtream.Channel> {
         val l = view.lineup()
@@ -231,6 +235,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             SCHEDULE -> if (listRecordings) Ui.tr("Gravações marcadas", "Scheduled recordings") else Ui.tr("Lembretes marcados", "Reminders set")
             SERIES -> if (listRecordings) Ui.tr("Gravações de séries", "Series recordings") else Ui.tr("Lembretes de séries", "Series reminders")
             SEPARATE -> Ui.tr("Mantidos separados", "Kept separate")
+            HIDDEN_CHANNELS -> Ui.tr("Canais ocultos", "Hidden channels")
             KEYS -> sectionName(KEYS_SECTION)
             else -> rowLabel(one)
         }
@@ -244,6 +249,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
         if (screen == BUTTONS) return LiveOverlay.barName(LiveOptions.playerOrder(context())[i])
         if (screen == SEPARATE) return separate[i][1]
+        if (screen == HIDDEN_CHANNELS) {
+            val ch = view.lineup()?.find(hiddenOnes[i].ids[0])      // gone from the provider's list: its name as it was
+            return if (ch == null) hiddenOnes[i].name else view.numberAndName(ch, "   ")
+        }
         if (screen == SERIES) return series[i].title
         if (screen == ORDER) {
             val ch = favorites()[i]
@@ -263,6 +272,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
         if (screen == BUTTONS) return if (carrying && i == focus) "▲ ▼" else if ((LiveOptions.playerButtons(c) and (1 shl LiveOptions.playerOrder(c)[i])) != 0) Ui.tr("Na barra", "On the bar") else Ui.tr("Nos menus", "In the menus")
         if (screen == SEPARATE) return Ui.tr("Separado", "Separate")
+        if (screen == HIDDEN_CHANNELS) return Ui.tr("Oculto", "Hidden")
         if (screen == SERIES) {
             val r = series[i]
             return (if (r.kind!! == LiveSchedule.REMIND) Ui.tr("Lembrete", "Reminder") else Ui.tr("Gravação", "Recording")) +
@@ -308,6 +318,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 "OK stops the series in focus (with its airings already set).")
             SEPARATE -> return Ui.tr("OK junta o canal em foco com os parecidos de novo.",
                 "OK merges the one in focus with its similar channels again.")
+            HIDDEN_CHANNELS -> return Ui.tr("OK mostra o canal em foco de novo.", "OK shows the one in focus again.")
             BUTTONS -> return if (carrying) Ui.tr("▲ ▼ movem o botão, OK solta.", "▲ ▼ move the button, OK puts it down.")
             else Ui.tr("OK põe o botão na barra ou nos menus; ▶ pega para mudar a ordem. Só aparecem os que servem para o canal.", "OK puts the button on the bar or in the menus; ▶ picks it up to move it. Only those that work on the channel show.")
             HIDDEN -> return Ui.tr("As ocultas saem da lista e do guia; os canais continuam em Todos os canais.",
@@ -974,6 +985,18 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             else show(SEPARATE, Math.min(focus, separate.size - 1))
             return
         }
+        if (screen == HIDDEN_CHANNELS) {       // shown again
+            val one = hiddenOnes[focus]
+            view.notices.flash(Ui.tr("De volta: ", "Shown again: ") + label(focus))
+            LiveOptions.showChannel(c, one.ids)
+            view.removeCallbacks(hideSync)
+            live.relist()
+            view.postDelayed(hideSync, 4000)
+            hiddenOnes = LiveOptions.hiddenOnes(c)
+            if (hiddenOnes.isEmpty()) showRow(HIDDEN_CHANNELS_ROW)
+            else show(HIDDEN_CHANNELS, Math.min(focus, hiddenOnes.size - 1))
+            return
+        }
         if (screen == BUTTONS) {
             if (carrying) carrying = false
             else LiveOptions.setPlayerButtons(c, LiveOptions.playerButtons(c) xor (1 shl LiveOptions.playerOrder(c)[focus]))
@@ -1055,6 +1078,11 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             LOCK_ADULT_ROW -> lockAdult()
             PLAYER_BUTTONS_ROW -> show(BUTTONS, 0)
             HIDDEN_ROW -> show(HIDDEN, 0)
+            HIDDEN_CHANNELS_ROW -> {
+                hiddenOnes = LiveOptions.hiddenOnes(c)
+                if (hiddenOnes.isEmpty()) view.notices.flash(Ui.tr("Nenhum: segure OK num canal, depois Ocultar.", "None: hold OK on a channel, then Hide."))
+                else show(HIDDEN_CHANNELS, 0)
+            }
             HAND_GUIDES_ROW -> {
                 if (LiveChannelEdits.guided(c).isEmpty()) {
                     view.notices.flash(Ui.tr("Nenhum guia escolhido à mão", "No guides chosen by hand"))
@@ -1375,7 +1403,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun saveOrder() {
         val list: List<Xtream.Channel> = ArrayList(favorites())
         val app = context().applicationContext
-        LiveSave.run { Xtream.saveFavorites(app, list) }
+        LiveSave.run {
+            val hidden = LiveOptions.hiddenChannels(app)      // hidden favorites aren't in the list: they stay, after the others
+            Xtream.saveFavorites(app, list + Xtream.favorites(app).filter { f -> hidden.contains(f.id) && list.none { it.id == f.id } })
+        }
     }
 
     /** TalkBack reads the focused row and its value. */

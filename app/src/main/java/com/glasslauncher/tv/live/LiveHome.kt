@@ -100,7 +100,7 @@ object LiveHome {
             out.categories.add(cg)
             for (ch in cg.channels) out.byId[ch.id] = ch
         }
-        for (ch in Xtream.favorites(c)) out.favorites.add(ch.id)
+        for (ch in LiveHide.favorites(c)) out.favorites.add(ch.id)
         return out
     }
 
@@ -1296,7 +1296,7 @@ object LiveHome {
             out.add(k)
         }
         var resumes = 0
-        val away: Set<Int> = if (LiveOptions.hideEverywhere(c)) LiveHide.away(c) else Collections.emptySet()
+        val away: Set<Int> = LiveHide.everywhere(c)
         for (e in LiveResume.entries(c)) {
             if (resumes >= RESUMES_MAX) break
             val ch = channelOf(c, e.channel)
@@ -1363,7 +1363,7 @@ object LiveHome {
         val entries = LiveResume.entries(c)
         val found = entries.mapNotNull { e -> channelOf(c, e.channel)?.let { LiveResume.Card(it, e) } }
         if (found.isEmpty() && entries.isNotEmpty()) return      // the channels aren't here yet
-        val away: Set<Int> = if (LiveOptions.hideEverywhere(c)) LiveHide.away(c) else Collections.emptySet()
+        val away: Set<Int> = LiveHide.everywhere(c)
         val now = System.currentTimeMillis()
         val cards = found.filter { carriesOn(c, it.e, it.ch, away, now) && "live-resume:" + it.ch.id + ":" + it.e.program.start !in hidden }
         val keys = cards.map { it.ch.id.toString() + ":" + it.e.program.start }.toSet()
@@ -1375,7 +1375,7 @@ object LiveHome {
     /** [openResume] for a card on another home screen: null (just Live TV) for a show no card may offer any more. Blocking. */
     fun resumeFromOutside(c: Context, channel: Int, start: Long): Intent? {
         val ch = channelOf(c, channel) ?: return null
-        val away: Set<Int> = if (LiveOptions.hideEverywhere(c)) LiveHide.away(c) else Collections.emptySet()
+        val away: Set<Int> = LiveHide.everywhere(c)
         val e = LiveResume.entries(c).firstOrNull { it.channel == channel && it.program.start == start } ?: return null
         return if (carriesOn(c, e, ch, away, System.currentTimeMillis())) LiveResume.resumeIntent(c, ch, start) else null
     }
@@ -1754,7 +1754,7 @@ object LiveHome {
         val recent = LiveHide.shown(c, Xtream.recent(c))
         if (!recent.isEmpty()) out.last = airing(c, recent[0], onNow(c, recent[0], now))
         val seen: MutableSet<Int> = HashSet()
-        for (ch in Xtream.favorites(c)) {
+        for (ch in LiveHide.favorites(c)) {
             if (out.onNow.size < LIVE_MAX && seen.add(ch.id)) out.onNow.add(airing(c, ch, onNow(c, ch, now)))
         }
         // Recently watched: newest first, the last one left out (it's `last`, first in the page's row).
@@ -1822,7 +1822,7 @@ object LiveHome {
         val theirs: MutableList<XmltvStore.Found> = ArrayList()
         for (f in found) if (byGuide.containsKey(f.epg)) theirs.add(f)
         val mine: MutableSet<String> = HashSet()
-        val own: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
+        val own: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c))
         own.addAll(Xtream.recent(c))
         for (ch in own) if (ch.epg != null && !ch.epg!!.isEmpty()) mine.add(ch.epg!!.lowercase(Locale.ROOT))
         val marks = marks(c)      // what's already set, so the page says so and OK cancels it
@@ -1870,7 +1870,7 @@ object LiveHome {
         // Not another copy of the same channel; yours first.
         val own = if (ch.epg == null) "" else ch.epg!!.lowercase(Locale.ROOT)
         val hide = LiveHide.away(c, l, false)
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
+        val order: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c))
         order.addAll(Xtream.recent(c))
         order.addAll(l.all())
         for (o in order) {
@@ -1924,7 +1924,7 @@ object LiveHome {
         val parts = Xtream.fold(words).jtrim().jsplit("\\s+")
         val now = System.currentTimeMillis()
         val kids = LiveProfiles.kids(c)
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
+        val order: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         // A number typed: that channel first (as Live TV's own search found it), then the names with it.
@@ -2091,7 +2091,7 @@ object LiveHome {
         }
         val now = System.currentTimeMillis()
         val kids = LiveProfiles.kids(c)
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
+        val order: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         val names: MutableSet<String> = HashSet()
@@ -2295,7 +2295,7 @@ object LiveHome {
     private fun soon(c: Context, now: Long): MutableList<Array<Any?>> {
         val out: MutableList<Array<Any?>> = ArrayList()
         val seen: MutableSet<Int> = HashSet()
-        val yours: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
+        val yours: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c))
         yours.addAll(Xtream.recent(c))
         val hide = LiveHide.away(c)
         for (ch in yours) {

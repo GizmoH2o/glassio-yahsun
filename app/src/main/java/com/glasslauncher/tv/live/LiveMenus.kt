@@ -362,7 +362,14 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
         rows.add(Row.name(view.nameWithCountry(ch) ?: "", if (ch.num > 0) ch.num.toString() else ""))
         rows.add(favoriteRow(ch))
         rows.add(channelSettings(ch))
+        hideRow(ch, Ui.tr("Ocultar este canal", "Hide this channel"))?.let { rows.add(it) }
         return Page("", "", showOf(ch, p, Runnable { showMenus.about(ch, p, watch) }), tiles, rows)
+    }
+
+    /** The channel out of every list (the settings bring it back); not from a Kids profile: it goes for everyone. */
+    private fun hideRow(ch: Xtream.Channel, label: String): Row? = if (LiveProfiles.kids(context) || lineup?.away?.contains(ch.id) == true) null else Row.go(label, "hide") {
+        view.hideChannel(lineup?.find(ch.id) ?: ch)
+        notices.flash(Ui.tr("Oculto. Volta em Ajustes › Canais ocultos", "Hidden. It's back in Settings › Hidden channels"))
     }
 
     private fun favoriteRow(ch: Xtream.Channel): Row {
@@ -503,6 +510,7 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
         if (rows.isNotEmpty()) rows.add(Row.rule())
         rows.addAll(channelRows(ch))
         if (!LiveProfiles.kids(context) && LiveProfiles.anyKids(context)) rows.add(kidsRow(ch))
+        hideRow(ch, Ui.tr("Ocultar", "Hide"))?.let { rows.add(it) }
         if (LiveChannelEdits.edited(context, ch.id)) rows.add(Row.act(Ui.tr("Nome e número do provedor", "Provider's name and number"), "history") {
             LiveChannelEdits.clear(context, ch.id)
             notices.flash(Ui.tr("Como o provedor o chama", "As your provider calls it"))

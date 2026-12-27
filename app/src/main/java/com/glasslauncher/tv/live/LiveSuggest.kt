@@ -74,7 +74,7 @@ object LiveSuggest {
         }
         val skip = HashSet<Int>()
         val copies = HashSet<String>()
-        for (f in Xtream.favorites(c)) {
+        for (f in LiveHide.favorites(c)) {
             skip.add(f.id)
             copies.add(copyKey(f.name))
         }

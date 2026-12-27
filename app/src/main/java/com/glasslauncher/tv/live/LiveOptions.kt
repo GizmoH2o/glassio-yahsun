@@ -1822,6 +1822,45 @@ internal object LiveOptions {
         sp(c).edit().putStringSet("hidden", s).apply()
     }
 
+    /** A channel hidden by itself: its name as it was hidden, and its ids (a merged one's sources too, so it stays hidden however it's merged). */
+    class HiddenChannel(@JvmField val name: String, @JvmField val ids: List<Int>)
+
+    /** The channels hidden one by one, by name (the settings' list). */
+    @Suppress("DEPRECATION")
+    @JvmStatic
+    fun hiddenOnes(c: Context): List<HiddenChannel> =       // read again: the home screen reads it too
+        c.applicationContext.getSharedPreferences("live-options", Context.MODE_MULTI_PROCESS).getStringSet("hiddenChannels", HashSet())!!
+            .mapNotNull { hiddenOne(it) }.sortedBy { it.name.lowercase() }
+
+    /** "12,13\tName", as it's kept; null: unreadable. Pure. */
+    @JvmStatic
+    fun hiddenOne(kept: String): HiddenChannel? {
+        val ids = kept.substringBefore('\t').split(',').mapNotNull { it.toIntOrNull() }
+        return if (ids.isEmpty()) null else HiddenChannel(kept.substringAfter('\t', ""), ids)
+    }
+
+    /** Their ids. */
+    @JvmStatic
+    fun hiddenChannels(c: Context): Set<Int> = hiddenOnes(c).flatMapTo(HashSet()) { it.ids }
+
+    /** Hides `ch` by itself. */
+    @JvmStatic
+    fun hideChannel(c: Context, ch: Xtream.Channel, name: String) {
+        val ids = LinkedHashSet<Int>().apply { add(ch.id); ch.sources?.forEach { add(it.id) } }
+        showChannel(c, ids)
+        val s = HashSet(sp(c).getStringSet("hiddenChannels", HashSet())!!)
+        s.add(ids.joinToString(",") + "\t" + name)
+        sp(c).edit().putStringSet("hiddenChannels", s).commit()     // now: the list is read again right after
+    }
+
+    /** Whatever was hidden with one of `ids` is shown again. */
+    @JvmStatic
+    fun showChannel(c: Context, ids: Collection<Int>) {
+        val was = sp(c).getStringSet("hiddenChannels", HashSet())!!
+        val s = was.filterTo(HashSet()) { e -> hiddenOne(e)?.ids?.none { ids.contains(it) } ?: false }
+        if (s.size != was.size) sp(c).edit().putStringSet("hiddenChannels", s).commit()
+    }
+
     @JvmStatic
     fun locked(c: Context): MutableSet<String> {
         return HashSet(sp(c).getStringSet("locked", HashSet())!!)
@@ -1980,7 +2019,7 @@ internal object LiveOptions {
     /** The account's own settings (its categories, its guide's link), signing out of it; the rest stays. */
     @JvmStatic
     fun clearAccount(c: Context) {
-        val e = sp(c).edit().remove("hidden").remove("locked").remove("separate").remove("guideUrl").remove("fullGuide")
+        val e = sp(c).edit().remove("hidden").remove("locked").remove("separate").remove("hiddenChannels").remove("guideUrl").remove("fullGuide")
             .remove("guideLinks").remove("guideProvider").remove("guideMigrated")
         for (k in sp(c).all.keys) if (k.startsWith("guideStatus:") || k.startsWith("audio:") || k.startsWith("text:")) e.remove(k)
         e.apply()

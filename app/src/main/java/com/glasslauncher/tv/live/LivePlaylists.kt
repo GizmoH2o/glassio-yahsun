@@ -61,7 +61,7 @@ internal object LivePlaylists {
         "live-logo-shown.json", "live-health.json", "live-source-trouble.json")
     /** Of [FILES], each profile's own: put aside by profile, so nobody gets another's favorites, or another playlist's. */
     private val PERSONAL = arrayOf("live-favorites.json", "live-recent.json", "live-resume.json", LiveWatchTime.FILE)
-    private val OPTION_SETS = arrayOf("hidden", "locked", "separate")
+    private val OPTION_SETS = arrayOf("hidden", "locked", "separate", "hiddenChannels")
     private const val GUIDE_DB = "live-guide.db"
 
     // MARK: - The list
