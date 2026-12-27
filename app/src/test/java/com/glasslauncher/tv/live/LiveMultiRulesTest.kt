@@ -87,4 +87,53 @@ class LiveMultiRulesTest {
         assertTrue(small[0] > big[0] && small[2] < big[2] && small[3] < big[3])
         assertTrue(small[2] - small[0] < (big[2] - big[0]) / 2)
     }
+
+    // ── picking a box's channel
+
+    private fun channel(num: Int, name: String) = Xtream.Channel().apply { this.num = num; this.name = name; key = Xtream.fold(name) }
+
+    @Test fun `a search finds the number first, then names that start so, then words, then the rest`() {
+        val all = listOf(channel(1, "Eurosport 4"), channel(2, "Sky Sports News"), channel(3, "Sport 1"), channel(4, "BBC One"), channel(9, "Sports 4K"))
+        assertEquals(listOf(3, 9, 2, 1), LiveMultiRules.find(all, "sport").map { it.num })
+        assertEquals(listOf(4, 1, 9), LiveMultiRules.find(all, "4").map { it.num })
+    }
+
+    @Test fun `every word has to be there, in any order`() {
+        val all = listOf(channel(1, "Sky Sports Main Event"), channel(2, "Sky Cinema"))
+        assertEquals(listOf(1), LiveMultiRules.find(all, " Event  sky ").map { it.num })
+        assertTrue(LiveMultiRules.find(all, "  ").isEmpty())
+        assertEquals(listOf(2), LiveMultiRules.find(all, "skycinema").map { it.num })
+    }
+
+    @Test fun `the keys go up and down between the letters and the wide ones, and stop at the ends`() {
+        for (n in listOf(39, 40)) {
+            assertEquals(6, LiveMultiRules.keyBelow(0, n, 1))
+            assertEquals(3, LiveMultiRules.keyBelow(3, n, -1))
+            assertEquals(36, LiveMultiRules.keyBelow(30, n, 1))
+            assertEquals(n - 1, LiveMultiRules.keyBelow(35, n, 1))
+            assertEquals(n - 1, LiveMultiRules.keyBelow(n - 1, n, 1))
+            for (i in 36 until n) assertTrue(LiveMultiRules.keyBelow(i, n, -1) in 30..35)
+            assertTrue(LiveMultiRules.keyStarts(36) && LiveMultiRules.keyEnds(n - 1, n) && LiveMultiRules.keyEnds(5, n))
+        }
+    }
+
+    @Test fun `a column keeps its row in the middle and stops at its ends`() {
+        assertEquals(0f, LiveMultiRules.scrollTo(0, 50, 100f, 900f), 0f)
+        assertEquals(0f, LiveMultiRules.scrollTo(3, 4, 100f, 900f), 0f)
+        assertEquals(1600f, LiveMultiRules.scrollTo(20, 50, 100f, 900f), 0f)
+        assertEquals(4100f, LiveMultiRules.scrollTo(49, 50, 100f, 900f), 0f)
+    }
+
+    @Test fun `the boxes keep their shape made small`() {
+        assertEquals(0.4f, LiveMultiRules.scale(1600f, 900f, 660f, 360f), 0.001f)
+        assertEquals(0.5f, LiveMultiRules.scale(1000f, 100f, 500f, 360f), 0.001f)
+    }
+
+    @Test fun `a picture keeps its own shape in its box`() {
+        val wide = 16f / 9
+        assertEquals(listOf(1f, 1f), LiveMultiRules.fit(wide, wide * 1.01f).toList())
+        assertEquals(listOf(1f, 1f), LiveMultiRules.fit(0f, wide).toList())
+        assertEquals(0.75f, LiveMultiRules.fit(4f / 3, wide)[0], 0.001f)
+        assertEquals(0.75f, LiveMultiRules.fit(64f / 27, wide)[1], 0.01f)
+    }
 }

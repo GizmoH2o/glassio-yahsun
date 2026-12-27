@@ -237,7 +237,7 @@ internal class LiveView(a: Live) : View(a) {
             return Math.max(0, Math.min(Math.max(0, size - rows), top))
         }
 
-        private fun initials(name: String?): String {
+        fun initials(name: String?): String {
             val n = name?.replace(Regex("[^\\p{L}\\p{N} ]"), " ")?.jtrim() ?: ""
             if (n.isEmpty()) return "TV"
             val words = n.jsplit("\\s+")

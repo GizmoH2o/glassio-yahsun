@@ -114,4 +114,65 @@ internal object LiveMultiRules {
     /** Picture-in-picture: box 0 the whole screen, box 1 small at the bottom right (1920 space). */
     @JvmStatic
     fun placePip(box: Int): FloatArray = if (box == 0) floatArrayOf(0f, 0f, 1920f, 1080f) else floatArrayOf(1296f, 680f, 1872f, 1004f)
+
+    // MARK: - Picking a box's channel
+
+    /** How the boxes stand small while a channel is picked: `out` (1920 space) made smaller, all within `bounds`, from (x, y), `w` × `h` at most. */
+    @JvmStatic
+    fun scale(boundsW: Float, boundsH: Float, w: Float, h: Float): Float = if (boundsW <= 0 || boundsH <= 0) 1f else Math.min(w / boundsW, h / boundsH)
+
+    /** How much of a box `box` wide for its height a picture of `shape` fills, across and down; all of it when they're nearly the same, or not known. */
+    @JvmStatic
+    fun fit(shape: Float, box: Float): FloatArray {
+        if (shape <= 0 || box <= 0 || Math.abs(shape / box - 1) < 0.03f) return floatArrayOf(1f, 1f)
+        return if (shape < box) floatArrayOf(shape / box, 1f) else floatArrayOf(1f, box / shape)
+    }
+
+    /** The letters and numbers of the keys, six to a line; the wide ones after them are the last line. */
+    const val LETTERS = 36
+    private const val ACROSS = 6
+
+    /** The key under (`dir` 1) or over (-1) key `i` of `n`; `i` itself past the last line. */
+    @JvmStatic
+    fun keyBelow(i: Int, n: Int, dir: Int): Int {
+        val wide = n - LETTERS
+        if (i >= LETTERS) return if (dir > 0) i else LETTERS - ACROSS + (i - LETTERS) * ACROSS / wide
+        val to = i + dir * ACROSS
+        return if (to < 0) i else if (to < LETTERS) to else LETTERS + (i % ACROSS) * wide / ACROSS
+    }
+
+    /** Key `i` is the first of its line; the last of it. */
+    @JvmStatic
+    fun keyStarts(i: Int): Boolean = if (i >= LETTERS) i == LETTERS else i % ACROSS == 0
+    @JvmStatic
+    fun keyEnds(i: Int, n: Int): Boolean = if (i >= LETTERS) i == n - 1 else i % ACROSS == ACROSS - 1
+
+    /** How far a column of `n` rows of `step` has gone to keep row `at` in the middle of `room`, never past its ends. */
+    @JvmStatic
+    fun scrollTo(at: Int, n: Int, step: Float, room: Float): Float =
+        Math.max(0f, Math.min((at + 0.5f) * step - room / 2, n * step - room))
+
+    /**
+     * The channels with every word of `typed`, the best first: that number, a name that starts so, a word that does,
+     * the rest; each in the list's order.
+     */
+    @JvmStatic
+    fun find(all: List<Xtream.Channel>, typed: String): List<Xtream.Channel> {
+        val q = Xtream.fold(typed).trim()
+        if (q.isEmpty()) return emptyList()
+        val words = q.split(' ').filter { it.isNotEmpty() }
+        val best = Array(4) { ArrayList<Xtream.Channel>() }
+        for (ch in all) {
+            val num = ch.num.toString()
+            val key = ch.key
+            val rank = if (ch.num > 0 && num == q) 0
+                else if (words.all { key.contains(it) }) { if (key.startsWith(q)) 1 else if ((" $key").contains(" $q")) 2 else 3 }
+                else if (words.size == 1 && q.length >= 5 && key.indexOf(' ') >= 0 && key.replace(" ", "").contains(q)) 3      // "skynews"
+                else continue
+            best[rank].add(ch)
+        }
+        return best.asList().flatten().take(FOUND)
+    }
+
+    private const val FOUND = 300
 }

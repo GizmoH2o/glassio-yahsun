@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -22,9 +23,10 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
+import android.view.TextureView
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.FrameLayout
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -77,9 +79,19 @@ internal class Multiview : Activity() {
     private class Box {
         var channel: Xtream.Channel? = null
         var player: ExoPlayer? = null
-        var surface: SurfaceView? = null
-        /** Its surface is above the others (picture-in-picture's small one). */
-        var over = false
+        /**
+         * Where its picture goes: drawn with the page by the graphics chip (a TextureView), or on the TV's own video layer
+         * (a SurfaceView, `layer`). Many TVs have only one of those (this one: "max layers: 1"): with every box on it, the
+         * others decoded every frame and showed none. A 4K box has it, which the graphics chip can't keep up with.
+         */
+        var surface: View? = null
+        var layer = false
+        /** It turned out to be 4K (its name didn't say). */
+        var wide = false
+        /** Said that 4K can stutter here. */
+        var told = false
+        /** The picture's shape, width over height (0: not known). */
+        var shape = 0f
         var status = ""
         var tried = false      // the other format, once
         /** Tries again after it dropped, and when it last began to play. */
@@ -124,7 +136,7 @@ internal class Multiview : Activity() {
         Ui.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root = FrameLayout(this)
-        root.setBackgroundColor(LiveTheme.bg)
+        root.background = Ground()
         grid = Grid(this)
         root.addView(grid, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
@@ -283,6 +295,7 @@ internal class Multiview : Activity() {
 
     override fun onDestroy() {
         LiveKeep.blocked = false
+        picker?.dismiss()
         io.shutdownNow()
         try {
             unregisterReceiver(testHook)
@@ -473,8 +486,13 @@ internal class Multiview : Activity() {
 
     // MARK: - The grid
 
-    /** Box `i`'s place on screen (1920 space) in the current layout. */
+    /** Box `i`'s place on screen (1920 space) in the current layout, small while a channel is picked. */
     private fun place(layout: Int, i: Int, out: RectF) {
+        full(layout, i, out)
+        small?.shrink(out)
+    }
+
+    private fun full(layout: Int, i: Int, out: RectF) {
         if (pip) {
             val at = LiveMultiRules.placePip(i)
             out.set(at[0], at[1], at[2], at[3])
@@ -521,19 +539,8 @@ internal class Multiview : Activity() {
                 }
                 continue
             }
-            val over = pip && i == 1     // the small picture has to be above the big one
-            if (b.surface != null && b.over != over) {
-                root.removeView(b.surface)
-                b.surface = null
-            }
-            if (b.surface == null) {
-                val surface = SurfaceView(this)
-                b.surface = surface
-                b.over = over
-                if (over) surface.setZOrderMediaOverlay(true)
-                root.addView(surface, 0, FrameLayout.LayoutParams(1, 1, Gravity.TOP or Gravity.START))
-                if (b.player != null) b.player!!.setVideoSurfaceView(surface)
-            }
+            if (b.surface == null) dress(b)
+            b.surface!!.translationZ = i.toFloat()      // the small picture above the big one, and all under the frames
             place(layout, i, r)
             val lp = b.surface!!.layoutParams as FrameLayout.LayoutParams
             lp.width = Math.round(r.width() * k)
@@ -541,10 +548,51 @@ internal class Multiview : Activity() {
             lp.leftMargin = Math.round(r.left * k)
             lp.topMargin = Math.round(r.top * k)
             b.surface!!.layoutParams = lp
+            fit(b, lp.width, lp.height)
         }
+        grid.translationZ = MAX_BOXES.toFloat()
         focus = Math.min(focus, layout - 1)
         sound()
         grid.invalidate()
+    }
+
+    /** The boxes' corners, on their pictures too. */
+    private val rounded = object : ViewOutlineProvider() {
+        override fun getOutline(v: View, o: Outline) {
+            o.setRoundRect(0, 0, v.width, v.height, (if (small == null) 18f else 12f) * root.width / 1920f * LiveTheme.rounding())
+            o.alpha = 0f      // (no shadow)
+        }
+    }
+
+    /** The box's surface, of the kind it's to have, given to its player. */
+    private fun dress(b: Box) {
+        val old = b.surface
+        val lp = old?.layoutParams ?: FrameLayout.LayoutParams(1, 1, Gravity.TOP or Gravity.START)
+        val v: View = if (b.layer) SurfaceView(this) else TextureView(this).apply {
+            clipToOutline = true
+            outlineProvider = rounded
+        }
+        v.alpha = 0f      // (nothing to show until its first picture)
+        if (old != null) {
+            v.translationZ = old.translationZ
+            root.removeView(old)
+        }
+        b.surface = v
+        root.addView(v, 0, lp)
+        show(b)
+    }
+
+    private fun show(b: Box) {
+        val v = b.surface
+        if (v is SurfaceView) b.player?.setVideoSurfaceView(v) else if (v is TextureView) b.player?.setVideoTextureView(v)
+    }
+
+    /** The picture in its own shape in a box `w` × `h` (an old 4:3 channel isn't stretched). */
+    private fun fit(b: Box, w: Int, h: Int) {
+        val v = b.surface as? TextureView ?: return
+        val s = LiveMultiRules.fit(b.shape, w.toFloat() / Math.max(1, h))
+        v.setTransform(android.graphics.Matrix().apply { setScale(s[0], s[1], w / 2f, h / 2f) })
+        v.invalidateOutline()
     }
 
     // MARK: - Playing
@@ -567,6 +615,9 @@ internal class Multiview : Activity() {
         b.tried = false
         b.again = 0
         b.refused = false
+        b.wide = false
+        b.told = false
+        b.shape = 0f
         val f = LiveOptions.format(this)
         b.format = if (f != LiveOptions.AUTO) f else if (lineup == null) "ts" else lineup!!.format
         b.onNow = null
@@ -612,7 +663,7 @@ internal class Multiview : Activity() {
         if (!shown || b.channel == null || b.surface == null && boxes.indexOf(b) >= layout) return
         if (ageStops(b)) return
         if (b.player == null) {
-            // Every box on the video chip (two at 1080p50 run at full speed here; in software a box manages 7 fps).
+            // Every box on the video chip (two at 1080p60 are decoded and drawn at full speed here; in software a box manages 7 fps).
             // With the setting off, the focused box only, and it moves with the focus.
             val allChip = LiveOptions.multiviewHardware(this)
             b.hw = LiveMultiRules.hardware(allChip, b.refused, boxes.indexOf(b), focus)
@@ -653,7 +704,7 @@ internal class Multiview : Activity() {
                 .setLoadControl(LiveOptions.loadControl(LiveOptions.buffer(this)))
                 .build()
             b.player = player
-            if (b.surface != null) player.setVideoSurfaceView(b.surface)
+            show(b)
             val box = b
             player.addAnalyticsListener(object : AnalyticsListener {
                 override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, decoder: String, at: Long, took: Long) {
@@ -661,6 +712,22 @@ internal class Multiview : Activity() {
                 }
             })
             player.addListener(object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    if (box.player === player) box.surface?.alpha = 1f
+                }
+
+                override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+                    if (box.player !== player || size.width <= 0 || size.height <= 0) return
+                    if (size.width > 2000 && box.hw && !box.layer && layerFree(box)) {      // 4K after all: again, on the layer
+                        box.wide = true
+                        main.post { if (box.player === player) reconnect(box) }
+                        return
+                    }
+                    box.shape = size.width * size.pixelWidthHeightRatio / size.height
+                    val lp = box.surface?.layoutParams ?: return
+                    fit(box, lp.width, lp.height)
+                }
+
                 override fun onPlaybackStateChanged(s: Int) {
                     if (s == Player.STATE_BUFFERING) box.status = "…"
                     else if (s == Player.STATE_READY) {
@@ -713,13 +780,26 @@ internal class Multiview : Activity() {
             })
         }
         val channel = b.channel!!
-        var src = LiveMerge.pick(this, channel, false, Collections.emptySet())
+        // Not in 4K when there's another: a box is a quarter of that, and every box is drawn at once.
+        val big = HashSet<Int>()
+        channel.sources?.let { all -> for (o in all) if (LiveMerge.tier(o) >= LiveMerge.UHD) big.add(o.id); if (big.size == all.size) big.clear() }
+        var src = LiveMerge.pick(this, channel, false, big)
         if (!b.hw && channel.sources != null) {      // in software: the lightest version (less to decode)
             for (s in channel.sources) if (src == null || LiveMerge.need(s) < LiveMerge.need(src)) src = s
         }
         if (b.version != null) src = b.version
         if (src == null) src = channel
         b.source = src
+        val uhd = b.wide || LiveMerge.tier(src) >= LiveMerge.UHD
+        val layer = b.hw && uhd && layerFree(b)
+        if (uhd && !b.told && boxes.any { it !== b && it.channel != null }) {      // (4K at 50 is more than two at 1080p60, all this chip decodes)
+            b.told = true
+            grid.say(Ui.tr("4K pode travar ao lado de outro canal. A versão HD roda melhor.", "4K can stutter beside another channel. Its HD version plays better."))
+        }
+        if (layer != b.layer) {
+            b.layer = layer
+            if (b.surface != null) dress(b)
+        }
         b.problem = ""
         b.retryAt = 0
         b.movedAt = 0
@@ -731,6 +811,9 @@ internal class Multiview : Activity() {
         player.play()
         sound()
     }
+
+    /** No other box has the TV's video layer. */
+    private fun layerFree(b: Box): Boolean = boxes.none { it !== b && it.layer && it.channel != null }
 
     /** The box's channel dropped: again after a moment, a few times (counted anew once it has played for a while). */
     private fun tryAgain(b: Box): Boolean {
@@ -754,6 +837,7 @@ internal class Multiview : Activity() {
     private fun stop(b: Box) {
         b.readyAt = 0
         b.movedAt = 0
+        b.surface?.alpha = 0f      // (its last picture would stay)
         if (b.player == null) return
         b.player!!.release()
         b.player = null
@@ -931,70 +1015,86 @@ internal class Multiview : Activity() {
 
     // MARK: - Picking channels
 
-    /** Box `i`'s channel: a category first (Favorites, History, then the provider's), then its channel, or a search. */
+    /** Picking a channel: the boxes stand small at the left of its page, still playing. */
+    private var picker: LiveBoxPicker? = null
+
+    /** Box `i`'s channel, from the categories (Favorites, History, then the provider's) or a search. */
     private fun pick(i: Int) {
+        val lineup = lineup ?: return
+        if (picker != null) return
         if (using(i) != null) {
             grid.say(Ui.tr("Em uso por uma gravação: ", "In use by a recording: ") + LiveStreams.name(using(i)!!))
             return
         }
-        val lineup = lineup!!
-        val names: MutableList<String> = ArrayList()
-        val lists: MutableList<List<Xtream.Channel>?> = ArrayList()
-        names.add(Ui.tr("Buscar", "Search"))
-        lists.add(null)
         val history: MutableList<Xtream.Channel> = ArrayList()
         for (r in Xtream.recent(this)) {
             val ch = lineup.find(r.id)
             if (ch != null && !lineup.away.contains(ch.id) && !history.contains(ch)) history.add(ch)
         }
+        val groups: MutableList<LiveBoxPicker.Group> = ArrayList()
+        val hidden = LiveOptions.hidden(this)
         for (c in lineup.categories.indices) {
             val cg = lineup.categories[c]
-            if (cg.channels.isEmpty()) continue
-            if (c == 1 && !history.isEmpty()) {
-                names.add(Ui.tr("Histórico", "History"))
-                lists.add(history)
-            }
-            if (c >= 2 && LiveOptions.hidden(this).contains(cg.id)) continue
-            names.add(cg.name + "  ·  " + cg.channels.size)
-            lists.add(cg.channels)
+            if (c == 1 && !history.isEmpty()) groups.add(LiveBoxPicker.Group(null, Ui.tr("Histórico", "History"), history, false))
+            if (cg.channels.isEmpty() || c >= 2 && hidden.contains(cg.id)) continue
+            groups.add(LiveBoxPicker.Group(cg.id, cg.name ?: "", cg.channels, !unlocked && LiveOptions.isLocked(this, cg.id)))
         }
-        LiveSheet.menu(this)
-            .setTitle(Ui.tr("Canal para este quadro", "Channel for this box"))
-            .setItems(names.toTypedArray()) { _, which ->
-                val list = lists[which]
-                if (list == null) search(i)
-                else pickFrom(i, names[which], list)
-            }
-            .show()
+        if (groups.isEmpty()) return
+        val b = boxes[i]
+        val playing = HashSet<Int>()
+        for (o in boxes) if (o.channel != null) playing.add(o.channel!!.id)
+        small = Small(layout)
+        val p = LiveBoxPicker(this, if (b.channel == null) Ui.tr("Adicionar canal", "Add channel") else Ui.tr("Trocar o canal", "Change the channel"),
+            groups, lineup.all(), history, b.channel, playing, small!!.bottom, { !unlocked && locked(it) }, { grid.invalidate() }) { ch -> setChannel(i, ch) }
+        picker = p
+        p.setOnDismissListener {
+            p.close()
+            picker = null
+            small = null
+            root.invalidate()
+            relayout()
+        }
+        root.invalidate()
+        relayout()
+        p.show()
     }
 
-    private fun pickFrom(i: Int, title: String, list: List<Xtream.Channel>) {
-        val items = arrayOfNulls<String>(list.size)
-        for (c in list.indices) {
-            val ch = list[c]
-            items[c] = (if (ch.num > 0) ch.num.toString() + "   " else "") + LiveCountry.named(this, ch)
+    /** The boxes' places made small, for the channel picker's page: all of them within its left part. */
+    private inner class Small(layout: Int) {
+        private val all = RectF()
+        private val s: Float
+
+        init {
+            val r = RectF()
+            for (i in 0 until layout) {
+                full(layout, i, r)
+                if (i == 0) all.set(r) else all.union(r)
+            }
+            s = LiveMultiRules.scale(all.width(), all.height(), LiveBoxPicker.SMALL_W, LiveBoxPicker.SMALL_H)
         }
-        LiveSheet.menu(this)
-            .setTitle(title)
-            .setItems(items) { _, which -> setChannel(i, list[which]) }
-            .show()
+
+        val bottom: Float get() = LiveBoxPicker.TOP + all.height() * s
+
+        fun shrink(r: RectF) {
+            val x = LiveTheme.edge()
+            val y = LiveBoxPicker.TOP
+            r.set(x + (r.left - all.left) * s, y + (r.top - all.top) * s, x + (r.right - all.left) * s, y + (r.bottom - all.top) * s)
+        }
     }
 
-    private fun search(i: Int) {
-        val input = EditText(this)
-        input.isSingleLine = true
-        input.hint = Ui.tr("Nome ou número do canal", "Channel name or number")
-        LiveTextEntry.show(this, Ui.tr("Buscar", "Search"), null, input) { typed ->
-            val q = Xtream.fold(typed)
-            if (q.isEmpty()) return@show
-            val found: MutableList<Xtream.Channel> = ArrayList()
-            for (ch in lineup!!.all()) {
-                if (ch.key.contains(q) || ch.num.toString() == q) found.add(ch)
-                if (found.size >= 300) break
-            }
-            if (found.isEmpty()) grid.say(Ui.tr("Nenhum canal com esse nome.", "No channels match."))
-            else pickFrom(i, typed, found)
+    private var small: Small? = null
+
+    /** Behind the boxes: plain, and the page's own background while a channel is picked. */
+    private inner class Ground : android.graphics.drawable.Drawable() {
+        override fun draw(c: Canvas) {
+            c.drawColor(LiveTheme.bg)
+            if (small != null) LiveTheme.background(c, bounds.width(), bounds.height(), 1f)
         }
+
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
     }
 
     /** The focused box's options: full screen, its channel, removing it, the layout. */
@@ -1269,6 +1369,10 @@ internal class Multiview : Activity() {
                 c.drawText(Ui.tr("Carregando…", "Loading…"), 80 * k, 120 * k, big)
                 return
             }
+            if (small != null) {
+                drawSmall(c)
+                return
+            }
             for (i in 0 until layout) {
                 val b = boxes[i]
                 place(layout, i, r)
@@ -1366,6 +1470,50 @@ internal class Multiview : Activity() {
             if (spinning) postInvalidateOnAnimation()
         }
 
+        /** The boxes while a channel is picked: the one it's for framed, with the channel selected in it when it's empty. */
+        private fun drawSmall(c: Canvas) {
+            val round = 12 * k * LiveTheme.rounding()
+            var spinning = false
+            for (i in 0 until layout) {
+                val b = boxes[i]
+                place(layout, i, r)
+                r.set(r.left * k, r.top * k, r.right * k, r.bottom * k)
+                val picking = i == focus
+                val ch = b.channel ?: if (picking) picker?.selected() else null
+                val plays = b.channel != null && b.problem.isEmpty() && b.retryAt == 0L
+                if (!plays) {
+                    fill.color = LiveTheme.surface
+                    c.drawRoundRect(r, round, round, fill)
+                    if (ch != null) {
+                        val h = Math.min(r.height() * 0.5f, 110 * k)
+                        logo.set(r.centerX() - h * 0.9f, r.centerY() - h / 2, r.centerX() + h * 0.9f, r.centerY() + h / 2)
+                        LiveBoxPicker.logo(this@Multiview, c, ch, logo, k, false) { postInvalidate() }
+                    } else {
+                        Symbols.draw(this@Multiview, c, if (using(i) != null) "record" else "add", r.centerX(), r.centerY(), 34 * k, LiveTheme.fg2())
+                    }
+                } else if (b.status == "…") {
+                    Ui.spinner(c, r.centerX(), r.centerY(), 16 * k, SystemClock.uptimeMillis() / 1000f * 1.3f, frame)
+                    spinning = true
+                }
+                if (picking) {
+                    frame.color = LiveTheme.tile
+                    r.inset(-3 * k, -3 * k)
+                    c.drawRoundRect(r, round, round, frame)
+                }
+            }
+            // What there is to say (a recording about to start), over the boxes' foot.
+            if (!message.isEmpty() && SystemClock.uptimeMillis() - messageAt < 3000) {
+                val x = LiveTheme.edge() * k
+                val w = LiveBoxPicker.SMALL_W * k
+                val y = small!!.bottom * k
+                r.set(x, y - 56 * k, x + w, y)
+                fill.color = 0xF21C1C1F.toInt()
+                c.drawRoundRect(r, round, round, fill)
+                Marquee.line(c, message, x + 20 * k, r.centerY() + Ui.halfCap(big), w - 40 * k, big, k, true, this)
+            }
+            if (spinning) postInvalidateOnAnimation()
+        }
+
         /** A box that stopped: its channel, why, and its buttons (the focused box's lit). */
         private fun drawStopped(c: Canvas, b: Box, focused: Boolean) {
             val rr = 18 * k * LiveTheme.rounding()
@@ -1419,7 +1567,7 @@ internal class Multiview : Activity() {
         var sh = shades[key]
         if (sh == null) {
             if (shades.size > 32) shades.clear()
-            sh = LinearGradient(0f, top, 0f, bottom, 0x000B0B0D, 0xE00B0B0D.toInt(), Shader.TileMode.CLAMP)
+            sh = LinearGradient(0f, top, 0f, bottom, intArrayOf(0x000B0B0D, 0xC00B0B0D.toInt(), 0xF20B0B0D.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
             shades[key] = sh
         }
         return sh
