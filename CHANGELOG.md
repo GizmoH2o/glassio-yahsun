@@ -2,6 +2,26 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.3.1 — 2026-12-26
+
+A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
+
+**Search has its own keys**
+- OK on the search line brings up letters and numbers at the left, with what's found beside them as you type. Right goes to the results, Left comes back to the key you were on.
+- Names it could be are in a row above the keys: one press instead of the rest of the letters.
+- Hold Delete to keep deleting. In Russian, the keys have Russian letters.
+- Prefer your TV's own keyboard? Settings › Home › Search › **Search keyboard**.
+
+**Say "watch" and a channel**
+- "Watch Sky Sports Main Event UK" said to Search opens that channel. "Play", "put on" and "channel 302" work too, and "BBC 1" finds BBC One.
+- With no channel of that name, it looks for a film or series called that, then a channel with a similar name, then searches.
+- Finding a channel by voice is much faster with a long channel list, in Live TV too.
+- Not tried yet: a film or series opened with "watch", and the Russian keys on a TV.
+
+**Fixes**
+- With the TV's keyboard, OK on the search line works again when the keyboard didn't come up the first time.
+- One or two letters are no longer kept in recent searches when you open a result.
+
 ## 6.3.0 — 2026-12-26
 
 A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
