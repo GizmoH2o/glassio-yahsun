@@ -2,6 +2,36 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.3.0 — 2026-12-26
+
+A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
+
+**Search, redesigned**
+- OK on the search line opens your TV's own keyboard, and the results change as you type. The letter grid, the one-row keyboard and their setting are gone.
+- The best match comes first, large, with Play, More info and My List. Beside it is the best of everything else: a channel, an episode, a person, an app.
+- Tabs for films and series, Live TV, episodes, people, and apps and settings, each with how many were found.
+- Live TV's results are in groups: channels, on now, later, missed, and your recordings. OK on a later show sets a reminder, and OK again cancels it.
+- Before you type: your recent searches, moods such as Adventure, Slow and cosy or Under 2 hours, a numbered chart of what's trending, and genres.
+- A person's page has their photo at full height, how many of their titles you've watched, Follow, and a button that looks for their name on TV.
+- A film and a series with the same name: the better rated one comes first.
+- The microphone at the left of the line opens a listening screen that shows your words as they're heard. It asks for the microphone the first time; without it, the TV's own voice screen opens. Switch: Settings › Home › Search › **Glassio's listening screen**, on to start with.
+- Not tried yet: the listening screen, and Search with no internet.
+
+**The on demand player, redesigned**
+- One bar at the bottom, with the title's logo, its badges, and a line that shows where the intro and the credits are.
+- Left and right show pictures from the film itself, so you can see where you'll land. It takes a second stream from your provider. Switch: Settings › My List and catalogs › On demand › **Preview pictures**.
+- Audio, subtitles, picture and version open in a panel at the side while the film plays on.
+- Episodes are in one row with the seasons above, and the ones you've seen are marked.
+- What's next, and **Are you still watching?**, fill the screen, with the credits in a small window.
+
+**Badges**
+- Live TV and on demand share one style of stream badge: short words in a thin outline. The picture badges and their two settings are gone.
+
+**Fixes**
+- Trailers that stopped or wouldn't play after the first minute play to the end.
+- A film whose file never says it's over no longer leaves a black screen.
+- The skip buttons come back after you jump back.
+
 ## 6.2.1 — 2026-12-26
 
 A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
