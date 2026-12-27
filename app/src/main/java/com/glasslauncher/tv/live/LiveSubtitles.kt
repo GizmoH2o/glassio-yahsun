@@ -48,7 +48,7 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
     /** They have their own letters and colours; the captions' size is theirs too. */
     private fun drawPictures(c: Canvas) {
         val scale = LiveOptions.CC_SIZES[LiveOptions.ccSize(context)] / LiveOptions.CC_SIZES[1]
-        val floor = if (view.overlay.trayOpen()) LivePlayerTray.CAPTIONS_Y * k else if (view.overlay.tall()) 500 * k else h.toFloat()
+        val floor = if (view.menus.beside()) BESIDE * k else if (view.overlay.tall()) 500 * k else h.toFloat()
         val at = LiveSubtitlePlace.places(pictures.map { it.part }, view.live.videoPlace(), w.toFloat(), h.toFloat(), scale, floor)
         for (i in at.indices) {
             r.set(at[i][0], at[i][1], at[i][2], at[i][3])
@@ -59,21 +59,29 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
     /** The subtitle, centered, as the settings' Captions say: above the overlay while it shows. */
     fun drawSubtitle(c: Canvas) {
         if (view.mode != WATCH) return
-        val over = view.overlay.trayOpen()
+        // A menu down one side: in the middle of what's left of the picture, over the show's name.
+        val over = view.menus.beside()
+        val beside = over || view.menus.places()
+        val cx = (if (over) ROOM / 2 else if (beside) 1920 - ROOM / 2 else 960f) * k
+        if (beside != narrow) {
+            narrow = beside
+            subtitleLayout = null
+            sampleLayout = null
+        }
         if (pictures.isNotEmpty()) drawPictures(c)
         if (subtitle.isEmpty()) {
             if (pictures.isNotEmpty()) return
-            if (view.overlay.captionSample()) drawCaptionSample(c, w / 2f, LivePlayerTray.CAPTIONS_Y * k)
+            if (view.menus.captionSize()) drawCaptionSample(c, cx, BESIDE * k)
             return
         }
-        if (subtitleLayout == null) subtitleLayout = captions.layout(subtitle, k)
-        captions.draw(c, subtitleLayout!!, w / 2f, if (over) LivePlayerTray.CAPTIONS_Y * k else if (view.overlay.tall()) 500 * k else h - 64 * k, k)
+        if (subtitleLayout == null) subtitleLayout = captions.layout(subtitle, k, if (beside) ROOM - 120 else WIDE)
+        captions.draw(c, subtitleLayout!!, cx, if (over) BESIDE * k else if (view.overlay.tall()) 500 * k else h - 64 * k, k)
     }
 
     /** A sample of the captions as set (the settings' Captions), centered on cx, its last line at `bottom`. */
     fun drawCaptionSample(c: Canvas, cx: Float, bottom: Float) {
         if (sampleLayout == null) {
-            sampleLayout = captions.layout(Ui.tr("Assim ficam as legendas.", "This is how captions will look."), k)
+            sampleLayout = captions.layout(Ui.tr("Assim ficam as legendas.", "This is how captions will look."), k, if (narrow) ROOM - 120 else WIDE)
         }
         captions.draw(c, sampleLayout!!, cx, bottom, k)
     }
@@ -86,7 +94,14 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
         invalidate()
     }
 
+    private var narrow = false
+
     private companion object {
+        /** Beside a menu: how wide what's left of the picture is, and the captions' foot, over the show's name there. */
+        const val ROOM = 1920 - LiveMenu.EDGE - LiveMenu.W
+        const val BESIDE = 820f
+        /** Across the whole picture. */
+        const val WIDE = 1400f
         /** Longer than any line is up to be read. */
         const val LONGEST = 30_000L
     }

@@ -366,7 +366,7 @@ internal object LiveOptions {
         return sp(c).getBoolean("okOnBar", true)
     }
 
-    /** What the stream is, on the bar: not at all (in Info only), in words under the title, as the badge pictures on the channel's line. */
+    /** What the stream is, on the bar: not at all (in the menu's Stream info only), in words under the title, as the badge pictures on the channel's line. */
     const val DETAILS_OFF = 0
     const val DETAILS_WORDS = 1
     const val DETAILS_BADGES = 2
@@ -395,13 +395,13 @@ internal object LiveOptions {
         return !sp(c).getBoolean("titleScroll", false)
     }
 
-    /** The show's picture in the player's Info. */
+    /** The show's picture in its menu, and on another channel's card. */
     @JvmStatic
     fun infoPicture(c: Context): Boolean {
         return sp(c).getBoolean("infoPicture", true)
     }
 
-    /** The remote's Settings button while watching: the player's settings along the bottom, or Glassio's Settings. */
+    /** The remote's Settings button while watching: the player's settings, or Glassio's Settings. */
     @JvmStatic
     fun settingsTray(c: Context): Boolean {
         return sp(c).getBoolean("settingsTray", true)
@@ -454,7 +454,7 @@ internal object LiveOptions {
 
     @JvmStatic
     fun smallPicture(c: Context): Boolean {
-        return sp(c).getBoolean("smallPicture", true)
+        return sp(c).getBoolean("smallPicture", false)
     }
 
     @JvmStatic

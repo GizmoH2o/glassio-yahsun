@@ -59,6 +59,9 @@ object VodOpen {
         if (LiveTmdb.of(app, p) { prepare(app, p) } != null) prepare(app, p)
     }
 
+    /** The same without waiting: null while it's being looked for. */
+    internal fun ready(c: Context, p: Xtream.Program?): VodPlay? = prepare(c, p)?.let { if (it.isDone) of(c, p) else null }
+
     /** What to play of it, when it's found (at most a blink's wait: a look in a file). */
     internal fun of(c: Context, p: Xtream.Program?): VodPlay? = try {
         prepare(c, p)?.get(400, TimeUnit.MILLISECONDS)

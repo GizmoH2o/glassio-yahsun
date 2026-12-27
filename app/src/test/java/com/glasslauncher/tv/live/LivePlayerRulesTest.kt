@@ -159,13 +159,8 @@ class LivePlayerRulesTest {
 
     // The row of tabs: live, and its own for a past show.
 
-    @Test fun `live has the tabs, Start over beside them and no Options`() {
-        val tabs = LiveOverlay.tabs(false, true, true, true, true).toList()
-        assertEquals(listOf(LiveOverlay.INFO, LiveOverlay.AUDIO, LiveOverlay.MOMENTS, LiveOverlay.START_OVER), tabs)
-    }
-
     @Test fun `a past show has the skips, then Moments, Audio and Back to live`() {
-        val tabs = LiveOverlay.tabs(true, true, true, true, true).toList()
+        val tabs = LiveOverlay.tabs(true, false).toList()
         assertEquals(listOf(LiveOverlay.SKIP_BACK, LiveOverlay.SKIP_AHEAD, LiveOverlay.MOMENTS, LiveOverlay.AUDIO, LiveOverlay.LIVE), tabs)
     }
 
@@ -176,14 +171,7 @@ class LivePlayerRulesTest {
     }
 
     @Test fun `no match means no Moments tab`() {
-        assertFalse(LiveOverlay.tabs(true, true, true, false, true).contains(LiveOverlay.MOMENTS))
-        assertFalse(LiveOverlay.tabs(false, true, true, false, true).contains(LiveOverlay.MOMENTS))
-    }
-
-    @Test fun `a channel that cannot seek has Play first and no Start over`() {
-        val tabs = LiveOverlay.tabs(false, false, true, false, false).toList()
-        assertEquals(LiveOverlay.PLAY, tabs[0])
-        assertFalse(tabs.contains(LiveOverlay.START_OVER))
+        assertFalse(LiveOverlay.tabs(false, false).contains(LiveOverlay.MOMENTS))
     }
 
     // Catch-up says how long ago the show was.
@@ -214,31 +202,6 @@ class LivePlayerRulesTest {
         assertTrue(sunday, sunday.contains("8"))
     }
 
-    // Info: the tabs, the buttons, what's later; over a row with nothing in it.
-
-    @Test fun `up and down go from the tabs to the buttons to what's later`() {
-        assertEquals(1, LivePlayerInfo.rowStep(0, 1, true, true))
-        assertEquals(2, LivePlayerInfo.rowStep(1, 1, true, true))
-        assertEquals(1, LivePlayerInfo.rowStep(2, -1, true, true))
-        assertEquals(0, LivePlayerInfo.rowStep(1, -1, true, true))
-    }
-
-    @Test fun `they stop at either end, and with nothing later`() {
-        assertEquals(0, LivePlayerInfo.rowStep(0, -1, true, true))
-        assertEquals(2, LivePlayerInfo.rowStep(2, 1, true, true))
-        assertEquals(1, LivePlayerInfo.rowStep(1, 1, true, false))
-        assertEquals(0, LivePlayerInfo.rowStep(0, 1, false, false))
-        assertEquals(2, LivePlayerInfo.rowStep(0, 1, false, true))
-    }
-
-    @Test fun `down lands on the show nearest the button`() {
-        val mids = floatArrayOf(360f, 960f, 1560f)
-        assertEquals(0, LivePlayerInfo.nearest(mids, 100f))
-        assertEquals(1, LivePlayerInfo.nearest(mids, 700f))
-        assertEquals(2, LivePlayerInfo.nearest(mids, 1900f))
-        assertEquals(0, LivePlayerInfo.nearest(floatArrayOf(), 5f))
-    }
-
     @Test fun `the channels either side are made ready, the way you're going first`() {
         assertEquals(listOf(6, 7, 4), LiveNextChannels.around(20, 5, 1))
         assertEquals(listOf(4, 3, 6), LiveNextChannels.around(20, 5, -1))
@@ -248,24 +211,24 @@ class LivePlayerRulesTest {
     }
 
     @Test fun `another channel's row slides only once the last of its four is passed`() {
-        assertEquals(0, LivePlayerInfo.firstShown(0))
-        assertEquals(0, LivePlayerInfo.firstShown(3))
-        assertEquals(1, LivePlayerInfo.firstShown(4))
-        assertEquals(7, LivePlayerInfo.firstShown(10))
+        assertEquals(0, LivePeekCard.firstShown(0))
+        assertEquals(0, LivePeekCard.firstShown(3))
+        assertEquals(1, LivePeekCard.firstShown(4))
+        assertEquals(7, LivePeekCard.firstShown(10))
     }
 
     @Test fun `a description keeps to the lines that fit over the progress`() {
-        assertEquals(3, LivePlayerInfo.linesThatFit(132f, 39f))
-        assertEquals(2, LivePlayerInfo.linesThatFit(132f, 50f))
-        assertEquals(1, LivePlayerInfo.linesThatFit(30f, 50f))
-        assertEquals(3, LivePlayerInfo.linesThatFit(500f, 39f))
+        assertEquals(3, LivePeekCard.linesThatFit(132f, 39f))
+        assertEquals(2, LivePeekCard.linesThatFit(132f, 50f))
+        assertEquals(1, LivePeekCard.linesThatFit(30f, 50f))
+        assertEquals(3, LivePeekCard.linesThatFit(500f, 39f))
     }
 
     @Test fun `how far the show is stays on the line`() {
-        assertEquals(0.5f, LivePlayerInfo.part(0, 100, 50), 0f)
-        assertEquals(0f, LivePlayerInfo.part(100, 200, 50), 0f)
-        assertEquals(1f, LivePlayerInfo.part(100, 200, 500), 0f)
-        assertEquals(0f, LivePlayerInfo.part(0, 0, 50), 0f)
+        assertEquals(0.5f, LivePeekCard.part(0, 100, 50), 0f)
+        assertEquals(0f, LivePeekCard.part(100, 200, 50), 0f)
+        assertEquals(1f, LivePeekCard.part(100, 200, 500), 0f)
+        assertEquals(0f, LivePeekCard.part(0, 0, 50), 0f)
     }
 
     // Up next: its tiles, then Stay here, then What else is on.
@@ -275,36 +238,6 @@ class LivePlayerRulesTest {
         assertEquals(4, LiveOverlay.cardMove(3, 1, 3))
         assertEquals(4, LiveOverlay.cardMove(4, 1, 3))
         assertEquals(0, LiveOverlay.cardMove(0, -1, 3))
-    }
-
-    // The settings along the bottom.
-
-    @Test fun `going up to the choices lands on what is set`() {
-        assertEquals(1, LivePlayerTray.enter(listOf(false, true, false)))
-        assertEquals(0, LivePlayerTray.enter(listOf(false, false)))
-        assertEquals(-1, LivePlayerTray.enter(emptyList()))
-    }
-
-    @Test fun `the focus stays on its words when the choices around it change`() {
-        val off = listOf(listOf("Off", "15 min", "30 min"))
-        val set = listOf(listOf("Off", "10:30", "15 min", "30 min"))
-        assertEquals(3, LivePlayerTray.stay(off, set, 2))
-        assertEquals(2, LivePlayerTray.stay(set, off, 3))
-        assertEquals(1, LivePlayerTray.stay(set, off, 1))      // its own time gone: the place it had
-        assertEquals(-1, LivePlayerTray.stay(off, set, -1))
-        // Tracks that come later, in the setting before it; two of the same name keep their place.
-        assertEquals(3, LivePlayerTray.stay(listOf(emptyList(), listOf("S", "M")), listOf(listOf("Off", "CC"), listOf("S", "M")), 1))
-        assertEquals(2, LivePlayerTray.stay(listOf(listOf("A", "HD", "HD")), listOf(listOf("A", "HD", "HD")), 2))
-        assertEquals(-1, LivePlayerTray.stay(listOf(listOf("A")), listOf(emptyList()), 0))
-        // The tracks gone (the channel loads again): on the tile, not on the next setting's switch.
-        assertEquals(-1, LivePlayerTray.stay(listOf(listOf("English", "Spanish"), listOf("Off", "On")), listOf(emptyList(), listOf("Off", "On")), 1))
-    }
-
-    @Test fun `choices that fit stay where they are, longer ones follow the focus to their ends`() {
-        assertEquals(0f, LivePlayerTray.along(900f, 1000f, 1200f, 1760f), 0f)
-        assertEquals(0f, LivePlayerTray.along(0f, 100f, 3000f, 1760f), 0f)
-        assertEquals(620f, LivePlayerTray.along(1450f, 1550f, 3000f, 1760f), 0f)
-        assertEquals(1240f, LivePlayerTray.along(2900f, 3000f, 3000f, 1760f), 0f)
     }
 
     @Test fun `a channel keeps its own language only while that is on`() {

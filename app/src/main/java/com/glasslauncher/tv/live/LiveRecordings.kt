@@ -357,6 +357,22 @@ internal object LiveRecordings {
     }
 
     /** Whether the show on channel `channel` from `start` is being recorded now. */
+    /** How many have been made since the Recordings page was last looked at. */
+    @JvmStatic
+    fun fresh(c: Context): Int {
+        val sp = c.applicationContext.getSharedPreferences("live-recordings", Context.MODE_PRIVATE)
+        val since = sp.getLong("looked", 0)
+        if (since == 0L) looked(c)      // counted from now on, not all there ever were
+        return if (since == 0L) 0 else freshOf(all(c), since)
+    }
+
+    @JvmStatic
+    fun looked(c: Context) = c.applicationContext.getSharedPreferences("live-recordings", Context.MODE_PRIVATE).edit().putLong("looked", System.currentTimeMillis()).apply()
+
+    /** Pure. */
+    @JvmStatic
+    fun freshOf(list: List<Rec>, since: Long): Int = list.count { it.state == DONE && it.end > since }
+
     @JvmStatic
     fun recording(c: Context, channel: Int, start: Long): Boolean {
         val id = idOf(channel, start)

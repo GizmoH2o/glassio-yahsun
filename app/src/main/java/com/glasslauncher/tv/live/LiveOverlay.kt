@@ -21,12 +21,11 @@ import java.util.Date
 import java.util.function.IntConsumer
 import java.util.function.IntPredicate
 import java.util.function.LongConsumer
-import java.util.function.Supplier
 
 /**
  * What's playing, over the video: the channel and the clock at the top; at the bottom LIVE (or CATCH-UP), the score and
  * what the stream is, the show's big title, its times, a bar across the width and round buttons at the
- * right of the title, and the channels' row at the foot (LiveRail). The rest is on cards (LivePlayerPanel, LivePlayerInfo) and, for settings, along the bottom (LivePlayerTray). A new channel only brings a small banner; near a show's end, a card says what's next. Every design
+ * right of the title, and the channels' row at the foot (LiveRail). The rest is in a menu at the right (LiveMenus), its settings too. A new channel only brings a small banner; near a show's end, a card says what's next. Every design
  * shares this layout: its colors, focus, corners and lettering are its own.
  * It slides up and fades in on a spring, one focus glides between the tabs, and it goes by itself a few seconds after
  * the last key (not while a past program is paused, or a card is open).
@@ -40,7 +39,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         const val PLAY = 1
         const val LIVE = 4
         const val START_OVER = 5
-        const val INFO = 6
         const val AUDIO = 8
         const val MOMENTS = 9
         const val SKIP_BACK = 11
@@ -59,13 +57,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         const val SOURCE = 24
         /** What Source took the place of (the channels are always at the foot of the player), in what was saved. */
         private const val WAS_CHANNELS = 7
-        /** What can be on the live bar (Player buttons), in its order there; what isn't is under More. */
-        @JvmField val BAR = intArrayOf(START_OVER, RECORD, AUDIO, SOURCE, LAST, MATCH, MOMENTS, INFO, FAVORITE, SLEEP, PICTURE, MULTI, GUIDE)
-        /** The settings along the bottom: their tiles, in order. */
-        const val TRAY_CAPTIONS = 0
-        const val TRAY_SOURCE = 2
-        const val TRAY_PICTURE = 3
-        const val TRAY_SLEEP = 4
+        /** What can be on the live bar (Player buttons), in its order there; what isn't is in the menus. */
+        @JvmField val BAR = intArrayOf(START_OVER, RECORD, AUDIO, SOURCE, LAST, MATCH, MOMENTS, FAVORITE, SLEEP, PICTURE, MULTI, GUIDE)
         val SIZES = arrayOf("S", "M", "L", "XL")
 
         const val BAR_DEFAULT = 1 shl START_OVER or (1 shl RECORD) or (1 shl AUDIO) or (1 shl SOURCE) or (1 shl LAST) or (1 shl MATCH)
@@ -206,32 +199,17 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return Arrays.copyOf(row, n)
         }
 
-        /** The row of tabs: a past show has its own, the skips first, Back to live at the far right. Pure. */
+        /** A past show's tabs: the skips first, Back to live at the far right; `centre`: a match Match Centre can read. Pure. */
         @JvmStatic
-        fun tabs(past: Boolean, canSeek: Boolean, channel: Boolean, moments: Boolean, archive: Boolean): IntArray {
-            return tabs(past, canSeek, channel, moments, archive, false)
-        }
-
-        /** `centre`: the show is a match Match Centre can read. */
-        @JvmStatic
-        fun tabs(past: Boolean, canSeek: Boolean, channel: Boolean, moments: Boolean, archive: Boolean, centre: Boolean): IntArray {
-            val row = IntArray(7)
+        fun tabs(moments: Boolean, centre: Boolean): IntArray {
+            val row = IntArray(6)
             var n = 0
-            if (past) {
-                row[n++] = SKIP_BACK
-                row[n++] = SKIP_AHEAD
-                if (centre) row[n++] = MATCH
-                if (moments) row[n++] = MOMENTS
-                row[n++] = AUDIO
-                row[n++] = LIVE
-            } else {
-                if (!canSeek && channel) row[n++] = PLAY       // no bar to press OK on
-                row[n++] = INFO
-                row[n++] = AUDIO
-                if (centre) row[n++] = MATCH
-                if (moments) row[n++] = MOMENTS
-                if (archive) row[n++] = START_OVER
-            }
+            row[n++] = SKIP_BACK
+            row[n++] = SKIP_AHEAD
+            if (centre) row[n++] = MATCH
+            if (moments) row[n++] = MOMENTS
+            row[n++] = AUDIO
+            row[n++] = LIVE
             return Arrays.copyOf(row, n)
         }
 
@@ -242,7 +220,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         @JvmStatic
         fun barName(b: Int): String {
             return when (b) {
-                INFO -> Ui.tr("Info", "Info")
                 AUDIO -> Ui.tr("Áudio e legendas", "Audio & Subtitles")
                 MOMENTS -> Ui.tr("Momentos", "Moments")
                 MATCH -> Ui.tr("Partida", "Match")
@@ -341,14 +318,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     private var rightFrom = 0
     /** Just tuned: the small banner, not the whole overlay. */
     private var brief = false
-    private val panel: LivePlayerPanel = LivePlayerPanel(view)
-    private val tray: LivePlayerTray = LivePlayerTray(view)
-    /** The settings came up by themselves (a button of the remote's, not the bar's): Back goes to the picture. */
-    private var trayAlone = false
-    private var trayFor: Int? = null      // the channel they were opened on
     private val moments: LivePlayerMoments = LivePlayerMoments(view)
     private val centre: LivePlayerMatch = LivePlayerMatch(view)
-    private val info: LivePlayerInfo = LivePlayerInfo(view)
+    private val peekPlace: LivePeekCard = LivePeekCard(view)
     private val rail: LiveRail = LiveRail(view, live)
     /** The match the show is (LiveMoments), found by its title; which show was asked to show it. */
     private var match: LiveMoments.Match? = null
@@ -420,11 +392,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         k = scale
         w = width
         h = height
-        panel.size(scale, width, height)
-        tray.size(scale, width, height)
         moments.size(scale)
         centre.size(scale)
-        info.size(scale, width, height)
+        peekPlace.size(scale, width, height)
         rail.size(scale)
         if (!checking) {
             checking = true
@@ -488,7 +458,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             showing = false
         }
         if (!showing) {
-            tray.close()        // still going away
             focus = if (count > 1 && (buttons[1] == SKIP_AHEAD || buttons[0] == RECORD)) 1 else 0      // never on Record: an OK too many
             if (newBar() && count > 1 && buttons[1] == NEXT) focus = 1       // not on Start over: a ▼ OK too many would lose the place
             focusX.snap(buttonX(focus))
@@ -507,7 +476,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
 
     /** Just tuned: the small banner for a moment; the whole overlay stays if it's up and in use. */
     fun brief() {
-        if (tray.open() && live.playing()?.id != trayFor) leaveTray()       // its settings were the last channel's
+        view.menus.channelChanged()
         if (showing && !brief) {
             show(false)
             return
@@ -584,10 +553,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         // buttons and all, turning see-through over the show you were reading.
         showing = false
         appear.target = 0f
-        panel.close()          // (the settings stay as they are while they go: the bar would show in their place)
         moments.close()
         centre.close()
-        info.close()
         rail.close()
         onScore = false
         view.invalidate()
@@ -596,24 +563,17 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** Back: an open card or the rail closes, back to the tabs; else it all goes. */
     fun back() {
         lastKey = SystemClock.uptimeMillis()
-        if (tray.open()) {
-            if (trayAlone) hide() else tray.close()
-        } else if (panel.open()) panel.close()
-        else if (moments.open()) moments.close()
+        if (moments.open()) moments.close()
         else if (centre.open()) centre.close()
-        else if (info.open()) info.close()
         else if (rail.open()) rail.close()
         else hide()
         view.invalidate()
     }
 
-    /** Live TV left, or another channel on: the settings don't wait there for the next time. */
-    fun leaveTray() {
-        if (!tray.open()) return
-        tray.close()
-        if (!trayAlone) return
-        showing = false
-        appear.snap(0f)
+    /** The menu closed by Back: the bar it came from is back, or the picture (`alone`: it came from none). */
+    fun menuClosed(alone: Boolean) {
+        lastKey = SystemClock.uptimeMillis()
+        if (alone) hide()
         view.invalidate()
     }
 
@@ -629,8 +589,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     fun step(dt: Float): Boolean {
         val hold = if (brief) BRIEF_MS else if (peek != null && peekAhead > 0) PEEK_LATER_MS else LiveOptions.playerStays(live) * 1000L
         val paused = !brief && (live.catchup() != null || live.shifted()) && live.paused()
-        if (showing && SystemClock.uptimeMillis() - lastKey > hold && !paused && !tray.open() && !panel.open() && !moments.open() && !centre.open() && !info.open() && !rail.open()) hide()
-        live.setSmall(showing && panel.open() && LiveOptions.smallPicture(live))
+        if (showing && SystemClock.uptimeMillis() - lastKey > hold && !paused && !view.menus.beside() && !moments.open() && !centre.open() && !rail.open()) hide()
+        live.setSmall(view.menus.beside() && LiveOptions.smallPicture(live))
         if (brief && showing && view.tuningNow()) {     // its name is in the middle meanwhile
             if (LiveOptions.tuneCard(live)) lastKey = SystemClock.uptimeMillis()
             else hide()
@@ -641,12 +601,11 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             rise.target = up
             if (appear.value <= 0.004f) rise.snap(up)
         }
-        val moving = appear.step(dt) or rise.step(dt) or focusX.step(dt) or focusW.step(dt) or panel.step(dt) or tray.step(dt) or moments.step(dt) or centre.step(dt) or info.step(dt) or rail.step(dt)
+        val moving = appear.step(dt) or rise.step(dt) or focusX.step(dt) or focusW.step(dt) or moments.step(dt) or centre.step(dt) or rail.step(dt)
         if (!showing && !moving && appear.value <= 0.004f) {     // gone (settled, not on a bounce): the peek with it
             peek = null
             peekAhead = 0
             brief = false
-            tray.close()
         }
         return moving
     }
@@ -657,7 +616,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val hasMoments = match != null && !match!!.moments.isEmpty()
         val hasCentre = match != null && !match!!.event.isEmpty() && LiveOptions.matchCentre(live)
         var row: IntArray? = if (newBar()) pastTabs(live.hasFollowing(), hasMoments, hasCentre)
-            else if (live.catchup() != null || live.shifted()) tabs(true, view.canSeek(), ch != null, hasMoments, ch != null && ch.archive > 0, hasCentre)
+            else if (live.catchup() != null || live.shifted()) tabs(hasMoments, hasCentre)
             else null
         recNow = view.recordingNow()
         favNow = ch != null && Xtream.isFavorite(view.lineup(), ch.id)
@@ -688,7 +647,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     }
 
     /** Whether button `b` does anything on what's playing live. */
-    private fun can(b: Int): Boolean {
+    fun can(b: Int): Boolean {
         val ch = live.playing() ?: return false
         return when (b) {
             START_OVER -> ch.archive > 0
@@ -751,9 +710,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     }
 
     /** Its picture, "" for none ("…": More's dots). */
-    private fun icon(b: Int): String {
+    fun icon(b: Int): String {
         return when (b) {
-            INFO -> "info"
             SOURCE -> "tune"
             AUDIO -> "captions"
             MOMENTS -> "sparkles"
@@ -844,20 +802,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (showing) view.postInvalidateDelayed(briefWake(lastKey, SystemClock.uptimeMillis()))
             return false
         }
-        if (tray.open()) {        // the picture stays clear above them
-            tray.draw(c)
-            c.restoreToCount(save)
-            if (showing) view.postInvalidateDelayed(1000 - now % 1000)
-            return false
-        }
-        if (info.open() && !panel.open()) {
-            info.draw(c)
-            c.restoreToCount(save)
-            if (showing) view.postInvalidateDelayed(1000 - now % 1000)
-            return false
-        }
-        if (panel.open()) {        // the video stays clear beside the card (Info's More: Info is back when it closes)
-            panel.draw(c)
+        if (view.menus.beside()) {        // the menu's at the right: what's on, at the left
+            shade(c, bottomShade, 0f, 480 * k, w.toFloat(), h.toFloat())
+            drawBeside(c, ch, shown, past != null, behind, now)
             c.restoreToCount(save)
             if (showing) view.postInvalidateDelayed(1000 - now % 1000)
             return false
@@ -1259,7 +1206,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             peekCardAhead = peekAhead
             peekCardAt = up
         }
-        info.drawPeek(c, n, if (shows == null) -1 else peekAhead - LivePlayerInfo.firstShown(peekAhead), peekHint, a) { y ->
+        peekPlace.drawPeek(c, n, if (shows == null) -1 else peekAhead - LivePeekCard.firstShown(peekAhead), peekHint, a) { y ->
             val mid = y - Ui.halfCap(meta)
             box.set(X * k, mid - 22 * k, (X + 78) * k, mid + 22 * k)
             view.drawLogoBare(c, ch, box, 1f, false, true)
@@ -1269,18 +1216,18 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         if (showing) view.postInvalidateDelayed(1000 - now % 1000)
     }
 
-    private var peekCard: LivePlayerInfo.Content? = null
+    private var peekCard: LivePeekCard.Content? = null
     /** The shows the card was made from: others (they've come, or changed) and it's made again at once. */
     private var peekShows: List<Xtream.Program>? = null
     private var peekCardAhead = 0
     private var peekCardAt = 0L
     private var peekHint = ""
 
-    private fun peekContent(ch: Xtream.Channel, now: Long): LivePlayerInfo.Content {
+    private fun peekContent(ch: Xtream.Channel, now: Long): LivePeekCard.Content {
         val list = view.guideShows.programsOf(ch)
         val at = nowIndex(list)
         val p = peekShow()
-        val n = LivePlayerInfo.Content(ch)
+        val n = LivePeekCard.Content(ch)
         val again = Runnable {
             view.post {
                 peekCard = null
@@ -1310,11 +1257,11 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             n.body = LiveNames.about(live, p.title, if (ep == null) p.about else LiveEpisode.aboutWithout(p.about, p.sub)) ?: ""
             if (n.pictured) n.picture = LiveNextChannels.pictureOf(live, p, known, again)
         }
-        val first = LivePlayerInfo.firstShown(peekAhead)
-        val row: MutableList<LivePlayerInfo.Later> = ArrayList()
-        if (list != null && at >= 0) for (i in at + first until Math.min(list.size, at + first + LivePlayerInfo.PEEK_SHOWS)) row.add(showCard(ch, list[i], i == at))
+        val first = LivePeekCard.firstShown(peekAhead)
+        val row: MutableList<LivePeekCard.Later> = ArrayList()
+        if (list != null && at >= 0) for (i in at + first until Math.min(list.size, at + first + LivePeekCard.PEEK_SHOWS)) row.add(showCard(ch, list[i], i == at))
         // Its guide still on its way: the row's places, so the card doesn't move when it comes.
-        if (list == null) for (i in 0 until LivePlayerInfo.PEEK_SHOWS) row.add(LivePlayerInfo.Later("", "", "", Runnable { }))
+        if (list == null) for (i in 0 until LivePeekCard.PEEK_SHOWS) row.add(LivePeekCard.Later("", "", ""))
         n.later = row
         peekHint = if (ahead) Ui.tr("OK para lembrar ou gravar   ·   ◀ ▶ outros programas", "OK to remind or record   ·   ◀ ▶ other shows")
             else if (list != null && row.size > 1) Ui.tr("OK para assistir   ·   ▶ mais tarde", "OK to watch   ·   ▶ later shows") else Ui.tr("OK para assistir", "OK to watch")
@@ -1322,10 +1269,10 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     }
 
     /** A show as a card in the row: when, its title, what's set for it; OK asks what to do with it. */
-    private fun showCard(ch: Xtream.Channel, p: Xtream.Program, onNow: Boolean): LivePlayerInfo.Later {
+    private fun showCard(ch: Xtream.Channel, p: Xtream.Program, onNow: Boolean): LivePeekCard.Later {
         val mark = if (LiveSchedule.has(live, LiveSchedule.RECORD, ch.id, p.start)) "record"
             else if (LiveSchedule.has(live, LiveSchedule.REMIND, ch.id, p.start)) "bell" else ""
-        return LivePlayerInfo.Later(if (onNow) Ui.tr("Agora", "Now") else Ui.time(p.start), p.title, mark, Runnable { view.showMenus.laterPlaying(ch, p) })
+        return LivePeekCard.Later(if (onNow) Ui.tr("Agora", "Now") else Ui.time(p.start), p.title, mark)
     }
 
     /** Just tuned: a small card at the top left with the channel and its show, gone in a moment. */
@@ -1362,6 +1309,31 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         drawNameAndTag(c, name, briefTag, briefBadge, textX, top + 42 * k, textW)
         Marquee.line(c, show, textX, top + 80 * k, textW, meta, k, true)
         Marquee.line(c, note, textX, top + 112 * k, textW, small, k, true)
+    }
+
+    /** Beside the menu, at the picture's foot: the channel, the show and how far it is. */
+    private fun drawBeside(c: Canvas, ch: Xtream.Channel, shown: Xtream.Program?, past: Boolean, behind: Boolean, now: Long) {
+        val left = X * k
+        val room = (1920 - LiveMenu.EDGE - LiveMenu.W - 48) * k - left
+        val said = if (past) (if (live.recorded()) Ui.tr("GRAVADO", "RECORDED") else Ui.tr("REPRISE", "CATCH-UP"))
+            else if (behind) Ui.tr("ATRASADO", "BEHIND") else Ui.tr("AO VIVO", "LIVE")
+        val base = 880 * k
+        val wide = badge.measureText(said) + 24 * k
+        r.set(left, base - Ui.halfCap(meta) - 20 * k, left + wide, base - Ui.halfCap(meta) + 20 * k)
+        fill.color = if (past || behind) 0x59F5F5F7 else LiveTheme.accent
+        val round = LiveTheme.panelRound(8 * k)
+        c.drawRoundRect(r, round, round, fill)
+        c.drawText(said, left + 12 * k, r.centerY() + Ui.halfCap(badge), badge)
+        drawNameAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + view.nameOf(ch), view.tagOf(ch), view.badgeOf(ch), r.right + 16 * k, base, room - wide - 16 * k)
+        val name = if (shown == null || shown.title.isEmpty()) return else shown.title
+        Marquee.line(c, name, left, 968 * k, room, title, k, true)
+        val length = if (past) live.length() else shown.end - shown.start
+        val at = if (past) live.position() else now - shown.start - (if (behind) live.behind() else 0L)
+        if (length <= 0) return
+        fill.color = 0x4DF5F5F7
+        c.drawRoundRect(left, 1000 * k, left + room, 1008 * k, 4 * k, 4 * k, fill)
+        fill.color = WHITE
+        c.drawRoundRect(left, 1000 * k, left + Math.max(8 * k, room * Ui.clamp(at / length.toFloat())), 1008 * k, 4 * k, 4 * k, fill)
     }
 
     /**
@@ -1779,11 +1751,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     fun key(code: Int): Boolean {
         lastKey = SystemClock.uptimeMillis()
         if (!armed()) return false     // shown by itself: the keys do what they do while watching
-        if (tray.open()) return tray.key(code)
-        if (panel.open()) return panel.key(code)
         if (moments.open()) return moments.key(code)
         if (centre.open()) return centre.key(code)
-        if (info.open()) return info.key(code)
         if (rail.open()) {
             if (!joined() || code != KeyEvent.KEYCODE_DPAD_UP || !rail.top()) return rail.key(code)
             rail.close()        // from its first group, up to the progress line
@@ -1885,19 +1854,18 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         view.invalidate()
     }
 
-    private fun press(b: Int) {
+    /** Whether button `b` is on the bar now. */
+    fun onBar(b: Int): Boolean = (0 until count).any { buttons[it] == b }
+
+    fun press(b: Int) {
         val ch = live.playing() ?: return
         when (b) {
-            INFO -> {
-                openInfo(ch)
-                return
-            }
             SOURCE -> {
-                openTray(TRAY_SOURCE)
+                view.menus.setting(LiveMenus.SOURCE)
                 return
             }
             AUDIO -> {
-                openTray(TRAY_CAPTIONS)
+                view.menus.player(LiveMenus.CAPTIONS)
                 return
             }
             MATCH -> {
@@ -1909,7 +1877,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 return
             }
             MORE -> {
-                panel.show(name(MORE, false), Supplier { moreRows() })
+                view.menus.player()
                 return
             }
             RECORD -> view.toggleRecording()
@@ -1920,11 +1888,11 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             }
             FAVORITE -> view.toggleFavorite(ch)
             SLEEP -> {
-                openTray(TRAY_SLEEP)
+                view.menus.setting(LiveMenus.SLEEP)
                 return
             }
             PICTURE -> {
-                openTray(TRAY_PICTURE)
+                view.menus.setting(LiveMenus.PICTURE)
                 return
             }
             MULTI -> {
@@ -1969,271 +1937,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         view.invalidate()
     }
 
-    /** More: what isn't on the bar, then the rest of what the player does. */
-    private fun moreRows(): List<LivePlayerPanel.Row> {
-        val rows: MutableList<LivePlayerPanel.Row> = ArrayList()
-        val ch = live.playing()
-        val p = view.playingShow()
-        if (ch == null) return rows
-        val past = live.catchup() != null
-        rows.add(more(Ui.tr("Ajustes do player", "Player settings"), Runnable { openTray(TRAY_CAPTIONS) }))
-        for (b in LiveOptions.playerOrder(live)) {
-            var there = b == AUDIO || b == SOURCE || b == PICTURE || b == SLEEP || !can(b) || past && (b == START_OVER || b == INFO || b == RECORD)
-            for (i in 0 until count) there = there or (buttons[i] == b)
-            if (there) continue
-            val row = LivePlayerPanel.Row(name(b, false), Runnable {
-                if (b != FAVORITE) panel.close()
-                press(b)
-            })
-            rows.add(if (b == FAVORITE) row.toggle(favNow) else row)
-        }
-        if (p != null && view.recordable() != null) rows.add(more(Ui.tr("Gravar série", "Record series"), Runnable { view.seriesPlaying(p) }))
-        if (p != null && !past && !LiveFollow.choices(p.title).isEmpty()) rows.add(more(Ui.tr("Seguir…", "Follow…"), Runnable { view.followPlaying() }))
-        rows.add(more(Ui.tr("Sobre o sinal", "Stream info"), Runnable { view.showMenus.streamInfo() }))
-        if (p != null) rows.add(more(Ui.tr("Sobre o programa", "About the show"), Runnable {
-            hide()
-            view.showMenus.aboutPlaying()
-        }))
-        return rows
-    }
-
-    private fun more(text: String, act: Runnable): LivePlayerPanel.Row {
-        return LivePlayerPanel.Row(text, Runnable {
-            panel.close()
-            act.run()
-        })
-    }
-
-    /** Info: the show, what can be done with it and what's later on the channel. */
-    private fun openInfo(ch: Xtream.Channel) {
-        info.show(Supplier { infoContent(live.playing() ?: ch) })
-    }
-
-    /** What Info shows now; its tabs are its own short row, whatever's on the bar. */
-    private fun infoContent(ch: Xtream.Channel): LivePlayerInfo.Content {
-        val p = view.playingShow()
-        val out = LivePlayerInfo.Content(ch)
-        val tabs: MutableList<LivePlayerInfo.Item> = ArrayList()
-        for (b in tabs(false, true, true, can(MOMENTS), false, can(MATCH))) {
-            if (b == INFO) out.tabOn = tabs.size
-            tabs.add(LivePlayerInfo.Item(name(b, false), icon(b), Runnable {
-                info.close()
-                press(b)
-            }))
-        }
-        out.tabs = tabs
-        val now = System.currentTimeMillis()
-        val behind = live.shifted()
-        out.show = (if (p == null) view.nameOf(ch) else p.title) ?: ""
-        out.tag = if (behind) Ui.tr("ATRASADO", "BEHIND") + " −" + LiveView.clock(live.behind()) else Ui.tr("AO VIVO", "LIVE")
-        out.tagColor = if (behind) 0x59F5F5F7 else LiveTheme.accent
-        val meta: MutableList<String> = ArrayList()
-        val ep = LiveEpisode.of(live, p, true, Runnable { view.postInvalidate() })
-        if (ep != null && !ep.label().isEmpty()) meta.add(ep.label())
-        if (p != null) {
-            meta.add(view.nameWithCountry(ch) ?: "")
-            out.at = now - (if (behind) live.behind() else 0L)
-            out.start = p.start
-            out.end = p.end
-            meta.add(LiveView.minutesLeft(Math.max(1L, Math.round((p.end - out.at) / 60_000.0)).toInt()))
-            out.body = LiveNames.about(live, p.title, p.about) ?: ""
-        } else if (!view.tagOf(ch).isEmpty()) {
-            meta.add(view.tagOf(ch))
-        }
-        if (!LiveOptions.streamLine(live)) meta.addAll(live.badges())       // off the bar: here instead
-        out.meta = TextUtils.join("  ·  ", meta)
-        out.pictured = LiveOptions.infoPicture(live)
-        if (out.pictured && p != null) {
-            val again = Runnable { view.postInvalidate() }
-            out.picture = p.icon
-            if (out.picture.isEmpty()) out.picture = LiveTmdb.of(live, p, again)?.backdrop ?: ""
-            if (out.picture.isEmpty()) out.picture = LiveArt.of(live, p, again)
-        }
-        out.items = infoActions(ch, p)
-        out.later = laterOn(ch)
-        return out
-    }
-
-    /** What's done most from Info; the rest is under its More. */
-    private fun infoActions(ch: Xtream.Channel, p: Xtream.Program?): List<LivePlayerInfo.Item> {
-        val items: MutableList<LivePlayerInfo.Item> = ArrayList()
-        if (p != null) {
-            LiveTmdb.of(live, p, null)      // looked up now, so its page is known by the time it's asked for
-            items.add(LivePlayerInfo.Item(Ui.tr("Mais informações", "More info"), "info", Runnable {
-                hide()
-                view.showMenus.moreInfoPlaying()
-            }))
-        }
-        if (view.recordable() != null) {
-            val on = view.recordingNow()
-            items.add(LivePlayerInfo.Item(if (on) Ui.tr("Parar de gravar", "Stop recording") else Ui.tr("Gravar", "Record"), if (on) "stop" else "record",
-                Runnable { view.toggleRecording() }))
-        }
-        val fav = Xtream.isFavorite(view.lineup(), ch.id)
-        items.add(LivePlayerInfo.Item(Ui.tr("Favorito", "Favorite") + (if (fav) "  ✓" else ""), if (fav) "heart_off" else "heart", Runnable { view.toggleFavorite(ch) }))
-        if (p != null && !LiveFollow.choices(p.title).isEmpty()) {
-            items.add(LivePlayerInfo.Item(Ui.tr("Seguir…", "Follow…"), "add", Runnable { view.followPlaying() }))
-        }
-        if (can(SOURCE)) {
-            val s = live.source()
-            items.add(LivePlayerInfo.Item(barName(SOURCE) + (if (s == null) "" else ": " + LiveMerge.label(s)), icon(SOURCE), Runnable { openTray(TRAY_SOURCE) }))
-        }
-        if (can(START_OVER)) items.add(LivePlayerInfo.Item(barName(START_OVER), "start_over", Runnable {
-            info.close()
-            press(START_OVER)
-        }))
-        items.add(LivePlayerInfo.Item(Ui.tr("Timer para dormir", "Sleep timer") +
-            (if (view.sleepTimer.sleepAt() > 0) "  ·  " + Ui.time(view.sleepTimer.sleepAt()) else ""), "bedtime", Runnable { openTray(TRAY_SLEEP) }))
-        items.add(LivePlayerInfo.Item(Ui.tr("Multivisão", "Multiview"), "multiview", Runnable {
-            hide()
-            live.openMultiview()
-        }))
-        items.add(LivePlayerInfo.Item(barName(MORE), "…", Runnable { panel.show(barName(MORE), Supplier { infoMore() }) }))
-        return items
-    }
-
-    /** Info's More, over it: Back returns to Info. */
-    private fun infoMore(): List<LivePlayerPanel.Row> {
-        val rows: MutableList<LivePlayerPanel.Row> = ArrayList()
-        val p = view.playingShow()
-        if (p != null && view.recordable() != null) rows.add(more(Ui.tr("Gravar série", "Record series"), Runnable { view.seriesPlaying(p) }))
-        rows.add(more(Ui.tr("Ajustes do player", "Player settings"), Runnable { openTray(TRAY_CAPTIONS) }))
-        rows.add(more(Ui.tr("Sobre o sinal", "Stream info"), Runnable { view.showMenus.streamInfo() }))
-        rows.add(more(Ui.tr("Guia de TV", "TV guide"), Runnable {
-            hide()
-            view.guidePage.openGuide()
-        }))
-        // (Without a title page, Info's own More info is this already.)
-        if (p != null && view.showMenus.hasTitlePage(p.title)) rows.add(more(Ui.tr("Sobre o programa", "About the show"), Runnable {
-            hide()
-            view.showMenus.aboutPlaying()
-        }))
-        return rows
-    }
-
-    /** The next shows on the channel, with what's set for each; OK offers to remind, record or watch. */
-    private fun laterOn(ch: Xtream.Channel): List<LivePlayerInfo.Later> {
-        val out: MutableList<LivePlayerInfo.Later> = ArrayList()
-        val list: List<Xtream.Program>? = view.guideShows.programsOf(ch)
-        val now = System.currentTimeMillis()
-        var i = 0
-        while (list != null && i < list.size && out.size < LivePlayerInfo.LATERS) {
-            val later = list[i]
-            i++
-            if (later.start <= now) continue
-            out.add(showCard(ch, later, false))
-        }
-        return out
-    }
-
-    /** Whether the settings along the bottom are up. */
-    fun trayOpen(): Boolean = showing && tray.open()
-
-    /** On the captions' size there: the picture shows how they look, when nothing's being said. */
-    fun captionSample(): Boolean = showing && tray.on(TRAY_CAPTIONS, 1)
-
-    /** The player's settings along the bottom, on `tile`; `choosing`: straight on its choices. */
-    fun openTray(tile: Int, choosing: Boolean = false) {
-        if (live.playing() == null) return
-        if (!armed()) {
-            trayAlone = true
-            show(true)
-        } else {
-            trayAlone = false
-        }
-        lastKey = SystemClock.uptimeMillis()
-        trayFor = live.playing()?.id
-        tray.show(tile, choosing, Supplier { trayTiles() })
-    }
-
-    private fun trayTiles(): List<LivePlayerTray.Tile> {
-        val off = Ui.tr("Desligado", "Off")
-        val captions = trackChoices(androidx.media3.common.C.TRACK_TYPE_TEXT)
-        val sound = trackChoices(androidx.media3.common.C.TRACK_TYPE_AUDIO)
-        val size = LiveOptions.ccSize(live)
-        val wait = if (live.tracksKnown()) null else Ui.tr("Aparece quando o canal tocar", "Shown once the channel plays")
-        val keep = onOff(Ui.tr("Lembrar neste canal", "Remember for this channel"), LiveOptions.keepChannelTracks(live)) { LiveOptions.setKeepChannelTracks(live, it) }
-        val list = ArrayList<LivePlayerTray.Tile>()
-        list.add(LivePlayerTray.Tile(Ui.tr("Legendas", "Captions"), "captions",
-            captions.firstOrNull { it.chosen }.let { if (it == null || captions[0].chosen) off else it.text + ", " + SIZES[size] }, listOf(
-                LivePlayerTray.Group(Ui.tr("Legendas", "Captions"), captions, wait ?: if (captions.isEmpty()) Ui.tr("Sem legendas neste canal", "No subtitles on this channel")
-                    else if (live.captionsSilent()) noCaptionsYet() else ""),
-                LivePlayerTray.Group(Ui.tr("Tamanho", "Size"), SIZES.mapIndexed { i, s ->
-                    LivePlayerTray.Choice(s, i == size, "") {
-                        LiveOptions.setCaptions(live, i, LiveOptions.ccColor(live), LiveOptions.ccStyle(live))
-                        view.subtitles.captionsChanged()
-                    }
-                }), keep)))
-        // Night mode's hours (Settings) keep it on: that's said, and isn't for changing then.
-        val hours = NightMode.now(live)
-        val night = hours || LiveOptions.nightSound(live)
-        val nightName = Ui.tr("Modo noturno", "Night mode")
-        list.add(LivePlayerTray.Tile(Ui.tr("Som", "Sound"), "volume",
-            (sound.firstOrNull { it.chosen }?.text ?: Ui.tr("Normal", "Normal")) + (if (night) ", " + nightName.lowercase(Ui.locale()) else ""), listOf(
-                LivePlayerTray.Group(Ui.tr("Idioma do áudio", "Audio language"), sound, wait ?: Ui.tr("Nada para escolher neste canal", "Nothing to choose on this channel")),
-                if (hours) LivePlayerTray.Group(nightName, emptyList(), Ui.tr("Ligado agora, pelo horário dele", "On now, by its hours"))
-                else onOff(nightName, night) { live.setNightSound(it) }, keep)))
-        list.add(LivePlayerTray.Tile(Ui.tr("Fonte", "Source"), "tune", live.source()?.let { LiveMerge.label(it) } ?: Ui.tr("Automático", "Automatic"),
-            listOf(LivePlayerTray.Group(Ui.tr("Fonte", "Source"), sourceChoices(), Ui.tr("Só uma neste canal", "Only one on this channel")),
-                LivePlayerTray.Group(Ui.tr("Buffer", "Buffer"), bufferChoices()))))
-        val fit = live.aspectMode()
-        list.add(LivePlayerTray.Tile(Ui.tr("Imagem", "Picture"), "tv", pictureName(fit), listOf(
-            LivePlayerTray.Group(Ui.tr("Imagem", "Picture"), intArrayOf(Live.FIT, Live.ZOOM, Live.STRETCH).map { m ->
-                LivePlayerTray.Choice(pictureName(m), m == fit, "") { live.setAspect(m) }
-            }))))
-        val sleep = view.sleepTimer.sleepAt()
-        list.add(LivePlayerTray.Tile(if (Ui.es) "Temporizador" else if (Ui.it) "Timer" else Ui.tr("Timer para dormir", "Sleep timer"), "bedtime", if (sleep > 0) Ui.time(sleep) else off,
-            listOf(LivePlayerTray.Group(Ui.tr("Timer para dormir", "Sleep timer"), view.sleepTimer.choices()))))
-        list.add(LivePlayerTray.Tile(Ui.tr("Todos os ajustes", "All settings"), "settings", Ui.tr("TV ao vivo", "Live TV"), emptyList(), Runnable {
-            hide()
-            view.openSettings()
-        }))
-        return list
-    }
-
-    private fun onOff(name: String, on: Boolean, set: (Boolean) -> Unit): LivePlayerTray.Group = LivePlayerTray.Group(name, listOf(
-        LivePlayerTray.Choice(Ui.tr("Desligado", "Off"), !on, "") { set(false) },
-        LivePlayerTray.Choice(Ui.tr("Ligado", "On"), on, "") { set(true) }))
-
-    /** The channel's audio tracks, or its subtitles with Off first; none: an empty list. */
-    private fun trackChoices(type: Int): List<LivePlayerTray.Choice> {
-        val names = live.trackNames(type)
-        if (names.isEmpty()) return emptyList()
-        val now = live.selectedTrack(type)
-        val out = ArrayList<LivePlayerTray.Choice>()
-        if (type == androidx.media3.common.C.TRACK_TYPE_TEXT) out.add(LivePlayerTray.Choice(Ui.tr("Desligadas", "Off"), now < 0, "") { live.selectTrack(type, -1) })
-        for (i in names.indices) out.add(LivePlayerTray.Choice(names[i], i == now, "") { live.selectTrack(type, i) })
-        return out
-    }
-
-    /** The channel's sources, the best for the connection first; each one's own name while it's selected. */
-    private fun sourceChoices(): List<LivePlayerTray.Choice> {
-        val list: List<Xtream.Channel> = live.sources() ?: return emptyList()
-        val now = live.source()
-        val auto = live.autoSource() || list.none { it.id == now?.id }
-        val out = ArrayList<LivePlayerTray.Choice>()
-        out.add(LivePlayerTray.Choice(Ui.tr("Automático", "Automatic"), auto, Ui.tr("Automática (a melhor para a sua internet)", "Automatic (the best for your internet)")) {
-            live.chooseSource(-1)
-        })
-        for (s in list) out.add(LivePlayerTray.Choice(LiveMerge.label(s), !auto && s.id == now?.id, live.sourceLabel(s)) { live.chooseSource(s.id) })
-        return out
-    }
-
-    private fun bufferChoices(): List<LivePlayerTray.Choice> {
-        val now = LiveOptions.buffer(live)
-        val about = arrayOf(Ui.tr("Começa mais rápido", "Starts fastest"), Ui.tr("Mais estável numa internet lenta", "Steadier on slow internet"),
-            Ui.tr("O mais estável; alguns segundos a mais para começar", "Steadiest; a few seconds slower to start"))
-        val names = arrayOf(Ui.tr("Normal", "Normal"), Ui.tr("Grande", "Large"), Ui.tr("Extra grande", "Extra large"))
-        return intArrayOf(LiveOptions.NORMAL, LiveOptions.LARGE, LiveOptions.EXTRA).mapIndexed { i, b ->
-            LivePlayerTray.Choice(names[i], b == now, about[i]) {
-                if (b != LiveOptions.buffer(live)) {        // the stream starts again with it
-                    LiveOptions.setBuffer(live, b)
-                    live.playbackChanged()
-                }
-            }
-        }
-    }
-
     /** Moments: asked for first when they'd spoil the match, then each goal and red card; OK goes to it. */
     private fun openMoments() {
         val p = view.playingShow()
@@ -2259,13 +1962,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             revealed = showKey(p)
             centre.unlock()
         })
-    }
-
-    /** Info, for looking at it on the TV (the test broadcast's). */
-    fun testInfo() {
-        val ch = live.playing() ?: return
-        show(true)
-        openInfo(ch)
     }
 
     /** Match Centre on one real match by ESPN's event id, for looking at it on the TV (the test broadcast's). */

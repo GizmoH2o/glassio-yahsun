@@ -154,10 +154,10 @@ internal abstract class LiveRows {
             OK_OPENS_ROW -> Ui.tr("OK abre em", "OK opens on")
             STREAM_LINE_ROW -> Ui.tr("Detalhes do sinal na barra", "Stream details on the bar")
             SETTINGS_TRAY_ROW -> Ui.tr("Botão de ajustes abre os do player", "Settings button opens the player's")
-            INFO_PICTURE_ROW -> Ui.tr("Foto do programa em Info", "Show's picture in Info")
+            INFO_PICTURE_ROW -> Ui.tr("Foto do programa nos menus", "Show's picture in menus")
             TROUBLE_ROW -> Ui.tr("Ajuda quando um canal fica parando", "Help when a channel keeps stopping")
             REWIND_INTO_ROW -> Ui.tr("Voltar até a reprise", "Rewind into catch-up")
-            SMALL_PIC_ROW -> Ui.tr("Imagem menor ao lado dos cartões", "Smaller picture beside cards")
+            SMALL_PIC_ROW -> Ui.tr("Imagem menor ao lado do menu", "Smaller picture beside the menu")
             TUNE_CARD_ROW -> Ui.tr("Cartão do canal ao sintonizar", "Channel card after tuning")
             PAST_BUTTONS_ROW -> Ui.tr("Os mesmos botões nas reprises", "Same buttons on past shows")
             SPEED_ROW -> Ui.tr("Alcançar o ao vivo mais rápido", "Catch up faster")
@@ -629,20 +629,20 @@ internal abstract class LiveRows {
 
     /** What setting `id` does. */
     protected fun hintRow(id: Int): String {
-        if (id == PLAYER_BUTTONS_ROW) return Ui.tr("Os botões sob a barra ao vivo. Os outros ficam em Mais.", "The buttons under the live bar. The others are under More.")
+        if (id == PLAYER_BUTTONS_ROW) return Ui.tr("Os botões da barra ao vivo. Os outros ficam nos menus: em ••• e segurando OK.", "The buttons on the live bar. The others are in the menus: under ••• and by holding OK.")
         if (id == OK_OPENS_ROW) return Ui.tr("Na barra, um segundo OK pausa. Nos botões, ▲ vai para a barra.", "On the bar, a second OK pauses. On the buttons, ▲ goes to the bar.")
-        if (id == STREAM_LINE_ROW) return Ui.tr("A resolução, os quadros e o som: em palavras sob o título, ou como selos ao lado do canal. Desligado: só em Info.",
-            "The resolution, frame rate and sound: in words under the title, or as badges beside the channel. Off: in Info only.")
+        if (id == STREAM_LINE_ROW) return Ui.tr("A resolução, os quadros e o som: em palavras sob o título, ou como selos ao lado do canal. Desligado: só no menu ••• (Canal e sinal).",
+            "The resolution, frame rate and sound: in words under the title, or as badges beside the channel. Off: only in the ••• menu (Channel and stream).")
         if (id == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
             "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
-        if (id == SETTINGS_TRAY_ROW) return Ui.tr("O azul do controle, assistindo: legendas, som, fonte, imagem e timer embaixo da imagem. Desligado, abre os Ajustes.",
-            "The remote's blue button while watching: captions, sound, source, picture and sleep timer along the bottom of the picture. Off, it opens Settings.")
-        if (id == INFO_PICTURE_ROW) return Ui.tr("Ao lado do título e da descrição, no Info do player e nos canais que ▲ ▼ mostram; o logo do canal quando o programa não tem foto.",
-            "Beside the title and description, in the player's Info and on the channels ▲ ▼ show; the channel's logo when the show has no picture.")
+        if (id == SETTINGS_TRAY_ROW) return Ui.tr("O azul do controle, assistindo: legendas, som, imagem, fonte e timer ao lado da imagem. Desligado, abre os Ajustes.",
+            "The remote's blue button while watching: captions, sound, picture, source and sleep timer beside the picture. Off, it opens Settings.")
+        if (id == INFO_PICTURE_ROW) return Ui.tr("No alto do menu de um programa e nos canais que ▲ ▼ mostram; o logo do canal quando o programa não tem foto.",
+            "At the top of a show's menu and on the channels ▲ ▼ show; the channel's logo when the show has no picture.")
         if (id == TROUBLE_ROW) return Ui.tr("Na terceira parada em 5 minutos: outra fonte, qualidade menor ou o mesmo jogo noutro canal, o que houver. Nada muda sozinho.",
             "On the third stop in 5 minutes: another source, lower quality or the same match elsewhere, whichever there is. Nothing changes by itself.")
         if (id == REWIND_INTO_ROW) return Ui.tr("No começo do que a TV guardou, ◀ de novo continua na reprise do provedor, nos canais que a têm.", "At the start of what the TV kept, ◀ again goes on into the provider's catch-up, on channels that have it.")
-        if (id == SMALL_PIC_ROW) return Ui.tr("Com Mais aberto, a imagem inteira ao lado.", "With More open, the whole picture beside it.")
+        if (id == SMALL_PIC_ROW) return Ui.tr("Com ••• aberto, a imagem inteira ao lado, em vez de atrás dele.", "With ••• open, the whole picture beside it instead of behind it.")
         if (id == TUNE_CARD_ROW) return Ui.tr("No canto, por um instante, quando a imagem chega.", "In the corner, for a moment, once the picture comes.")
         if (id == PAST_BUTTONS_ROW) return Ui.tr("Canais e Mais também numa reprise, numa gravação e atrás do ao vivo.", "Channels and More on a past show, a recording and behind live too.")
         if (id == SPEED_ROW) return Ui.tr("Atrás do ao vivo, 1,25× até alcançá-lo. Não funciona com a reprodução em túnel nem com Dolby enviado direto.", "Behind live, 1.25× until you're on. Not with Tunneled playback, nor with Dolby sent straight out.")

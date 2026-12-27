@@ -886,7 +886,7 @@ internal class Live : Activity() {
     override fun onStop() {
         away = true
         view.testStandIn(false)
-        view.overlay.leaveTray()
+        view.menus.close()
         startId++      // one waiting to open: not any more
         wantedId++
         favoritesLeft = Xtream.favoritesStamp(this)
@@ -1177,7 +1177,7 @@ internal class Live : Activity() {
                 return
             }
             if (i.getBooleanExtra("info", false)) {
-                view.overlay.testInfo()
+                view.menus.player()
                 return
             }
             if (i.getBooleanExtra("channels", false)) {     // the Channels row, open over what's on
@@ -2573,7 +2573,7 @@ internal class Live : Activity() {
         override fun run() {
             if (player == null || selectedTrack(C.TRACK_TYPE_TEXT) < 0) return
             if (captionWatch.tell(SystemClock.uptimeMillis())) {
-                if (!view.overlay.trayOpen()) view.notices.flash(LiveOverlay.noCaptionsYet())     // the panel says it itself
+                if (!view.menus.beside()) view.notices.flash(LiveOverlay.noCaptionsYet())     // the panel says it itself
             } else if (captionWatch.asking()) main.postDelayed(this, 5000)
         }
     }

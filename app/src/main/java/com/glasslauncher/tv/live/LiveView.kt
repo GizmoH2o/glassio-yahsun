@@ -261,6 +261,7 @@ internal class LiveView(a: Live) : View(a) {
     val nextChannels = LiveNextChannels(this)
     /** A channel's and a show's menus. */
     @JvmField val showMenus = LiveShowMenus(this)
+    @JvmField val menus = LiveMenus(this)
     /** Asked by voice. */
     @JvmField val voiceAsk = LiveVoiceAsk(this)
     /** The subtitles on screen. */
@@ -675,7 +676,7 @@ internal class LiveView(a: Live) : View(a) {
         }
         if (up - troubleSince < STILL_AFTER_MS) return
         var s = Ui.tr("Ainda tentando este canal  ·  ▲ ▼ para outro", "Still trying this channel  ·  ▲ ▼ for another")
-        if (mode == GUIDE || overlay.trayOpen()) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")      // ▲ ▼ move along there
+        if (mode == GUIDE || menus.beside()) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")      // ▲ ▼ move along there
         small.textAlign = Paint.Align.LEFT
         c.drawText(s, cx - small.measureText(s) / 2, y, small)
     }
@@ -1489,42 +1490,6 @@ internal class LiveView(a: Live) : View(a) {
         if (slot != null) act(LiveKeys.action(context, slot))
     }
 
-    /** The menu (long OK or Menu while watching): where to go. */
-    private fun showMenu() {
-        val sleep = Ui.tr("Timer para dormir", "Sleep timer") + (if (sleepTimer.sleepAt > 0) "  ·  " + Ui.time(sleepTimer.sleepAt) else "")
-        val items = arrayOf<String?>(Ui.tr("Início", "Home"), Ui.tr("Ver no início", "Watch on Home"), Ui.tr("Buscar", "Search"), Ui.tr("Lista de canais", "Channels list"), Ui.tr("Histórico", "History"),
-            Ui.tr("Perfis", "Profiles"),
-            Ui.tr("Gravações", "Recordings"), Ui.tr("Guia de TV", "TV guide"), Ui.tr("Multivisão", "Multiview"),
-            sleep, Ui.tr("Ajustes", "Settings"), Ui.tr("Sair da TV ao vivo", "Exit Live TV"))
-        overlay.hide()
-        // The channel on, and its show, at the top.
-        val on = live.playing()
-        val progs = if (on == null) null else guideShows.programs(on)
-        val at = if (progs == null) -1 else programAt(progs, System.currentTimeMillis())
-        LiveSheet.menu(context)
-            .setTitle(if (on == null) Ui.tr("TV ao vivo", "Live TV") else numberAndName(on, "  "))
-            .setMessage(if (at >= 0) progs!![at].title else "")
-            .setIcons("home", "tv", "search", "list", "history", "profiles", "recordings", "guide", "multiview", "bedtime", "settings", "exit")
-            .setItems(items, android.content.DialogInterface.OnClickListener { _, which ->
-                when (which) {
-                    0 -> openHome()
-                    1 -> live.watchOnHome()     // the channel in a small window on the home screen
-                    2 -> listPage.openSearch()
-                    3 -> listPage.openList()
-                    4 -> listPage.openHistory()
-                    5 -> openProfiles()
-                    6 -> openRecordings()
-                    7 -> guidePage.openGuide(playCat)
-                    8 -> live.openMultiview()
-                    9 -> overlay.openTray(LiveOverlay.TRAY_SLEEP, true)
-                    10 -> openSettings()
-                    else -> live.finish()
-                }
-                invalidate()
-            })
-            .show()
-    }
-
     // MARK: - Up next
 
     @JvmField val nextCard = LiveNextCard(this)
@@ -1836,7 +1801,7 @@ internal class LiveView(a: Live) : View(a) {
             KeyEvent.KEYCODE_CHANNEL_UP -> { zap(1); return }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> { zap(-1); return }
             KeyEvent.KEYCODE_INFO -> {
-                if (live.playing() != null) overlay.show(false)
+                menus.player()
                 return
             }
             KeyEvent.KEYCODE_GUIDE -> { guidePage.openGuide(playCat); return }
@@ -1845,7 +1810,7 @@ internal class LiveView(a: Live) : View(a) {
                 if (live.trackNames(androidx.media3.common.C.TRACK_TYPE_TEXT).isEmpty()) {
                     notices.flash(if (live.tracksKnown()) Ui.tr("Sem legendas neste canal", "No subtitles on this channel") else Ui.tr("Aparece quando o canal tocar", "Shown once the channel plays"))
                 } else {
-                    overlay.openTray(LiveOverlay.TRAY_CAPTIONS, true)
+                    menus.setting(LiveMenus.CAPTIONS)
                 }
                 return
             }
@@ -1860,7 +1825,7 @@ internal class LiveView(a: Live) : View(a) {
         val playing = live.playing()
         when (action) {
             LiveKeys.CONTROLS -> if (playing != null) overlay.show(true)
-            LiveKeys.INFO -> if (playing != null) overlay.show(false)
+            LiveKeys.INFO -> menus.player()
             LiveKeys.CHANNEL_LIST -> listPage.openList()
             LiveKeys.GROUPS -> {
                 listPage.openList()
@@ -1874,16 +1839,16 @@ internal class LiveView(a: Live) : View(a) {
             LiveKeys.PREV_INFO -> peekNext(-1)
             LiveKeys.CH_UP -> zap(1)
             LiveKeys.CH_DOWN -> zap(-1)
-            LiveKeys.MENU -> showMenu()
+            LiveKeys.MENU -> menus.go()
             LiveKeys.HISTORY -> listPage.openHistory()
             LiveKeys.SEARCH -> listPage.openSearch()
             LiveKeys.RECORD -> toggleRecording()
             LiveKeys.START_OVER -> startOver(playing)
             LiveKeys.FAVORITE -> if (playing != null) toggleFavorite(playing)
-            LiveKeys.SETTINGS -> if (playing != null && LiveOptions.settingsTray(context)) overlay.openTray(LiveOverlay.TRAY_CAPTIONS) else openSettings()
+            LiveKeys.SETTINGS -> if (playing != null && LiveOptions.settingsTray(context)) menus.player(LiveMenus.CAPTIONS) else openSettings()
             LiveKeys.REWIND -> seek(-SKIP_BACK)
             LiveKeys.MULTIVIEW -> live.openMultiview()
-            LiveKeys.SLEEP -> overlay.openTray(LiveOverlay.TRAY_SLEEP, true)
+            LiveKeys.SLEEP -> menus.setting(LiveMenus.SLEEP)
             LiveKeys.EXIT -> live.finish()
             else -> {}
         }
@@ -1950,7 +1915,7 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** The player's About the show: what's playing on its own page, with what can be done with it. */
-    /** Series choices for the show on now (Info's Record series). */
+    /** Series choices for the show on now (asked for by voice). */
     fun seriesPlaying(p: Xtream.Program) {
         val channel = live.playing()
         if (channel != null) showMenus.seriesMenu(channel, p)
@@ -2167,12 +2132,6 @@ internal class LiveView(a: Live) : View(a) {
     fun tuneFromPlayer(channel: Xtream.Channel) {
         overlay.hide()
         tune(channel)
-    }
-
-    /** Info's Follow…: what to follow from what's playing. */
-    fun followPlaying() {
-        val p = playingShow()
-        if (p != null) showMenus.followMenu(p)
     }
 
     /** Moments: to that place in the show, into the catch-up when it's on now. */

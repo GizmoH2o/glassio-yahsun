@@ -261,7 +261,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             return (if (LiveSchedule.reminder(it)) Ui.tr("Lembrete", "Reminder") else Ui.tr("Gravação", "Recording")) +
                 "  ·  " + day.format(Date(it.start)) + ", " + Ui.time(it.start) + "  ·  " + view.nameWithCountry(it.ch)
         }
-        if (screen == BUTTONS) return if (carrying && i == focus) "▲ ▼" else if ((LiveOptions.playerButtons(c) and (1 shl LiveOptions.playerOrder(c)[i])) != 0) Ui.tr("Na barra", "On the bar") else Ui.tr("Em Mais", "Under More")
+        if (screen == BUTTONS) return if (carrying && i == focus) "▲ ▼" else if ((LiveOptions.playerButtons(c) and (1 shl LiveOptions.playerOrder(c)[i])) != 0) Ui.tr("Na barra", "On the bar") else Ui.tr("Nos menus", "In the menus")
         if (screen == SEPARATE) return Ui.tr("Separado", "Separate")
         if (screen == SERIES) {
             val r = series[i]
@@ -309,7 +309,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             SEPARATE -> return Ui.tr("OK junta o canal em foco com os parecidos de novo.",
                 "OK merges the one in focus with its similar channels again.")
             BUTTONS -> return if (carrying) Ui.tr("▲ ▼ movem o botão, OK solta.", "▲ ▼ move the button, OK puts it down.")
-            else Ui.tr("OK põe o botão na barra ou em Mais; ▶ pega para mudar a ordem. Só aparecem os que servem para o canal.", "OK puts the button on the bar or under More; ▶ picks it up to move it. Only those that work on the channel show.")
+            else Ui.tr("OK põe o botão na barra ou nos menus; ▶ pega para mudar a ordem. Só aparecem os que servem para o canal.", "OK puts the button on the bar or in the menus; ▶ picks it up to move it. Only those that work on the channel show.")
             HIDDEN -> return Ui.tr("As ocultas saem da lista e do guia; os canais continuam em Todos os canais.",
                 "Hidden ones leave the list and the guide, with their channels (Hide everywhere: search and All channels too).")
             LOCKED -> return Ui.tr("Os canais delas pedem o PIN, uma vez a cada vez que a TV ao vivo abre.",

@@ -22,22 +22,22 @@ internal class LiveSleep(view: LiveView) : LivePart(view) {
     }
 
     /** Off, the time it's set for, in so many minutes, or at the end of the show on now. */
-    fun choices(): List<LivePlayerTray.Choice> {
+    fun choices(tag: String): List<LiveMenu.Row> {
         val now = System.currentTimeMillis()
         val playing = live.playing()
         val progs = if (playing == null) null else view.guideShows.programs(playing)
         val at = if (progs == null) -1 else programAt(progs, now)
         val end = if (at >= 0) progs!![at].end else 0L
-        val out: MutableList<LivePlayerTray.Choice> = ArrayList()
-        out.add(LivePlayerTray.Choice(Ui.tr("Desligado", "Off"), sleepAt <= 0, "") { setSleep(0) })
-        if (sleepAt > 0 && sleepAt != end) out.add(LivePlayerTray.Choice(Ui.time(sleepAt), true, "") {})
+        val out: MutableList<LiveMenu.Row> = ArrayList()
+        out.add(LiveMenu.Row.choice(Ui.tr("Desligado", "Off"), sleepAt <= 0, "", tag) { setSleep(0) })
+        if (sleepAt > 0 && sleepAt != end) out.add(LiveMenu.Row.choice(Ui.time(sleepAt), true, "", tag) {})
         for (m in intArrayOf(15, 30, 60, 90, 120)) {
-            out.add(LivePlayerTray.Choice(if (m < 60) "$m" + Ui.min() else if (m % 60 == 0) "${m / 60}" + Ui.hr() else "${m / 60}" + Ui.hr() + " ${m % 60}" + Ui.min(), false, "") {
+            out.add(LiveMenu.Row.choice(if (m < 60) "$m" + Ui.min() else if (m % 60 == 0) "${m / 60}" + Ui.hr() else "${m / 60}" + Ui.hr() + " ${m % 60}" + Ui.min(), false, "", tag) {
                 setSleep(System.currentTimeMillis() + m * 60_000L)
             })
         }
         if (end > now + SLEEP_WARNING) {
-            out.add(LivePlayerTray.Choice(Ui.tr("No fim deste programa", "At the end of this show") + "  ·  " + Ui.time(end), sleepAt == end, "") { setSleep(end) })
+            out.add(LiveMenu.Row.choice(Ui.tr("No fim deste programa", "At the end of this show"), sleepAt == end, Ui.time(end), tag) { setSleep(end) })
         }
         return out
     }

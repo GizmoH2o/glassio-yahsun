@@ -96,6 +96,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        LiveRecordings.looked(context)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(page)
         val w = window

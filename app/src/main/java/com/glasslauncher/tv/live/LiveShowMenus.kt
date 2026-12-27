@@ -71,118 +71,91 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             .show()
     }
 
-    /** A show later on: be reminded, or record it (each a toggle), or watch the channel now (TiviMate's). */
-    fun laterMenu(channel: Xtream.Channel, p: Xtream.Program, watch: Runnable) {
-        val c = context
-        val page = from
-        val today = LiveCatchup.daysAgo(p.start, System.currentTimeMillis()) == 0
-        val day = if (today) "" else LiveCatchup.comingDay(p.start, System.currentTimeMillis()) + "  ·  "
-        val remind = LiveSchedule.has(c, LiveSchedule.REMIND, channel.id, p.start)
-        val record = LiveSchedule.has(c, LiveSchedule.RECORD, channel.id, p.start)
-        val items = arrayOf<String?>(if (remind) Ui.tr("Cancelar o lembrete", "Cancel the reminder") else Ui.tr("Lembrar", "Remind me"),
-            if (record) Ui.tr("Cancelar a gravação", "Cancel the recording") else Ui.tr("Gravar", "Record"),
-            Ui.tr("Todos os episódios…", "Every episode…"),
-            Ui.tr("Seguir…", "Follow…"),
-            Ui.tr("Assistir agora", "Watch now"),
-            Ui.tr("Sobre o programa", "About the show"))
-        LiveSheet.menu(c)
-            .setTitle(if (p.title.isEmpty()) channel.name else p.title)
-            .setOnCancelListener(onBack(page))
-            .setMessage(view.withTag(day + Ui.time(p.start) + " – " + Ui.time(p.end) + "  ·  " + view.nameOf(channel), view.tagOf(channel)))
-            .setIcons(if (remind) "close" else "bell", if (record) "stop" else "record", "series", "add", "play", "info")
-            .setItems(items, android.content.DialogInterface.OnClickListener { _, which ->
-                if (which == 5) {       // its page, with these same choices as buttons
-                    val l: MutableList<String> = ArrayList()
-                    val i: MutableList<String> = ArrayList()
-                    val a: MutableList<Runnable> = ArrayList()
-                    l.add(items[0]!!)
-                    i.add(if (remind) "close" else "bell")
-                    a.add(Runnable {
-                        if (remind) LiveSchedule.cancel(c, LiveSchedule.REMIND + ":" + channel.id + ":" + p.start)
-                        else LiveSchedule.add(c, item(LiveSchedule.REMIND, channel, p))
-                        notices.flash(if (remind) Ui.tr("Lembrete cancelado", "Reminder cancelled") else Ui.tr("Lembrete às ", "Reminder at ") + Ui.time(p.start))
-                        view.guideShows.marksAt = 0
-                        invalidate()
-                    })
-                    l.add(items[1]!!)
-                    i.add(if (record) "stop" else "record")
-                    a.add(Runnable {
-                        if (record) LiveSchedule.cancel(c, LiveSchedule.RECORD + ":" + channel.id + ":" + p.start)
-                        else LiveSchedule.add(c, item(LiveSchedule.RECORD, channel, p))
-                        notices.flash(if (record) Ui.tr("Gravação cancelada", "Recording cancelled") else Ui.tr("Grava às ", "Records at ") + Ui.time(p.start))
-                        view.guideShows.marksAt = 0
-                        invalidate()
-                    })
-                    l.add(items[2]!!)
-                    i.add("series")
-                    a.add(Runnable { seriesMenu(channel, p) })
-                    l.add(items[3]!!)
-                    i.add("add")
-                    a.add(Runnable { followMenu(p) })
-                    l.add(items[4]!!)
-                    i.add("play")
-                    a.add(watch)
-                    openShowPage(channel, p, l, i, a)
-                    return@OnClickListener
-                }
-                if (which == 4) {
-                    watch.run()
-                    return@OnClickListener
-                }
-                if (which == 3) {
-                    under(page, Runnable { followMenu(p) })
-                    return@OnClickListener
-                }
-                if (which == 2) {
-                    under(page, Runnable { seriesMenu(channel, p) })
-                    return@OnClickListener
-                }
-                if (which == 0) {
-                    if (remind) LiveSchedule.cancel(c, LiveSchedule.REMIND + ":" + channel.id + ":" + p.start)
-                    else LiveSchedule.add(c, item(LiveSchedule.REMIND, channel, p))
-                    notices.flash(if (remind) Ui.tr("Lembrete cancelado", "Reminder cancelled") else Ui.tr("Lembrete às ", "Reminder at ") + Ui.time(p.start))
-                } else {
-                    if (record) LiveSchedule.cancel(c, LiveSchedule.RECORD + ":" + channel.id + ":" + p.start)
-                    else LiveSchedule.add(c, item(LiveSchedule.RECORD, channel, p))
-                    notices.flash(if (record) Ui.tr("Gravação cancelada", "Recording cancelled") else Ui.tr("Grava às ", "Records at ") + Ui.time(p.start))
-                }
-                view.guideShows.marksAt = 0
-                invalidate()
-            })
-            .show()
+    /** A show later on, its menu: be reminded, record it, or `watch` the channel now. */
+    fun laterMenu(channel: Xtream.Channel, p: Xtream.Program, watch: Runnable) = view.menus.show(channel, p, watch, from)
+
+    /** `p`'s page, what can be done with it as its buttons; `watch`: how its channel is watched from here (null: it's on). */
+    fun about(channel: Xtream.Channel, p: Xtream.Program, watch: Runnable?) {
+        val now = System.currentTimeMillis()
+        val later = p.start > now
+        val onNow = !later && p.end > now
+        val labels: MutableList<String> = ArrayList()
+        val icons: MutableList<String> = ArrayList()
+        val actions: MutableList<Runnable> = ArrayList()
+        fun add(label: String, icon: String, act: Runnable) {
+            labels.add(label)
+            icons.add(icon)
+            actions.add(act)
+        }
+        if (onNow && channel.archive > 0 && p.start >= catchupFrom(channel, now)) add(Ui.tr("Assistir do início", "Watch from start"), "start_over") { startOver(channel) }
+        if (watch != null && (onNow || later || replayable(channel, p, now))) add(Ui.tr("Assistir", "Watch"), "play", watch)
+        if (later) {
+            val set = LiveSchedule.has(context, LiveSchedule.REMIND, channel.id, p.start)
+            add(if (set) Ui.tr("Cancelar o lembrete", "Cancel the reminder") else Ui.tr("Lembrar", "Remind me"), if (set) "close" else "bell") { toggleRemind(channel, p) }
+        }
+        if (onNow || later) {
+            val set = recordSet(channel, p)
+            add(if (!set) Ui.tr("Gravar", "Record") else if (later) Ui.tr("Cancelar a gravação", "Cancel the recording") else Ui.tr("Parar de gravar", "Stop recording"),
+                if (set) "stop" else "record") { toggleRecord(channel, p) }
+            add(Ui.tr("Todos os episódios…", "Every episode…"), "series") { seriesMenu(channel, p) }
+            if (!LiveFollow.choices(p.title).isEmpty()) add(Ui.tr("Seguir…", "Follow…"), "add") { followMenu(p) }
+        }
+        openShowPage(channel, p, labels, icons, actions)
     }
 
-    /** What to follow from a show: a match's teams and competition, or the show; one followed already: stop. */
-    fun followMenu(p: Xtream.Program) {
+    /** The show on now on `channel` from its start, out of the guide. */
+    fun startOver(channel: Xtream.Channel) {
+        if (view.mode == GUIDE) view.playCat = view.guidePage.gCat
+        if (view.startOver(channel) && view.mode == GUIDE) view.guidePage.closeGuide()
+    }
+
+    fun toggleRemind(channel: Xtream.Channel, p: Xtream.Program) {
         val c = context
-        val terms = LiveFollow.choices(p.title)
-        if (terms.isEmpty()) return
-        val labels = arrayOfNulls<String>(terms.size)
-        val icons = arrayOfNulls<String>(terms.size)
-        for (i in 0 until labels.size) {
-            val on = LiveFollow.follows(c, terms[i])
-            labels[i] = terms[i]       // the title says Follow; one followed already has a check (OK: stop)
-            icons[i] = if (on) "check" else "add"
+        val set = LiveSchedule.has(c, LiveSchedule.REMIND, channel.id, p.start)
+        if (set) LiveSchedule.cancel(c, LiveSchedule.REMIND + ":" + channel.id + ":" + p.start)
+        else LiveSchedule.add(c, item(LiveSchedule.REMIND, channel, p))
+        notices.flash(if (set) Ui.tr("Lembrete cancelado", "Reminder cancelled") else Ui.tr("Lembrete às ", "Reminder at ") + Ui.time(p.start))
+        view.guideShows.marksAt = 0
+        invalidate()
+    }
+
+    /** Whether `p` is being recorded, or will be. */
+    fun recordSet(channel: Xtream.Channel, p: Xtream.Program): Boolean =
+        if (p.start > System.currentTimeMillis()) LiveSchedule.has(context, LiveSchedule.RECORD, channel.id, p.start)
+        else LiveRecordings.recording(context, channel.id, p.start)
+
+    fun toggleRecord(channel: Xtream.Channel, p: Xtream.Program) {
+        val c = context
+        val set = recordSet(channel, p)
+        if (p.start > System.currentTimeMillis()) {
+            if (set) LiveSchedule.cancel(c, LiveSchedule.RECORD + ":" + channel.id + ":" + p.start)
+            else LiveSchedule.add(c, item(LiveSchedule.RECORD, channel, p))
+            notices.flash(if (set) Ui.tr("Gravação cancelada", "Recording cancelled") else Ui.tr("Grava às ", "Records at ") + Ui.time(p.start))
+        } else if (set) {
+            RecordService.stop(c, LiveRecordings.idOf(channel.id, p.start))
+            notices.flash(Ui.tr("Gravação parada", "Recording stopped"))
+        } else {
+            live.recordNow(item(LiveSchedule.RECORD, channel, p))
         }
-        LiveSheet.menu(c)
-            .setTitle(Ui.tr("Seguir", "Follow"))
-            .setOnCancelListener(onBack(from))
-            .setMessage(Ui.tr("Um alerta cada vez que passa, em qualquer canal (Alertas de jogos, nos Ajustes).",
-                "An alert each time it's on, on any channel (Match alerts, in Settings)."))
-            .setIcons(*icons)
-            .setItems(labels, android.content.DialogInterface.OnClickListener { _, which ->
-                val term = terms[which]
-                if (LiveFollow.follows(c, term)) {
-                    LiveFollow.remove(c, term)
-                    notices.flash(Ui.tr("Deixou de seguir ", "Not following ") + term)
-                } else {
-                    LiveFollow.add(c, term)
-                    notices.flash(Ui.tr("Seguindo ", "Following ") + term)
-                }
-                view.guideShows.marksAt = 0
-                invalidate()
-            })
-            .show()
+        view.guideShows.marksAt = 0
+        view.postDelayed({ view.overlay.refresh() }, 1500)     // the bar's mark, once the recorder has started (or stopped)
+        invalidate()
+    }
+
+    /** What to follow from a show: a match's teams and competition, or the show. */
+    fun followMenu(p: Xtream.Program) = view.menus.follow(p, from)
+
+    fun toggleFollow(term: String) {
+        val c = context
+        if (LiveFollow.follows(c, term)) {
+            LiveFollow.remove(c, term)
+            notices.flash(Ui.tr("Deixou de seguir ", "Not following ") + term)
+        } else {
+            LiveFollow.add(c, term)
+            notices.flash(Ui.tr("Seguindo ", "Following ") + term)
+        }
+        view.guideShows.marksAt = 0
+        invalidate()
     }
 
     /** Whether the show called `title` is known to have a title page (More info) in Glassio. */
@@ -244,15 +217,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
     }
 
     /** What the stream is: for working out why a channel looks bad. */
-    fun streamInfo() {
-        val page = from
-        LiveSheet.menu(context)
-            .setTitle(Ui.tr("Sobre o sinal", "Stream info"))
-            .setMessage(live.streamInfo())
-            .setOnCancelListener(onBack(page))
-            .setItems(arrayOf<String?>(Ui.tr("Fechar", "Close")), android.content.DialogInterface.OnClickListener { _, _ -> page?.run() })
-            .show()
-    }
+    fun streamInfo() = view.menus.stream()
 
     /** Your own groups: this channel in or out of one, or in a new one. */
     private fun groupMenu(channel: Xtream.Channel) {
@@ -351,61 +316,21 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         page.show()
     }
 
-    /**
-     * Every airing of this show on this channel: reminded or recorded, all of them or only the new episodes (TiviMate's
-     * series); or that series stopped.
-     */
-    fun seriesMenu(channel: Xtream.Channel, p: Xtream.Program) {
-        val c = context
-        val title = if (p.title.isEmpty()) channel.name else p.title
-        val remind = LiveSeries.find(c, LiveSchedule.REMIND, channel.id, title)
-        val record = LiveSeries.find(c, LiveSchedule.RECORD, channel.id, title)
-        val labels: MutableList<String> = ArrayList()
-        val icons: MutableList<String> = ArrayList()
-        val actions: MutableList<Runnable> = ArrayList()
-        if (remind != null) {
-            labels.add(Ui.tr("Parar os lembretes da série", "Stop the series' reminders"))
-            icons.add("stop")
-            actions.add(Runnable {
-                LiveSeries.remove(c, remind)
-                notices.flash(Ui.tr("Lembretes da série parados", "Series reminders stopped"))
-            })
-        } else {
-            labels.add(Ui.tr("Lembrar todos os episódios", "Remind me of every episode"))
-            icons.add("bell")
-            actions.add(Runnable { setSeries(LiveSchedule.REMIND, channel, title, false) })
-            labels.add(Ui.tr("Lembrar só os episódios novos", "Remind me of new episodes only"))
-            icons.add("bell")
-            actions.add(Runnable { setSeries(LiveSchedule.REMIND, channel, title, true) })
-        }
-        if (record != null) {
-            labels.add(Ui.tr("Parar de gravar a série", "Stop recording the series"))
-            icons.add("stop")
-            actions.add(Runnable {
-                LiveSeries.remove(c, record)
-                notices.flash(Ui.tr("Gravação da série parada", "Series recording stopped"))
-            })
-        } else {
-            labels.add(Ui.tr("Gravar todos os episódios", "Record every episode"))
-            icons.add("record")
-            actions.add(Runnable { setSeries(LiveSchedule.RECORD, channel, title, false) })
-            labels.add(Ui.tr("Gravar só os episódios novos", "Record new episodes only"))
-            icons.add("record")
-            actions.add(Runnable { setSeries(LiveSchedule.RECORD, channel, title, true) })
-        }
-        LiveSheet.menu(c)
-            .setTitle(title)
-            .setOnCancelListener(onBack(from))
-            .setIcons(*icons.toTypedArray())
-            .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which ->
-                actions[which].run()
-                view.guideShows.marksAt = 0
-                invalidate()
-            })
-            .show()
-    }
+    /** Every airing of this show on this channel, reminded or recorded: all of them or only the new episodes (TiviMate's series). */
+    fun seriesMenu(channel: Xtream.Channel, p: Xtream.Program) = view.menus.series(channel, p, from)
 
-    private fun setSeries(kind: String, channel: Xtream.Channel, title: String?, newOnly: Boolean) {
+    fun seriesName(channel: Xtream.Channel, p: Xtream.Program): String = p.title.ifEmpty { channel.name ?: "" }
+
+    /** `newOnly` null: the series stops. */
+    fun setSeries(kind: String, channel: Xtream.Channel, p: Xtream.Program, newOnly: Boolean?) {
+        val title = seriesName(channel, p)
+        LiveSeries.find(context, kind, channel.id, title)?.let { LiveSeries.remove(context, it) }      // its airings go with it, whichever they were
+        view.guideShows.marksAt = 0
+        invalidate()
+        if (newOnly == null) {
+            notices.flash(if (kind == LiveSchedule.REMIND) Ui.tr("Lembretes da série parados", "Series reminders stopped") else Ui.tr("Gravação da série parada", "Series recording stopped"))
+            return
+        }
         val r = LiveSeries.Rule()
         r.kind = kind
         r.ch = channel
@@ -449,14 +374,6 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
     }
 
-    /** Info's later shows: remind or record one. */
-    fun laterPlaying(channel: Xtream.Channel, p: Xtream.Program) {
-        laterMenu(channel, p, Runnable {
-            view.overlay.hide()
-            view.tune(channel)
-        })
-    }
-
     /** OK going down on a show in the guide: whether it's on demand is looked up, for the menu or page it opens. */
     fun prepare() {
         if (view.guidePage.gCol != 1) return
@@ -467,10 +384,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         if (at >= 0) VodOpen.prepare(context, list!![at])
     }
 
-    /**
-     * OK held in the guide: on the show on now of a channel with catch-up, a choice of starting it over or the
-     * favorites; anywhere else, straight in or out of the favorites.
-     */
+    /** OK held in the guide: the show's menu (on a channel's name, the channel's); `asPage` (Info): the show's page. */
     fun heldOk(asPage: Boolean) {
         val rows = view.guidePage.guideChannels()
         if (view.guidePage.gRow >= rows.size) return
@@ -479,147 +393,19 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             smartMenu(channel)
             return
         }
-        val now = System.currentTimeMillis()
         val list = view.guideShows.programs(channel)
         val at = programAt(list, view.guidePage.gTime)
-        val p = if (at >= 0) list!![at] else null
-        val c = context
-        val show = view.guidePage.gCol == 1 && p != null
-        val onNow = show && p!!.start <= now && p.end > now
-        val later = show && p!!.start > now
-        // What can be done with this show: start it over, be reminded, record it; and the channel's favorite.
-        val labels: MutableList<String> = ArrayList()
-        val icons: MutableList<String> = ArrayList()
-        val actions: MutableList<Runnable> = ArrayList()
-        if (onNow && channel.archive > 0 && p!!.start >= catchupFrom(channel, now)) {
-            labels.add(Ui.tr("Começar do início", "Start over"))
-            icons.add("start_over")
-            actions.add(Runnable {
-                view.playCat = view.guidePage.gCat
-                if (view.startOver(channel)) view.guidePage.closeGuide()
-            })
-        }
-        if (later) {
-            val set = LiveSchedule.has(c, LiveSchedule.REMIND, channel.id, p!!.start)
-            labels.add(if (set) Ui.tr("Cancelar o lembrete", "Cancel the reminder") else Ui.tr("Lembrar", "Remind me"))
-            icons.add(if (set) "close" else "bell")
-            actions.add(Runnable {
-                if (set) LiveSchedule.cancel(c, LiveSchedule.REMIND + ":" + channel.id + ":" + p.start)
-                else LiveSchedule.add(c, item(LiveSchedule.REMIND, channel, p))
-                notices.flash(if (set) Ui.tr("Lembrete cancelado", "Reminder cancelled") else Ui.tr("Lembrete às ", "Reminder at ") + Ui.time(p.start))
-                view.guideShows.marksAt = 0
-            })
-        }
-        if (onNow || later) {
-            val set = if (later) LiveSchedule.has(c, LiveSchedule.RECORD, channel.id, p!!.start) else LiveRecordings.recording(c, channel.id, p!!.start)
-            labels.add(if (set) (if (later) Ui.tr("Cancelar a gravação", "Cancel the recording") else Ui.tr("Parar de gravar", "Stop recording"))
-            else Ui.tr("Gravar", "Record"))
-            icons.add(if (set) "stop" else "record")
-            actions.add(Runnable {
-                if (later && set) {
-                    LiveSchedule.cancel(c, LiveSchedule.RECORD + ":" + channel.id + ":" + p.start)
-                    notices.flash(Ui.tr("Gravação cancelada", "Recording cancelled"))
-                } else if (later) {
-                    LiveSchedule.add(c, item(LiveSchedule.RECORD, channel, p))
-                    notices.flash(Ui.tr("Grava às ", "Records at ") + Ui.time(p.start))
-                } else if (set) {
-                    RecordService.stop(c, LiveRecordings.idOf(channel.id, p.start))
-                    notices.flash(Ui.tr("Gravação parada", "Recording stopped"))
-                } else {
-                    live.recordNow(item(LiveSchedule.RECORD, channel, p))
-                }
-                view.guideShows.marksAt = 0
-            })
-        }
-        if (onNow || later) {
-            labels.add(Ui.tr("Todos os episódios…", "Every episode…"))
-            icons.add("series")
-            actions.add(Runnable { seriesMenu(channel, p!!) })
-        }
-        val grouped = channel.group != null && LiveOptions.merge(c)
-        if (show && asPage) {       // its page: watching it first, then what the sheet would offer
-            if (icons.firstOrNull() == "start_over") labels[0] = Ui.tr("Assistir do início", "Watch from start")
-            if (onNow || p!!.end <= now && replayable(channel, p, now) || later) {
-                val first = if (icons.firstOrNull() == "start_over") 1 else 0
-                labels.add(first, if (later) Ui.tr("Assistir o canal", "Watch the channel") else Ui.tr("Assistir", "Watch"))
-                icons.add(first, "play")
-                actions.add(first, Runnable {
-                    view.playCat = view.guidePage.gCat
-                    if (p!!.end <= now) {
-                        view.guidePage.playPast(channel, p, Runnable { view.guidePage.closeGuide() })
-                    } else {
-                        live.play(channel)
-                        view.guidePage.closeGuide()
-                    }
-                })
-            }
-            if ((onNow || later) && !LiveFollow.choices(p!!.title).isEmpty()) {
-                labels.add(Ui.tr("Seguir…", "Follow…"))
-                icons.add("add")
-                actions.add(Runnable { followMenu(p) })
-            }
-            openShowPage(channel, p!!, labels, icons, actions)
-            return
-        }
-        if (show) {     // its page, first in the sheet
-            val pl: MutableList<String> = ArrayList(labels)
-            val pi: MutableList<String> = ArrayList(icons)
-            val pa: MutableList<Runnable> = ArrayList(actions)
-            labels.add(0, Ui.tr("Sobre o programa", "About the show"))
-            icons.add(0, "info")
-            actions.add(0, Runnable {
-                if (onNow) {
-                    pl.add(0, Ui.tr("Assistir", "Watch"))
-                    pi.add(0, "play")
-                    pa.add(0, Runnable {
-                        view.playCat = view.guidePage.gCat
-                        live.play(channel)
-                        view.guidePage.closeGuide()
-                    })
-                }
-                openShowPage(channel, p!!, pl, pi, pa)
-            })
-            VodOpen.of(c, p)?.let { v ->
-                labels.add(1, Ui.tr("Assistir sob demanda", "Watch on demand"))
-                icons.add(1, "demand")
-                actions.add(1, Runnable { VodOpen.play(c, v) })
+        val p = if (view.guidePage.gCol == 1 && at >= 0) list!![at] else null
+        val watch = Runnable {
+            view.playCat = view.guidePage.gCat
+            if (p != null && p.end <= System.currentTimeMillis()) view.guidePage.playPast(channel, p, Runnable { view.guidePage.closeGuide() })
+            else {
+                live.play(channel)
+                view.guidePage.closeGuide()
             }
         }
-        labels.add(if (Xtream.isFavorite(lineup, channel.id)) Ui.tr("Tirar dos favoritos", "Remove from favorites")
-        else Ui.tr("Pôr nos favoritos", "Add to favorites"))
-        icons.add(if (Xtream.isFavorite(lineup, channel.id)) "heart_off" else "heart")
-        actions.add(Runnable { favoriteRow() })
-        labels.add(Ui.tr("Logo", "Logo"))
-        icons.add("tv")
-        actions.add(Runnable { logoMenu(channel) })
-        labels.add(Ui.tr("Guia…", "Guide…"))
-        icons.add("guide")
-        actions.add(Runnable { guideMenu(channel) })
-        if (channel.id > 0) {      // for a channel Glassio's player can't play
-            labels.add(Ui.tr("Abrir em outro player", "Open in another player"))
-            icons.add("exit")
-            actions.add(Runnable { live.openElsewhere(channel) })
-        }
-        if (grouped) {      // a merged channel shown as its sources, or one of those merged again
-            val merged = channel.sources != null
-            labels.add(if (merged) Ui.tr("Mostrar as fontes separadas", "Show sources separately")
-            else Ui.tr("Juntar com os canais parecidos", "Merge with similar channels"))
-            icons.add("swap")
-            actions.add(Runnable {
-                LiveOptions.setSeparate(c, channel.group, channel.name, merged)
-                notices.flash(if (merged) Ui.tr("Fontes separadas: ", "Sources shown separately: ") + channel.name
-                else Ui.tr("Juntado de novo", "Merged again"))
-                live.relist()
-            })
-        }
-        LiveSheet.menu(c)
-            .setTitle(if (p == null || p.title.isEmpty()) channel.name else p.title)
-            .setIcons(*icons.toTypedArray())
-            .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which ->
-                actions[which].run()
-                invalidate()
-            })
-            .show()
+        if (asPage && p != null) about(channel, p, watch)
+        else view.menus.show(channel, p, watch)
     }
 
     fun channelMenu() {
@@ -628,30 +414,8 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         channelMenu(list[view.listPage.ch], lineup!!.categories[view.listPage.cat] === view.history)
     }
 
-    /** Which logo `channel` shows: as the setting says, or its provider's, the guide's or the public database's. */
-    private fun logoMenu(channel: Xtream.Channel) {
-        val c = context
-        val now = LiveLogoChoice.pick(c, channel.id)
-        val sources = intArrayOf(-1, LiveOptions.LOGOS_PROVIDER, LiveOptions.LOGOS_GUIDE, LiveOptions.LOGOS_PUBLIC)
-        val labels = arrayOf<String?>(Ui.tr("Como nos ajustes", "As in Settings"), Ui.tr("Do provedor", "Provider's"),
-            Ui.tr("Do guia (EPG)", "TV guide's (EPG)"), Ui.tr("Da base pública", "Public database's"))
-        var checked = 0
-        for (i in 0 until sources.size) if (sources[i] == now) checked = i
-        LiveSheet.menu(c)
-            .setTitle(Ui.tr("Logo de ", "Logo for ") + view.nameWithCountry(channel))
-            .setMessage(Ui.tr("Sem logo na escolhida, as outras completam.", "Where the one picked has none, the others fill in."))
-            .setIcons("settings", "tv", "guide", "search")
-            .setSingleChoiceItems(labels, checked, android.content.DialogInterface.OnClickListener { _, which ->
-                LiveLogoChoice.setPick(c, channel.id, sources[which])
-                live.logoSourceChanged()
-                notices.flash(if (sources[which] == LiveOptions.LOGOS_PUBLIC) Ui.tr("Buscando o logo da base pública…", "Fetching the public database's logo…")
-                else Ui.tr("Logo trocado", "Logo changed"))
-            })
-            .show()
-    }
-
     /** Guide…: the guide channel this channel takes its listings from, chosen by hand (the guide's channels, read first). */
-    private fun guideMenu(channel: Xtream.Channel) {
+    fun guideMenu(channel: Xtream.Channel) {
         val c = context
         if (!LiveOptions.fullGuide(c)) {
             notices.flash(Ui.tr("Primeiro ligue o guia completo.", "Turn on the full guide first."))
@@ -870,7 +634,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
         labels.add(Ui.tr("Logo", "Logo"))
         icons.add("tv")
-        acts.add(Runnable { logoMenu(channel) })
+        acts.add(Runnable { view.menus.logo(channel) })
         labels.add(Ui.tr("Guia…", "Guide…"))
         icons.add("guide")
         acts.add(Runnable { guideMenu(channel) })
