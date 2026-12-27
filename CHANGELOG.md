@@ -2,6 +2,37 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.2.0 — 2026-12-26
+
+A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
+
+**On demand from your IPTV provider**
+- Play the films and series in your provider's own library, from More info and from the TV guide, beside Nuvio and Stremio. The button shows only when the provider has that title.
+- Seasons and episodes are on one screen, with pictures, stories and how far you got in each.
+- Resume where you stopped. Your place and what you finished are kept in the Stremio and Nuvio accounts you're signed in to, and titles you left partway join Continue Watching.
+- The next episode plays by itself, and its beginning is loaded ahead so it starts sooner. **Are you still watching?** asks after a few episodes with no button pressed.
+- Skip intros, recaps, outros and end credits, with a button or by itself. Openings and endings of anime are looked up too. The times are made by viewers, so not every title has them.
+- A title opens on its picture, with its logo filling up as it loads.
+- The switches are in Settings › My List and catalogs › On demand.
+- Not tried yet: saving your place to Stremio, avi files, and titles locked with a PIN.
+
+**The menu on a card, redesigned**
+- Hold OK on a card: the title's wide picture with its logo, the year and how much is left, then short lines with icons, in groups.
+- Row and page options, and Add to a collection, open inside the same panel. Back returns to the line you were on.
+- Apps, channels, episodes and plain lists have the same design.
+
+**More info**
+- In Live TV, More info is the first button on the Info panel, and Back returns to the channel. News, sport and other shows without a title page open About the show.
+- A trailer you choose comes in as the page's own does, and Back returns to its card.
+- The page's trailer waits while a menu is open.
+
+**Fixes**
+- Nuvio and Stremio open the title you chose, also when they're already open on another one.
+- Up and Down no longer get stuck at the episodes in More info.
+- A trailer no longer goes on, with sound, under a film or another app.
+- More shows in the guide are matched to their film or series, also when the guide leaves out a colon.
+- Search and Settings opened from Live TV go back to Live TV.
+
 ## 6.1.0 — 2026-12-26
 
 **LIVE, NEW and REPEAT you can trust more**
