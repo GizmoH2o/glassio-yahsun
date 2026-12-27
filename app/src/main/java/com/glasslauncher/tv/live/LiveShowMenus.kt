@@ -222,9 +222,15 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         val icons: MutableList<String> = ArrayList()
         val actions: MutableList<Runnable> = ArrayList()
         if (live.catchup() == null && channel.archive > 0 && p.start >= catchupFrom(channel, now)) {
-            labels.add(Ui.tr("Começar do início", "Start over"))
+            labels.add(Ui.tr("Assistir do início", "Watch from start"))
             icons.add("start_over")
             actions.add(Runnable { view.startOver(channel) })
+        }
+        if (view.recordable() != null) {
+            val set = view.recordingNow()
+            labels.add(if (set) Ui.tr("Parar de gravar", "Stop recording") else Ui.tr("Gravar", "Record"))
+            icons.add(if (set) "stop" else "record")
+            actions.add(Runnable { view.toggleRecording() })
         }
         labels.add(Ui.tr("Todos os episódios…", "Every episode…"))
         icons.add("series")
@@ -234,9 +240,6 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             icons.add("add")
             actions.add(Runnable { followMenu(p) })
         }
-        labels.add(Ui.tr("Sobre o sinal", "Stream info"))
-        icons.add("list")
-        actions.add(Runnable { streamInfo() })
         openShowPage(channel, p, labels, icons, actions)
     }
 
@@ -288,8 +291,17 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         val labels: MutableList<String> = java.util.ArrayList(labels)
         val icons: MutableList<String> = java.util.ArrayList(icons)
         val actions: MutableList<Runnable> = java.util.ArrayList(actions)
+        val play = icons.indexOf("play")
+        if (p.start > System.currentTimeMillis() && play >= 0) {       // still to come: being reminded is what it's opened for, the channel last
+            labels.removeAt(play)
+            labels.add(Ui.tr("Assistir o canal", "Watch the channel"))
+            icons.add(icons.removeAt(play))
+            actions.add(actions.removeAt(play))
+        }
+        val every = icons.indexOf("series")
+        if (every >= 0) labels[every] = Ui.tr("Todos os episódios", "All episodes")
         VodOpen.of(context, p)?.let { v ->
-            val at = if (icons.firstOrNull() == "play") 1 else 0      // beside watching it
+            val at = Math.min(1, icons.size)      // beside its main button
             labels.add(at, Ui.tr("Assistir sob demanda", "Watch on demand"))
             icons.add(at, "demand")
             actions.add(at, Runnable { VodOpen.play(context, v) })
@@ -310,14 +322,15 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                 }
             }
         })
+        val order = icons.indices.sortedBy { LiveShowRules.round(icons[it]) }      // the ones with only their icon, last
         val names = object : LiveShowPage.Names {
             override fun name(ch: Xtream.Channel): String { return view.nameOf(ch) }
             override fun tag(ch: Xtream.Channel): String { return view.tagOf(ch) }
         }
         var page: LiveShowPage? = null
         val again = Runnable { page?.show() }
-        val acts: List<Runnable> = actions.map { a -> Runnable { under(again, a) } }
-        page = LiveShowPage(context, lineup, channel, p, labels, icons, acts, names, LiveShowPage.Airing { ch, show ->
+        val acts: List<Runnable> = order.map { a -> Runnable { under(again, actions[a]) } }
+        page = LiveShowPage(context, lineup, channel, p, order.map { labels[it] }, order.map { icons[it] }, acts, names, LiveShowPage.Airing { ch, show ->
             val now = System.currentTimeMillis()
             val watch = Runnable {
                 if (view.mode == GUIDE) view.guidePage.closeGuide()
@@ -525,10 +538,12 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
         val grouped = channel.group != null && LiveOptions.merge(c)
         if (show && asPage) {       // its page: watching it first, then what the sheet would offer
+            if (icons.firstOrNull() == "start_over") labels[0] = Ui.tr("Assistir do início", "Watch from start")
             if (onNow || p!!.end <= now && replayable(channel, p, now) || later) {
-                labels.add(0, if (later) Ui.tr("Assistir o canal", "Watch the channel") else Ui.tr("Assistir", "Watch"))
-                icons.add(0, "play")
-                actions.add(0, Runnable {
+                val first = if (icons.firstOrNull() == "start_over") 1 else 0
+                labels.add(first, if (later) Ui.tr("Assistir o canal", "Watch the channel") else Ui.tr("Assistir", "Watch"))
+                icons.add(first, "play")
+                actions.add(first, Runnable {
                     view.playCat = view.guidePage.gCat
                     if (p!!.end <= now) {
                         view.guidePage.playPast(channel, p, Runnable { view.guidePage.closeGuide() })
@@ -537,6 +552,11 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
                         view.guidePage.closeGuide()
                     }
                 })
+            }
+            if ((onNow || later) && !LiveFollow.choices(p!!.title).isEmpty()) {
+                labels.add(Ui.tr("Seguir…", "Follow…"))
+                icons.add("add")
+                actions.add(Runnable { followMenu(p) })
             }
             openShowPage(channel, p!!, labels, icons, actions)
             return
