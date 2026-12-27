@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -161,7 +161,7 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
     // As wide as its words, with room for the next letter while typing: with none, the field slides its first one out of view.
     val measurer = rememberTextMeasurer()
     val words = remember(value.text, look) { measurer.measure(value.text, look, maxLines = 1, softWrap = false).size.width }
-    val wide = with(LocalDensity.current) { words.toDp() } + ((if (typing) 34 else 2) * s).dp
+    val wide = with(LocalDensity.current) { words.toDp() } + (34 * s).dp
     val dim = th.ink.copy(alpha = if (LocalHighContrast.current) 0.75f else if (focused || typing || keysUp) 0.6f else 0.42f)
     Box(Modifier.fillMaxWidth().between(k, 52f, 36f, s)) {
         Row(Modifier.fillMaxWidth().height((52 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
@@ -177,11 +177,14 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
                     if (text.isEmpty()) Caret()
                     Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) RawText(name.ifEmpty { empty }, color = if (name.isEmpty()) dim else th.ink, fontSize = (40f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicTextField(value, { v ->
+                        // (A field only while it's typed in with the TV's keyboard: one that's there all the time can get the selection as
+                        // a recent search puts words in it, and Compose crashes measuring them on the line as it was.)
+                        if (!typing) { if (text.isNotEmpty()) BasicText(text, style = look, maxLines = 1, softWrap = false) }
+                        else BasicTextField(value, { v ->
                             val cut = if (v.text.length > 60) v.copy(text = v.text.take(60), selection = TextRange(60)) else v
                             value = cut
                             if (cut.text != text) onText(cut.text)
-                        }, Modifier.width(wide).focusProperties { canFocus = typing }.focusRequester(field).onPreviewKeyEvent { e ->
+                        }, Modifier.width(wide).focusRequester(field).onPreviewKeyEvent { e ->
                             // With no keyboard on the screen (a real one is plugged in): the arrows and Back leave the line.
                             if (up0.value) false else when (e.nativeKeyEvent.keyCode) {
                                 android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_DPAD_UP -> { if (e.type == KeyEventType.KeyUp) stop(again); true }
@@ -189,7 +192,7 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
                                 android.view.KeyEvent.KEYCODE_DPAD_CENTER -> { if (e.type == KeyEventType.KeyUp) keyboard?.show(); true }
                                 else -> false
                             }
-                        }, enabled = typing, singleLine = true, textStyle = look, cursorBrush = SolidColor(if (typing) LocalAccent.current else Color.Transparent),
+                        }, singleLine = true, textStyle = look, cursorBrush = SolidColor(LocalAccent.current),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { stop(onDone) }))
                     }
                     if (text.isNotEmpty()) Caret()
