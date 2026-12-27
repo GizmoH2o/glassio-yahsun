@@ -28,6 +28,13 @@ internal object LiveStreams {
     const val ASK_MS = 20_000L
     const val LET_GO_MS = 17_000L
 
+    /** Whether the account is known to allow one more stream than what's played on demand and what records. Not for the main thread. */
+    @JvmStatic
+    fun spare(c: Context): Boolean {
+        val max = Xtream.knownMax(c)
+        return max > 0 && !over(recording(c).size, 2, max)
+    }
+
     /** Whether that many recordings and others at once are too many. `max` 0: the limit isn't known. Pure. */
     @JvmStatic
     fun over(recordings: Int, others: Int, max: Int): Boolean = max > 0 && recordings + others > max

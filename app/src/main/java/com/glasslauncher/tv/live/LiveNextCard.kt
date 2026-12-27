@@ -1,9 +1,7 @@
 package com.glasslauncher.tv.live
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.text.TextPaint
 import android.view.KeyEvent
@@ -30,9 +28,6 @@ internal class LiveNextCard(private val view: android.view.View) {
     private var pressed = false
     private var headline: String? = null
     private var no: String? = null
-    /** An episode's still, at the left of a wider card (asked for as it draws, null while it comes); null: words alone. */
-    @JvmField var picture: (() -> Bitmap?)? = null
-    private val clip = Path()
 
     fun show(title: String?, label: String?, left: Int, play: Runnable?, refuse: Runnable?) {
         this.title = title
@@ -127,36 +122,14 @@ internal class LiveNextCard(private val view: android.view.View) {
         val name = name!!
         val button = button!!
         val fill = fill!!
-        val still = picture
-        val wide = if (still != null) W + STILL else W
-        val x0 = (1920 - LiveTheme.edge() - wide) * k
-        val x = if (still != null) x0 + STILL * k else x0      // where the words' part begins
+        val x = (1920 - LiveTheme.edge() - W) * k
         val y = (if (high) 124f /* under the clock */ else 1080 - 72 - H) * k
         val pad = 30 * k
         val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
-        r.set(x0, y, x0 + wide * k, y + H * k)
+        r.set(x, y, x + W * k, y + H * k)
         fill.color = LiveTheme.cardOverVideo()
         c.drawRoundRect(r, rr, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
-        if (still != null) {
-            val inset = 16 * k
-            r.set(x0 + inset, y + inset, x, y + H * k - inset)
-            val round = maxOf(4 * k, rr - inset)
-            c.save()
-            clip.rewind()
-            clip.addRoundRect(r, round, round, Path.Direction.CW)
-            c.clipPath(clip)
-            c.drawColor(0xFF26262A.toInt())
-            still()?.let { b ->
-                val s = maxOf(r.width() / b.width, r.height() / b.height)
-                val cx = r.centerX(); val cy = r.centerY()
-                r.set(cx - b.width * s / 2, cy - b.height * s / 2, cx + b.width * s / 2, cy + b.height * s / 2)
-                fill.color = -1
-                fill.isFilterBitmap = true
-                c.drawBitmap(b, null, r, fill)
-            }
-            c.restore()
-        }
         c.drawText((headline ?: Ui.tr("A seguir em ", "Up next in ")) + if (left < 0) "" else if (headline == null) "$left" else "$left s", x + pad, y + 50 * k, head)
         fit.set(name)
         Marquee.line(c, title, x + pad, y + 98 * k, W * k - 2 * pad, name, k, true)
@@ -178,7 +151,5 @@ internal class LiveNextCard(private val view: android.view.View) {
     companion object {
         private const val W = 520f
         private const val H = 214f
-        /** A 16:9 still's share of the card, its margin with it. */
-        private const val STILL = 340f
     }
 }

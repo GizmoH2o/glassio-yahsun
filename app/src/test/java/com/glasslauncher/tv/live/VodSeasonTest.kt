@@ -11,7 +11,7 @@ class VodSeasonTest {
             {"episode_number":1,"name":"Pilot","overview":" A start. ","runtime":58,"still_path":"/a.jpg","air_date":"2008-01-20"},
             {"episode_number":2,"name":null,"overview":null,"runtime":null,"still_path":null,"air_date":null}]}"""))
         assertEquals("Pilot", m[1]!!.name); assertEquals("A start.", m[1]!!.plot); assertEquals(58, m[1]!!.minutes)
-        assertEquals("https://image.tmdb.org/t/p/w300/a.jpg", m[1]!!.still)
+        assertEquals("https://image.tmdb.org/t/p/w500/a.jpg", m[1]!!.still)
         assertEquals("", m[2]!!.name); assertEquals("", m[2]!!.plot); assertEquals("", m[2]!!.still); assertEquals(0, m[2]!!.minutes)
         assertTrue(VodSeason.facts(JSONObject("{}")).isEmpty())
     }
@@ -34,5 +34,10 @@ class VodSeasonTest {
     @Test fun aDateReadsOrIsLeftOut() {
         assertEquals("", VodPicker.day("")); assertEquals("", VodPicker.day("0000")); assertEquals("", VodPicker.day("not a date!"))
         assertTrue(VodPicker.day("2008-01-20").contains("2008"))
+    }
+
+    @Test fun theStillForTheWholeScreen() {
+        assertEquals("https://image.tmdb.org/t/p/w1280/a.jpg", VodArt.big("https://image.tmdb.org/t/p/w500/a.jpg"))
+        assertEquals("the provider's own is as it is", "http://x/t/p/w500/a.jpg", VodArt.big("http://x/t/p/w500/a.jpg"))
     }
 }

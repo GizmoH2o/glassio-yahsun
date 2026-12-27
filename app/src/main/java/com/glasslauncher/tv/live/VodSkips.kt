@@ -154,6 +154,16 @@ object VodSkips {
         }
     }
 
+    /** Where a line of the whole of it is cut: at each stretch's ends, from 0 to `length`; none closer than a 200th to the last. */
+    fun parts(list: List<VodSkip>, length: Long): List<Long> {
+        if (length <= 0) return emptyList()
+        val least = length / 200
+        val out = arrayListOf(0L)
+        for (t in list.flatMap { listOf(it.from, it.end(length)) }.sorted()) if (t - out.last() >= least && length - t >= least) out.add(t)
+        out.add(length)
+        return out
+    }
+
     /** What's to skip at `at`: not its last second, when there's nothing left to win. */
     @JvmStatic
     fun at(list: List<VodSkip>, at: Long, length: Long): VodSkip? = list.firstOrNull { at >= it.from && at < it.end(length) - 1500 }

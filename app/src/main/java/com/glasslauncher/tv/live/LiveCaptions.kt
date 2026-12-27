@@ -17,14 +17,14 @@ internal class LiveCaptions(private val context: Context) {
     /** Their look changed: made again for the next ones. */
     fun changed() { paint = null }
 
-    fun layout(text: String, k: Float): StaticLayout {
+    fun layout(text: String, k: Float, width: Float = WIDTH): StaticLayout {
         val p = paint ?: TextPaint(Ui.text(Ui.medium, LiveOptions.CC_SIZES[LiveOptions.ccSize(context)] * k,
             LiveOptions.CC_COLORS[LiveOptions.ccColor(context)])).also {
             style = LiveOptions.ccStyle(context)
             it.strokeJoin = Paint.Join.ROUND
             paint = it
         }
-        return StaticLayout.Builder.obtain(text, 0, text.length, p, Math.round(WIDTH * k))
+        return StaticLayout.Builder.obtain(text, 0, text.length, p, Math.round(width * k))
             .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).setMaxLines(4).build()
     }
 
@@ -40,7 +40,7 @@ internal class LiveCaptions(private val context: Context) {
             c.drawRoundRect(r, round, round, fill)
         }
         c.save()
-        c.translate(cx - WIDTH / 2 * k, top)
+        c.translate(cx - layout.width / 2f, top)
         if (style == LiveOptions.CC_OUTLINE) {       // the outline first, the letters over it
             val p = layout.paint
             val color = p.color

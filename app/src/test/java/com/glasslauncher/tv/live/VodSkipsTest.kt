@@ -35,6 +35,15 @@ class VodSkipsTest {
         assertEquals("", say(VodSkips.aniSkip("""{"found":false,"results":[]}""", 1)))
     }
 
+    @Test fun theLineIsCutWhereTheyAre() {
+        val l = listOf(VodSkip(CREDITS, 900_000, -1), VodSkip(INTRO, 60_000, 120_000))
+        assertEquals(listOf(0L, 60_000L, 120_000L, 900_000L, 1_000_000L), VodSkips.parts(l, 1_000_000))
+        assertEquals("nothing marked: one piece", listOf(0L, 1_000_000L), VodSkips.parts(emptyList(), 1_000_000))
+        assertEquals("a sliver at the start, the middle or the end isn't cut off", listOf(0L, 60_000L, 996_000L - 6_000, 1_000_000L),
+            VodSkips.parts(listOf(VodSkip(RECAP, 1_000, 60_000), VodSkip(INTRO, 62_000, 990_000), VodSkip(CREDITS, 998_000, -1)), 1_000_000))
+        assertEquals("its length isn't known", emptyList<Long>(), VodSkips.parts(l, 0))
+    }
+
     @Test fun mergedAndChecked() {
         val one = listOf(VodSkip(CREDITS, 900_000, -1), VodSkip(INTRO, 700_000, 760_000))
         val two = listOf(VodSkip(INTRO, 60_000, 90_000), VodSkip(CREDITS, 880_000, 1_000_000), VodSkip(RECAP, 0, 50_000))

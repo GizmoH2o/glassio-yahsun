@@ -5,6 +5,17 @@ internal object Italian {
     @JvmStatic
     fun text(english: String): String {
         return when (english) {
+            "Audio and subtitles" -> "Audio e sottotitoli"
+            "Ends at " -> "Finisce alle "
+            "OK plays from here" -> "OK riproduce da qui"
+            "Hold ◀ ▶ to go faster" -> "Tieni premuto ◀ ▶ per andare più veloce"
+            "Back returns to " -> "Indietro torna a "
+            "How they look" -> "Aspetto"
+            "Timing" -> "Sincronia"
+            "In sync" -> "Sincronizzati"
+            "later" -> "dopo"
+            "earlier" -> "prima"
+            "Selected" -> "Selezionato"
             "Next episode" -> "Prossimo episodio"
             "Episodes" -> "Episodi"
             "Version" -> "Versione"

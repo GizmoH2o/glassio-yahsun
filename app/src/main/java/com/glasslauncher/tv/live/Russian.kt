@@ -13,6 +13,17 @@ internal object Russian {
     @JvmStatic
     fun text(english: String): String {
         return when (english) {
+            "Audio and subtitles" -> "Звук и субтитры"
+            "Ends at " -> "Закончится в "
+            "OK plays from here" -> "OK: смотреть отсюда"
+            "Hold ◀ ▶ to go faster" -> "Удерживайте ◀ ▶, чтобы быстрее"
+            "Back returns to " -> "Назад: вернуться к "
+            "How they look" -> "Вид субтитров"
+            "Timing" -> "Сдвиг"
+            "In sync" -> "Синхронно"
+            "later" -> "позже"
+            "earlier" -> "раньше"
+            "Selected" -> "Выбрано"
             "Next episode" -> "Следующая серия"
             "Episodes" -> "Серии"
             "Version" -> "Версия"

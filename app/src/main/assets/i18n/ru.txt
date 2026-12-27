@@ -2158,6 +2158,8 @@ Where you stopped and what you finished on demand, in the accounts you're signed
 Play the next episode	Включать следующую серию
 Preload the next episode	Загружать следующую серию заранее
 Its beginning loads once this one's file is all in, so it starts sooner	Её начало загружается, когда эта серия загружена целиком: запуск быстрее
+Preview pictures	Кадры для перемотки
+What's there, as you go along a film with ◀ ▶. It takes a second stream from your provider, so it's only for accounts with one to spare	Что там, когда вы идёте по фильму кнопками ◀ ▶. Нужен второй поток провайдера, поэтому только для аккаунтов, где есть свободный
 Stream badges	Значки потока
 The resolution, frame rate, video format and sound of what's playing, over its title	Разрешение, частота кадров, формат видео и звук того, что идёт, над названием
 By itself as one ends. Off: it asks first	Сама, когда закончится предыдущая. Выкл.: сначала спросит

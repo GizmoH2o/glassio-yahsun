@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
@@ -30,9 +29,9 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * A series' episodes as the provider has them, on one screen: its seasons down the left, the season's episodes beside
- * them, each with its picture, how long it is, what happens and how far it was watched. Moving along the seasons changes
- * the episodes at once; ▶ or OK goes to them, OK plays one, Back leaves.
+ * A series' episodes as the provider has them, in a row over what's playing (or its picture, when it's only where to
+ * begin): its seasons above, each episode with its picture, how long it is and how far it was watched, and below what
+ * happens in the one in focus. ◀ ▶ go along, ▲ to the seasons, OK plays one, Back leaves.
  */
 internal class VodPicker private constructor(
     private val a: Activity, private val play: VodPlay, private val episodes: List<VodEpisode>, private val seasons: List<Int>, season: Int,
@@ -70,7 +69,7 @@ internal class VodPicker private constructor(
         setOnCancelListener { cancelled() }
         askFacts.run()
         if (play.imdb.isNotEmpty()) VodSync.watched(a, play.imdb) { watched = it; page.changed() }
-        VodArt.load(a, play) { _, logo, dark -> if (logo != null) page.post { page.logo(logo, dark) } }
+        if (!playing) VodArt.load(a, play) { _, logo, dark -> if (logo != null) page.post { page.logo(logo, dark) } }
         LiveSpeech.say(page, play.name + ". " + name(seasons[at]) + ". " + spoken())
     }
 
@@ -108,10 +107,10 @@ internal class VodPicker private constructor(
         if (e.action != KeyEvent.ACTION_DOWN || !isShowing) return true
         when (code) {
             // Held down it goes faster: some series have hundreds.
-            KeyEvent.KEYCODE_DPAD_UP -> move(if (!onSeasons && e.repeatCount > 15) -3 else -1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> move(if (!onSeasons && e.repeatCount > 15) 3 else 1)
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (e.repeatCount == 0) side(true)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (e.repeatCount == 0) side(false)
+            KeyEvent.KEYCODE_DPAD_LEFT -> move(if (!onSeasons && e.repeatCount > 15) -3 else -1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> move(if (!onSeasons && e.repeatCount > 15) 3 else 1)
+            KeyEvent.KEYCODE_DPAD_UP -> if (e.repeatCount == 0) side(true)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (e.repeatCount == 0) side(false)
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (e.repeatCount == 0) {
                 val on = list.getOrNull(focus)
                 if (onSeasons) side(false)
@@ -156,11 +155,12 @@ internal class VodPicker private constructor(
         private var k = 0f
         private var last = 0L
         private val appear = Spring.enter().also { it.target = 1f }
-        /** Where the episodes' plate and list are, in rows; the seasons' the same; which side has the focus, 1 the seasons. */
+        /** Which episode has the focus, and how far the row has gone along (px of 1920); the seasons' plate and row the same; which has the focus, 1 the seasons. */
         private val plate = Spring.select()
         private val scroll = Spring.scroll()
-        private val rail = Spring.select(at.toFloat())
-        private val railScroll = Spring.scroll()
+        private val pillL = Spring.select()
+        private val pillR = Spring.select()
+        private val pillScroll = Spring.scroll()
         private val seasonsOn = Spring.select()
         /** The season's episodes coming in, as it changes. */
         private val swap = Spring.enter(1f)
@@ -171,14 +171,14 @@ internal class VodPicker private constructor(
         private val r = RectF()
         private val clip = Path()
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val edge = Paint().also { it.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-        private lateinit var name: TextPaint
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).also { it.style = Paint.Style.STROKE }
+        private var shade: Shader? = null
+        private lateinit var head: Paint
         private lateinit var season: Paint
-        private lateinit var seasonOn: Paint
-        private lateinit var count: Paint
         private lateinit var title: Paint
         private lateinit var meta: Paint
         private lateinit var number: Paint
+        private lateinit var clock: Paint
         private lateinit var story: TextPaint
         private val stories = HashMap<String, StaticLayout>()
         private val came = HashMap<String, Long>()
@@ -194,10 +194,10 @@ internal class VodPicker private constructor(
             invalidate()
         }
 
-        /** Another season: its list as it is, not running there from the last one's. */
+        /** Another season: its episodes as they are, not running there from the last one's. */
         fun settle() {
             plate.snap(focus.toFloat())
-            scroll.snap(topOf(focus))
+            scroll.snap(offOf(focus))
             swap.snap(0f)
             swap.target = 1f
             stories.clear()
@@ -206,30 +206,49 @@ internal class VodPicker private constructor(
 
         fun moved() {
             plate.target = focus.toFloat()
-            scroll.target = topOf(focus)
-            rail.target = at.toFloat()
-            railScroll.target = (at - 4f).coerceIn(0f, maxOf(0f, seasons.size - RAIL_ROWS))
+            scroll.target = offOf(focus)
             seasonsOn.target = if (onSeasons) 1f else 0f
+            if (k > 0f) pill(false)
             invalidate()
         }
 
-        /** The one in focus is kept second from the top, where the list allows it: what's before it and after it both show. */
-        private fun topOf(i: Int): Float = (i - 1f).coerceIn(0f, maxOf(0f, list.size - (BOTTOM - TOP) / ROW))
+        /** The one in focus is kept third, where the row allows it: what's before it and after it both show. */
+        private fun offOf(i: Int): Float = ((i - 2) * (CARD + GAP)).coerceIn(0f, maxOf(0f, list.size * (CARD + GAP) - GAP + BIG - CARD - (LiveTheme.right() - LiveTheme.edge())))
+
+        private fun wide(i: Int): Float = season.measureText(name(seasons[i])) / k + 2 * PILL_PAD + if (seen(i)) 38 else 0
+
+        private fun seen(i: Int): Boolean = episodes.all { it.season != seasons[i] || done(it) }
+
+        private fun pill(snap: Boolean) {
+            var x = 0f
+            for (i in 0 until at) x += wide(i)
+            pillL.target = x
+            pillR.target = x + wide(at)
+            var all = x
+            for (i in at until seasons.size) all += wide(i)
+            val room = LiveTheme.right() - pills()
+            pillScroll.target = (x + wide(at) / 2 - room / 2).coerceIn(0f, maxOf(0f, all - room))
+            if (snap) for (s in arrayOf(pillL, pillR, pillScroll)) s.snap(s.target)
+        }
+
+        /** Where the seasons begin: after the heading. */
+        private fun pills(): Float = LiveTheme.edge() + head.measureText(heading()) / k + 40
+
+        private fun heading(): String = if (playing || logo != null) Ui.tr("Episódios", "Episodes") else play.name.let { if (it.length > 40) it.take(39) + "…" else it }
 
         override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
             k = w / 1920f
-            name = TextPaint(Ui.text(Ui.displaySemibold, 52 * k, -1))
-            season = Ui.text(Ui.medium, 30 * k, -1)
-            seasonOn = Ui.text(Ui.semibold, 30 * k, -1)
-            count = Ui.numbers(Ui.medium, 24 * k, -1)
-            count.textAlign = Paint.Align.RIGHT
-            title = Ui.text(Ui.semibold, 32 * k, -1)
-            meta = Ui.text(Ui.medium, 24 * k, -1)
+            head = Ui.text(Ui.displaySemibold, 48 * k, -1)
+            season = Ui.text(Ui.semibold, 26 * k, -1)
+            title = Ui.text(Ui.semibold, 28 * k, -1)
+            meta = Ui.text(Ui.medium, 24 * k, QUIET)
             number = Ui.numbers(Ui.semibold, 56 * k, -1)
             number.textAlign = Paint.Align.CENTER
-            story = TextPaint(Ui.text(Ui.regular, 24 * k, -1))
-            edge.shader = LinearGradient(0f, 0f, 0f, 1080 * k,
-                intArrayOf(0, 0, -1, -1, 0), floatArrayOf(0f, 36f / 1080, TOP / 1080, BOTTOM / 1080, 1f), Shader.TileMode.CLAMP)
+            clock = Ui.numbers(Ui.displaySemibold, 36 * k, -1)
+            clock.textAlign = Paint.Align.RIGHT
+            story = TextPaint(Ui.text(Ui.regular, 28 * k, -1))
+            shade = LinearGradient(0f, 0.12f * h, 0f, 0.8f * h, 0x000B0B0D, 0xF70B0B0D.toInt(), Shader.TileMode.CLAMP)
+            pill(true)
             changed()
         }
 
@@ -239,121 +258,96 @@ internal class VodPicker private constructor(
             val dt = if (last == 0L || now - last > 100) 1 / 60f else (now - last) / 1000f
             last = now
             var moving = appear.step(dt)
-            for (s in arrayOf(plate, scroll, rail, railScroll, seasonsOn, swap)) moving = s.step(dt) || moving
+            for (s in arrayOf(plate, scroll, pillL, pillR, pillScroll, seasonsOn, swap)) moving = s.step(dt) || moving
             Marquee.moving = false
             LiveTheme.overVideo {
                 val a = Ui.clamp(appear.value)
-                c.drawColor(Ui.alpha(SCRIM, a))
+                c.drawColor(Ui.alpha(SCRIM, a * 0.35f))
+                fill.color = Ui.alpha(-1, a)
+                fill.shader = shade
+                c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+                fill.shader = null
                 val whole = if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
-                c.translate(0f, (1 - a) * 24 * k)
+                clock.setShadowLayer(8 * k, 0f, 2 * k, 0xB3000000.toInt())
+                c.drawText(Ui.time(System.currentTimeMillis()), LiveTheme.right() * k, 92 * k, clock)
+                c.translate(0f, (1 - a) * 40 * k)
                 drawHead(c)
                 drawSeasons(c)
                 moving = drawEpisodes(c, now) || moving
+                drawStory(c)
                 c.restoreToCount(whole)
             }
             if (moving || Marquee.moving) postInvalidateOnAnimation()
         }
 
         private fun drawHead(c: Canvas) {
-            val b = logo
             val x = LiveTheme.edge() * k
-            if (b == null) {
-                Marquee.line(c, play.name, x, 170 * k, RAIL * k, name, k, true)
-                return
-            }
+            c.drawText(heading(), x, HEAD * k + Ui.halfCap(head), head)
+            val b = logo ?: return
             val s = minOf(LOGO_W * k / b.width, LOGO_H * k / b.height)
-            fill.shader = null
             fill.color = -1
             fill.colorFilter = if (logoDark) white else null
-            r.set(x, (HEAD - b.height * s / k) * k, x + b.width * s, HEAD * k)
+            r.set(x, (HEAD - 64) * k - b.height * s, x + b.width * s, (HEAD - 64) * k)
             c.drawBitmap(b, null, r, fill)
             fill.colorFilter = null
         }
 
         private fun drawSeasons(c: Canvas) {
-            val x = LiveTheme.edge() * k
-            val h = SEASON * k
-            val round = LiveTheme.button(h, LiveTheme.panelRound(14 * k))
+            val x0 = pills() * k
+            val h = PILL * k
+            val top = HEAD * k - h / 2
             val on = Ui.clamp(seasonsOn.value)
             c.save()
-            c.clipRect(0f, (RAIL_TOP - 8) * k, x + (RAIL + 20) * k, height.toFloat())
-            val top = RAIL_TOP * k - railScroll.value * h
-            // The season shown keeps a quiet plate while the focus is on its episodes.
-            if (seasons.size > 1) {
-                r.set(x, top + rail.value * h, x + RAIL * k, top + (rail.value + 1) * h)
-                fill.color = blend(REST, LiveTheme.tile, on)
-                c.drawRoundRect(r, round, round, fill)
-            }
-            val pad = if (seasons.size > 1) 28 * k else 0f
+            c.clipRect(x0 - 2 * k, top - 8 * k, width.toFloat(), top + h + 8 * k)
+            val from = x0 - pillScroll.value * k
+            r.set(from + pillL.value * k, top, from + pillR.value * k, top + h)
+            val round = LiveTheme.button(h, LiveTheme.panelRound(14 * k))
+            fill.color = blend(REST, LiveTheme.tile, on)
+            c.drawRoundRect(r, round, round, fill)
+            var x = from
             for (i in seasons.indices) {
-                val y = top + i * h
-                if (y > height || y + h < 0) continue
-                val near = Ui.clamp(1 - Math.abs(rail.value - i))
-                val p = if (i == at) seasonOn else season
-                val rest = if (i == at) -1 else QUIET
-                p.color = if (near > 0.5f && seasons.size > 1) LiveTheme.onTile(rest, on) else rest
-                val base = y + h / 2 + Ui.halfCap(p)
-                c.drawText(name(seasons[i]), x + pad, base, p)
-                val all = episodes.filter { it.season == seasons[i] }
-                val seen = all.count { done(it) }
-                val ink = if (near > 0.5f && seasons.size > 1) LiveTheme.onTile(QUIET, on) else QUIET
-                if (seen == all.size) Symbols.draw(context, c, "check", x + (RAIL - 40) * k, y + h / 2, 24 * k, ink)
-                else {
-                    count.color = ink
-                    c.drawText(if (seen > 0) "$seen/${all.size}" else all.size.toString(), x + (RAIL - 28) * k, y + h / 2 + Ui.halfCap(count), count)
+                val w = wide(i) * k
+                if (x + w > 0 && x < width) {
+                    val rest = if (i == at) -1 else QUIET
+                    season.color = if (i == at) LiveTheme.onTile(rest, on) else rest
+                    c.drawText(name(seasons[i]), x + PILL_PAD * k, top + h / 2 + Ui.halfCap(season), season)
+                    if (seen(i)) Symbols.draw(context, c, "check", x + w - (PILL_PAD + 10) * k, top + h / 2, 24 * k, season.color)
                 }
+                x += w
             }
             c.restore()
         }
 
         private fun drawEpisodes(c: Canvas, now: Long): Boolean {
-            val left = LIST * k
-            val right = LiveTheme.right() * k
-            val h = ROW * k
-            val gap = 8 * k
-            val round = LiveTheme.rowRound(k, 24f)
-            val on = 1 - Ui.clamp(seasonsOn.value)
-            val top = TOP * k - scroll.value * h
-            var moving = false
-            val layer = c.saveLayer(left - 8 * k, 0f, right + 8 * k, height.toFloat(), null)
             val come = Ui.clamp(swap.value)
-            c.translate((1 - come) * 36 * k, 0f)
-            r.set(left, top + plate.value * h + gap / 2, right, top + (plate.value + 1) * h - gap / 2)
-            fill.shader = null
-            fill.color = blend(0, LiveTheme.tile, on)
-            c.drawRoundRect(r, round, round, fill)
-            val first = Math.floor((-top / h).toDouble()).toInt().coerceAtLeast(0)
-            val end = Math.ceil(((height - top) / h).toDouble()).toInt().coerceAtMost(list.size)
-            for (i in first until end) {
-                val near = Ui.clamp(1 - Math.abs(plate.value - i)) * on
-                moving = drawEpisode(c, list[i], left, top + i * h + gap / 2, right, h - gap, if (near > 0.5f) near else 0f, round, i == focus && !onSeasons, now) || moving
+            val on = 1 - Ui.clamp(seasonsOn.value)
+            val save = if (come < 1f) c.saveLayerAlpha(0f, TOP * k - 60 * k, width.toFloat(), height.toFloat(), Math.round(255 * come)) else c.save()
+            c.translate((1 - come) * 60 * k, 0f)
+            var moving = false
+            // Those before the one in focus are at their own places; it's wider, so what follows makes room.
+            for (i in list.indices) {
+                val near = Ui.clamp(1 - Math.abs(plate.value - i))
+                val before = Ui.clamp(i - plate.value)      // how much of the wider one's share lies to its left
+                val x = (LiveTheme.edge() - scroll.value + i * (CARD + GAP) + before * (BIG - CARD)) * k
+                val w = (CARD + (BIG - CARD) * near) * k
+                if (x > width || x + w < -20 * k) continue
+                moving = drawEpisode(c, list[i], x, w, near, on, i == focus, now) || moving
             }
-            c.translate(-(1 - come) * 36 * k, 0f)
-            if (come < 1f) {      // the new season's, over the old one's place
-                fill.color = Ui.alpha(-1, come)
-                fill.xfermode = edge.xfermode
-                c.drawRect(left - 8 * k, 0f, right + 8 * k, height.toFloat(), fill)
-                fill.xfermode = null
-            }
-            c.drawRect(left - 8 * k, 0f, right + 8 * k, height.toFloat(), edge)
-            c.restoreToCount(layer)
+            c.restoreToCount(save)
             return moving
         }
 
-        /** `f`: how much the focus is on it. */
-        private fun drawEpisode(c: Canvas, e: VodEpisode, left: Float, y: Float, right: Float, h: Float, f: Float, rowRound: Float, reads: Boolean, now: Long): Boolean {
+        /** `near`: how much it's the one in focus; `on`: how much the focus is down here at all. */
+        private fun drawEpisode(c: Canvas, e: VodEpisode, x: Float, w: Float, near: Float, on: Float, reads: Boolean, now: Long): Boolean {
             val fact = fact(e)
             val seen = done(e)
             val p = place(e)
             val part = if (!seen && p != null && p.percent > 1) p.percent else 0
             var moving = false
-
-            // Its picture; its number until there is one.
-            val pad = 12 * k
-            val ph = h - 2 * pad
-            val pw = ph * 16 / 9
-            val round = maxOf(4 * k, rowRound - pad)
-            r.set(left + pad, y + pad, left + pad + pw, y + pad + ph)
+            val h = w * 9 / 16
+            val round = LiveTheme.rowRound(k, 20f)
+            r.set(x, TOP * k, x + w, TOP * k + h)
+            if (near > 0.01f) SoftShadow.draw(c, r, round, 40 * k * near, 16 * k * near, Ui.alpha(0xFF000000.toInt(), 0.5f * near))
             c.save()
             clip.rewind()
             clip.addRoundRect(r, round, round, Path.Direction.CW)
@@ -366,62 +360,59 @@ internal class VodPicker private constructor(
                 shown = if (Spring.still) 1f else Ui.clamp((now - came.getOrPut(url) { now }) / 220f)
                 if (shown < 1f) moving = true
             }
+            val cx = r.centerX()
+            val cy = r.centerY()
             if (shown < 1f) {
                 number.color = Ui.alpha(QUIET, 1 - shown)
-                c.drawText(e.number.toString(), r.centerX(), r.centerY() + Ui.halfCap(number), number)
+                c.drawText(e.number.toString(), cx, cy + Ui.halfCap(number), number)
             }
             if (b != null) {
-                val s = maxOf(pw / b.width, ph / b.height)
+                val s = maxOf(w / b.width, h / b.height)
                 fill.color = Ui.alpha(-1, shown)
-                r.set(r.centerX() - b.width * s / 2, r.centerY() - b.height * s / 2, r.centerX() + b.width * s / 2, r.centerY() + b.height * s / 2)
+                r.set(cx - b.width * s / 2, cy - b.height * s / 2, cx + b.width * s / 2, cy + b.height * s / 2)
                 c.drawBitmap(b, null, r, fill)
-                r.set(left + pad, y + pad, left + pad + pw, y + pad + ph)
+                r.set(x, TOP * k, x + w, TOP * k + h)
             }
             if (seen) {
-                fill.color = SEEN
-                c.drawRect(r, fill)
                 fill.color = 0xCC000000.toInt()
-                c.drawCircle(r.right - 32 * k, r.top + 32 * k, 20 * k, fill)
-                Symbols.draw(context, c, "check", r.right - 32 * k, r.top + 32 * k, 22 * k, -1)
+                c.drawCircle(r.right - 36 * k, r.bottom - 36 * k, 22 * k, fill)
+                Symbols.draw(context, c, "check", r.right - 36 * k, r.bottom - 36 * k, 26 * k, -1)
             } else if (part > 0) {
-                fill.color = 0x80000000.toInt()
-                c.drawRect(r.left, r.bottom - 8 * k, r.right, r.bottom, fill)
-                fill.color = LiveTheme.accent
-                c.drawRect(r.left, r.bottom - 8 * k, r.left + pw * part / 100f, r.bottom, fill)
+                fill.color = 0x66000000
+                c.drawRect(r.left, r.bottom - 44 * k, r.right, r.bottom, fill)
+                fill.color = 0x59F5F5F7
+                c.drawRoundRect(r.left + 20 * k, r.bottom - 26 * k, r.right - 20 * k, r.bottom - 18 * k, 4 * k, 4 * k, fill)
+                fill.color = -1
+                c.drawRoundRect(r.left + 20 * k, r.bottom - 26 * k, r.left + 20 * k + maxOf(8 * k, (w - 40 * k) * part / 100f), r.bottom - 18 * k, 4 * k, 4 * k, fill)
             }
             c.restore()
+            val f = near * on
+            if (f > 0.01f) {
+                ring.strokeWidth = 6 * k
+                ring.color = Ui.alpha(LiveTheme.tile, f)
+                r.inset(-3 * k, -3 * k)
+                c.drawRoundRect(r, round + 3 * k, round + 3 * k, ring)
+            }
 
-            // Its words, centred beside it.
-            val x = r.right + 32 * k
-            val room = right - 36 * k - x
-            val soft = blend(QUIET, LiveTheme.inkSoft(), f)
-            val text = story(e, fact, room.toInt())
+            var y = TOP * k + h + 48 * k
+            title.textSize = (28 + 4 * near) * k
+            title.color = -1
+            Marquee.line(c, e.number.toString() + ". " + title(e), x, y, w, title, k, reads && !onSeasons)
+            y += 38 * k
             val line = meta(e, fact, p, part)
-            val storyH = text?.let { it.height + 12 * k } ?: 0f
-            val metaH = if (line.isEmpty() && !isOn(e)) 0f else 38 * k
-            var base = y + (h - (Ui.cap(title) + metaH + storyH)) / 2 + Ui.cap(title)
-            title.color = LiveTheme.onTile(if (seen) SOFT else -1, f)
-            Marquee.line(c, e.number.toString() + ".  " + title(e), x, base, room, title, k, reads)
-            if (metaH > 0) {
-                base += metaH
-                var mx = x
-                if (isOn(e)) {
-                    val now0 = Ui.tr("A reproduzir", "Playing")
-                    meta.color = if (f > 0) LiveTheme.readable(LiveTheme.accent, LiveTheme.tile) else LiveTheme.readable(LiveTheme.accent, SCRIM or 0xFF000000.toInt())
-                    c.drawText(now0, mx, base, meta)
-                    mx += meta.measureText(now0)
-                }
-                meta.color = soft
-                c.drawText(if (mx > x && line.isNotEmpty()) "  ·  $line" else line, mx, base, meta)
-            }
-            if (text != null) {
-                story.color = soft
-                c.save()
-                c.translate(x, base + 14 * k)
-                text.draw(c)
-                c.restore()
-            }
+            val state = if (isOn(e)) Ui.tr("A reproduzir", "Playing") else if (seen) Ui.tr("Visto", "Watched") else ""
+            Marquee.line(c, if (state.isEmpty()) line else if (line.isEmpty()) state else "$state  ·  $line", x, y, w, meta, k, reads && !onSeasons)
             return moving
+        }
+
+        /** What happens in the one in focus, under them all. */
+        private fun drawStory(c: Canvas) {
+            val e = list.getOrNull(focus) ?: return
+            val l = story(e, fact(e), Math.round(1500 * k)) ?: return
+            c.save()
+            c.translate(LiveTheme.edge() * k, STORY * k)
+            l.draw(c)
+            c.restore()
         }
 
         private fun meta(e: VodEpisode, fact: VodSeason.Fact?, p: VodPlaces.Place?, part: Int): String {
@@ -431,7 +422,7 @@ internal class VodPicker private constructor(
             if (part > 0) out += if (length > 0) maxOf(1, length * (100 - part) / 100).toString() + Ui.tr(" min restantes", " min left") else "$part%"
             else if (mins > 0) out += mins.toString() + Ui.min()
             val d = day(fact?.date?.ifEmpty { null } ?: e.date)
-            if (d.isNotEmpty()) out += d
+            if (d.isNotEmpty() && part == 0 && !isOn(e) && !done(e)) out += d      // (after what's said of it there's no room)
             return out.joinToString("  ·  ")
         }
 
@@ -440,7 +431,7 @@ internal class VodPicker private constructor(
             if (t.isBlank() || w <= 0) return null
             return stories.getOrPut(e.ref) {
                 StaticLayout.Builder.obtain(t, 0, t.length, story, w).setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setLineSpacing(0f, 1.12f).setIncludePad(false).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).build()
+                    .setLineSpacing(0f, 1.18f).setIncludePad(false).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).build()
             }
         }
 
@@ -455,24 +446,21 @@ internal class VodPicker private constructor(
     }
 
     companion object {
-        private const val SCRIM = 0xEB0B0B0D.toInt()
-        private const val REST = 0x1FFFFFFF
+        private const val SCRIM = 0xFF0B0B0D.toInt()
+        private const val REST = 0x3DF5F5F7
         private const val BLANK = 0xFF26262A.toInt()
-        private const val SEEN = 0x73000000
-        private const val QUIET = 0xFFB3B3B8.toInt()
-        private const val SOFT = 0xFFD2D2D7.toInt()
-        /** In px of 1920: the left side's width, where the list starts, a row, and the list's first and last lines. */
-        private const val RAIL = 400f
-        private const val LIST = 560f
-        private const val ROW = 188f
-        private const val TOP = 72f
-        private const val BOTTOM = 1016f
-        private const val HEAD = 224f
-        private const val LOGO_W = 380f
-        private const val LOGO_H = 150f
-        private const val RAIL_TOP = 280f
-        private const val SEASON = 72f
-        private const val RAIL_ROWS = 10f
+        private const val QUIET = 0xFFD2D2D7.toInt()
+        /** In px of 1920: the heading's middle, the pictures' top, a card and the one in focus, the space between, the story's top. */
+        private const val HEAD = 474f
+        private const val TOP = 544f
+        private const val CARD = 340f
+        private const val BIG = 460f
+        private const val GAP = 28f
+        private const val STORY = 936f
+        private const val PILL = 64f
+        private const val PILL_PAD = 28f
+        private const val LOGO_W = 520f
+        private const val LOGO_H = 170f
 
         fun show(a: Activity, play: VodPlay, episodes: List<VodEpisode>, season: Int, playing: Boolean, cancel: () -> Unit = {}, picked: (VodEpisode) -> Unit) {
             val seasons = episodes.map { it.season }.distinct().sortedBy { if (it == 0) Int.MAX_VALUE else it }      // the specials last

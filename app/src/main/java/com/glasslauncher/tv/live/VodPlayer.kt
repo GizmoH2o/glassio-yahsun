@@ -97,6 +97,19 @@ internal class VodPlayer : Activity() {
     private var skips: List<VodSkip> = emptyList()
     /** Skipped by themselves already, or come into by hand: a button from then on. */
     private val handled = HashSet<VodSkip>()
+    /** Where the line is cut: VodSkips.parts. */
+    private var marks: List<Long> = emptyList()
+    fun parts(): List<Long> = marks
+
+    // The pictures while going along it: from the provider too, so only with a stream to spare.
+    private var address = ""
+    private var spare = false
+    private var peeksOff = false
+    private var peeks: VodPeeks? = null
+    fun peeks(): VodPeeks? {
+        if (peeksOff || !spare || address.isEmpty() || !ready || !VodCatalog.prefs(this).getBoolean("vodPeeks", true)) return null
+        return peeks ?: VodPeeks(address) { view.postInvalidate() }.also { peeks = it }
+    }
     private val autoplay get() = VodCatalog.prefs(this).getBoolean("vodAutoplay", true)
     private lateinit var still: VodStill
     private enum class Card { NONE, NEXT, ASKING }
@@ -105,6 +118,7 @@ internal class VodPlayer : Activity() {
     private var refused = false
     private var endHere = false
     private var cardUntil = 0L
+    private var cardFor = 0L
     private var nobodyAt = 0L
     private var over = false
     private var savedAt = 0L
@@ -188,10 +202,13 @@ internal class VodPlayer : Activity() {
     private fun letGo() {
         keep(true)
         token++
-        view.card.hide()
+        view.away()
         card = Card.NONE
         val p = player ?: return
         player = null
+        peeks?.close()
+        peeks = null
+        address = ""
         p.removeListener(listener)
         p.release()
         ready = false
@@ -216,6 +233,7 @@ internal class VodPlayer : Activity() {
         if (at < 0 && !again) {      // another title or episode
             skips = emptyList()
             handled.clear()
+            marks = emptyList()
             refused = false
             endHere = false
             over = false
@@ -223,6 +241,7 @@ internal class VodPlayer : Activity() {
             tries = 0
         }
         ranOut = false
+        small(false)
         // Loaded ahead: straight on to it, no opening. The same series, over the same one connection: nothing to look up again.
         ahead?.let { had ->
             if (at < 0 && had.p.key() == p.key() && had.p.copy == p.copy && inHand() >= VodPlay.START_MS) {
@@ -269,6 +288,7 @@ internal class VodPlayer : Activity() {
                 }
                 val found = resolve(known)
                 val place = if (at >= 0) null else VodPlaces.of(app, found.first)
+                spare = LiveStreams.spare(app)
                 main.post { if (mine == token) start(found.first, found.second, found.third, at, place) }
             } catch (e: Missing) {
                 main.post { if (mine == token) missing(e.episodes, at) }
@@ -343,6 +363,7 @@ internal class VodPlayer : Activity() {
             toldAt = 0
             toldDone = false
             watched = 0
+            later = 0
         }
         play = p
         episodes = all
@@ -354,6 +375,11 @@ internal class VodPlayer : Activity() {
             } else if (place.percent in 2 until VodPlay.FINISHED) pendingPercent = place.percent
         }
         val pl = player ?: create()
+        if (url != address) {
+            peeks?.close()
+            peeks = null
+            address = url
+        }
         frameRate.reset()
         stops = 0
         loader?.reserveMs = 0
@@ -430,7 +456,7 @@ internal class VodPlayer : Activity() {
         val spare = (Runtime.getRuntime().maxMemory() / 4).coerceIn(64L shl 20, 112L shl 20).toInt()
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(150_000, 180_000, VodPlay.START_MS, 3000)
             .setTargetBufferBytes(spare).setPrioritizeTimeOverSizeThresholds(false).build()
-        val p = ExoPlayer.Builder(this, LivePlayers.renderers(this))
+        val p = ExoPlayer.Builder(this, LivePlayers.renderers(this) { later })
             .setMediaSourceFactory(DefaultMediaSourceFactory(http)).setTrackSelector(tracks).setLoadControl(LiveOptions.Unstuck(load).also { it.holdMs = 60_000; loader = it }).build()
         player = p
         p.setAudioAttributes(SOUND, true)
@@ -506,6 +532,11 @@ internal class VodPlayer : Activity() {
                 player?.prepare()
                 return
             }
+            if (peeks?.open == true) {      // the second connection may be what it minds
+                AppLog.w("on demand: no more preview pictures")
+                peeks!!.close()
+                peeksOff = true
+            }
             val status = LivePlayers.httpStatus(e)
             AppLog.w("on demand: " + e.errorCodeName + if (status > 0) " (HTTP $status)" else "")      // never the address: it carries the login
             fail(VodPlay.Failure.of(status, e.errorCode), if (ready && pendingPercent == 0) position() else wantedAt)
@@ -517,7 +548,10 @@ internal class VodPlayer : Activity() {
             layoutVideo()
         }
 
-        override fun onTracksChanged(t: Tracks) = view.changed()
+        override fun onTracksChanged(t: Tracks) {
+            view.changed()
+            panel?.refresh()
+        }
 
         override fun onCues(cues: CueGroup) {
             view.captions(cues.cues.mapNotNull { it.text }.joinToString("\n"), cues.cues.mapNotNull { Live.picture(it) })
@@ -547,7 +581,7 @@ internal class VodPlayer : Activity() {
         if (resumedAt > 0) view.flash(Ui.tr("Continuando em ", "Resumed at ") + LiveView.clock(resumedAt))
         resumedAt = 0
         savedAt = SystemClock.uptimeMillis()
-        next()?.let { VodSeason.ask(this, play.tmdb, it.season) {} }      // its picture, for the card at the end
+        next()?.let { VodSeason.ask(this, play.tmdb, it.season) {} }      // its picture and story, for the page at the end
         if (skips.isNotEmpty() || length <= 0) return
         val mine = token
         val p = play
@@ -557,7 +591,11 @@ internal class VodPlayer : Activity() {
         io.execute {
             val l = VodSkips.find(p, length, anime)
             AppLog.w("on demand: marked: " + if (l.isEmpty()) "nothing" else l.joinToString { it.kind.name.lowercase() + " " + LiveView.clock(it.from) + "–" + LiveView.clock(it.end(length)) })
-            main.post { if (mine == token) skips = l.filter { it.kind in kinds } }
+            main.post {
+                if (mine != token) return@post
+                skips = l.filter { it.kind in kinds }
+                marks = VodSkips.parts(l, length)
+            }
         }
     }
 
@@ -631,10 +669,12 @@ internal class VodPlayer : Activity() {
         override fun onReceive(c: Context, i: Intent) {
             val streaming = player != null && player!!.playbackState != Player.STATE_IDLE
             if (i.getBooleanExtra(LiveStreams.EXTRA_ONLY, false)) {
-                if (streaming) resultCode = resultCode + 1
+                if (streaming) resultCode = resultCode + 1 + if (peeks?.open == true) 1 else 0
                 return
             }
             if (!streaming) return
+            peeks?.close()      // the pictures' connection goes first
+            peeksOff = true
             val it = try {
                 LiveSchedule.Item.of(JSONObject(i.getStringExtra(LiveStreams.EXTRA_ITEM) ?: "{}"))
             } catch (e: JSONException) {
@@ -684,7 +724,7 @@ internal class VodPlayer : Activity() {
         if (!ready) return
         for (s in skips) if (to >= s.from && to < s.end(length())) handled.add(s)      // gone there by hand: not skipped at once
         if (card != Card.NONE) {
-            view.card.hide()
+            view.away()
             card = Card.NONE
         }
         over = false
@@ -721,19 +761,24 @@ internal class VodPlayer : Activity() {
         val at = position()
         val length = length()
         if (length <= 0) return
+        if (!ranOut && p.isPlaying && at > length + 1000 && p.totalBufferedDuration < 500) {      // past its end, and it doesn't say so: some files on some TVs
+            AppLog.w("on demand: went past its end")
+            ended()
+            return
+        }
         if (card == Card.NEXT && cardUntil > 0) {
             if (!p.isPlaying) cardUntil += 500 else if (up >= cardUntil) {
                 goNext(true)
                 return
             }
-            view.card.left(Math.ceil((cardUntil - up) / 1000.0).toInt().coerceAtLeast(0))
+            view.page.left(Math.ceil((cardUntil - up) / 1000.0).toInt().coerceAtLeast(0))
         }
         val s = VodSkips.at(skips, at, length)
         val nx = next()
         if (nx != null && length - at < AHEAD) loadAhead()
         val ending = s != null && (s.kind == VodSkip.Kind.CREDITS || s.kind == VodSkip.Kind.PREVIEW) && VodSkips.over(skips, s, length)
         if (ending) over = true
-        if (nx != null && (ending || length - at <= NEAR_END)) {
+        if (nx != null && (ending || length - at <= NEAR_END) && !(view.up() && card == Card.NONE)) {      // (not over the bar in use)
             view.skip(null)
             // ("Are you still watching?" stops it: only once the story's over, at the credits or the very end.)
             if (card == Card.NONE && !refused && p.isPlaying && (ending || !autoplay || !still.ask())) offer(nx, ending, length - at, ending && VodSkips.mode(this, VodSkip.Kind.CREDITS, true) == VodSkips.AUTO)
@@ -762,16 +807,26 @@ internal class VodPlayer : Activity() {
     // MARK: - The next episode
 
     private fun offer(nx: VodEpisode, credits: Boolean, left: Long, now: Boolean) {
-        val label = VodPlay.label(nx.season, nx.number, nx.title)
-        val still0 = VodSeason.known(play.tmdb, nx.season)?.get(nx.number)?.still?.ifEmpty { null } ?: nx.picture
-        view.card.picture = if (still0.isEmpty()) null else ({ LiveLogos.get(this, still0) { view.postInvalidate() } })
+        val fact = VodSeason.known(play.tmdb, nx.season)?.get(nx.number)
+        val name = VodPlay.title(nx.title).ifEmpty { fact?.name.orEmpty() }.ifEmpty { Ui.tr("Episódio ", "Episode ") + nx.number }
+        val mins = fact?.minutes?.takeIf { it > 0 } ?: nx.minutes
+        val meta = listOfNotNull("S" + nx.season + " E" + nx.number, if (mins > 0) mins.toString() + Ui.min() else null,
+            if (mins > 0) Ui.tr("Termina às ", "Ends at ") + Ui.time(System.currentTimeMillis() + mins * 60_000L) else null).joinToString("  ·  ")
+        fun page(headline: String, yes: String, no: String, s: Int, go: () -> Unit, not: () -> Unit) {
+            view.hideBar()
+            small(true)
+            view.page.show(VodUpNext.About(headline, name, meta, fact?.plot?.ifEmpty { null } ?: nx.plot, yes, no), s, go) {
+                small(false)
+                not()
+            }
+            val mine = token
+            VodArt.still(this, fact?.still?.ifEmpty { null } ?: nx.picture) { b -> main.post { if (mine == token && view.page.showing()) view.page.picture = b } }
+        }
         if (autoplay && still.ask()) {
             card = Card.ASKING
             player?.playWhenReady = false
             nobodyAt = SystemClock.uptimeMillis() + NOBODY
-            view.card.ask(Ui.tr("Ainda está assistindo?", "Are you still watching?"), label, Ui.tr("Continuar assistindo", "Keep watching"), Ui.tr("Parar", "Stop"), -1,
-                Runnable { goNext(false) }, Runnable { finish() })
-            view.hideBar()
+            page(Ui.tr("Ainda está assistindo?", "Are you still watching?"), Ui.tr("Continuar assistindo", "Keep watching"), Ui.tr("Parar", "Stop"), -1, { goNext(false) }) { finish() }
             return
         }
         if (autoplay && now) {
@@ -780,28 +835,31 @@ internal class VodPlayer : Activity() {
         }
         card = Card.NEXT
         val s = if (credits) minOf(UP_NEXT_S, Math.max(1, (left / 1000).toInt())) else Math.max(1, (left / 1000).toInt())
-        cardUntil = if (autoplay) SystemClock.uptimeMillis() + s * 1000L else 0
-        val no = Runnable {
+        cardFor = s * 1000L
+        cardUntil = if (autoplay) SystemClock.uptimeMillis() + cardFor else 0
+        val no = {
             card = Card.NONE
             refused = true
             endHere = !credits
             nobodyAt = 0
             if (ranOut) finish()
         }
-        val go = Runnable { goNext(false) }
-        val yes = Ui.tr("Assistir", "Play now")
-        val not = if (credits) Ui.tr("Ver os créditos", "Watch credits") else Ui.tr("Agora não", "Not now")
-        if (autoplay) view.card.ask(Ui.tr("Próximo episódio em ", "Next episode in "), label, yes, not, s, go, no)
-        else view.card.ask(Ui.tr("A seguir", "Up next"), label, yes, not, -1, go, no)
+        // Where the credits aren't marked the story may still go on: a button in the corner, not the whole screen.
+        if (!credits) view.next({ goNext(false) }, no)
+        else page(if (autoplay) Ui.tr("Próximo episódio em ", "Next episode in ") else Ui.tr("A seguir", "Up next"),
+            Ui.tr("Assistir", "Play now"), if (ranOut) Ui.tr("Agora não", "Not now") else Ui.tr("Ver os créditos", "Watch credits"), if (autoplay) s else -1, { goNext(false) }, no)
         view.changed()
     }
+
+    /** How near the next one is to beginning by itself, 0..1; -1: it doesn't. */
+    fun nextShare(): Float = if (card != Card.NEXT || cardUntil <= 0 || cardFor <= 0) -1f else 1 - Ui.clamp((cardUntil - SystemClock.uptimeMillis()) / cardFor.toFloat())
 
     /** `alone`: nobody pressed anything for it. */
     fun goNext(alone: Boolean) {
         val nx = next() ?: return
         keep(true)
         if (alone) still.began() else still.pressed()
-        view.card.hide()
+        view.away()
         card = Card.NONE
         nobodyAt = 0
         view.skip(null)
@@ -819,7 +877,14 @@ internal class VodPlayer : Activity() {
         over = true
         ranOut = true
         keep(true)
-        if (card != Card.NONE) {      // the card's still asking: it waits, the stream let go
+        if (card == Card.NEXT && cardUntil == 0L && !view.page.showing()) {      // only the button: now there's room for the page
+            view.away()
+            card = Card.NONE
+            next()?.let { offer(it, true, 0, false) }
+            nobodyAt = SystemClock.uptimeMillis() + NOBODY
+            return
+        }
+        if (card != Card.NONE) {      // it's still asking: it waits, the stream let go
             if (nobodyAt == 0L) nobodyAt = SystemClock.uptimeMillis() + NOBODY
             if (card == Card.NEXT && cardUntil > 0) goNext(true)
             return
@@ -893,6 +958,15 @@ internal class VodPlayer : Activity() {
             root.post { layoutVideo() }
             return
         }
+        if (tiny) {      // the credits, in the corner of the next one's page
+            val k = sw / 1920f
+            val p = VodUpNext.place()
+            val w = (p[2] - p[0]) * k
+            val h = (p[3] - p[1]) * k
+            val z = minOf(w / aspect, h)
+            place(Math.round(z * aspect), Math.round(z), Math.round(p[0] * k + (w - z * aspect) / 2), Math.round(p[1] * k + (h - z) / 2))
+            return
+        }
         val mode = LiveOptions.aspect(this)
         var vw = sw
         var vh = Math.round(sw / aspect)
@@ -901,14 +975,25 @@ internal class VodPlayer : Activity() {
             vh = sh
             vw = Math.round(sh * aspect)
         }
+        place(vw, vh, (sw - vw) / 2, (sh - vh) / 2)
+    }
+
+    private fun place(w: Int, h: Int, left: Int, top: Int) {
         val lp = surface.layoutParams as FrameLayout.LayoutParams
-        if (lp.width == vw && lp.height == vh) return
-        lp.width = vw
-        lp.height = vh
+        if (lp.width == w && lp.height == h && lp.leftMargin == left && lp.topMargin == top) return
+        lp.width = w
+        lp.height = h
         lp.gravity = Gravity.TOP or Gravity.START
-        lp.leftMargin = (sw - vw) / 2
-        lp.topMargin = (sh - vh) / 2
+        lp.leftMargin = left
+        lp.topMargin = top
         surface.layoutParams = lp
+    }
+
+    private var tiny = false
+    private fun small(on: Boolean) {
+        if (tiny == on) return
+        tiny = on
+        layoutVideo()
     }
 
     /** Where the picture is (a subtitle that's a picture has its place in it). */
@@ -918,16 +1003,54 @@ internal class VodPlayer : Activity() {
         return floatArrayOf(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + lp.width).toFloat(), (lp.topMargin + lp.height).toFloat())
     }
 
-    fun pickAudio() {
-        val names = LivePlayers.names(player, C.TRACK_TYPE_AUDIO)
-        if (names.isEmpty()) view.flash(Ui.tr("Sem outra faixa de áudio", "No audio tracks"))
-        else choose(Ui.tr("Áudio", "Audio"), names, LivePlayers.selected(player, C.TRACK_TYPE_AUDIO), "volume") { select(C.TRACK_TYPE_AUDIO, it) }
+    /** The panel at the right, while one's up. */
+    private var panel: VodPanel? = null
+
+    private fun open(section: Int, make: () -> List<VodPanel.Section>) {
+        view.hideBar()
+        view.beside = true
+        panel = VodPanel(this, make).also {
+            it.begin(section)
+            it.setOnDismissListener {
+                panel = null
+                view.beside = false
+            }
+            it.show()
+        }
     }
 
-    fun pickSubtitles() {
-        val names = LivePlayers.names(player, C.TRACK_TYPE_TEXT)
-        if (names.isEmpty()) view.flash(Ui.tr("Este título não tem legendas", "This title has no subtitles"))
-        else choose(Ui.tr("Legendas", "Subtitles"), listOf(Ui.tr("Desligadas", "Off")) + names, LivePlayers.selected(player, C.TRACK_TYPE_TEXT) + 1, "captions") { select(C.TRACK_TYPE_TEXT, it - 1) }
+    /** The sound and the subtitles, beside the film; `words`: on the subtitles. */
+    fun pickTracks(words: Boolean) = open(if (words) 1 else 0) {
+        fun tracks(type: Int): List<VodPanel.Row> {
+            val on = LivePlayers.selected(player, type)
+            return LivePlayers.names(player, type).mapIndexed { i, n ->      // "English · 5.1": the sound at the right
+                VodPanel.Row(n.substringBefore(" · "), n.substringAfter(" · ", ""), i == on) { select(type, i) }
+            }
+        }
+        val texts = tracks(C.TRACK_TYPE_TEXT)
+        val sizes = LiveOptions.CC_SIZES.size
+        val size = LiveOptions.ccSize(this)
+        val out = arrayListOf(
+            VodPanel.Section(Ui.tr("Áudio", "Audio"), tracks(C.TRACK_TYPE_AUDIO), Ui.tr("Sem outra faixa de áudio", "No audio tracks")),
+            VodPanel.Section(Ui.tr("Legendas", "Subtitles"), if (texts.isEmpty()) texts else
+                listOf(VodPanel.Row(Ui.tr("Desligadas", "Off"), "", texts.none { it.on }) { select(C.TRACK_TYPE_TEXT, -1) }) + texts,
+                Ui.tr("Este título não tem legendas", "This title has no subtitles")))
+        if (texts.isNotEmpty()) out.add(VodPanel.Section(Ui.tr("Aparência", "How they look"), listOf(
+            VodPanel.Row(Ui.tr("Tamanho", "Size"), LiveOverlay.SIZES[size], turn = {
+                LiveOptions.setCaptions(this, (size + it + sizes) % sizes, LiveOptions.ccColor(this), LiveOptions.ccStyle(this))
+                view.captionsChanged()
+            }),
+            VodPanel.Row(Ui.tr("Sincronia", "Timing"), timing(later), turn = { shift(it) }))))
+        out
+    }
+
+    /** How much later the subtitles come than the file has them, ms: for what plays now. */
+    @Volatile private var later = 0L
+    private fun timing(ms: Long): String = if (ms == 0L) Ui.tr("Em sincronia", "In sync")
+        else String.format(Ui.locale(), "%.2f s ", Math.abs(ms) / 1000f) + if (ms > 0) Ui.tr("depois", "later") else Ui.tr("antes", "earlier")
+
+    private fun shift(dir: Int) {
+        later = (later + dir * 250L).coerceIn(-30_000L, 30_000L)
     }
 
     /** What the file is, as Live TV's badges (Settings › On demand › Stream badges); none with them off. */
@@ -937,31 +1060,33 @@ internal class VodPlayer : Activity() {
         return LiveStreamTags.of(p.videoFormat, p.audioFormat, frameRate.measured)
     }
 
-    fun pickPicture() = choose(Ui.tr("Imagem", "Picture"), listOf(Live.FIT, Live.ZOOM, Live.STRETCH).map { LiveOverlay.pictureName(it) }, LiveOptions.aspect(this), "tv") {
-        LiveOptions.setAspect(this, it)
-        layoutVideo()
+    fun pickPicture() = open(0) {
+        val now = LiveOptions.aspect(this)
+        listOf(VodPanel.Section(Ui.tr("Imagem", "Picture"), listOf(Live.FIT, Live.ZOOM, Live.STRETCH).map { m ->
+            VodPanel.Row(LiveOverlay.pictureName(m), "", m == now) {
+                LiveOptions.setAspect(this, m)
+                layoutVideo()
+            }
+        }))
     }
 
-    fun pickCopy() = choose(Ui.tr("Versão", "Version"), play.copies.mapIndexed { i, e -> (i + 1).toString() + "  ·  " + e.name + if (e.ext.isEmpty()) "" else "  ·  " + e.ext.uppercase() }, play.copy, "swap") {
-        if (it != play.copy) {
-            keep(true)
-            open(play.withCopy(it), position())
-            skips = emptyList()
-        }
+    /** Which of the provider's files of it. */
+    fun pickCopy() = open(0) {
+        listOf(VodPanel.Section(Ui.tr("Versão", "Version"), play.copies.mapIndexed { i, e ->
+            VodPanel.Row((i + 1).toString() + ". " + e.name, e.ext.uppercase(), i == play.copy, closes = true) {
+                if (i != play.copy) {
+                    keep(true)
+                    open(play.withCopy(i), position())
+                    skips = emptyList()
+                }
+            }
+        }))
     }
 
     fun pickEpisode() {
         view.hideBar()      // (it would show through)
+        keep(false)
         VodPicker.show(this, play, episodes, play.season, true) { if (it.season != play.season || it.number != play.episode) go(it) }
-    }
-
-    private fun choose(title: String, names: List<String>, now: Int, icon: String, picked: (Int) -> Unit) {
-        LiveSheet.menu(this).setTitle(title).setIcons(*Array(names.size) { icon })
-            .setSingleChoiceItems(names.toTypedArray(), now, DialogInterface.OnClickListener { d, i ->
-                d.dismiss()
-                picked(i)
-                view.changed()
-            }).asList().show()
     }
 
     /** Remembered as Live TV's are: the language, subtitles on or off. */

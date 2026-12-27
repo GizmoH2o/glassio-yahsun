@@ -33,6 +33,15 @@ internal class VodArt(@JvmField val back: Bitmap?, @JvmField val logo: Bitmap?, 
             if (back.isNotEmpty()) io.execute { picture(app, back, 1280, 720)?.let { got(it, null, false) } }
         }
 
+        /** An episode's still for the whole screen (TMDB's at a bigger size); [got] on a background thread, only when there's one. */
+        fun still(c: Context, url: String, got: (Bitmap) -> Unit) {
+            val app = c.applicationContext
+            if (url.isNotEmpty()) io.execute { picture(app, big(url), 1280, 720)?.let(got) }
+        }
+
+        /** Pure. */
+        fun big(url: String): String = if (url.startsWith("https://image.tmdb.org/")) url.replace("/t/p/w500/", "/t/p/w1280/") else url
+
         private fun picture(c: Context, url: String, w: Int, h: Int): Bitmap? = try {
             val dir = File(c.cacheDir, "vod-art")
             val f = File(dir, Integer.toHexString(url.hashCode()) + ".img")

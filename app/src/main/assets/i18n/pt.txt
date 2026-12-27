@@ -2157,6 +2157,8 @@ Where you stopped and what you finished on demand, in the accounts you're signed
 Play the next episode	Reproduzir o próximo episódio
 Preload the next episode	Pré-carregar o próximo episódio
 Its beginning loads once this one's file is all in, so it starts sooner	O começo carrega quando este já está todo carregado: começa mais rápido
+Preview pictures	Imagens de prévia
+What's there, as you go along a film with ◀ ▶. It takes a second stream from your provider, so it's only for accounts with one to spare	O que há em cada ponto ao percorrer um filme com ◀ ▶. Usa um segundo sinal do seu provedor: só em contas com um sobrando
 Stream badges	Selos do sinal
 The resolution, frame rate, video format and sound of what's playing, over its title	A resolução, os quadros por segundo, o formato do vídeo e o som do que está passando, acima do título
 By itself as one ends. Off: it asks first	Sozinho quando um termina. Desligado: pergunta antes

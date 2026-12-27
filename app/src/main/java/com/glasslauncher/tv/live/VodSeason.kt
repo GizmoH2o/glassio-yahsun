@@ -46,7 +46,7 @@ internal object VodSeason {
             val e = a!!.optJSONObject(i) ?: continue
             val still = text(e, "still_path")
             out[e.optInt("episode_number", -1)] = Fact(text(e, "name"), text(e, "overview"), e.optInt("runtime"),
-                if (still.isEmpty()) "" else "https://image.tmdb.org/t/p/w300$still", text(e, "air_date"))
+                if (still.isEmpty()) "" else "https://image.tmdb.org/t/p/w500$still", text(e, "air_date"))
         }
         return out
     }

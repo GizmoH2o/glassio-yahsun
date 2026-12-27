@@ -66,7 +66,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         const val TRAY_SOURCE = 2
         const val TRAY_PICTURE = 3
         const val TRAY_SLEEP = 4
-        private val SIZES = arrayOf("S", "M", "L", "XL")
+        val SIZES = arrayOf("S", "M", "L", "XL")
 
         const val BAR_DEFAULT = 1 shl START_OVER or (1 shl RECORD) or (1 shl AUDIO) or (1 shl SOURCE) or (1 shl LAST) or (1 shl MATCH)
 

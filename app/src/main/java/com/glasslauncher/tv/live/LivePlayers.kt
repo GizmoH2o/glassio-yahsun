@@ -3,6 +3,7 @@
 package com.glasslauncher.tv.live
 
 import android.content.Context
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Display
 import androidx.media3.common.C
@@ -14,16 +15,19 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.ForwardingRenderer
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.text.TextOutput
 import java.util.Locale
 
 /** What Live TV's player and the one for what's on demand share. */
 internal object LivePlayers {
-    /** Audio passthrough off: Dolby and DTS are decoded here (as if the TV took only PCM) rather than sent on. */
+    /** Audio passthrough off: Dolby and DTS are decoded here (as if the TV took only PCM) rather than sent on. `later`: how much later the subtitles come, ms. */
     @JvmStatic
-    fun renderers(c: Context): DefaultRenderersFactory {
+    fun renderers(c: Context, later: (() -> Long)? = null): DefaultRenderersFactory {
         val passthrough = LiveOptions.passthrough(c)
         return object : DefaultRenderersFactory(c) {
             override fun buildAudioSink(c: Context, floatOutput: Boolean, playbackParams: Boolean): AudioSink? {
@@ -31,7 +35,22 @@ internal object LivePlayers {
                 return DefaultAudioSink.Builder(c).setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
                     .setEnableFloatOutput(floatOutput).setEnableAudioTrackPlaybackParams(playbackParams).build()
             }
+
+            override fun buildTextRenderers(c: Context, output: TextOutput, looper: Looper, mode: Int, out: ArrayList<Renderer>) {
+                val from = out.size
+                super.buildTextRenderers(c, output, looper, mode, out)
+                if (later != null) for (i in from until out.size) out[i] = Later(out[i], later)
+            }
         }.setEnableDecoderFallback(true)
+    }
+
+    /** Subtitles `by` ms later than the file has them (earlier: below 0): they're shown as if it were that much sooner. */
+    private class Later(own: Renderer, private val by: () -> Long) : ForwardingRenderer(own) {
+        private fun at(us: Long): Long = us - by() * 1000
+        override fun render(positionUs: Long, elapsedUs: Long) = super.render(at(positionUs), elapsedUs)
+        override fun getDurationToProgressUs(positionUs: Long, elapsedUs: Long): Long = super.getDurationToProgressUs(at(positionUs), elapsedUs)
+        /** The film ends when it ends, whatever words are still to come. */
+        override fun isEnded(): Boolean = super.isEnded() || hasReadStreamToEnd()
     }
 
     /** The HTTP status the server answered with, when that's what failed (else 0). */

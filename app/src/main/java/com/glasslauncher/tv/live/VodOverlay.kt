@@ -17,9 +17,11 @@ import android.view.KeyEvent
 import android.view.View
 
 /**
- * What's over a film or an episode on demand, in the player's look (LiveOverlay): the title, its line and round buttons,
- * a bar with the time gone and left; the button that skips an opening, a recap or the credits; the next episode's card;
- * the subtitles. OK pauses and brings the bar, ◀ ▶ move along it, ▼ ▲ go between it, the buttons and the skip.
+ * What's over a film or an episode on demand: its logo or name, what it is, the time gone and left on a line that's cut
+ * where the recap, the opening and the credits are, and under it buttons with their names; the button that skips an
+ * opening, a recap or the credits; the next episode's page (VodUpNext); the subtitles. OK pauses and brings it all.
+ * ◀ ▶ once: ten seconds; more, or held: along the film, with pictures of what's there (VodPeeks), till OK or a moment's
+ * wait plays from there, and Back returns. ▼ ▲ go between the skip, the line and the buttons.
  * Measurements in a 1920×1080 space (k = width / 1920).
  */
 internal class VodOverlay(private val live: VodPlayer) : View(live) {
@@ -27,16 +29,30 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val STAY_MS = 5000L
         /** The skip button by itself: this long, then only with the bar. */
         const val SKIP_MS = 10_000L
-        const val TITLE_Y = 780f
-        const val SUB_Y = 832f
-        /** What the file is, over the title (its middle). */
-        const val TAGS_Y = 684f
-        const val BAR_Y = 950f
-        const val ROUND = 76f
+        /** From the bottom up: the buttons' top, the line's middle, what it is (its middle), where the logo or name ends. */
+        const val ROW_Y = 940f
+        const val BUTTON = 76f
         const val GAP = 16f
-        const val SKIP_H = 76f
-        const val SKIP_Y = 800f
-        const val SKIP_HIGH = 640f
+        const val PAD = 32f
+        const val BAR_Y = 880f
+        const val SUB_Y = 802f
+        const val NAME_Y = 764f
+        const val NAME_W = 620f
+        const val NAME_H = 150f
+        const val SKIP_H = 88f
+        const val SKIP_Y = 940f
+        const val SKIP_HIGH = 764f
+        /** Going along: the picture there and those beside it, their feet, and the space between. */
+        const val PEEK_W = 560f
+        const val SIDE_W = 300f
+        const val PEEK_Y = 750f
+        const val SIDE_Y = 774f
+        const val PEEK_GAP = 24f
+        const val HINT_Y = 976f
+        /** One press goes there soon, a few a little later; further along the film there's time to look. */
+        const val SOON_MS = 700L
+        const val NEAR_MS = 1600L
+        const val LOOK_MS = 3500L
         const val WHITE = 0xFFF5F5F7.toInt()
         const val INK = 0xFF1C1C1E.toInt()
         const val SKIP = 0
@@ -44,7 +60,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val LINE = 2
         /** The opening: how faint the logo is where it isn't full yet, and the soft edge of the full part. */
         /** How far the darker middle behind the logo reaches: past the sides, so no edge shows. */
-        private const val POOL = 1250f
+        const val POOL = 1250f
         const val FAINT = 0.28f
         const val EDGE = 70f
         const val LOGO_W = 760f
@@ -53,19 +69,18 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val FADE_MS = 420f
     }
 
-    private enum class Button(val icon: String) { START("start_over"), NEXT("next"), EPISODES("list"), AUDIO("volume"), SUBTITLES("captions"), PICTURE("tv"), VERSION("swap") }
+    private enum class Button(val icon: String) { EPISODES("list"), TRACKS("captions"), NEXT("next"), START("start_over"), PICTURE("tv"), VERSION("swap") }
 
     private fun name(b: Button): String = when (b) {
-        Button.START -> Ui.tr("Começar do início", "Start over")
-        Button.NEXT -> Ui.tr("Próximo episódio", "Next episode")
         Button.EPISODES -> Ui.tr("Episódios", "Episodes")
-        Button.AUDIO -> Ui.tr("Áudio", "Audio")
-        Button.SUBTITLES -> Ui.tr("Legendas", "Subtitles")
+        Button.TRACKS -> Ui.tr("Áudio e legendas", "Audio and subtitles")
+        Button.NEXT -> Ui.tr("Próximo episódio", "Next episode")
+        Button.START -> Ui.tr("Começar do início", "Start over")
         Button.PICTURE -> Ui.tr("Imagem", "Picture")
         Button.VERSION -> Ui.tr("Versão", "Version")
     }
 
-    val card = LiveNextCard(this)
+    val page = VodUpNext(this)
     private val flash = LiveFlash(this)
     private val captions = LiveCaptions(live)
     private var buttons: List<Button> = emptyList()
@@ -76,7 +91,10 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private var lastKey = 0L
     private var frame = 0L
     private val appear = Spring.enter()
-    private val focusX = Spring.select()
+    /** The focused button's sides, and how far the row has gone along when it's longer than the screen. */
+    private val focusL = Spring.select()
+    private val focusR = Spring.select()
+    private val along = Spring.scroll()
     private val skipIn = Spring.enter()
     private val skipY = Spring.select(SKIP_Y)
 
@@ -100,14 +118,33 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     /** Skips on their way: from where, to where; -1 for none. */
     private var target = -1L
     private var from = 0L
+    private var wentAt = 0L
     private var run = 0
     private var runDir = 0
+    private var presses = 0
+    private var stepBy = 10_000L
+    /** Only the line is up, for a skip: not the name and the buttons. */
+    private var lean = false
+    /** How much of what's for going along is there, rather than the name and the buttons; the pictures' own way in, and along. */
+    private val browse = Spring.enter()
+    private val strip = Spring.enter()
+    private val slide = Spring.select()
 
     private var skip: VodSkip? = null
     private var undo = false
     private var skipAt = 0L
     private var drawnSkip = ""
     private var skipPressed = false
+    /** The next episode's button, near an end whose credits aren't marked: what it does, and what Back on it does. */
+    private var nextGo: (() -> Unit)? = null
+    private var nextNo: () -> Unit = {}
+    /** A panel is up at the right: the subtitles keep clear of it. */
+    var beside = false
+        set(on) {
+            field = on
+            layout = null
+            invalidate()
+        }
 
     private var words = ""
     private var layout: StaticLayout? = null
@@ -116,9 +153,11 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private lateinit var title: Paint
     private lateinit var meta: Paint
     private lateinit var small: Paint
+    private lateinit var hint: Paint
+    private lateinit var label: Paint
+    private lateinit var there: Paint
     private lateinit var times: Paint
     private lateinit var clock: Paint
-    private lateinit var bubble: Paint
     private lateinit var skipText: Paint
     private lateinit var center: Paint
     private lateinit var centerTitle: Paint
@@ -141,14 +180,16 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         LiveTheme.overVideo {
             title = shadowed(Ui.text(Ui.displaySemibold, 72 * k, WHITE), 10f, 0xB3000000.toInt())
             title.letterSpacing = 0.008f
-            meta = shadowed(Ui.text(Ui.medium, 30 * k, -1), 7f)
+            meta = shadowed(Ui.text(Ui.medium, 32 * k, -1), 7f)
             small = shadowed(Ui.text(Ui.medium, 26 * k, -1), 7f)
             small.textAlign = Paint.Align.CENTER
-            times = shadowed(Ui.numbers(Ui.semibold, 26 * k, -1), 7f)
-            clock = shadowed(Ui.numbers(Ui.displaySemibold, 46 * k, WHITE), 8f)
+            times = shadowed(Ui.numbers(Ui.semibold, 28 * k, -1), 7f)
+            clock = shadowed(Ui.numbers(Ui.displaySemibold, 36 * k, WHITE), 8f)
             clock.textAlign = Paint.Align.RIGHT
-            bubble = Ui.text(Ui.semibold, 26 * k, INK)
-            skipText = Ui.text(Ui.semibold, 30 * k, WHITE)
+            hint = shadowed(Ui.text(Ui.medium, 26 * k, WHITE), 7f)
+            label = Ui.text(Ui.semibold, 28 * k, WHITE)
+            there = shadowed(Ui.numbers(Ui.displaySemibold, 44 * k, WHITE), 8f)
+            skipText = Ui.text(Ui.semibold, 32 * k, WHITE)
             center = Ui.text(Ui.medium, 30 * k, 0xCCF5F5F7.toInt())
             center.textAlign = Paint.Align.CENTER
             centerTitle = Ui.text(Ui.displaySemibold, 56 * k, WHITE)
@@ -158,11 +199,12 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             line.strokeJoin = Paint.Join.ROUND
             topShade = LinearGradient(0f, 0f, 0f, 240 * k, 0xD9000000.toInt(), 0, Shader.TileMode.CLAMP)
             val base = LiveTheme.bg and 0x00FFFFFF
-            bottomShade = LinearGradient(0f, 540 * k, 0f, h.toFloat(), intArrayOf(base, 0xD9000000.toInt() or base, 0xF5000000.toInt() or base),
+            bottomShade = LinearGradient(0f, 420 * k, 0f, h.toFloat(), intArrayOf(base, 0xD9000000.toInt() or base, 0xF5000000.toInt() or base),
                 floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
         }
         layout = null
         captions.changed()
+        aim(true)
     }
 
     private fun shadowed(p: Paint, blur: Float, color: Int = 0xCC000000.toInt()): Paint {
@@ -180,8 +222,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         silent = false
         message = ""
         retry = false
-        target = -1
-        removeCallbacks(go)
+        stop()
         captions("", emptyList())
         LiveSpeech.say(this, live.play.name + if (live.play.tv) ", " + VodPlay.label(live.play.season, live.play.episode, live.play.episodeTitle) else "")
         changed()
@@ -192,11 +233,19 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         silent = false
         message = ""
         retry = false
-        target = -1
-        removeCallbacks(go)
+        stop()
         captions("", emptyList())
         LiveSpeech.say(this, VodPlay.label(live.play.season, live.play.episode, live.play.episodeTitle))
         changed()
+    }
+
+    /** Not going along any more, wherever it was. */
+    private fun stop() {
+        target = -1
+        presses = 0
+        lean = false
+        removeCallbacks(go)
+        live.peeks()?.want(emptyList())
     }
 
     /** Its first picture's there: the logo fills up and it all goes. */
@@ -266,27 +315,39 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     fun changed() {
         val at = buttons.getOrNull(focus)
         val b = ArrayList<Button>()
-        b.add(Button.START)
-        if (live.next() != null) b.add(Button.NEXT)
         if (live.episodes.size > 1) b.add(Button.EPISODES)
-        b.add(Button.AUDIO)
-        b.add(Button.SUBTITLES)
+        b.add(Button.TRACKS)
+        if (live.next() != null) b.add(Button.NEXT)
+        b.add(Button.START)
         b.add(Button.PICTURE)
         if (live.play.copies.size > 1) b.add(Button.VERSION)
         if (b != buttons) {
             buttons = b
             focus = maxOf(0, b.indexOf(at))
-            focusX.snap(x(focus))
+            aim(true)
         }
         invalidate()
     }
 
     fun up(): Boolean = showing
 
+    /** The subtitles' look was changed. */
+    fun captionsChanged() {
+        captions.changed()
+        layout = null
+        invalidate()
+    }
+
     fun hideBar() {
         showing = false
         appear.target = 0f
         invalidate()
+    }
+
+    /** The next one's page or button goes. */
+    fun away() {
+        page.hide()
+        next(null)
     }
 
     /** What can be skipped now, null for nothing. */
@@ -323,9 +384,38 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             else if (live.play.tv) Ui.tr("Pular encerramento", "Skip outro") else Ui.tr("Pular créditos", "Skip credits")
     }
 
-    private fun skipShown(): Boolean = skip != null && !card.showing() && !curtain && (showing && !undo || SystemClock.uptimeMillis() - skipAt < SKIP_MS)
+    /** The next episode, as a button: `go` when it's pressed, `no` when Back puts it away; null: none. */
+    fun next(go: (() -> Unit)?, no: () -> Unit = {}) {
+        if (go == null && nextGo == null) return
+        if (go != null) {
+            undo = false
+            skip = null
+            drawnSkip = Ui.tr("Próximo episódio", "Next episode")
+            LiveSpeech.say(this, drawnSkip)
+        } else if (row == SKIP) row = LINE
+        nextGo = go
+        nextNo = no
+        invalidate()
+    }
+
+    private fun skipShown(): Boolean = !page.showing() && !curtain && target < 0 && !(lean && showing) &&
+        (nextGo != null || skip != null && (showing && !undo || SystemClock.uptimeMillis() - skipAt < SKIP_MS))
+
+    /** How far along the button's line is: the stretch it skips, the seconds till it goes by itself. -1: no line. */
+    private fun skipShare(): Float {
+        if (nextGo != null) return live.nextShare()
+        val s = skip ?: return -1f
+        if (undo) return Ui.clamp((SystemClock.uptimeMillis() - skipAt) / SKIP_MS.toFloat())
+        val end = s.end(live.length())
+        return if (end <= s.from) -1f else Ui.clamp((live.position() - s.from) / (end - s.from).toFloat())
+    }
 
     private fun pressSkip() {
+        nextGo?.let {
+            next(null)
+            it()
+            return
+        }
         val s = skip ?: return
         if (undo) {
             undo = false
@@ -341,9 +431,12 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         if (!showing) {
             row = on
             if (on == BUTTONS) focus = 0
-            focusX.snap(x(focus))
+            aim(true)
+            browse.snap(0f)
         }
+        lean = false
         showing = true
+        live.peeks()?.warm()
         appear.target = 1f
         lastKey = SystemClock.uptimeMillis()
         invalidate()
@@ -359,13 +452,25 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         if (code == KeyEvent.KEYCODE_BACK) {
             if (!down) {
-                if (showing) hideBar()
-                else if (card.showing()) card.back()
-                else live.leave()
+                if (target >= 0) {      // back to where it was
+                    val was = lean
+                    stop()
+                    if (was) hideBar() else show(LINE)
+                } else if (lean && SystemClock.uptimeMillis() - wentAt < 2500) {      // it had just gone there
+                    wentAt = 0
+                    hideBar()
+                    live.seek(from)
+                } else if (showing) hideBar()
+                else if (page.showing()) page.back()
+                else if (nextGo != null) {
+                    val no = nextNo
+                    next(null)
+                    no()
+                } else live.leave()
             }
             return true
         }
-        if (!showing && card.key(e)) return true
+        if (page.showing() || !showing) if (page.key(e)) return true
         val once = down && e.repeatCount == 0
         when (code) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_HEADSETHOOK -> {
@@ -379,8 +484,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { if (once) live.seek(0); return true }
             KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD -> { if (down) step(-1, e.repeatCount); return true }
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD -> { if (down) step(1, e.repeatCount); return true }
-            KeyEvent.KEYCODE_CAPTIONS -> { if (once) live.pickSubtitles(); return true }
-            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { if (once) live.pickAudio(); return true }
+            KeyEvent.KEYCODE_CAPTIONS -> { if (once) live.pickTracks(true); return true }
+            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { if (once) live.pickTracks(false); return true }
         }
         if (!ok && code !in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return false
         if (!down) return true
@@ -396,14 +501,27 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
                 ok -> toggle()
                 code == KeyEvent.KEYCODE_DPAD_LEFT -> step(-1, e.repeatCount)
                 code == KeyEvent.KEYCODE_DPAD_RIGHT -> step(1, e.repeatCount)
-                else -> show(BUTTONS)
+                code == KeyEvent.KEYCODE_DPAD_DOWN -> show(BUTTONS)
+                else -> show(LINE)
             }
             return true
         }
         lastKey = SystemClock.uptimeMillis()
+        if (ok && target >= 0) {
+            if (once) {
+                removeCallbacks(go)
+                go.run()
+                live.pause(false)
+            }
+            return true
+        }
+        if (lean && !ok && code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (target < 0) show(LINE)
+            return true
+        }
         when (code) {
-            KeyEvent.KEYCODE_DPAD_UP -> if (row == LINE) toButtons() else if (row == BUTTONS && skipShown()) { row = SKIP; LiveSpeech.say(this, drawnSkip) }
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (row == SKIP) toButtons() else row = LINE
+            KeyEvent.KEYCODE_DPAD_UP -> if (target >= 0) {} else if (row == BUTTONS) row = LINE else if (row == LINE && skipShown()) { row = SKIP; LiveSpeech.say(this, drawnSkip) }
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (target >= 0) {} else if (row == SKIP) row = LINE else if (row == LINE) toButtons()
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 val dir = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
                 if (row == LINE) step(dir, e.repeatCount)
@@ -411,7 +529,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
                     val to = (focus + dir).coerceIn(buttons.indices)
                     if (to != focus) {
                         focus = to
-                        focusX.target = x(to)
+                        aim(false)
                         LiveSpeech.say(this, name(buttons[to]))
                     }
                 }
@@ -428,7 +546,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     private fun toButtons() {
         row = BUTTONS
-        focusX.snap(x(focus))
+        aim(true)
         LiveSpeech.say(this, name(buttons[focus]))
     }
 
@@ -448,36 +566,90 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             Button.START -> { live.seek(0); live.pause(false) }
             Button.NEXT -> live.goNext(false)
             Button.EPISODES -> live.pickEpisode()
-            Button.AUDIO -> live.pickAudio()
-            Button.SUBTITLES -> live.pickSubtitles()
+            Button.TRACKS -> live.pickTracks(true)
             Button.PICTURE -> live.pickPicture()
             Button.VERSION -> live.pickCopy()
         }
     }
 
-    /** ◀ ▶: presses add up, and it goes there when they stop. */
+    /** ◀ ▶: presses add up, and it goes there when they stop: soon after one, later along the film. */
     private fun step(dir: Int, repeat: Int) {
         if (!live.started()) return
-        show(LINE)
+        if (!showing || lean) {
+            if (!showing) {
+                browse.snap(1f)
+                row = LINE
+            }
+            lean = true
+            showing = true
+            appear.target = 1f
+        }
         row = LINE
+        lastKey = SystemClock.uptimeMillis()
         run = if (repeat > 0 && dir == runDir) run + 1 else 0
         runDir = dir
-        if (target < 0) from = live.position()
-        target = VodPlay.target(if (target >= 0) target else from, dir * VodPlay.step(run), live.length())
+        if (target < 0) {
+            from = live.position()
+            presses = if (live.loading()) 1 else 0      // still on its way there: these are more of the same
+        }
+        presses++
+        stepBy = VodPlay.step(run)
+        val was = if (target >= 0) target else from
+        target = VodPlay.target(was, dir * stepBy, live.length())
+        val moved = (target - was) / stepBy.toFloat()
+        // (held down the pictures only follow: a slide begun anew at each repeat would lag behind)
+        if (strip.value > 0.5f) slide.value = (slide.value + moved).coerceIn(-1.5f, 1.5f)
         removeCallbacks(go)
-        postDelayed(go, 500)
+        postDelayed(go, if (presses < 2) SOON_MS else if (Math.abs(target - from) <= 60_000) NEAR_MS else LOOK_MS)
+        if (looking()) ask() else live.peeks()?.warm()
         invalidate()
+    }
+
+    /** Along the film, not one skip: the pictures and what the buttons do. */
+    private fun looking(): Boolean = target >= 0 && presses > 1
+
+    /** The time `i` pictures from the one it's at; -1: before its beginning or past its end. */
+    private fun time(i: Int): Long {
+        val t = target + i * stepBy
+        return if (t < 0 || t > live.length()) -1 else t
+    }
+
+    private fun ask() {
+        live.peeks()?.want(intArrayOf(0, runDir, -runDir, 2 * runDir, -2 * runDir).map { time(it) }.filter { it >= 0 })
     }
 
     private val go = Runnable {
         val to = target
         target = -1
-        if (to >= 0) live.seek(to)
+        presses = 0
+        if (lean) lastKey = SystemClock.uptimeMillis() - STAY_MS + 1500      // the line stays a moment, then goes
+        live.peeks()?.want(emptyList())
+        if (to >= 0) {
+            wentAt = SystemClock.uptimeMillis()
+            live.seek(to)
+        }
+        invalidate()
     }
 
     // MARK: - Drawing
 
-    private fun x(i: Int): Float = LiveTheme.right() - (buttons.size - i) * (ROUND + GAP) + GAP
+    private fun wide(i: Int): Float = label.measureText(name(buttons[i])) / k + 2 * PAD + 50
+    /** Where button `i` begins, before the row has gone along. */
+    private fun x(i: Int): Float {
+        var x = LiveTheme.edge()
+        for (n in 0 until i) x += wide(n) + GAP
+        return x
+    }
+
+    private fun aim(snap: Boolean) {
+        if (!::label.isInitialized || buttons.isEmpty()) return
+        val l = x(focus)
+        focusL.target = l
+        focusR.target = l + wide(focus)
+        val end = x(buttons.size) - GAP
+        along.target = ((l + focusR.target) / 2 - 960).coerceIn(0f, maxOf(0f, end - LiveTheme.right()))
+        if (snap) for (s in arrayOf(focusL, focusR, along)) s.snap(s.target)
+    }
 
     override fun onDraw(c: Canvas) = LiveTheme.overVideo { drawAll(c) }
 
@@ -490,41 +662,47 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         val s = skipShown()
         if (undo && up - skipAt >= SKIP_MS) { undo = false; skip = null }
         if (row == SKIP && !s) row = LINE
+        if (lean && target < 0 && live.paused()) lean = false      // paused it stays, all of it
+        browse.target = if (target >= 0 || lean) 1f else 0f
+        val pictures = looking() && live.peeks()?.over == false
+        strip.target = if (pictures) 1f else 0f
+        slide.target = 0f
         skipIn.target = if (s) 1f else 0f
-        skipY.target = if (showing) SKIP_HIGH else SKIP_Y
+        skipY.target = if (showing && !lean) SKIP_HIGH else SKIP_Y
         if (skipIn.value < 0.01f) skipY.snap(skipY.target)
         Marquee.moving = false
-        var moving = appear.step(dt) or focusX.step(dt) or skipIn.step(dt) or skipY.step(dt)
+        var moving = false
+        for (n in arrayOf(appear, focusL, focusR, along, skipIn, skipY, browse, strip, slide)) moving = n.step(dt) || moving
         if (!curtain) {
             if (veil > 0f) veil = maxOf(0f, veil - dt * 1000 / FADE_MS)
-            drawCaptions(c)
+            if (!page.showing()) drawCaptions(c)
         }
         if (veil > 0f) {
             drawOpening(c, dt)
             moving = true
         }
         if (message.isNotEmpty()) drawMessage(c)
-        else if (live.loading() && !silent && !curtain && veil <= 0f) {
+        else if (live.loading() && !silent && !curtain && veil <= 0f && !looking()) {
             line.strokeWidth = 6 * k
             line.color = 0xE6FFFFFF.toInt()
-            Ui.spinner(c, width / 2f, 540 * k, 34 * k, up % 1000 / 1000f, line)
+            Ui.spinner(c, middle(), 540 * k, 34 * k, up % 1000 / 1000f, line)
             val slowly = live.slowly()
             if (slowly.isNotEmpty()) {
                 small.color = -1
-                c.drawText(slowly, width / 2f, 628 * k, small)
+                c.drawText(slowly, middle(), 628 * k, small)
             }
             moving = true
         }
         val a = Ui.clamp(appear.value)
-        if (a > 0.004f) drawBar(c, a)
+        if (page.draw(c, k, dt, back)) moving = true
+        if (a > 0.004f && !page.showing()) drawBar(c, a)
         if (skipIn.value > 0.004f) drawSkip(c, Ui.clamp(skipIn.value))
-        card.draw(c, k, showing)
         if (flash.draw(c, k, width)) moving = true
         if (moving || Marquee.moving) postInvalidateOnAnimation()
         else {
             frame = 0
             if (showing) postInvalidateDelayed(if (live.paused()) 1000 else 250)
-            else if (s) postInvalidateDelayed(maxOf(50, SKIP_MS - (up - skipAt)))
+            else if (s) postInvalidateDelayed(100)      // its line goes on
         }
     }
 
@@ -608,8 +786,12 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         if (retry) c.drawText(Ui.tr("OK tenta de novo  ·  Voltar sai", "OK tries again  ·  Back leaves"), width / 2f, 600 * k, center)
     }
 
+    /** The middle of what a panel leaves free. */
+    private fun middle(): Float = if (beside) (1920 - VodPanel.EDGE - VodPanel.WIDE) / 2 * k else width / 2f
+
     private fun drawCaptions(c: Canvas) {
-        val floor = if (showing) (if (skipShown()) 580 else 660) * k else height - 64 * k
+        val cx = middle()
+        val floor = if (!showing) height - 64 * k else if (lean || target >= 0) (if (looking() && strip.target > 0) 400 else 770) * k else 570 * k
         if (pictures.isNotEmpty()) {
             val scale = LiveOptions.CC_SIZES[LiveOptions.ccSize(live)] / LiveOptions.CC_SIZES[1]
             val at = LiveSubtitlePlace.places(pictures.map { it.part }, live.videoPlace(), width.toFloat(), height.toFloat(), scale, if (showing) floor else height.toFloat())
@@ -619,8 +801,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             }
         }
         if (words.isEmpty()) return
-        val l = layout ?: captions.layout(words, k).also { layout = it }
-        captions.draw(c, l, width / 2f, floor, k)
+        val l = layout ?: captions.layout(words, k, if (beside) 1080f else 1400f).also { layout = it }
+        captions.draw(c, l, cx, floor, k)
     }
 
     private fun drawBar(c: Canvas, a: Float) {
@@ -629,74 +811,179 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         fill.shader = topShade
         c.drawRect(0f, 0f, width.toFloat(), 240 * k, fill)
         fill.shader = bottomShade
-        c.drawRect(0f, 540 * k, width.toFloat(), height.toFloat(), fill)
+        c.drawRect(0f, 420 * k, width.toFloat(), height.toFloat(), fill)
         fill.shader = null
+        val b = Ui.clamp(browse.value)
+        val g = Ui.clamp(strip.value)
+        if (g > 0f) c.drawColor(Ui.alpha(0xFF000000.toInt(), 0.45f * g))
         val now = System.currentTimeMillis()
-        val left = LiveTheme.edge()
-        val right = LiveTheme.right()
-        c.drawText(Ui.time(now), right * k, 92 * k, clock)
-        c.translate(0f, (1 - a) * (1 - a) * 60 * k)
-
-        val p = live.play
+        val right = LiveTheme.right() * k
         val length = live.length()
         val at = if (target >= 0) from else live.position()
         val shown = if (target >= 0) target else at
-        val room = x(0) - 40 - left
-        LiveBadge.row(c, live.badges(), left * k, TAGS_Y * k, x(0) * k, 38 * k, WHITE, k)
-        Marquee.line(c, p.name, left * k, TITLE_Y * k, room * k, title, k, true, this)
-        val sub = StringBuilder(if (p.tv) VodPlay.label(p.season, p.episode, p.episodeTitle) else if (p.year > 0) p.year.toString() else "")
+        c.drawText(Ui.time(now), right, 92 * k, clock)
         if (length > 0) {
-            if (sub.isNotEmpty()) sub.append("  ·  ")
-            if (live.paused()) sub.append(Ui.tr("Pausado", "Paused")).append("  ·  ")
-            sub.append(Ui.tr("Termina às ", "Ends ")).append(Ui.time(now + length - shown))
+            small.textAlign = Paint.Align.RIGHT
+            c.drawText(Ui.tr("Termina às ", "Ends at ") + Ui.time(now + length - shown), right, 130 * k, small)
+            small.textAlign = Paint.Align.CENTER
         }
-        Marquee.line(c, sub.toString(), left * k, SUB_Y * k, room * k, meta, k, true, this)
-        drawButtons(c)
+        c.translate(0f, (1 - a) * (1 - a) * 60 * k)
+        if (b < 0.996f) {
+            val own = c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), Math.round(255 * (1 - b)))
+            drawName(c)
+            drawButtons(c)
+            c.restoreToCount(own)
+        }
+        drawLine(c, at, length)
+        if (g > 0.004f) drawStrip(c, g)
+        if (looking()) drawHints(c)
+        c.restoreToCount(save)
+    }
 
-        // The time gone, the line, the time left.
-        val side = times.measureText(if (length >= 3600_000L) "−0:00:00" else "−00:00") + 28 * k
+    /** Its logo (its name, when it has none), and what it is with the file's badges. */
+    private fun drawName(c: Canvas) {
+        val p = live.play
+        val x = LiveTheme.edge() * k
+        val room = (if (skipShown()) 1180 else 1500) * k
+        val b = logo
+        if (b != null) {
+            val z = minOf(NAME_W * k / b.width, NAME_H * k / b.height)
+            r.set(x, NAME_Y * k - b.height * z, x + b.width * z, NAME_Y * k)
+            fill.color = -1
+            fill.colorFilter = if (logoDark) white else null
+            c.drawBitmap(b, null, r, fill)
+            fill.colorFilter = null
+        } else Marquee.line(c, p.name, x, (NAME_Y - 12) * k, room, title, k, true, this)
+        val sub = if (p.tv) VodPlay.label(p.season, p.episode, p.episodeTitle) else if (p.year > 0) p.year.toString() else ""
+        var bx = x
+        if (sub.isNotEmpty()) bx += Marquee.line(c, sub, x, SUB_Y * k + Ui.halfCap(meta), room * 0.7f, meta, k, true, this) + 24 * k
+        LiveBadge.row(c, live.badges(), bx, SUB_Y * k, x + room, 38 * k, WHITE, k)
+    }
+
+    /** Playing or paused, the time gone, the line and the time left. */
+    private fun drawLine(c: Canvas, at: Long, length: Long) {
+        val left = LiveTheme.edge() * k
+        val right = LiveTheme.right() * k
         val y = BAR_Y * k
+        fill.color = WHITE
+        if (live.paused()) Symbols.draw(context, c, "play", left + 20 * k, y, 40 * k, WHITE)
+        else for (i in 0..1) {
+            r.set(left + (7 + 17 * i) * k, y - 16 * k, left + (16 + 17 * i) * k, y + 16 * k)
+            c.drawRoundRect(r, 3 * k, 3 * k, fill)
+        }
+        val shown = if (target >= 0) target else at
+        val side = times.measureText(if (length >= 3600_000L) "−0:00:00" else "−00:00")
         times.textAlign = Paint.Align.LEFT
-        c.drawText(LiveView.clock(shown), left * k, y + Ui.halfCap(times), times)
+        c.drawText(LiveView.clock(at), left + 64 * k, y + Ui.halfCap(times), times)
         times.textAlign = Paint.Align.RIGHT
-        c.drawText("−" + LiveView.clock(maxOf(0, length - shown)), right * k, y + Ui.halfCap(times), times)
-        val l = left * k + side
-        val e = right * k - side
+        c.drawText("−" + LiveView.clock(maxOf(0, length - shown)), right, y + Ui.halfCap(times), times)
+        val l = left + 64 * k + side + 28 * k
+        val e = right - side - 36 * k
         fun px(ms: Long): Float = l + (e - l) * if (length > 0) Ui.clamp(ms / length.toFloat()) else 0f
         val on = row == LINE
         val half = (if (on) 6 else 5) * k
-        fill.color = 0x42F5F5F7
-        c.drawRoundRect(l, y - half, e, y + half, half, half, fill)
         val end = px(at)
-        fill.color = LiveTheme.text
-        c.drawRoundRect(l, y - half, maxOf(l + 2 * half, end), y + half, half, half, fill)
-        if (target >= 0) {
-            fill.color = 0x80F5F5F7.toInt()
-            c.drawRect(minOf(end, px(target)), y - half, maxOf(end, px(target)), y + half, fill)
+        val to = px(shown)
+        val parts = live.parts()
+        for (i in 0 until maxOf(1, parts.size - 1)) {      // each stretch of it, a little apart
+            val a = if (parts.size < 2) l else px(parts[i]) + if (i > 0) 3 * k else 0f
+            val z = if (parts.size < 2) e else px(parts[i + 1]) - if (i < parts.size - 2) 3 * k else 0f
+            r.set(a, y - half, z, y + half)
+            fill.color = 0x4DF5F5F7
+            c.drawRoundRect(r, half, half, fill)
+            fun upTo(x: Float, color: Int, from: Float = a) {
+                if (x <= maxOf(a, from) || from >= z) return
+                c.save()
+                c.clipRect(maxOf(a, from), y - half, minOf(x, z), y + half)
+                fill.color = color
+                c.drawRoundRect(r, half, half, fill)
+                c.restore()
+            }
+            upTo(minOf(end, to), WHITE)
+            if (target >= 0) upTo(maxOf(end, to), 0x8CF5F5F7.toInt(), minOf(end, to))
+        }
+        if (on) {
+            fill.color = 0x4DF5F5F7
+            c.drawCircle(to, y, 30 * k, fill)
         }
         fill.color = WHITE
-        val thumb = (if (on) 16 else 11) * k
-        r.set(end - thumb, y - thumb, end + thumb, y + thumb)
-        if (on) SoftShadow.draw(c, r, thumb, 24 * k, 8 * k, 0x80000000.toInt())
-        c.drawCircle(end, y, thumb, fill)
-        if (target >= 0) {
-            val tx = px(target)
-            fill.color = INK
-            c.drawCircle(tx, y, 16 * k, fill)
-            line.strokeWidth = 4 * k
-            line.color = WHITE
-            c.drawCircle(tx, y, 16 * k, line)
-            val t = LiveView.clock(target) + "  ·  " + LiveCatchup.skipLabel(target, from)
-            val w = bubble.measureText(t) + 40 * k
-            val bx = maxOf(l, minOf(e - w, tx - w / 2))
-            r.set(bx, y - 92 * k, bx + w, y - 40 * k)
-            fill.color = LiveTheme.tile
-            val rr = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
-            c.drawRoundRect(r, rr, rr, fill)
-            bubble.color = LiveTheme.ink
-            c.drawText(t, bx + 20 * k, r.centerY() + Ui.halfCap(bubble), bubble)
+        c.drawCircle(to, y, (if (on) 20 else 11) * k, fill)
+        // Without pictures the time there is over the line, where it is.
+        if (target >= 0 && strip.value < 0.5f && strip.target == 0f) drawThere(c, to, y - 56 * k, l, e)
+    }
+
+    /** "23:50 +3 min", its middle at `x`, kept between `l` and `e`. */
+    private fun drawThere(c: Canvas, x: Float, base: Float, l: Float, e: Float) {
+        val t = LiveView.clock(target)
+        val by = LiveCatchup.skipLabel(target, from)
+        val w = there.measureText(t) + 14 * k + hint.measureText(by)
+        val at = (x - w / 2).coerceIn(l, maxOf(l, e - w))
+        c.drawText(t, at, base, there)
+        c.drawText(by, at + there.measureText(t) + 14 * k, base, hint)
+    }
+
+    /** What's there and beside it, a step apart; the one in the middle bigger, its time under it. */
+    private fun drawStrip(c: Canvas, a: Float) {
+        val peeks = live.peeks() ?: return
+        val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), Math.round(255 * a)) else c.save()
+        c.translate(0f, (1 - a) * 40 * k)
+        for (i in intArrayOf(-3, 3, -2, 2, -1, 1, 0)) {
+            val t = if (target >= 0) time(i) else -1
+            if (t < 0) continue
+            val f = i + slide.value
+            val far = Math.abs(f)
+            val near = Ui.clamp(1 - far)
+            val w = SIDE_W + (PEEK_W - SIDE_W) * near
+            val h = w * 9 / 16
+            val first = (PEEK_W + SIDE_W) / 2 + PEEK_GAP
+            val cx = 960 + Math.signum(f) * if (far <= 1) first * far else first + (SIDE_W + PEEK_GAP) * (far - 1)
+            if (cx + w / 2 < 0 || cx - w / 2 > 1920) continue
+            val foot = SIDE_Y + (PEEK_Y - SIDE_Y) * near
+            r.set((cx - w / 2) * k, (foot - h) * k, (cx + w / 2) * k, foot * k)
+            val round = LiveTheme.rowRound(k, 20f)
+            if (near > 0.01f) SoftShadow.draw(c, r, round, 48 * k * near, 16 * k * near, Ui.alpha(0xFF000000.toInt(), 0.6f * near))
+            val b = peeks.at(t)
+            c.save()
+            path.rewind()
+            path.addRoundRect(r, round, round, Path.Direction.CW)
+            c.clipPath(path)
+            c.drawColor(0xFF26262A.toInt())
+            if (b != null) {
+                val z = minOf(r.width() / b.width, r.height() / b.height)      // all of it: a wide film keeps its bars
+                val px = r.centerX()
+                val py = r.centerY()
+                fill.color = -1
+                c.drawColor(0xFF000000.toInt())
+                r.set(px - b.width * z / 2, py - b.height * z / 2, px + b.width * z / 2, py + b.height * z / 2)
+                c.drawBitmap(b, null, r, fill)
+                r.set((cx - w / 2) * k, (foot - h) * k, (cx + w / 2) * k, foot * k)
+            }
+            if (near < 1f) c.drawColor(Ui.alpha(0xFF000000.toInt(), 0.28f * (1 - near)))
+            c.restore()
+            if (near > 0.01f) {
+                line.strokeWidth = 6 * k
+                line.color = Ui.alpha(LiveTheme.tile, near)
+                r.inset(-3 * k, -3 * k)
+                c.drawRoundRect(r, round + 3 * k, round + 3 * k, line)
+            }
+            if (i != 0) {
+                hint.textAlign = Paint.Align.CENTER
+                c.drawText(LiveView.clock(t), cx * k, (SIDE_Y + 36) * k, hint)
+                hint.textAlign = Paint.Align.LEFT
+            }
         }
+        if (target >= 0) drawThere(c, width / 2f, (PEEK_Y + 60) * k, 0f, width.toFloat())
         c.restoreToCount(save)
+    }
+
+    private fun drawHints(c: Canvas) {
+        val y = HINT_Y * k
+        c.drawText(Ui.tr("OK reproduz daqui", "OK plays from here"), LiveTheme.edge() * k, y, hint)
+        hint.textAlign = Paint.Align.CENTER
+        c.drawText(Ui.tr("Segure ◀ ▶ para ir mais rápido", "Hold ◀ ▶ to go faster"), width / 2f, y, hint)
+        hint.textAlign = Paint.Align.RIGHT
+        c.drawText(Ui.tr("Voltar retorna a ", "Back returns to ") + LiveView.clock(from), LiveTheme.right() * k, y, hint)
+        hint.textAlign = Paint.Align.LEFT
     }
 
     private fun plate(c: Canvas, round: Float) {
@@ -708,35 +995,30 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     }
 
     private fun drawButtons(c: Canvas) {
-        val cy = (TITLE_Y - 18) * k
-        val rad = ROUND / 2 * k
-        if (row == BUTTONS) {
-            val fx = focusX.value * k
-            r.set(fx - 4 * k, cy - rad - 4 * k, fx + ROUND * k + 4 * k, cy + rad + 4 * k)
-            fill.color = LiveTheme.tile
-            SoftShadow.draw(c, r, rad + 4 * k, 24 * k, 8 * k, 0x80000000.toInt())
-        }
+        val h = BUTTON * k
+        val top = ROW_Y * k
+        val round = LiveTheme.button(h, LiveTheme.panelRound(16 * k))
+        c.save()
+        c.translate(-along.value * k, 0f)
         for (i in buttons.indices) {
-            val bx = x(i) * k
-            r.set(bx, cy - rad, bx + 2 * rad, cy + rad)
-            if (!(row == BUTTONS && i == focus)) plate(c, rad)
+            r.set(x(i) * k, top, (x(i) + wide(i)) * k, top + h)
+            if (!(row == BUTTONS && i == focus)) plate(c, round)
         }
         if (row == BUTTONS) {
-            val fx = focusX.value * k
-            r.set(fx - 4 * k, cy - rad - 4 * k, fx + ROUND * k + 4 * k, cy + rad + 4 * k)
+            r.set(focusL.value * k, top, focusR.value * k, top + h)
+            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
             fill.color = LiveTheme.tile
-            c.drawRoundRect(r, rad + 4 * k, rad + 4 * k, fill)
+            c.drawRoundRect(r, round, round, fill)
         }
         for (i in buttons.indices) {
-            val on = row == BUTTONS && i == focus && Math.abs(focusX.value - x(i)) < 40
-            val mid = (x(i) + ROUND / 2) * k
-            icon(c, buttons[i].icon, mid, cy, if (on) LiveTheme.ink else WHITE)
-            if (on) {
-                val label = name(buttons[i])
-                val half = small.measureText(label) / 2
-                c.drawText(label, minOf(mid, LiveTheme.right() * k - half), cy + rad + 40 * k, small)
-            }
+            val l = x(i)
+            val on = row == BUTTONS && i == focus && Math.abs(focusL.value - l) < 60
+            val ink = if (on) LiveTheme.ink else WHITE
+            icon(c, buttons[i].icon, (l + PAD + 17) * k, top + h / 2, ink)
+            label.color = ink
+            c.drawText(name(buttons[i]), (l + PAD + 50) * k, top + h / 2 + Ui.halfCap(label), label)
         }
+        c.restore()
     }
 
     /** "next" is a triangle and a bar, drawn here: the symbols have none. */
@@ -761,10 +1043,10 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         c.drawRoundRect(r, 2 * k, 2 * k, fill)
     }
 
-    /** The button at the right: OK presses it while the bar's away; with the bar, ▲ goes to it. */
+    /** The button at the right, how far along it is in a line at its foot: OK presses it while the bar's away; with the bar, ▲ goes to it. */
     private fun drawSkip(c: Canvas, a: Float) {
         val on = !showing || row == SKIP
-        val pad = 32 * k
+        val pad = 40 * k
         val tw = skipText.measureText(drawnSkip)
         val w = tw + 2 * pad + 44 * k
         val cy = skipY.value * k
@@ -779,7 +1061,15 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             c.drawRoundRect(r, round, round, fill)
         } else plate(c, round)
         skipText.color = if (on) LiveTheme.ink else WHITE
-        val tx = r.left + pad
+        val share = skipShare()
+        if (share >= 0) {
+            r.set(r.left + pad, r.bottom - 17 * k, r.right - pad, r.bottom - 11 * k)
+            fill.color = Ui.alpha(if (on) LiveTheme.ink else WHITE, 0.24f)
+            c.drawRoundRect(r, 3 * k, 3 * k, fill)
+            fill.color = if (on) LiveTheme.ink else WHITE
+            c.drawRoundRect(r.left, r.top, r.left + maxOf(6 * k, r.width() * share), r.bottom, 3 * k, 3 * k, fill)
+        }
+        val tx = right - w + pad
         c.drawText(drawnSkip, tx, cy + Ui.halfCap(skipText), skipText)
         val ink = skipText.color
         if (undo) Symbols.draw(context, c, "start_over", tx + tw + 30 * k, cy, 30 * k, ink) else icon(c, "next", tx + tw + 30 * k, cy, ink)
