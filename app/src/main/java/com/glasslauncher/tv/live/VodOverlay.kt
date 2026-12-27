@@ -29,6 +29,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val SKIP_MS = 10_000L
         const val TITLE_Y = 780f
         const val SUB_Y = 832f
+        /** What the file is, over the title (its middle). */
+        const val TAGS_Y = 684f
         const val BAR_Y = 950f
         const val ROUND = 76f
         const val GAP = 16f
@@ -640,6 +642,9 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         val at = if (target >= 0) from else live.position()
         val shown = if (target >= 0) target else at
         val room = x(0) - 40 - left
+        val tags = live.streamTags()
+        if (LiveOptions.streamBadgePictures(live)) LiveBadgeArt.row(live, c, tags, left * k, TAGS_Y * k, x(0) * k, 36 * k, k) { postInvalidate() }
+        else if (tags.isNotEmpty()) c.drawText(LiveBadgeArt.words(tags).joinToString("  ·  "), left * k, TAGS_Y * k + Ui.halfCap(meta), meta)
         Marquee.line(c, p.name, left * k, TITLE_Y * k, room * k, title, k, true, this)
         val sub = StringBuilder(if (p.tv) VodPlay.label(p.season, p.episode, p.episodeTitle) else if (p.year > 0) p.year.toString() else "")
         if (length > 0) {

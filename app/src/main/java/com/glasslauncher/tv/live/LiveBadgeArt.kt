@@ -7,6 +7,9 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -17,6 +20,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.util.Locale
 import kotlin.math.max
 
 /**
@@ -177,7 +181,60 @@ internal object LiveBadgeArt {
     fun channelsId(count: Int): String =
         if (count >= 8) "ch-71" else if (count >= 7) "ch-61" else if (count >= 6) "ch-51" else if (count == 2) "ch-20" else ""
 
+    /** What a stream is, as tags: its video and sound as the player has them, the frame rate counted when it says none. */
+    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+    fun tags(v: Format?, a: Format?, measured: Float): MutableList<Tag> {
+        val out: MutableList<Tag> = ArrayList()
+        if (v != null && v.height > 0) {
+            // (A film wider than 16:9 has its black bars cut off: 1920x800 is 1080p, 3840x1600 4K.)
+            val short = Math.min(v.height, if (v.width > 0) v.width else v.height)
+            val lines = Math.max(short, Math.max(v.height, v.width) * 9 / 16)
+            out.add(Tag(resolutionId(lines),
+                if (lines >= 2000) "4K" else if (lines >= 1400) "1440p" else if (lines >= 1000) "1080p" else if (lines >= 700) "720p" else "SD"))
+            // The video's frame rate: the stream's own, else counted.
+            val fps = if (v.frameRate > 0) v.frameRate else measured
+            if (fps > 0) out.add(Tag("", (if (Math.abs(fps - Math.round(fps)) < 0.05f) Math.round(fps).toString()
+            else String.format(Locale.ROOT, "%.2f", fps)) + " FPS"))
+            if (MimeTypes.VIDEO_H265 == v.sampleMimeType) out.add(Tag(videoId(v.sampleMimeType), "HEVC"))
+            else if (MimeTypes.VIDEO_H264 == v.sampleMimeType) out.add(Tag(videoId(v.sampleMimeType), "H.264"))
+            else if (MimeTypes.VIDEO_AV1 == v.sampleMimeType) out.add(Tag(videoId(v.sampleMimeType), "AV1"))
+            if (MimeTypes.VIDEO_DOLBY_VISION == v.sampleMimeType) out.add(Tag("a-dv", "Dolby Vision"))
+            else if (v.colorInfo != null && v.colorInfo!!.colorTransfer == C.COLOR_TRANSFER_ST2084) out.add(Tag("v-hdr10", "HDR10"))
+            else if (v.colorInfo != null && v.colorInfo!!.colorTransfer == C.COLOR_TRANSFER_HLG) out.add(Tag("v-hlg", "HLG"))
+        }
+        if (a != null) {
+            val sound = audioId(a.sampleMimeType)
+            if (MimeTypes.AUDIO_E_AC3_JOC == a.sampleMimeType) out.add(Tag(sound, "Atmos"))
+            else if (MimeTypes.AUDIO_AC3 == a.sampleMimeType || MimeTypes.AUDIO_E_AC3 == a.sampleMimeType) out.add(Tag(sound, "Dolby"))
+            else if (!sound.isEmpty()) out.add(Tag(sound, ""))       // AAC and the rest: a picture only (no words before)
+            val ch = channelsId(a.channelCount)
+            if (a.channelCount >= 8) out.add(Tag(ch, "7.1"))
+            else if (a.channelCount >= 6) out.add(Tag(ch, "5.1"))
+            else if (a.channelCount == 2) out.add(Tag(ch, "Stereo"))
+        }
+        return out
+    }
+
+    /** The tags in words, those that have any. */
+    fun words(tags: List<Tag>): MutableList<String> = tags.mapNotNullTo(ArrayList()) { t -> t.words?.takeIf { it.isNotEmpty() } }
+
     // MARK: - Drawing
+
+    /**
+     * The tags along a line, `h` tall with their middle at `mid`, from x: those that fit before `right`, in order. One
+     * with no picture (the frame rate), or not here yet, is its words on the same tag.
+     */
+    fun row(c: Context, canvas: Canvas, tags: List<Tag>, x: Float, mid: Float, right: Float, h: Float, k: Float, loaded: Runnable) {
+        var bx = x
+        for (t in tags) {
+            var w = width(c, t, h, k, loaded)
+            if (w < 0 && t.words.isNullOrEmpty()) continue
+            if (w < 0) w = wordsWidth(t.words, h)
+            if (bx + w > right) break
+            if (draw(c, canvas, t, bx, mid, h, k, loaded) < 0) wordsTag(c, canvas, t.words, bx, mid, h, k)
+            bx += w + 12 * k
+        }
+    }
 
     /** The drawing's paints, made the first time it draws (not when the set is read: that runs off Android too, in tests). */
     private object Pens {

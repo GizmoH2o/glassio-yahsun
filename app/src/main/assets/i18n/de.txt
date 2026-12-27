@@ -2158,6 +2158,8 @@ Where you stopped and what you finished on demand, in the accounts you're signed
 Play the next episode	Nächste Folge abspielen
 Preload the next episode	Nächste Folge vorladen
 Its beginning loads once this one's file is all in, so it starts sooner	Ihr Anfang lädt, sobald diese Folge ganz geladen ist: Sie startet schneller
+Stream badges	Stream-Abzeichen
+The resolution, frame rate, video format and sound of what's playing, over its title	Auflösung, Bildrate, Videoformat und Ton der Wiedergabe, über dem Titel
 By itself as one ends. Off: it asks first	Von selbst, wenn eine endet. Aus: es wird erst gefragt
 Are you still watching?	Schaust du noch?
 Asked after this many episodes in a row with no button pressed	Gefragt nach so vielen Folgen ohne Tastendruck

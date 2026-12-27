@@ -318,18 +318,30 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         titleStack.add(item)
         onScreen(Screen.Title)
     }
+    val screenHere by androidx.compose.runtime.rememberUpdatedState(screen)
     val closeTitle: () -> Unit = {
         if (titleStack.size > 1) titleStack.removeAt(titleStack.lastIndex)
+        // Back to Live TV: the page stays until that's over it (closed first, Home showed for a moment on the way).
+        else if (titleBack == "leaving") Unit
+        else if (titleBack == "live" && com.glasslauncher.tv.live.HomeApps.toLive(ctx)) {
+            titleBack = "leaving"
+            scope.launch {
+                delay(Handover.COVER_MS)
+                if (titleBack != "leaving") return@launch
+                titleBack = ""
+                if (screenHere != Screen.Title) return@launch
+                titleStack.clear()
+                if (titleFrom == Screen.Home) restoreFocus++
+                onScreenAsked(titleFrom)
+            }
+        }
         else {
             // Prime Video's motion: back to Home, the name glides back to the big picture.
             if (titleFrom == Screen.Home && settings.primeMotion && !settings.reduceMotion) titleStack.lastOrNull()?.let { TitleFlight.back(it) }
             titleStack.clear()
             if (titleFrom == Screen.Home) restoreFocus++
+            titleBack = ""
             onScreen(titleFrom)
-            if (titleBack == "live") {
-                titleBack = ""
-                runCatching { ctx.startActivity(com.glasslauncher.tv.live.HomeApps.liveIntent(ctx, -1, false)) }
-            }
         }
     }
     // OK on the Posters screensaver: that title's page, rising in on its own (no card it came from).
@@ -354,6 +366,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (back == "live") titleStack.clear()      // a title left open here: one Back is enough
             openTitleNow(t)
             if (back == "live") titleBack = back
+            Handover.opened()
         }
     }
     // Search asked for from elsewhere (Live TV's More info with no title page): its words, on Titles.
@@ -370,6 +383,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             SearchFilter.backTo.value = app.requestSearchBack
             app.requestSearchBack = ""
             onScreenNow(Screen.Search)
+            Handover.opened()
         }
     }
     // The remote's microphone: Search, on All, listening (SearchPage starts the recogniser).
@@ -960,6 +974,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) }
             }
             if (isTab) lastTab.value = tabPageNow
+            if (screen != Screen.Title) Handover.Cover(over = false, s)
             PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
                 // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
                 Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
@@ -993,6 +1008,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
                 Held { RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } } }
             }
+            if (screen == Screen.Title) Handover.Cover(over = false, s)
             PageLayer(if (screen == Screen.Title) titleStack.lastOrNull() else null, motionOff, origin = titleOrigin, title = true) { t ->
                 androidx.compose.runtime.key(t.key) {
                     // A genre's or a person's page goes on the same stack (Back and the titles opened from it work the same).
@@ -1002,6 +1018,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             }
             // The card's picture growing into the page (Apple TV's), over the page as it settles in.
             CardFlightHost()
+            Handover.Cover(over = true, s)
             // Prime Video's: the title's name gliding between Home and its page.
             if (primeNav) TitleFlightHost(s, TitleFlight.Look(settings.titleMode.takeIf { it != "hidden" } ?: "text", settings.titleScale * 1.05f, LocalTheme.current.light))
             // The icon picker and the welcome: they settle in and leave like the other pages.

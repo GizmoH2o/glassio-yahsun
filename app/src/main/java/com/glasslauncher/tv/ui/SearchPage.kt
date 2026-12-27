@@ -68,6 +68,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val lastKey = remember { mutableStateOf("a") }
     val keyFocus = remember { FocusRequester() }
     var inResults by remember { mutableStateOf(false) }
+    val leaving = androidx.compose.runtime.rememberCoroutineScope()
     // Back: from the results to the keyboard, then the words cleared, then out (opened from Live TV: back to it).
     BackHandler(enabled = active) {
         when {
@@ -75,8 +76,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
             query.value.isNotEmpty() -> query.value = ""
             SearchFilter.backTo.value == "live" -> {
                 SearchFilter.backTo.value = ""
-                onClose()
-                runCatching { ctx.startActivity(com.glasslauncher.tv.live.HomeApps.liveIntent(ctx, -1, false)) }
+                // (This page stays until Live TV is over it: closed first, Home showed for a moment on the way.)
+                if (com.glasslauncher.tv.live.HomeApps.toLive(ctx)) leaving.launch { delay(Handover.COVER_MS); onClose() } else onClose()
             }
             else -> onClose()
         }

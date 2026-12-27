@@ -959,18 +959,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         if (unstable) x = drawPill(c, Ui.tr("INSTÁVEL", "UNSTABLE"), x, y, 0xCCC77800.toInt(), false) + 10 * k
         if (past == null && LiveOptions.streamDetails(live) == LiveOptions.DETAILS_BADGES) {        // what the stream is: the badge set's pictures (Stream badges), else in words
             if (LiveOptions.streamBadgePictures(live)) {
-                var bx = x + 2 * k
-                val mid = y - Ui.halfCap(small)
-                val bh = 36 * k
-                for (t in live.streamTags()) {
-                    var tw = LiveBadgeArt.width(live, t, bh, k, Runnable { view.postInvalidate() })
-                    if (tw < 0 && t.words!!.isEmpty()) continue
-                    if (tw < 0) tw = LiveBadgeArt.wordsWidth(t.words, bh)
-                    if (bx + tw > (if (joined) buttonX(0) - 40 else R) * k) break        // the ones that fit, in order
-                    // No picture for it (the frame rate), or not here yet: its words on the same white tag.
-                    if (LiveBadgeArt.draw(live, c, t, bx, mid, bh, k, Runnable { view.postInvalidate() }) < 0) LiveBadgeArt.wordsTag(live, c, t.words, bx, mid, bh, k)
-                    bx += tw + 12 * k
-                }
+                LiveBadgeArt.row(live, c, live.streamTags(), x + 2 * k, y - Ui.halfCap(small), (if (joined) buttonX(0) - 40 else R) * k, 36 * k, k,
+                    Runnable { view.postInvalidate() })
             } else {
                 val tech = TextUtils.join("  ·  ", live.badges())
                 if (x + small.measureText(tech) <= (if (joined) buttonX(0) - 40 else R) * k) c.drawText(tech, x + 2 * k, y, small)

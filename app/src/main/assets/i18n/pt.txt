@@ -2157,6 +2157,8 @@ Where you stopped and what you finished on demand, in the accounts you're signed
 Play the next episode	Reproduzir o próximo episódio
 Preload the next episode	Pré-carregar o próximo episódio
 Its beginning loads once this one's file is all in, so it starts sooner	O começo carrega quando este já está todo carregado: começa mais rápido
+Stream badges	Selos do sinal
+The resolution, frame rate, video format and sound of what's playing, over its title	A resolução, os quadros por segundo, o formato do vídeo e o som do que está passando, acima do título
 By itself as one ends. Off: it asks first	Sozinho quando um termina. Desligado: pergunta antes
 Are you still watching?	Ainda está assistindo?
 Asked after this many episodes in a row with no button pressed	Pergunta depois desta quantidade de episódios seguidos sem apertar nada

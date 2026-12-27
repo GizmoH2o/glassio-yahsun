@@ -24,6 +24,7 @@ import com.glasslauncher.tv.ui.HomeScreen
 import com.glasslauncher.tv.ui.Screen
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -361,12 +362,16 @@ class MainActivity : ComponentActivity() {
             val id = i!!.getIntExtra("open_tmdb", 0); val tv = i.getBooleanExtra("open_tmdb_tv", false)
             val name = i.getStringExtra("open_tmdb_name").orEmpty(); val year = i.getStringExtra("open_tmdb_year").orEmpty()
             val back = i.getStringExtra("open_tmdb_back").orEmpty()
-            app.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val t = com.glasslauncher.tv.data.TitleFromTmdb.of(app, id, tv, name, year)
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    if (t != null) { app.requestTitleBack = back; app.requestTitle.value = t }
-                    else if (name.isNotBlank()) { app.requestSearchBack = back; app.requestSearch.value = name }
-                }
+            // Home covered meanwhile: it showed until the title was read, on the way from Live TV to the page.
+            val asked = com.glasslauncher.tv.ui.Handover.ask(name)
+            // (Read in a job of its own: a request can't be cut short, only left behind.)
+            val read = app.scope.async(kotlinx.coroutines.Dispatchers.IO) { com.glasslauncher.tv.data.TitleFromTmdb.of(app, id, tv, name, year) }
+            app.scope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                val t = kotlinx.coroutines.withTimeoutOrNull(com.glasslauncher.tv.ui.Handover.READ_MS) { read.await() }
+                if (!com.glasslauncher.tv.ui.Handover.takes(asked)) return@launch       // left meanwhile
+                if (t != null) { app.requestTitleBack = back; app.requestTitle.value = t }
+                else if (name.isNotBlank()) { app.requestSearchBack = back; app.requestSearch.value = name }
+                else com.glasslauncher.tv.ui.Handover.clear()
             }
         }
         // Test: the Up next card for this title's key, as if back from watching it.
@@ -383,6 +388,7 @@ class MainActivity : ComponentActivity() {
             app.requestSearchFilter = if (back == "live" && filter == "live") app.settings.liveSearchFrom else filter
             app.requestSearchBack = back
             app.requestSearchFor = System.identityHashCode(this)     // this home screen's (not another copy's)
+            if (back == "live") com.glasslauncher.tv.ui.Handover.ask("")
             app.requestSearch.value = it
         }
         i?.getStringExtra("bg_mode")?.let { if (it in setOf("carousel", "image", "video", "aerial")) app.settings.bgMode = it }
@@ -439,6 +445,7 @@ class MainActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             val byKey = intent.getBooleanExtra(HomeKeyService.EXTRA_BY_KEY, true)
             if (byKey || android.os.SystemClock.uptimeMillis() - requestedAt > REQUEST_HOLD_MS) {
+                com.glasslauncher.tv.ui.Handover.clear()
                 screen = Screen.Home
                 (application as GlassApp).homeRev.intValue++
             }
@@ -460,6 +467,14 @@ class MainActivity : ComponentActivity() {
     @android.annotation.SuppressLint("RestrictedApi") // normal Activity override; lint misreads the androidx stub
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (com.glasslauncher.tv.ui.NavGate.blocks(event.keyCode)) return true
+        // Live TV's More info still being read, Home covered: nothing under it takes a button; Back goes back to Live TV.
+        if (com.glasslauncher.tv.ui.Handover.waiting()) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                com.glasslauncher.tv.ui.Handover.leave()
+                if (!com.glasslauncher.tv.live.HomeApps.toLive(this)) com.glasslauncher.tv.ui.Handover.clear()
+            }
+            return true
+        }
         (application as GlassApp).lastKeyAt = android.os.SystemClock.uptimeMillis()
         if (event.action == KeyEvent.ACTION_DOWN) com.glasslauncher.tv.ui.Tilt.cameFrom(event.keyCode)
         com.glasslauncher.tv.live.NavSound.onKey(this, event)

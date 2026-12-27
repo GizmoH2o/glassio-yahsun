@@ -2558,43 +2558,13 @@ internal class Live : Activity() {
      * channels; each with the badge set's id for it ("" none: the frame rate) and its words (LiveBadgeArt).
      */
     fun streamTags(): MutableList<LiveBadgeArt.Tag> {
-        val out: MutableList<LiveBadgeArt.Tag> = ArrayList()
-        val pl = player ?: return out
-        val v = pl.videoFormat
-        val a = pl.audioFormat
-        if (v != null && v.height > 0) {
-            val lines = Math.min(v.height, if (v.width > 0) v.width else v.height)
-            out.add(LiveBadgeArt.Tag(LiveBadgeArt.resolutionId(lines),
-                if (lines >= 2000) "4K" else if (lines >= 1400) "1440p" else if (lines >= 1000) "1080p" else if (lines >= 700) "720p" else "SD"))
-            // The video's frame rate: the stream's own, else counted.
-            val fps = if (v.frameRate > 0) v.frameRate else frameRate.measured
-            if (fps > 0) out.add(LiveBadgeArt.Tag("", (if (Math.abs(fps - Math.round(fps)) < 0.05f) Math.round(fps).toString()
-            else String.format(Locale.ROOT, "%.2f", fps)) + " FPS"))
-            if (MimeTypes.VIDEO_H265 == v.sampleMimeType) out.add(LiveBadgeArt.Tag(LiveBadgeArt.videoId(v.sampleMimeType), "HEVC"))
-            else if (MimeTypes.VIDEO_H264 == v.sampleMimeType) out.add(LiveBadgeArt.Tag(LiveBadgeArt.videoId(v.sampleMimeType), "H.264"))
-            else if (MimeTypes.VIDEO_AV1 == v.sampleMimeType) out.add(LiveBadgeArt.Tag(LiveBadgeArt.videoId(v.sampleMimeType), "AV1"))
-            if (MimeTypes.VIDEO_DOLBY_VISION == v.sampleMimeType) out.add(LiveBadgeArt.Tag("a-dv", "Dolby Vision"))
-            else if (v.colorInfo != null && v.colorInfo!!.colorTransfer == C.COLOR_TRANSFER_ST2084) out.add(LiveBadgeArt.Tag("v-hdr10", "HDR10"))
-            else if (v.colorInfo != null && v.colorInfo!!.colorTransfer == C.COLOR_TRANSFER_HLG) out.add(LiveBadgeArt.Tag("v-hlg", "HLG"))
-        }
-        if (a != null) {
-            val sound = LiveBadgeArt.audioId(a.sampleMimeType)
-            if (MimeTypes.AUDIO_E_AC3_JOC == a.sampleMimeType) out.add(LiveBadgeArt.Tag(sound, "Atmos"))
-            else if (MimeTypes.AUDIO_AC3 == a.sampleMimeType || MimeTypes.AUDIO_E_AC3 == a.sampleMimeType) out.add(LiveBadgeArt.Tag(sound, "Dolby"))
-            else if (!sound.isEmpty()) out.add(LiveBadgeArt.Tag(sound, ""))       // AAC and the rest: a picture only (no words before)
-            val ch = LiveBadgeArt.channelsId(a.channelCount)
-            if (a.channelCount >= 8) out.add(LiveBadgeArt.Tag(ch, "7.1"))
-            else if (a.channelCount >= 6) out.add(LiveBadgeArt.Tag(ch, "5.1"))
-            else if (a.channelCount == 2) out.add(LiveBadgeArt.Tag(ch, "Stereo"))
-        }
-        return out
+        val pl = player ?: return ArrayList()
+        return LiveBadgeArt.tags(pl.videoFormat, pl.audioFormat, frameRate.measured)
     }
 
     /** The stream's tags in words (streamTags), as the player said them before its badges. */
     fun badges(): MutableList<String> {
-        val out: MutableList<String> = ArrayList()
-        for (t in streamTags()) if (!t.words!!.isEmpty()) out.add(t.words)
-        return out
+        return LiveBadgeArt.words(streamTags())
     }
 
     /** The tracks of `type` (C.TRACK_TYPE_AUDIO or TEXT) the TV can play, by name (language, or a number). */

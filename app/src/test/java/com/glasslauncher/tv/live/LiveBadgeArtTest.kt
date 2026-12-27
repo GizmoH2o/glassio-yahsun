@@ -84,4 +84,16 @@ class LiveBadgeArtColorTest {
         assertEquals(7, LiveBadgeArt.color("red", 7))
         assertEquals(7, LiveBadgeArt.color("#12345", 7))
     }
+
+    @Test fun theStreamAsTags() {
+        val v = androidx.media3.common.Format.Builder().setSampleMimeType("video/hevc").setWidth(3840).setHeight(1600).setFrameRate(23.976f).build()
+        val a = androidx.media3.common.Format.Builder().setSampleMimeType("audio/eac3").setChannelCount(6).build()
+        // A film wider than 16:9 is still what its width says.
+        assertEquals(listOf("4K", "24 FPS", "HEVC", "Dolby", "5.1"), LiveBadgeArt.words(LiveBadgeArt.tags(v, a, 0f)))
+        // No rate in the file: as counted; none counted: not said.
+        val plain = androidx.media3.common.Format.Builder().setSampleMimeType("video/avc").setWidth(1920).setHeight(1080).build()
+        assertEquals(listOf("1080p", "25 FPS", "H.264"), LiveBadgeArt.words(LiveBadgeArt.tags(plain, null, 25f)))
+        assertEquals(listOf("1080p", "H.264"), LiveBadgeArt.words(LiveBadgeArt.tags(plain, null, 0f)))
+        assertEquals(0, LiveBadgeArt.tags(null, null, 25f).size)
+    }
 }

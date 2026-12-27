@@ -1811,6 +1811,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("Save progress to Stremio and Nuvio", "Where you stopped and what you finished on demand, in the accounts you're signed in to", { st.vodTrack }, { st.vodTrack = it }))
                 add(Toggle("Play the next episode", "By itself as one ends. Off: it asks first", { st.vodAutoplay }, { st.vodAutoplay = it }))
                 add(Toggle("Preload the next episode", "Its beginning loads once this one's file is all in, so it starts sooner", { st.vodPreload }, { st.vodPreload = it }))
+                add(Toggle("Stream badges", "The resolution, frame rate, video format and sound of what's playing, over its title", { st.vodBadges }, { st.vodBadges = it }))
                 val counts = listOf(0, 2, 3, 4, 5)
                 fun said(n: Int) = if (n == 0) "Never" else "$n episodes"
                 add(Adjust("Are you still watching?", "Asked after this many episodes in a row with no button pressed", { said(st.vodStill) }, { st.vodStill = cycle(counts, st.vodStill, it) }, { counts.map(::said) }))

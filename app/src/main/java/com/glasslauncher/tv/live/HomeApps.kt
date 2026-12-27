@@ -29,4 +29,7 @@ internal object HomeApps {
         if (guide) i.putExtra(Live.EXTRA_GUIDE, true)
         return i
     }
+
+    /** Back to Live TV as it was left; false when it couldn't open. */
+    fun toLive(c: Context): Boolean = runCatching { c.startActivity(liveIntent(c, -1, false)) }.isSuccess
 }

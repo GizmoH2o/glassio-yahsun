@@ -644,6 +644,8 @@ class Settings(private val ctx: Context) {
     var vodAutoplay: Boolean get() = b("vodAutoplay", true); set(v) = putB("vodAutoplay", v)
     /** The next episode's beginning loaded as this one ends. */
     var vodPreload: Boolean get() = b("vodPreload", true); set(v) = putB("vodPreload", v)
+    /** What the file is (its resolution, codec, HDR, sound) on the player's bar. */
+    var vodBadges: Boolean get() = b("vodBadges", true); set(v) = putB("vodBadges", v)
     /** "Are you still watching?" after this many episodes by themselves; 0: never. */
     var vodStill: Int get() = i("vodStill", 3); set(v) = putI("vodStill", v)
     /** What's done with an opening, a recap, an episode's ending, a film's credits: "off", "button", "auto". */
