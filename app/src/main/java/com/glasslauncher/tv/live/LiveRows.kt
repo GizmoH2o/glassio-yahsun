@@ -230,6 +230,7 @@ internal abstract class LiveRows {
             CHANNEL_SORT_ROW -> Ui.tr("Ordenar canais", "Sort channels")
             CATEGORY_SORT_ROW -> Ui.tr("Ordenar categorias", "Sort categories")
             COUNTRY_ROW -> Ui.tr("Etiquetas de país", "Country tags")
+            BY_COUNTRY_ROW -> Ui.tr("Categorias por país", "Categories by country")
             VOICE_ROW -> Ui.tr("Canais por voz e na busca da TV", "Channels by voice and TV search")
             VOICE_COMMANDS_ROW -> Ui.tr("Comandos de voz", "Voice commands")
             RES_BADGE_ROW -> Ui.tr("Selos de resolução", "Resolution badges")
@@ -371,6 +372,7 @@ internal abstract class LiveRows {
             TUNNELING_ROW -> return onOff(LiveOptions.tunneling(c))
             MERGE_ROW -> return onOff(LiveOptions.merge(c))
             COUNTRY_ROW -> return onOff(LiveOptions.countryTags(c))
+            BY_COUNTRY_ROW -> return onOff(LiveOptions.byCountry(c))
             VOICE_ROW -> return onOff(LiveOptions.voiceChannels(c))
             VOICE_COMMANDS_ROW -> return onOff(LiveOptions.voiceCommands(c))
             RES_BADGE_ROW -> return onOff(LiveOptions.resolutionBadges(c))
@@ -688,6 +690,8 @@ internal abstract class LiveRows {
                     "Smoother picture and sound in step on some TVs. If video stutters, turn it off.")
                 MERGE_ROW -> return Ui.tr("HD, FHD, 4K e HEVC do mesmo nome num canal só, no melhor que a sua internet aguenta.",
                     "HD, FHD, 4K and HEVC of one name as one channel, playing the best your internet carries.")
+                BY_COUNTRY_ROW -> return Ui.tr("As categorias de cada país juntas, sob o nome dele na lista de canais. Desligado: na ordem escolhida acima.",
+                    "Each country's categories together, under its name in the channel list. Off: in the order chosen above.")
                 COUNTRY_ROW -> return Ui.tr("O país do canal (US, UK, CA…) numa etiqueta ao lado do nome, lido do nome ou da categoria.",
                     "The channel's country (US, UK, CA…) on a tag beside its name, read from its name or its category.")
                 VOICE_ROW -> return Ui.tr("\"Play TLC USA on Glassio Yahsun\" abre o canal. Os canais também podem aparecer na busca da TV.",
@@ -765,8 +769,8 @@ internal abstract class LiveRows {
                     "At the end of catch-up or a recording: the next show, in a corner card or the full panel.")
                 PLAYER_LOGO_ROW -> return Ui.tr("Fixo no centro do seu espaço, ou centrado no texto ao lado (mexe quando há pouco texto).",
                     "Steady in the middle of its space, or centered on the text beside it (it moves when there's little text).")
-                CHANNEL_MARK_ROW -> return Ui.tr("No guia e na lista de canais. Digitar um número no controle continua funcionando.",
-                    "In the guide and channel list. Typing a number on the remote still works.")
+                CHANNEL_MARK_ROW -> return Ui.tr("No guia. A lista de canais tem os dois, ou só o número. Digitar um número no controle continua funcionando.",
+                    "In the guide. The channel list has both, or the number alone. Typing a number on the remote still works.")
                 LOGO_SOURCE_ROW -> return Ui.tr("De onde vêm os logos; os outros completam os que faltam. Base pública: iptv-org, logos nítidos de mais de 30 mil canais.",
                     "Where logos come from; the others fill in the missing ones. Public database: iptv-org, sharp logos for over 30,000 channels.")
                 GUIDE_SHIFT_ROW -> return Ui.tr("Os programas começam antes ou depois do que o guia diz? Move o guia todo (só desta lista).",
@@ -1009,6 +1013,7 @@ internal abstract class LiveRows {
             ASK_PROFILE_ROW -> LiveOptions.askProfile(c)
             PIN_ROW -> LiveOptions.hasPin(c)
             COUNTRY_ROW -> LiveOptions.countryTags(c)
+            BY_COUNTRY_ROW -> LiveOptions.byCountry(c)
             HIDE_NO_GUIDE_ROW -> LiveOptions.hideNoGuide(c)
             VOICE_ROW -> LiveOptions.voiceChannels(c)
             VOICE_COMMANDS_ROW -> LiveOptions.voiceCommands(c)
@@ -1035,7 +1040,7 @@ internal abstract class LiveRows {
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == BY_COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1085,6 +1090,7 @@ internal abstract class LiveRows {
             }
             TUNNELING_ROW -> { LiveOptions.setTunneling(c, !LiveOptions.tunneling(c)); on.playbackChanged(); announce(); return }
             MERGE_ROW -> { LiveOptions.setMerge(c, !LiveOptions.merge(c)); on.relist(); announce(); return }
+            BY_COUNTRY_ROW -> { LiveOptions.setByCountry(c, !LiveOptions.byCountry(c)); on.sortChanged(); announce(); return }
             COUNTRY_ROW -> { LiveOptions.setCountryTags(c, !LiveOptions.countryTags(c)); on.invalidate(); announce(); return }
             HIDE_NO_GUIDE_ROW -> { LiveOptions.setHideNoGuide(c, !LiveOptions.hideNoGuide(c)); on.relist(); announce(); return }
             BREAKS_ROW -> { LiveOptions.setAdBreaks(c, !LiveOptions.adBreaks(c)); announce(); return }
@@ -1404,7 +1410,7 @@ internal abstract class LiveRows {
                 on.captionsChanged()
             }
             1 -> {     // Channels and categories
-                LiveOptions.forget(c, "channelSort", "categorySort", "suggestFavorites")
+                LiveOptions.forget(c, "channelSort", "categorySort", "byCountry", "suggestFavorites")
                 LiveOptions.setCountryTags(c, true)
                 LiveOptions.setVoiceChannels(c, true)
                 LiveOptions.setResolutionBadges(c, true)
@@ -1621,6 +1627,7 @@ internal abstract class LiveRows {
         internal const val HOME_GROUND_ROW = 276
         internal const val DATES_ROW = 290
         internal const val KICKS_ROW = 291
+        internal const val BY_COUNTRY_ROW = 292
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1698,7 +1705,7 @@ internal abstract class LiveRows {
             intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
-            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
+            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
                 RESET_ROW),
             intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, DATES_ROW, KICKS_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),

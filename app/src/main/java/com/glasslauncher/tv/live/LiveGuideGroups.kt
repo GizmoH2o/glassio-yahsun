@@ -39,6 +39,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     /** The rail opening (1: its names beside its icons, YouTube TV's side menu) while it has the focus. */
     val gRailOpen = Spring(0.26f, 1f, 0f)
     val gRailRow = Spring.select()
+    /** Its names and counts (null: made again, for another size or look). */
+    var gText: android.graphics.Paint? = null
+    private lateinit var gCount: android.graphics.Paint
 
     /** A row of the guide's categories panel, whose column starts at `x`. Its own: Glassio 3's list has other columns. */
     private fun groupRow(x: Float, row: Float, top: Float, out: RectF) {
@@ -52,7 +55,11 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
 
     /** The rail (Search, the channel list, Recordings, History, Settings) and the categories, sliding in at the left. */
     fun drawGuideGroups(c: Canvas, dx: Float) {
-        if (listPage.lName == null) listPage.makeListPaints()
+        if (gText == null) {
+            gText = Ui.text(Ui.medium, 32 * k, LiveTheme.pg(0xE6FFFFFF.toInt()))
+            gCount = Ui.numbers(Ui.medium, 24 * k, LiveTheme.pg(0x80FFFFFF.toInt()))
+        }
+        val text = gText!!
         val x0 = dx - GP_W * k
         val a = Ui.clamp(view.appear.value)
         val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
@@ -75,15 +82,15 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
             groupRow(x0 + GP_RAIL * k, i.toFloat(), top, r)
             r.right = dx - 24 * k
             val onTile = !gRail && i == Math.round(gGroupRow.value)
-            listPage.lGroup.color = if (onTile) LiveTheme.ink else LiveTheme.pg(0xE6FFFFFF.toInt())
-            listPage.lNum.color = if (onTile) Ui.alpha(LiveTheme.ink, 0.6f) else LiveTheme.pg(0x80FFFFFF.toInt())
+            text.color = if (onTile) LiveTheme.ink else LiveTheme.pg(0xE6FFFFFF.toInt())
+            gCount.color = if (onTile) Ui.alpha(LiveTheme.ink, 0.6f) else LiveTheme.pg(0x80FFFFFF.toInt())
             val size = cg.channels.size.toString()
-            c.drawText(size, r.right - 24 * k - listPage.lNum.measureText(size), r.centerY() + Ui.halfCap(listPage.lNum), listPage.lNum)
-            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(listPage.lGroup), listPage.lGroup,
-                r.width() - 80 * k - listPage.lNum.measureText(size), onTile)
+            c.drawText(size, r.right - 24 * k - gCount.measureText(size), r.centerY() + Ui.halfCap(gCount), gCount)
+            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(text), text,
+                r.width() - 80 * k - gCount.measureText(size), onTile)
         }
-        listPage.lGroup.color = LiveTheme.pg(0xE6FFFFFF.toInt())
-        listPage.lNum.color = LiveTheme.pg(0x80FFFFFF.toInt())
+        text.color = LiveTheme.pg(0xE6FFFFFF.toInt())
+        gCount.color = LiveTheme.pg(0x80FFFFFF.toInt())
         drawRail(c, x0)
         c.restoreToCount(save)
     }
@@ -94,6 +101,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
      * theme's tile; without it, a soft mark on none and the icons alone.
      */
     private fun drawRail(c: Canvas, x0: Float) {
+        val text = gText!!
         val open = Ui.clamp(gRailOpen.value)
         val wide = (GP_RAIL + (RAIL_OPEN_W - GP_RAIL) * open) * k
         if (open > 0.01f) {     // the panel opening over the categories, a shadow at its edge
@@ -119,11 +127,11 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
             val on = gRail && i == gRailIdx
             Symbols.draw(context, c, RAIL_ICONS[i], cx, cy, 30 * k, if (on) LiveTheme.ink else LiveTheme.pg(0xB3FFFFFF.toInt()))
             if (open > 0.05f) {
-                val was = listPage.lGroup.color
-                listPage.lGroup.color = if (on) LiveTheme.ink else was      // on the focus: its ink (dark on a white one)
-                listPage.lGroup.alpha = Math.round(255 * open * (if (on) 1f else 0.75f))
-                Marquee.line(c, names[i], x0 + (GP_RAIL - 4) * k, cy + Ui.halfCap(listPage.lGroup), wide - (GP_RAIL + 30) * k, listPage.lGroup, k, on)
-                listPage.lGroup.color = was
+                val was = text.color
+                text.color = if (on) LiveTheme.ink else was      // on the focus: its ink (dark on a white one)
+                text.alpha = Math.round(255 * open * (if (on) 1f else 0.75f))
+                Marquee.line(c, names[i], x0 + (GP_RAIL - 4) * k, cy + Ui.halfCap(text), wide - (GP_RAIL + 30) * k, text, k, on)
+                text.color = was
             }
         }
     }
@@ -153,8 +161,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     private fun listGroups() {
         panelCats.clear()
         for (i in 0 until lineup!!.categories.size) {
-            val cg = lineup!!.categories[i]
-            if (cg !== listPage.search && cg !== view.recordings) panelCats.add(i)
+            panelCats.add(i)
         }
     }
 

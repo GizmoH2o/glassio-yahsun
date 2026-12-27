@@ -11,7 +11,8 @@ import java.util.function.Supplier
 
 /**
  * What's in Live TV's menus ([LiveMenu]): where to go (OK held while watching), the show on and the player's settings
- * (••• and the remote's Info), and a show of the guide's (OK held on it, or OK on one still to come).
+ * (••• and the remote's Info), a show of the guide's (OK held on it, or OK on one
+ * still to come), and a channel (OK held on it).
  */
 internal class LiveMenus(view: LiveView) : LivePart(view) {
     private var menu: LiveMenu? = null
@@ -327,17 +328,16 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
      * on; `back`: where Back goes, when it's not just away.
      */
     fun show(ch: Xtream.Channel, p: Xtream.Program?, watch: Runnable?, back: Runnable? = null) {
+        if (p == null) {
+            channel(ch, watch)
+            return
+        }
         val vod = Found(p)
         show(if (view.mode == WATCH && back == null) LiveMenu.RIGHT else LiveMenu.RIGHT_PAGE, Supplier { showPage(ch, p, vod, watch) }, back = back)
     }
 
-    private fun showPage(ch: Xtream.Channel, p: Xtream.Program?, vod: Found, watch: Runnable?): Page {
+    private fun showPage(ch: Xtream.Channel, p: Xtream.Program, vod: Found, watch: Runnable?): Page {
         val rows = ArrayList<Row>()
-        if (p == null) {       // the channel's name, held: what can be done with it
-            rows.add(favoriteRow(ch))
-            rows.addAll(channelRows(ch))
-            return page(view.nameWithCountry(ch) ?: "", rows, if (ch.num > 0) ch.num.toString() else "")
-        }
         val now = System.currentTimeMillis()
         val later = p.start > now
         val over = p.end <= now
@@ -421,6 +421,87 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
 
     fun series(ch: Xtream.Channel, p: Xtream.Program, back: Runnable?) = show(LiveMenu.RIGHT_PAGE, Supplier { seriesPage(ch, p) }, back = back)
 
+    // MARK: - A channel
+
+    /** The channel `of` (OK held on it in the channel list or the guide); `watch`: how it's watched from there. */
+    fun channel(of: Xtream.Channel, watch: Runnable?, inHistory: Boolean = false) {
+        if (of.smart) show(LiveMenu.RIGHT_PAGE, Supplier { smartPage(of, watch) })
+        else show(LiveMenu.RIGHT_PAGE, Supplier { channelPage(lineup?.find(of.id) ?: of, watch, inHistory) })
+    }
+
+    private fun card(ch: Xtream.Channel, line: String, watch: Runnable?) =
+        LiveMenu.Show(view.nameWithCountry(ch) ?: "", line, if (watch == null) "" else Ui.tr("Assistir agora", "Watch now"), -1f, "", ch, watch)
+
+    private fun channelPage(ch: Xtream.Channel, watch: Runnable?, inHistory: Boolean): Page {
+        val tiles = listOf(
+            Tile(Ui.tr("Favorito", "Favorite"), "heart", Xtream.isFavorite(lineup, ch.id), true) {
+                view.toggleFavorite(ch)
+                listPage.listChanged()
+            },
+            Tile(Ui.tr("Grupos", "Groups"), "folder", opens = Supplier { groupsPage(ch) }),
+            Tile(Ui.tr("Renomear", "Rename"), "edit") { showMenus.rename(ch) },
+            Tile(Ui.tr("Número", "Number"), "number") { showMenus.renumber(ch) })
+        val rows = ArrayList<Row>()
+        val p = view.onNow(ch, System.currentTimeMillis())
+        if (p != null && p.title.isNotEmpty()) {
+            val vod by lazy { Found(p) }
+            rows.add(Row.open(p.title, "info", if (LiveFollow.choices(p.title).isEmpty()) Ui.tr("Gravar", "Record") else Ui.tr("Gravar, seguir", "Record, follow"), "show", Supplier { showPage(ch, p, vod, null) }))
+        }
+        later(ch).firstOrNull()?.let { n ->
+            rows.add(Row.open(Ui.tr("Depois: ", "Next: ") + n.title, "schedule", Ui.time(n.start), "next", Supplier { laterPage(ch) }))
+        }
+        if (rows.isNotEmpty()) rows.add(Row.rule())
+        rows.addAll(channelRows(ch))
+        if (!LiveProfiles.kids(context) && LiveProfiles.anyKids(context)) rows.add(kidsRow(ch))
+        if (LiveChannelEdits.edited(context, ch.id)) rows.add(Row.act(Ui.tr("Nome e número do provedor", "Provider's name and number"), "history") {
+            LiveChannelEdits.clear(context, ch.id)
+            notices.flash(Ui.tr("Como o provedor o chama", "As your provider calls it"))
+            live.relist()
+        })
+        if (inHistory) rows.add(Row.go(Ui.tr("Tirar do Histórico", "Remove from History"), "delete") {
+            view.history.channels.removeAll { it.id == ch.id }       // at once; the file after
+            val app = context.applicationContext
+            LiveSave.run { Xtream.removeRecent(app, ch.id) }
+            notices.flash(Ui.tr("Tirado do Histórico", "Removed from History"))
+            listPage.listChanged()
+        })
+        return Page("", "", card(ch, if (ch.num > 0) ch.num.toString() else "", watch), tiles, rows)
+    }
+
+    /** Family Mode: the parents' say on whether Kids profiles have the channel. */
+    private fun kidsRow(ch: Xtream.Channel): Row {
+        val hidden = LiveFamily.hidden(context).contains(ch.id)
+        val allowed = LiveFamily.allowed(context).contains(ch.id)
+        val byWords = lineup != null && LiveProfiles.kidsByWords(lineup!!, ch)
+        val sees = allowed || byWords && !hidden
+        return Row.act(Ui.tr("Perfis Kids", "Kids profiles"), "kids", if (sees) Ui.tr("Aparece", "Shown") else Ui.tr("Escondido", "Hidden"), "kids") {
+            val change = Runnable {
+                if (hidden) LiveFamily.setHidden(context, ch.id, false)
+                else if (allowed) LiveFamily.setAllowed(context, ch.id, false)
+                else if (byWords) LiveFamily.setHidden(context, ch.id, true)
+                else LiveFamily.setAllowed(context, ch.id, true)
+            }
+            if (LiveOptions.hasPin(context) && !live.isUnlocked()) view.askPin(Runnable { live.unlock(); change.run() }, null)
+            else change.run()
+        }
+    }
+
+    /** Your own groups: the channel in or out of each, or in a new one. */
+    private fun groupsPage(ch: Xtream.Channel): Page {
+        val rows = LiveGroups.names(context).map { name ->
+            Row.choice(name, LiveGroups.has(context, name, ch.id), "", "group:$name") {
+                val now = LiveGroups.toggle(context, name, ch.id)
+                notices.flash((if (now) Ui.tr("Agora em ", "Now in ") else Ui.tr("Fora de ", "Out of ")) + name)
+                live.relist()
+            }
+        } + Row.go(Ui.tr("Novo grupo…", "New group…"), "add") { showMenus.newGroup(ch) }
+        return page(Ui.tr("Grupos", "Groups"), rows, view.nameOf(ch))
+    }
+
+    /** A Smart channel: it can go (a ready-made one can be turned on again in the settings). */
+    private fun smartPage(smart: Xtream.Channel, watch: Runnable?): Page = Page("", "", card(smart, "", watch), emptyList(),
+        listOf(Row.go(Ui.tr("Remover este canal", "Remove this channel"), "delete") { showMenus.removeSmart(smart) }))
+
     // MARK: - A channel's own settings
 
     private fun channelSettings(ch: Xtream.Channel): Row =
@@ -429,7 +510,7 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
     private fun channelRows(ch: Xtream.Channel): List<Row> {
         val rows = ArrayList<Row>()
         rows.add(Row.open(Ui.tr("Logo", "Logo"), "tv", logoNames().getOrElse(logoSources.indexOf(LiveLogoChoice.pick(context, ch.id))) { "" }, LOGO, Supplier { logoPage(ch) }))
-        rows.add(Row.go(Ui.tr("Guia…", "Guide…"), "guide") {
+        rows.add(Row.go(Ui.tr("Guia", "Guide"), "guide", if (LiveChannelEdits.guide(context, ch.id).isEmpty()) Ui.tr("Automático", "Automatic") else Ui.tr("Escolhido por você", "Chosen by you")) {
             view.overlay.hide()
             showMenus.guideMenu(ch)
         })
@@ -459,8 +540,6 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
             live.logoSourceChanged()
             notices.flash(if (logoSources[it] == LiveOptions.LOGOS_PUBLIC) Ui.tr("Buscando o logo da base pública…", "Fetching the public database's logo…") else Ui.tr("Logo trocado", "Logo changed"))
         } + Row.note(Ui.tr("Sem logo na escolhida, as outras completam.", "Where the one picked has none, the others fill in.")), view.nameOf(ch))
-
-    fun logo(ch: Xtream.Channel) = show(LiveMenu.RIGHT_PAGE, Supplier { logoPage(ch) })
 
     companion object {
         const val CAPTIONS = "captions"

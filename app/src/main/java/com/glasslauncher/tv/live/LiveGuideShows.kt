@@ -206,7 +206,6 @@ internal class LiveGuideShows(view: LiveView) : LivePart(view) {
             epgAt.clear()
             epgAgain.clear()
         }
-        if (!view.listPage.query.jtrim().isEmpty()) view.listPage.runSearch()
         invalidate()
     }
 

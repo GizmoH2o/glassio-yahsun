@@ -53,22 +53,14 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         })
     }
 
-    /** Hold OK on a Smart channel's row: it goes (a ready-made one can be turned on again in the settings). */
-    private fun smartMenu(smart: Xtream.Channel) {
-        val c = context
-        LiveSheet.menu(c)
-            .setTitle(smart.name)
-            .setIcons("close")
-            .setItems(arrayOf<String?>(Ui.tr("Remover este canal", "Remove this channel")), android.content.DialogInterface.OnClickListener { _, _ ->
-                val rule = LiveSmart.ruleOf(smart.id)
-                if (rule == LiveSmart.FOLLOWING) LiveOptions.setSmartFollowing(c, false)
-                else if (rule == LiveSmart.NEW) LiveOptions.setSmartNew(c, false)
-                else LiveSmart.remove(c, rule)
-                notices.flash(Ui.tr("Removido: ", "Removed: ") + smart.name)
-                view.guidePage.gRow = 0
-                live.relist()
-            })
-            .show()
+    fun removeSmart(smart: Xtream.Channel) {
+        val rule = LiveSmart.ruleOf(smart.id)
+        if (rule == LiveSmart.FOLLOWING) LiveOptions.setSmartFollowing(context, false)
+        else if (rule == LiveSmart.NEW) LiveOptions.setSmartNew(context, false)
+        else LiveSmart.remove(context, rule)
+        notices.flash(Ui.tr("Removido: ", "Removed: ") + smart.name)
+        guidePage.gRow = 0
+        live.relist()
     }
 
     /** A show later on, its menu: be reminded, record it, or `watch` the channel now. */
@@ -219,37 +211,33 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
     /** What the stream is: for working out why a channel looks bad. */
     fun streamInfo() = view.menus.stream()
 
-    /** Your own groups: this channel in or out of one, or in a new one. */
-    private fun groupMenu(channel: Xtream.Channel) {
-        val c = context
-        val names = LiveGroups.names(c)
-        val labels = arrayOfNulls<String>(names.size + 1)
-        val icons = arrayOfNulls<String>(labels.size)
-        for (i in 0 until names.size) {
-            labels[i] = names[i]
-            icons[i] = if (LiveGroups.has(c, names[i], channel.id)) "check" else "add"
+    /** A group of your own, named here, with this channel in it. */
+    fun newGroup(channel: Xtream.Channel) = LiveNamePad.ask(context, Ui.tr("Nome do grupo", "Group name"), "", LiveNamePad.Done { name ->
+        if (name.jtrim().isEmpty()) return@Done
+        LiveGroups.toggle(context, name.jtrim(), channel.id)
+        notices.flash(Ui.tr("Agora em ", "Now in ") + name.jtrim())
+        live.relist()
+    })
+
+    fun rename(channel: Xtream.Channel) = LiveNamePad.ask(context, Ui.tr("Nome do canal", "Channel name"), channel.name, LiveNamePad.Done { name ->
+        if (name.isEmpty()) return@Done
+        LiveChannelEdits.setName(context, channel.id, name)
+        notices.flash(Ui.tr("Agora se chama ", "Now called ") + name)
+        live.relist()
+    })
+
+    fun renumber(channel: Xtream.Channel) = LivePinPad.askNumber(context, Ui.tr("Número do canal", "Channel number"), Ui.tr("1 a 5 números", "1 to 5 digits"), LivePinPad.Done { typed ->
+        val n: Int = try {
+            Integer.parseInt(typed)
+        } catch (e: NumberFormatException) {
+            return@Done false
         }
-        labels[names.size] = Ui.tr("Novo grupo…", "New group…")
-        icons[names.size] = "edit"
-        LiveSheet.menu(c)
-            .setTitle(Ui.tr("Grupos", "Groups"))
-            .setIcons(*icons)
-            .setItems(labels, android.content.DialogInterface.OnClickListener { _, which ->
-                if (which < names.size) {
-                    val `in` = LiveGroups.toggle(c, names[which], channel.id)
-                    notices.flash((if (`in`) Ui.tr("Agora em ", "Now in ") else Ui.tr("Fora de ", "Out of ")) + names[which])
-                    live.relist()
-                    return@OnClickListener
-                }
-                LiveNamePad.ask(c, Ui.tr("Nome do grupo", "Group name"), "", LiveNamePad.Done { name ->
-                    if (name.jtrim().isEmpty()) return@Done
-                    LiveGroups.toggle(c, name.jtrim(), channel.id)
-                    notices.flash(Ui.tr("Agora em ", "Now in ") + name.jtrim())
-                    live.relist()
-                })
-            })
-            .show()
-    }
+        if (n <= 0 || n > 99999) return@Done false
+        LiveChannelEdits.setNumber(context, channel.id, n)
+        notices.flash(Ui.tr("Agora é o ", "Now number ") + n)
+        live.relist()
+        true
+    })
 
     private fun openShowPage(channel: Xtream.Channel, p: Xtream.Program, labels: List<String>, icons: List<String>, actions: List<Runnable>) {
         // The same title page as the home screen's (More info): its seasons, cast, where else to watch it.
@@ -390,7 +378,7 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         if (view.guidePage.gRow >= rows.size) return
         val channel = rows[view.guidePage.gRow]
         if (channel.smart) {
-            smartMenu(channel)
+            view.menus.channel(channel, Runnable { smartOk(channel, null) })
             return
         }
         val list = view.guideShows.programs(channel)
@@ -406,12 +394,6 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
         }
         if (asPage && p != null) about(channel, p, watch)
         else view.menus.show(channel, p, watch)
-    }
-
-    fun channelMenu() {
-        val list = view.listPage.channels()
-        if (view.listPage.ch >= list.size) return
-        channelMenu(list[view.listPage.ch], lineup!!.categories[view.listPage.cat] === view.history)
     }
 
     /** Guide…: the guide channel this channel takes its listings from, chosen by hand (the guide's channels, read first). */
@@ -577,144 +559,6 @@ internal class LiveShowMenus(view: LiveView) : LivePart(view) {
             val listed = XmltvStore.guided(app).contains(id.lowercase(java.util.Locale.ROOT))
             view.post { live.relistAndGuide(!listed) }
         }
-    }
-
-    /** A channel's choices: favorite, rename, renumber (the provider's again), out of History. */
-    fun channelMenu(channel: Xtream.Channel, inHistory: Boolean) {
-        if (channel.smart) {
-            smartMenu(channel)
-            return
-        }
-        val c = context
-        val edited = LiveChannelEdits.edited(c, channel.id)
-        val labels: MutableList<String> = ArrayList()
-        val icons: MutableList<String> = ArrayList()
-        val acts: MutableList<Runnable> = ArrayList()
-        val fav = Xtream.isFavorite(lineup, channel.id)
-        labels.add(if (fav) Ui.tr("Tirar dos favoritos", "Remove from favorites") else Ui.tr("Pôr nos favoritos", "Add to favorites"))
-        icons.add(if (fav) "heart_off" else "heart")
-        acts.add(Runnable { view.toggleFavorite(channel) })
-        labels.add(Ui.tr("Grupos…", "Groups…"))
-        icons.add("list")
-        acts.add(Runnable { groupMenu(channel) })
-        labels.add(Ui.tr("Renomear", "Rename"))
-        icons.add("edit")
-        acts.add(Runnable {
-            LiveNamePad.ask(c, Ui.tr("Nome do canal", "Channel name"), channel.name, LiveNamePad.Done { name ->
-                if (name.isEmpty()) return@Done
-                LiveChannelEdits.setName(c, channel.id, name)
-                notices.flash(Ui.tr("Agora se chama ", "Now called ") + name)
-                live.relist()
-            })
-        })
-        labels.add(Ui.tr("Mudar o número", "Change number"))
-        icons.add("list")
-        acts.add(Runnable {
-            LivePinPad.askNumber(c, Ui.tr("Número do canal", "Channel number"), Ui.tr("1 a 5 números", "1 to 5 digits"), LivePinPad.Done { typed ->
-                val n: Int = try {
-                    Integer.parseInt(typed)
-                } catch (e: NumberFormatException) {
-                    return@Done false
-                }
-                if (n <= 0 || n > 99999) return@Done false
-                LiveChannelEdits.setNumber(c, channel.id, n)
-                notices.flash(Ui.tr("Agora é o ", "Now number ") + n)
-                live.relist()
-                true
-            })
-        })
-        if (edited) {
-            labels.add(Ui.tr("Nome e número do provedor", "Provider's name and number"))
-            icons.add("history")
-            acts.add(Runnable {
-                LiveChannelEdits.clear(c, channel.id)
-                notices.flash(Ui.tr("Como o provedor o chama", "As your provider calls it"))
-                live.relist()
-            })
-        }
-        labels.add(Ui.tr("Logo", "Logo"))
-        icons.add("tv")
-        acts.add(Runnable { view.menus.logo(channel) })
-        labels.add(Ui.tr("Guia…", "Guide…"))
-        icons.add("guide")
-        acts.add(Runnable { guideMenu(channel) })
-        if (!LiveProfiles.kids(c) && LiveProfiles.anyKids(c)) {        // Family Mode: the parents' say on Kids profiles
-            val hidden = LiveFamily.hidden(c).contains(channel.id)
-            val allowed = LiveFamily.allowed(c).contains(channel.id)
-            val byWords = lineup != null && LiveProfiles.kidsByWords(lineup!!, channel)
-            labels.add(if (hidden) Ui.tr("Mostrar nos perfis Kids", "Show on Kids profiles")
-            else if (allowed) Ui.tr("Tirar dos perfis Kids", "Take off Kids profiles")
-            else if (byWords) Ui.tr("Esconder dos perfis Kids", "Hide from Kids profiles")
-            else Ui.tr("Permitir nos perfis Kids", "Allow on Kids profiles"))
-            icons.add("kids")
-            acts.add(Runnable {
-                val change = Runnable {
-                    if (hidden) LiveFamily.setHidden(c, channel.id, false)
-                    else if (allowed) LiveFamily.setAllowed(c, channel.id, false)
-                    else if (byWords) LiveFamily.setHidden(c, channel.id, true)
-                    else LiveFamily.setAllowed(c, channel.id, true)
-                    val sees = if (hidden || allowed) byWords else !byWords       // what Kids profiles see now
-                    notices.flash(if (sees) Ui.tr("Agora nos perfis Kids", "Now on Kids profiles") else Ui.tr("Fora dos perfis Kids", "Not on Kids profiles"))
-                }
-                if (LiveOptions.hasPin(c) && !live.isUnlocked()) view.askPin(Runnable { live.unlock(); change.run() }, null)
-                else change.run()
-            })
-        }
-        if (inHistory) {
-            labels.add(Ui.tr("Tirar do Histórico", "Remove from History"))
-            icons.add("delete")
-            acts.add(Runnable {
-                view.history.channels.remove(channel)       // at once; the file after
-                val app = c.applicationContext
-                LiveSave.run { Xtream.removeRecent(app, channel.id) }
-                notices.flash(Ui.tr("Tirado do Histórico", "Removed from History"))
-            })
-        }
-        LiveSheet.menu(c)
-            .setIcons(*icons.toTypedArray())
-            .setTitle(view.numberAndName(channel, "  "))
-            .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which ->
-                acts[which].run()
-                if (view.mode == LIST) {
-                    view.listPage.ch = Math.min(view.listPage.ch, Math.max(0, view.listPage.channels().size - 1))
-                    view.listPage.keepVisible()
-                    view.listPage.aimList(false)
-                }
-                invalidate()
-            })
-            .show()
-    }
-
-    fun recordingMenu() {
-        val list = view.listPage.channels()
-        val r = (if (view.listPage.ch < list.size) view.recById[list[view.listPage.ch].id] else null) ?: return
-        val on = LiveRecordings.RECORDING == r.state
-        val labels: MutableList<String> = ArrayList()
-        if (on) labels.add(Ui.tr("Parar de gravar", "Stop recording"))
-        labels.add(Ui.tr("Apagar", "Delete"))
-        LiveSheet.menu(context)
-            .setIcons(*(if (on) arrayOf("stop", "delete") else arrayOf("delete")))
-            .setTitle(if (r.title.isEmpty()) r.ch!!.name else r.title)
-            .setItems(labels.toTypedArray(), android.content.DialogInterface.OnClickListener { _, which ->
-                if (on && which == 0) {
-                    RecordService.stop(context, r.id)
-                    notices.flash(Ui.tr("Gravação parada", "Recording stopped"))
-                } else {
-                    if (on) RecordService.stop(context, r.id)
-                    val app = context.applicationContext
-                    LiveSave.run { LiveRecordings.delete(app, r.id) }
-                    notices.flash(Ui.tr("Gravação apagada", "Recording deleted"))
-                }
-                view.postDelayed({
-                    view.recStamp = -1
-                    view.refreshRecordings()
-                    view.listPage.ch = Math.min(view.listPage.ch, Math.max(0, view.listPage.channels().size - 1))
-                    view.listPage.keepVisible()
-                    view.listPage.aimList(false)
-                    invalidate()
-                }, 600)
-            })
-            .show()
     }
 
     /** The focused row's channel in or out of the favorites (the row may go, in Favorites). */

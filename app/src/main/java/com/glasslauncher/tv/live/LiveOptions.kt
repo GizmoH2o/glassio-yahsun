@@ -1720,6 +1720,13 @@ internal object LiveOptions {
         sp(c).edit().putInt("categorySort", s).apply()
     }
 
+    /** The categories stand by country, each country's under its name in the channel list; off: as sorted, the country on a tag. */
+    @JvmStatic
+    fun byCountry(c: Context): Boolean = sp(c).getBoolean("byCountry", true)
+
+    @JvmStatic
+    fun setByCountry(c: Context, on: Boolean) = sp(c).edit().putBoolean("byCountry", on).apply()
+
     // MARK: - Merging similar channels
 
     /** Channels of the same name in other qualities (HD, FHD, 4K, HEVC…) as one, playing the best the connection carries. */

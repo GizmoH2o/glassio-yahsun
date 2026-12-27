@@ -37,7 +37,6 @@ import com.glasslauncher.tv.live.LiveView.Companion.F_ALL
 import com.glasslauncher.tv.live.LiveView.Companion.GP_W
 import com.glasslauncher.tv.live.LiveView.Companion.GUIDE
 import com.glasslauncher.tv.live.LiveView.Companion.HOUR
-import com.glasslauncher.tv.live.LiveView.Companion.LIST
 import com.glasslauncher.tv.live.LiveView.Companion.SOFT
 import com.glasslauncher.tv.live.LiveView.Companion.WATCH
 import com.glasslauncher.tv.live.LiveView.Companion.WHITE
@@ -280,16 +279,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
 
     /** From the guide: the categories (and their channels) on the left. */
     private fun openCategories() {
-        live.setPreview(false)
-        view.enter(LIST)
-        listPage.listFromGuide = true
-        listPage.column = 0
-        listPage.cat = gCat
-        listPage.ch = 0
-        listPage.chTop = 0
-        listPage.keepVisible()
-        listPage.aimList(true)
-        listPage.announce()
+        listPage.openCategories(gCat, true)
     }
 
     fun guideChannels(): List<Xtream.Channel> {
@@ -1155,7 +1145,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
                 return
             else -> {
                 if (gCol == 0) {    // OK on the logo: its choices (favorite, rename, renumber)
-                    showMenus.channelMenu(rows[gRow], false)
+                    showMenus.heldOk(false)
                     return
                 }
                 val p = if (list != null && at >= 0) list[at] else null

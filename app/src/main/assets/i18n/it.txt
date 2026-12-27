@@ -2217,3 +2217,4 @@ Glassio's keys	Tasti di Glassio
 TV's keyboard	Tastiera della TV
 Show all results	Mostra tutti i risultati
 What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Cosa apre OK sulla riga di ricerca. Tasti di Glassio: le lettere in ordine, con i risultati accanto. Tastiera della TV: quella delle altre app
+Categories by country	Categorie per paese

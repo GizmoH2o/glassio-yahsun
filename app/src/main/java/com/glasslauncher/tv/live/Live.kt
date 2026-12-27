@@ -4372,6 +4372,15 @@ internal class Live : Activity() {
         layoutVideo(true)
     }
 
+    /** The channel list's window for the picture, the same way; null: it isn't open. */
+    private var beside: FloatArray? = null
+
+    fun setBeside(box: FloatArray?) {
+        if (box == null && beside == null || box != null && Arrays.equals(box, beside)) return
+        beside = box
+        layoutVideo(true)
+    }
+
     private var small = false
 
     /** The picture beside the player's card (Smaller picture beside cards), or full screen again. */
@@ -4413,7 +4422,7 @@ internal class Live : Activity() {
             return
         }
         // In the guide's window always all of it; full screen, as picked (Picture: fit, zoom or stretch).
-        val mode = if (preview || settingsWindow != null || small) FIT else aspectMode()
+        val mode = if (preview || settingsWindow != null || beside != null || small) FIT else aspectMode()
         var vw = sw
         var vh = Math.round(sw / aspect)
         if (mode == STRETCH) {
@@ -4436,7 +4445,7 @@ internal class Live : Activity() {
         var s = 1f
         var tx = 0f
         var ty = 0f
-        val w = settingsWindow
+        val w = settingsWindow ?: beside
         if (w != null) {
             val k = sw / 1920f
             val bx = w[0] * k

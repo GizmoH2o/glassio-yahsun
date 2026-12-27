@@ -85,6 +85,9 @@ internal object LiveGroups {
         }
     }
 
+    /** One of your groups, not the provider's. */
+    fun isOne(cg: Xtream.Category): Boolean = cg.id?.startsWith("group:") ?: false
+
     /** The groups into the list, right after All channels. */
     @JvmStatic
     fun apply(c: Context, l: Xtream.Lineup) {

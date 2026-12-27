@@ -72,7 +72,6 @@ internal class LiveView(a: Live) : View(a) {
         const val GUIDE = 3
         const val SETTINGS = 4
         private const val MARGIN = 80f
-        private const val PANEL_W = 1280f
         // The channel list (TiviMate's): the categories' column, the channels' panel and its header, the schedule beside it.
         const val GR_W = 500f
         const val GR_TOP = 40f
@@ -84,9 +83,8 @@ internal class LiveView(a: Live) : View(a) {
         const val DAY = 24 * 3600_000L
         private const val SKIP_BACK = 10_000L
         private const val SKIP_AHEAD = 30_000L
-        const val SETTINGS_ROW = -1
-        // Search: a category of its own (third, after All channels), the channels whose names match what was typed.
-        const val SEARCH = "search"
+        /** Search, over the channel list's categories. */
+        const val SEARCH_ROW = -1
         const val GP_W = 600f
 
         private fun folded(ch: Xtream.Channel): String {
@@ -123,7 +121,6 @@ internal class LiveView(a: Live) : View(a) {
         }
 
         // Glassio 3's list: categories and channels side by side, in the 1920 space.
-        const val C3_PANEL = 1020f
 
         /** What's red on the screens: on a red focus, the focus's text color. */
         fun accent(onFocus: Boolean): Int {
@@ -298,14 +295,10 @@ internal class LiveView(a: Live) : View(a) {
     private var digitsAt: Long = 0
     private val digitsDone = Runnable { commitDigits() }
     // Recordings: a category of its own (after Search), a stand-in channel per recording (its id below zero).
-    val recordings = Xtream.Category()
     /** The rows made from rules (LiveSmart), when there are any. */
     private val smartGroup = Xtream.Category()
-    val recById: MutableMap<Int, LiveRecordings.Rec> = HashMap()
-    val recNote: MutableMap<Int, String?> = HashMap()
     // History: the channels watched lately (the remote's long ↑, TiviMate's), after Recordings.
     val history = Xtream.Category()
-    var recStamp: Long = -1
 
     // OK in the guide acts when it's let go (held: in or out of the favorites); only if it was pressed there.
     var okDown = false
@@ -340,7 +333,6 @@ internal class LiveView(a: Live) : View(a) {
     val box = RectF()
     val dst = RectF()
     val focusRect = RectF()
-    private var panelShade: Shader? = null
 
     /** Live TV's own settings (the categories' last row), drawn here when mode is SETTINGS. */
     val settings: LiveSettings
@@ -380,7 +372,7 @@ internal class LiveView(a: Live) : View(a) {
         val guideCh = if (had) guidePage.guideChannels().getOrNull(guidePage.gRow)?.id else null
         val listCat = listPage.cat
         val listId = if (had) idAt(listCat) else null
-        val listCh = if (had && listCat != SETTINGS_ROW) listPage.channels().getOrNull(listPage.ch)?.id else null
+        val listCh = if (had && listCat != SEARCH_ROW) listPage.channels().getOrNull(listPage.ch)?.id else null
         val listAt = listPage.ch
         val playId = if (had) idAt(playCat) else null
         lineup = l
@@ -388,9 +380,6 @@ internal class LiveView(a: Live) : View(a) {
         val forHome = categoryCountry
         val app = context.applicationContext
         Thread({ LiveCountry.saveCategories(app, forHome) }, "live-countries").start()
-        // Search and Recordings are pages of their own (the menu, the rail), not rows in the list.
-        recordings.id = "recordings"
-        recordings.name = Ui.tr("Gravações", "Recordings")
         history.id = "history"
         history.name = Ui.tr("Histórico", "History")
         if (!l.categories.contains(history)) l.categories.add(Math.min(2, l.categories.size), history)
@@ -402,9 +391,6 @@ internal class LiveView(a: Live) : View(a) {
         for (ch in smartGroup.channels) l.byId[ch.id] = ch
         l.categories.remove(smartGroup)
         if (!smartGroup.channels.isEmpty()) l.categories.add(Math.min(3, l.categories.size), smartGroup)
-        recStamp = -1
-        refreshRecordings()
-        listPage.runSearch()
         providerOrder.clear()
         providerOrder.addAll(l.categories)
         val every = l.every()
@@ -413,8 +399,7 @@ internal class LiveView(a: Live) : View(a) {
         sort()
         // The saved category; without one, Favorites when there are any, else all channels.
         var at = if (!l.categories.isEmpty() && !l.categories[0].channels.isEmpty()) 0 else Math.min(1, l.categories.size - 1)
-        // (Not Search: what was typed is gone.)
-        for (i in 0 until l.categories.size) if (l.categories[i].id == categoryId && l.categories[i] !== listPage.search) at = i
+        for (i in 0 until l.categories.size) if (l.categories[i].id == categoryId) at = i
         listPage.cat = Math.max(0, at)
         playCat = listPage.cat
         val playing = live.playing()
@@ -427,7 +412,7 @@ internal class LiveView(a: Live) : View(a) {
             playCat = indexOf(playId)
             guidePage.relisted(indexOf(guideId), guideCh)
             if (mode == LIST) {
-                if (listCat == SETTINGS_ROW) listPage.cat = SETTINGS_ROW
+                if (listCat == SEARCH_ROW) listPage.cat = SEARCH_ROW
                 else {
                     listPage.cat = indexOf(listId)
                     val list = listPage.channels()
@@ -448,7 +433,8 @@ internal class LiveView(a: Live) : View(a) {
 
     /**
      * The categories and their channels in the order picked in the settings (by name, by number, or the provider's);
-     * Favorites keep the order they were put in and Search its own. Then the hidden categories leave.
+     * Favorites keep the order they were put in. Each country's categories go together, when that's on. Then the hidden
+     * categories leave.
      */
     private fun sort() {
         val byChannel = LiveOptions.channelSort(context)
@@ -457,7 +443,7 @@ internal class LiveView(a: Live) : View(a) {
         val mine: MutableList<Xtream.Category> = ArrayList()
         for (i in 0 until providerOrder.size) {
             val cg = providerOrder[i]
-            if (i < 2 || cg === listPage.search || cg === recordings || cg === history || cg === smartGroup) allCategories.add(cg) else mine.add(cg)
+            if (i < 2 || cg === history || cg === smartGroup) allCategories.add(cg) else mine.add(cg)
         }
         if (byCategory == LiveOptions.BY_NAME) {
             // Each one's key once, not twice per comparison (LiveCountry.categorySortKey).
@@ -465,7 +451,16 @@ internal class LiveView(a: Live) : View(a) {
             for (cg in mine) key[cg] = LiveCountry.categorySortKey(cg.name)
             Collections.sort(mine) { a, b -> key[a]!!.compareTo(key[b]!!) }
         }
-        allCategories.addAll(mine)
+        if (LiveOptions.byCountry(context)) {        // your own groups, then each country's together
+            val yours = mine.filter { LiveGroups.isOne(it) }
+            val theirs = mine.filter { !LiveGroups.isOne(it) }
+            val name: ((String) -> String)? = if (byCategory == LiveOptions.BY_NAME) { code -> LiveListRules.country(code, Ui.locale()) } else null
+            allCategories.addAll(yours)
+            val own = LiveCountry.code(java.util.Locale.getDefault().country, false) ?: ""
+            for (i in LiveListRules.byCountry(theirs.map { categoryCountry[it.id] ?: "" }, own, name)) allCategories.add(theirs[i])
+        } else {
+            allCategories.addAll(mine)
+        }
         val order: Comparator<Xtream.Channel>
         if (byChannel == LiveOptions.BY_NAME) {
             order = Comparator { a, b ->
@@ -482,7 +477,7 @@ internal class LiveView(a: Live) : View(a) {
         }
         for (i in 1 until providerOrder.size) {
             val cg = providerOrder[i]
-            if (cg !== listPage.search && cg !== recordings && cg !== history) Collections.sort(cg.channels, order)
+            if (cg !== history) Collections.sort(cg.channels, order)
         }
         filterHidden()
     }
@@ -504,7 +499,7 @@ internal class LiveView(a: Live) : View(a) {
         val focused = if (listPage.ch < list.size) list[listPage.ch] else null
         val guideRow = if (guidePage.gRow < rows.size) rows[guidePage.gRow] else null
         sort()
-        if (listPage.cat != SETTINGS_ROW) listPage.cat = indexOf(catId)
+        if (listPage.cat != SEARCH_ROW) listPage.cat = indexOf(catId)
         playCat = indexOf(playId)
         guidePage.gCat = indexOf(guideId)
         list = listPage.channels()
@@ -514,33 +509,11 @@ internal class LiveView(a: Live) : View(a) {
         invalidate()
     }
 
-    /**
-     * The Recordings category's rows, again when the recordings changed (one is recording, one was deleted): each a
-     * stand-in channel (the channel's logo, when and how long) with the show's title before it.
-     */
-    fun refreshRecordings() {
-        val stamp = LiveRecordings.stamp(context)
-        if (stamp == recStamp) return
-        recStamp = stamp
-        recordings.channels.clear()
-        recById.clear()
-        recNote.clear()
-        val day = java.text.SimpleDateFormat("EEE d MMM", Ui.locale())
-        val all = LiveRecordings.all(context)
-        for (i in 0 until all.size) {
-            val r = all[i]
-            val pc = Xtream.Channel()
-            pc.id = -(i + 1)
-            pc.logo = r.ch!!.logo
-            pc.category = r.ch!!.category
-            val minutes = Math.max(1L, (Math.min(r.end, System.currentTimeMillis()) - r.start) / 60_000)
-            pc.name = day.format(java.util.Date(r.start)) + ", " + Ui.time(r.start) + "  ·  " + minutes + Ui.min()
-            recordings.channels.add(pc)
-            recById[pc.id] = r
-            val title = if (r.title.isEmpty()) r.ch!!.name else r.title
-            recNote[pc.id] = if (LiveRecordings.RECORDING == r.state) "● " + title
-                else if (LiveRecordings.FAILED == r.state) title + " (" + Ui.tr("falhou", "failed") + ")" else title
-        }
+    /** The country a category stands under in the channel list: "" for none, null where there are no countries (your own, or the setting off). */
+    fun countryGroup(cg: Xtream.Category): String? {
+        if (cg === history || cg === smartGroup || LiveGroups.isOne(cg) || !LiveOptions.byCountry(context)) return null
+        if (cg === allCategories.getOrNull(0) || cg === allCategories.getOrNull(1)) return null
+        return categoryCountry[cg.id] ?: ""
     }
 
     /** History's channels: the ones watched lately, as the lineup shows them (the latest first). */
@@ -559,7 +532,7 @@ internal class LiveView(a: Live) : View(a) {
         lineup!!.categories.clear()
         for (i in 0 until allCategories.size) {
             val cg = allCategories[i]
-            if (i < 2 || cg === listPage.search || cg === recordings || cg === history || cg === smartGroup || !hidden.contains(cg.id)) lineup!!.categories.add(cg)
+            if (i < 2 || cg === history || cg === smartGroup || !hidden.contains(cg.id)) lineup!!.categories.add(cg)
         }
     }
 
@@ -570,7 +543,7 @@ internal class LiveView(a: Live) : View(a) {
         val playId = idAt(playCat)
         val guideId = idAt(guidePage.gCat)
         filterHidden()
-        if (listPage.cat != SETTINGS_ROW) listPage.cat = indexOf(catId)
+        if (listPage.cat != SEARCH_ROW) listPage.cat = indexOf(catId)
         playCat = indexOf(playId)
         guidePage.gCat = indexOf(guideId)
         invalidate()
@@ -591,7 +564,7 @@ internal class LiveView(a: Live) : View(a) {
         val out: MutableList<Xtream.Category> = ArrayList()
         for (i in 2 until allCategories.size) {
             val cg = allCategories[i]
-            if (cg !== listPage.search && cg !== recordings && cg !== history) out.add(cg)
+            if (cg !== history) out.add(cg)
         }
         return out
     }
@@ -615,7 +588,7 @@ internal class LiveView(a: Live) : View(a) {
         if (lineup == null || ch == null || ch.category == null || ch.category!!.isEmpty()) return
         for (i in 2 until lineup!!.categories.size) {
             val cg = lineup!!.categories[i]
-            if (cg === listPage.search || cg === recordings || cg === history) continue
+            if (cg === history) continue
             if (ch.category!! == cg.id) {
                 playCat = i
                 return
@@ -676,7 +649,7 @@ internal class LiveView(a: Live) : View(a) {
         }
         if (up - troubleSince < STILL_AFTER_MS) return
         var s = Ui.tr("Ainda tentando este canal  ·  ▲ ▼ para outro", "Still trying this channel  ·  ▲ ▼ for another")
-        if (mode == GUIDE || menus.beside()) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")      // ▲ ▼ move along there
+        if (mode == GUIDE || mode == LIST || menus.beside()) s = Ui.tr("Ainda tentando este canal", "Still trying this channel")      // ▲ ▼ move along there
         small.textAlign = Paint.Align.LEFT
         c.drawText(s, cx - small.measureText(s) / 2, y, small)
     }
@@ -697,6 +670,7 @@ internal class LiveView(a: Live) : View(a) {
      * out of their window. Only Back did it, and a channel opened over them played on in the small window.
      */
     private fun leftSettings(next: Int) {
+        live.setBeside(if (next == LIST) LiveListPage.window() else null)
         if (mode != SETTINGS || next == SETTINGS) return
         settings.closed()
         settingsFromHome = false
@@ -750,14 +724,12 @@ internal class LiveView(a: Live) : View(a) {
         line.strokeCap = Paint.Cap.ROUND
         line.strokeJoin = Paint.Join.ROUND
         typed = Ui.numbers(Ui.semibold, 76 * k, WHITE)
-        val ps = LiveTheme.pane and 0x00FFFFFF
-        panelShade = LinearGradient(0f, 0f, PANEL_W * k, 0f, intArrayOf(0xF5000000.toInt() or ps, 0xEB000000.toInt() or ps, ps),
-            floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
         LiveTheme.overVideo { overlay.size(k, w, h) }
         styledWith = LiveTheme.loads
         subtitles.captionsChanged()
         guideCells.gTitle = null     // the guide's paints, for the new size
-        listPage.lName = null      // and the list's
+        listPage.styleChanged()      // and the list's
+        guideGroups.gText = null
         settings.size(k)
         listPage.keepVisible()
         listPage.aimList(true)
@@ -772,7 +744,7 @@ internal class LiveView(a: Live) : View(a) {
         val dt = if (lastFrame == 0L || gap > 100) 1 / 60f else gap / 1000f    // after a pause, no jump
         lastFrame = now
         var moving = appear.step(dt) or dip.step(dt) or signInPage.sField.step(dt) or (tunedAt > 0) or (dip.value > 0.5f && android.os.SystemClock.uptimeMillis() - tuningAt < 400)
-        moving = moving or (listPage.lCat.step(dt) or listPage.lCh.step(dt) or listPage.lCol.step(dt) or listPage.lCatTop.step(dt) or listPage.lChTop.step(dt))
+        moving = moving or listPage.step(dt)
         moving = moving or (guidePage.fRow.step(dt) or guidePage.fA.step(dt) or guidePage.fB.step(dt) or guidePage.fCol.step(dt) or guidePage.gRowsTop.step(dt) or guidePage.gTimeOff.step(dt) or guidePage.info.step(dt))
         guideGroups.gRailOpen.target = if (guideGroups.gGroups && guideGroups.gRail) 1f else 0f
         guideGroups.gRailRow.target = guideGroups.gRailIdx.toFloat()
@@ -825,12 +797,13 @@ internal class LiveView(a: Live) : View(a) {
             }
             subtitles.drawSubtitle(c)
             if (buffering && status.isEmpty() && mode != SETTINGS) {
-                // Over the video: the preview's middle in the guide, the right side beside the list, else the screen's.
-                val cx = if (mode == GUIDE) (P_X + P_W / 2 + guidePage.gShift()) * k else if (mode == LIST) ((if (LiveTheme.cinema()) C3_PANEL else PANEL_W) + 1920) / 2f * k else w / 2f
-                val cy = if (mode == GUIDE) (P_Y + P_H / 2) * k else if (mode == WATCH && overlay.tall()) 380 * k else if (mode == LIST) h - 150 * k else h / 2f   // above the overlay; under the list's show card
-                Ui.spinner(c, cx, cy, (if (mode == GUIDE) 22 else 30) * k, (up - spinAt) / 1000f * 1.3f, spinner)
+                // Over the video: its window's middle in the guide and the list, else the screen's.
+                val win = if (mode == LIST) LiveListPage.window() else null
+                val cx = if (mode == GUIDE) (P_X + P_W / 2 + guidePage.gShift()) * k else if (win != null) (win[0] + win[2] / 2) * k else w / 2f
+                val cy = if (mode == GUIDE) (P_Y + P_H / 2) * k else if (mode == WATCH && overlay.tall()) 380 * k else if (win != null) (win[1] + win[3] / 2) * k else h / 2f   // above the overlay
+                Ui.spinner(c, cx, cy, (if (mode == GUIDE || win != null) 22 else 30) * k, (up - spinAt) / 1000f * 1.3f, spinner)
                 moving = true
-                drawStillTrying(c, cx, cy + (if (mode == GUIDE) 60 else 76) * k, up)
+                drawStillTrying(c, cx, cy + (if (mode == GUIDE || win != null) 60 else 76) * k, up)
             }
             drawStatus(c)
             if (drawDigits(c, up)) moving = true
@@ -927,32 +900,6 @@ internal class LiveView(a: Live) : View(a) {
         return true
     }
 
-    /**
-     * The focus on a row or a tile: filled with the focus color, or (Netflix's, Max's, Plex's: LiveTheme.ringFocus) a
-     * lit tile with a ring of it. `a` fades it.
-     */
-    fun drawFocus(c: Canvas, at: RectF, radius: Float, a: Float) {
-        fill.shader = null
-        if (!LiveTheme.ringFocus()) {
-            fill.color = Ui.alpha(LiveTheme.tile, a)
-            c.drawRoundRect(at, radius, radius, fill)
-            return
-        }
-        fill.color = Ui.alpha(0x38FFFFFF, a)
-        c.drawRoundRect(at, radius, radius, fill)
-        if (listPage.ringPaint == null) {
-            listPage.ringPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            listPage.ringPaint!!.style = Paint.Style.STROKE
-        }
-        val wdt = 3.5f * k
-        listPage.ringPaint!!.strokeWidth = wdt
-        listPage.ringPaint!!.color = Ui.alpha(LiveTheme.tile, a)
-        ringR.set(at)
-        ringR.inset(wdt / 2, wdt / 2)
-        c.drawRoundRect(ringR, radius, radius, listPage.ringPaint!!)
-    }
-
-    private val ringR = RectF()
 
     /** The list's paints (made once per size). */
     /** History's number of channels changed in the settings. */
@@ -963,11 +910,9 @@ internal class LiveView(a: Live) : View(a) {
 
     /** A new theme: the paints with its color made again (on the next frame). */
     fun themeChanged() {
-        listPage.c3Group = null
-        listPage.c3Shade = null
         guidePage.liftPaint = null
-        listPage.lName = null
-        listPage.listShade = null
+        listPage.styleChanged()
+        guideGroups.gText = null
         guideCells.gTitle = null
         invalidate()
     }
@@ -1206,12 +1151,12 @@ internal class LiveView(a: Live) : View(a) {
 
     private fun drawStatus(c: Canvas) {
         if (status.isEmpty()) return
-        val beside = mode == LIST
-        val cx = if (beside) ((if (LiveTheme.cinema()) C3_PANEL else PANEL_W) + 1920) / 2f * k else w / 2f
-        val s = ellipsize(status, label, 900 * k)
+        val win = if (mode == LIST) LiveListPage.window() else null
+        val cx = if (win != null) (win[0] + win[2] / 2) * k else w / 2f
+        val s = ellipsize(status, label, (if (win != null) win[2] - 100 else 900f) * k)
         val tw = label.measureText(s)
         // Watching with the player up: above it, clear of the title. The design's card and edge.
-        val cy = if (mode == WATCH && overlay.tall()) 380 * k else h / 2f
+        val cy = if (mode == WATCH && overlay.tall()) 380 * k else if (win != null) (win[1] + win[3] / 2) * k else h / 2f
         r.set(cx - tw / 2 - 34 * k, cy - 38 * k, cx + tw / 2 + 34 * k, cy + 38 * k)
         fill.shader = null
         fill.color = LiveTheme.sheet()
@@ -1366,14 +1311,7 @@ internal class LiveView(a: Live) : View(a) {
             && digits.isEmpty()) {
             return guidePage.guideSkip(e, down)
         }
-        if (mode == LIST && ok(code) && digits.isEmpty() && listPage.column == 1 && listPage.cat >= 0 && listPage.cat < lineup!!.categories.size
-            && lineup!!.categories[listPage.cat] === recordings) {
-            return listPage.recordingOk(e, down)
-        }
-        if (mode == LIST && ok(code) && digits.isEmpty() && listPage.column == 1 && listPage.cat >= 0 && listPage.cat < lineup!!.categories.size
-            && lineup!!.categories[listPage.cat] !== listPage.search) {
-            return listPage.channelOk(e, down)
-        }
+        if (mode == LIST && ok(code) && digits.isEmpty() && listPage.column > 0) return listPage.heldOk(e, down)
         if (!down) return true
         val digit = digit(code)
         if (digit >= 0) {
@@ -1828,10 +1766,7 @@ internal class LiveView(a: Live) : View(a) {
             LiveKeys.INFO -> menus.player()
             LiveKeys.CHANNEL_LIST -> listPage.openList()
             LiveKeys.GROUPS -> {
-                listPage.openList()
-                listPage.column = 0
-                listPage.keepVisible()
-                listPage.aimList(true)
+                listPage.openCategories(playCat, false)
             }
             LiveKeys.GUIDE -> guidePage.openGuide(playCat)
             LiveKeys.LAST -> if (live.previous() != null) tune(live.previous()!!)
@@ -2003,14 +1938,7 @@ internal class LiveView(a: Live) : View(a) {
             return
         }
         enter(LIST)
-        listPage.column = 0
-        listPage.cat = if (lineup == null) 0 else Math.max(0, Math.min(playCat, lineup!!.categories.size - 1))
-        listPage.ch = 0
-        listPage.chTop = 0
-        listPage.keepVisible()
-        listPage.aimList(true)
-        listPage.announce()
-        invalidate()
+        listPage.openCategories(playCat, listPage.listFromGuide)
     }
 
     fun confirmSignOut() {
@@ -2104,7 +2032,6 @@ internal class LiveView(a: Live) : View(a) {
 
     fun restyle() {
         applyLayout()
-        listPage.cardFadeShader = null
         if (w > 0) onSizeChanged(w, h, w, h)
         guidePage.gChip_text = null
         guidePage.gAbout = null

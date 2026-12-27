@@ -898,38 +898,6 @@ internal object LiveTheme {
         }
     }
 
-    /** The channel list's panel: a dark slab, a floating card of glass, a solid band with a line, a shade. */
-    const val LIST_SLAB = 0
-    const val LIST_GLASS = 1
-    const val LIST_BAND = 2
-    const val LIST_SHADE = 3
-
-    /**
-     * The channel list's panel, with the guide's design (the list and search go with the guide): Apple TV's and
-     * Disney+'s a floating card of glass, Sky's, Sling's, Plex's and Pluto TV's a solid band with a line of the focus
-     * color at its edge, Netflix's, Max's and Hulu's a shade fading to the right; Glassio's, YouTube TV's, NOW's and
-     * Prime Video's the dark slab.
-     */
-    @JvmStatic
-    fun listPanel(): Int {
-        return when (layoutStyle()) {
-            APPLE, DISNEY -> LIST_GLASS
-            SKY, SLING, PLEX, PLUTO -> LIST_BAND
-            NETFLIX, MAX, HULU -> LIST_SHADE
-            else -> LIST_SLAB
-        }
-    }
-
-    /**
-     * Whether the focus in the channel list and search is a ring of the focus color around a lit tile (Netflix's,
-     * Max's and Plex's), not the tile filled with it.
-     */
-    @JvmStatic
-    fun ringFocus(): Boolean {
-        val d = layoutStyle()
-        return d == NETFLIX || d == MAX || d == PLEX
-    }
-
     /** A part's name (Custom's rows). */
     @JvmStatic
     fun partName(p: Int): String {

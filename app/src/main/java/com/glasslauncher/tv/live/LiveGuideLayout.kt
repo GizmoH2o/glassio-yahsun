@@ -2,10 +2,6 @@ package com.glasslauncher.tv.live
 
 /** Where the guide's and the channel list's pieces are, for the design on screen (a 1920×1080 space). */
 internal object LiveGuideLayout {
-    /** The channel list's width and row pitch by style (applyLayout): YouTube TV's wide and tall, Sky's and Sling's slim. */
-    var CH_W = 600f
-    var C_STEP = 126f
-    const val C3_CH_STEP = 105f
     var ART_X = 1180f
     var ART_H = 410f
 
@@ -143,13 +139,6 @@ internal object LiveGuideLayout {
         G_MINUTES = minutes
         G_ABOUT_LINES = lines
         G_ART = art
-        when (LiveTheme.layoutStyle()) {
-            LiveTheme.YOUTUBE -> { CH_W = 680f; C_STEP = 144f }
-            LiveTheme.HULU, LiveTheme.DISNEY, LiveTheme.MAX -> { CH_W = 640f; C_STEP = 134f }
-            LiveTheme.SKY, LiveTheme.SLING, LiveTheme.PLEX, LiveTheme.PLUTO -> { CH_W = 560f; C_STEP = 104f }
-            LiveTheme.CINEMA -> { CH_W = 696f; C_STEP = C3_CH_STEP }
-            else -> { CH_W = 600f; C_STEP = 126f }
-        }
         ART_X = artX
         ART_H = artH
     }
