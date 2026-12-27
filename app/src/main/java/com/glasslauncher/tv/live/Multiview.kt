@@ -1356,7 +1356,7 @@ internal class Multiview : Activity() {
             name = Ui.text(Ui.semibold, 27 * k, 0xFFFFFFFF.toInt())
             meta = Ui.text(Ui.regular, 19.5f * k, 0xFFD0D0D4.toInt())
             big = Ui.text(Ui.medium, 27 * k, 0xCCFFFFFF.toInt())
-            hint = Ui.text(Ui.medium, 21 * k, 0xFFD0D0D4.toInt())
+            hint = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4.toInt()))
             pill = Ui.badge(Ui.semibold, 18 * k, LiveTheme.ink)
             shade = Paint()
             frame.strokeWidth = 4.5f * k
@@ -1366,7 +1366,9 @@ internal class Multiview : Activity() {
         override fun onDraw(c: Canvas) {
             val name = name ?: return
             if (lineup == null) {
+                big.color = LiveTheme.pg(0xCCFFFFFF.toInt())
                 c.drawText(Ui.tr("Carregando…", "Loading…"), 80 * k, 120 * k, big)
+                big.color = 0xCCFFFFFF.toInt()
                 return
             }
             if (small != null) {
@@ -1381,6 +1383,9 @@ internal class Multiview : Activity() {
                 if (channel == null) {        // an empty box: + Add channel
                     fill.color = LiveTheme.cellLater
                     c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                    // On the page's own colour: dark words in the white look.
+                    big.color = LiveTheme.pg(0xCCFFFFFF.toInt())
+                    meta.color = LiveTheme.pg(0xFFD0D0D4.toInt())
                     val rec = using(i)
                     val t = if (rec != null) Ui.tr("Em uso por uma gravação", "In use by a recording") else "+  " + Ui.tr("Adicionar canal", "Add channel")
                     c.drawText(t, r.centerX() - big.measureText(t) / 2, r.centerY() + Ui.halfCap(big) - (if (rec == null) 0f else 18 * k), big)
@@ -1388,6 +1393,8 @@ internal class Multiview : Activity() {
                         val by = ellipsize(LiveStreams.name(rec) + Ui.tr(" até ", " until ") + Ui.time(rec.end), meta, r.width() - 48 * k)
                         c.drawText(by, r.centerX() - meta.measureText(by) / 2, r.centerY() + 34 * k, meta)
                     }
+                    big.color = 0xCCFFFFFF.toInt()
+                    meta.color = 0xFFD0D0D4.toInt()
                 } else if (!b.problem.isEmpty()) {
                     drawStopped(c, b, i == focus)
                 } else {
@@ -1402,7 +1409,7 @@ internal class Multiview : Activity() {
                     // At the bottom, shaded: what's on now (or the box's state), then the channel.
                     val lh = 165 * k
                     shade.shader = shadeFor(r.bottom - lh, r.bottom)
-                    c.drawRect(r.left, r.bottom - lh, r.right, r.bottom, shade)
+                    c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), shade)      // (nothing above it: it starts clear)
                     val x = r.left + 24 * k
                     val room = r.width() - 48 * k
                     val line2 = (if (channel.num > 0) channel.num.toString() + "  " else "") + LiveCountry.named(this@Multiview, channel)
