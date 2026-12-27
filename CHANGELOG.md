@@ -2,6 +2,18 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.2.1 — 2026-12-26
+
+A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
+
+**On demand**
+- Stream badges over the title in the player: the resolution, frame rate, video format and sound of what's playing, as in Live TV. Switch: Settings › My List and catalogs › On demand › **Stream badges**, on to start with.
+
+**Fixes**
+- More info opened from Live TV no longer shows Home first, and Back no longer shows it on the way to the channel. The same for Search.
+- Back while More info is still loading returns to the channel.
+- Films wider than 16:9 get the right resolution badge: 1920×800 is 1080p, not 720p.
+
 ## 6.2.0 — 2026-12-26
 
 A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
