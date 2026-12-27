@@ -1129,7 +1129,6 @@ internal object LiveTheme {
         tick(c)
         highContrast = LiveOptions.highContrast(c)
         Ui.textScale = LiveOptions.textScale(c)
-        LiveBadge.inLook = LiveOptions.badgesInLook(c)
         groundOn = LiveOptions.homeGround(c)
         groundFile = File(c.applicationContext.filesDir, com.glasslauncher.tv.ui.HomeGround.FILE)
         accent = com.glasslauncher.tv.ui.accentArgb(c.applicationContext

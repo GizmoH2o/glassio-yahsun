@@ -930,11 +930,11 @@ internal class VodPlayer : Activity() {
         else choose(Ui.tr("Legendas", "Subtitles"), listOf(Ui.tr("Desligadas", "Off")) + names, LivePlayers.selected(player, C.TRACK_TYPE_TEXT) + 1, "captions") { select(C.TRACK_TYPE_TEXT, it - 1) }
     }
 
-    /** What the file is, as tags (Settings › On demand › Stream badges); none with them off. */
-    fun streamTags(): List<LiveBadgeArt.Tag> {
+    /** What the file is, as Live TV's badges (Settings › On demand › Stream badges); none with them off. */
+    fun badges(): List<String> {
         val p = player ?: return emptyList()
         if (!VodCatalog.prefs(this).getBoolean("vodBadges", true)) return emptyList()
-        return LiveBadgeArt.tags(p.videoFormat, p.audioFormat, frameRate.measured)
+        return LiveStreamTags.of(p.videoFormat, p.audioFormat, frameRate.measured)
     }
 
     fun pickPicture() = choose(Ui.tr("Imagem", "Picture"), listOf(Live.FIT, Live.ZOOM, Live.STRETCH).map { LiveOverlay.pictureName(it) }, LiveOptions.aspect(this), "tv") {

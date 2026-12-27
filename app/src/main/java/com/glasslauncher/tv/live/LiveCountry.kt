@@ -346,16 +346,10 @@ internal object LiveCountry {
     /** What drawing a tag needs, made the first time one's drawn (and never where there's nothing to draw on). */
     private object Pen {
         val R = RectF()
-        val FILL = Paint(Paint.ANTI_ALIAS_FLAG)
-        val RIM = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        init {
-            RIM.style = Paint.Style.STROKE
-        }
     }
 
     /**
-     * The tag: the code in small capitals on a rounded glass pill (the info bar's chips' family), its middle on the
+     * The tag: the code in small capitals in a thin outline, as the badges beside it (LiveBadge), its middle on the
      * text's (`baseline`, `text` the name's paint). Returns where it ends; nothing drawn (and `x`) for no code.
      */
     @JvmStatic
@@ -366,22 +360,7 @@ internal object LiveCountry {
         val pw = tw + ph * 0.7f
         val mid = baseline - Ui.halfCap(text)
         Pen.R.set(x, mid - ph / 2, x + pw, mid + ph / 2)
-        // On a light plate (dark lettering: the focus) the glass goes dark, as the lettering does.
-        val onLight = luma(text.color) < 128
-        if (LiveBadge.inLook && !onLight) {     // as the badges: the design's focus, its ink on it
-            Pen.FILL.color = LiveTheme.tile or 0xFF000000.toInt()
-            c.drawRoundRect(Pen.R, ph / 2, ph / 2, Pen.FILL)
-            val was = label.color
-            label.color = LiveTheme.ink
-            c.drawText(code, x + (pw - tw) / 2, mid + Ui.halfCap(label), label)
-            label.color = was
-            return Pen.R.right
-        }
-        Pen.FILL.color = if (onLight) 0x1A000000 else LiveTheme.chip()
-        c.drawRoundRect(Pen.R, ph / 2, ph / 2, Pen.FILL)
-        Pen.RIM.strokeWidth = Math.max(1f, 1.2f * k)
-        Pen.RIM.color = if (onLight) 0x33000000 else 0x33FFFFFF
-        c.drawRoundRect(Pen.R, ph / 2, ph / 2, Pen.RIM)
+        LiveBadge.outline(c, Pen.R, text.color, k)
         c.drawText(code, x + (pw - tw) / 2, mid + Ui.halfCap(label), label)
         return Pen.R.right
     }

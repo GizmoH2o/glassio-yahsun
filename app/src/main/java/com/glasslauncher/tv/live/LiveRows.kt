@@ -233,8 +233,6 @@ internal abstract class LiveRows {
             VOICE_ROW -> Ui.tr("Canais por voz e na busca da TV", "Channels by voice and TV search")
             VOICE_COMMANDS_ROW -> Ui.tr("Comandos de voz", "Voice commands")
             RES_BADGE_ROW -> Ui.tr("Selos de resolução", "Resolution badges")
-            STREAM_BADGES_ROW -> Ui.tr("Selos do sinal em figuras", "Stream badges as pictures")
-            BADGE_LOOK_ROW -> Ui.tr("Selos na cor da aparência", "Badges in the look's colour")
             HAND_GUIDES_ROW -> Ui.tr("Guias escolhidos à mão", "Guides chosen by hand")
             GUIDE_SEARCH_ROW -> Ui.tr("Busca do guia", "Guide search")
             GUIDE_PANEL_ROW -> Ui.tr("Painel do guia", "Guide panel")
@@ -376,8 +374,6 @@ internal abstract class LiveRows {
             VOICE_ROW -> return onOff(LiveOptions.voiceChannels(c))
             VOICE_COMMANDS_ROW -> return onOff(LiveOptions.voiceCommands(c))
             RES_BADGE_ROW -> return onOff(LiveOptions.resolutionBadges(c))
-            STREAM_BADGES_ROW -> return onOff(LiveOptions.streamBadgePictures(c))
-            BADGE_LOOK_ROW -> return onOff(LiveOptions.badgesInLook(c))
             GUIDE_PANEL_ROW -> return if (LiveOptions.guidePanel(c)) Ui.tr("Painel", "Panel") else Ui.tr("Lista", "List")
             GUIDE_SEARCH_ROW -> return if (LiveOptions.guideSearchFull(c)) Ui.tr("Tela cheia", "Full screen") else Ui.tr("Caixa simples", "Simple box")
             UNRATED_ROW -> return onOff(LiveOptions.unratedNeedsPin(c))
@@ -637,8 +633,6 @@ internal abstract class LiveRows {
         if (id == OK_OPENS_ROW) return Ui.tr("Na barra, um segundo OK pausa. Nos botões, ▲ vai para a barra.", "On the bar, a second OK pauses. On the buttons, ▲ goes to the bar.")
         if (id == STREAM_LINE_ROW) return Ui.tr("A resolução, os quadros e o som: em palavras sob o título, ou como selos ao lado do canal. Desligado: só em Info.",
             "The resolution, frame rate and sound: in words under the title, or as badges beside the channel. Off: in Info only.")
-        if (id == BADGE_LOOK_ROW) return Ui.tr("Os selos do sinal e o FHD e 4K na cor de destaque da aparência (o vermelho da Netflix), senão nas cores do conjunto.",
-            "The stream badges, and FHD and 4K, in the look's focus colour (Netflix's red), else in the badge set's own colours.")
         if (id == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
             "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
         if (id == SETTINGS_TRAY_ROW) return Ui.tr("O azul do controle, assistindo: legendas, som, fonte, imagem e timer embaixo da imagem. Desligado, abre os Ajustes.",
@@ -700,8 +694,6 @@ internal abstract class LiveRows {
                     "\"Play TLC USA on Glassio Yahsun\" opens the channel. Channels can also show in the TV's search.")
                 RES_BADGE_ROW -> return Ui.tr("4K, 2K, FHD, HD ou SD junto a cada canal: como o canal tocou, senão pelo nome. Um canal juntado mostra a melhor das suas fontes.",
                     "4K, 2K, FHD, HD or SD beside each channel: as the channel played, else as its name says. A merged channel shows its best source.")
-                STREAM_BADGES_ROW -> return Ui.tr("No player: a resolução, o codec, o HDR e o som como figuras do conjunto de selos, senão em palavras.",
-                    "In the player: the resolution, codec, HDR and sound as pictures from the badge set, else in words.")
                 VOICE_COMMANDS_ROW -> return Ui.tr("\"Coloca o jogo do Arsenal\", \"O que passa hoje à noite?\", \"Gravar esta série\".",
                     "\"Put the Arsenal game on\", \"What's on tonight?\", \"Record this series\".")
                 GUIDE_HOURS_ROW -> return Ui.tr("Quanto tempo o guia salvo de um canal vale antes de buscar de novo.",
@@ -1021,8 +1013,6 @@ internal abstract class LiveRows {
             VOICE_ROW -> LiveOptions.voiceChannels(c)
             VOICE_COMMANDS_ROW -> LiveOptions.voiceCommands(c)
             RES_BADGE_ROW -> LiveOptions.resolutionBadges(c)
-            STREAM_BADGES_ROW -> LiveOptions.streamBadgePictures(c)
-            BADGE_LOOK_ROW -> LiveOptions.badgesInLook(c)
             HOME_GROUND_ROW -> LiveOptions.homeGround(c)
             HIGH_CONTRAST_ROW -> LiveOptions.highContrast(c)
             COMMUNITY_ON_ROW -> LiveOptions.communityDesigns(c)
@@ -1045,7 +1035,7 @@ internal abstract class LiveRows {
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == STREAM_BADGES_ROW || id == BADGE_LOOK_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1179,8 +1169,6 @@ internal abstract class LiveRows {
             VOICE_ROW -> { LiveOptions.setVoiceChannels(c, !LiveOptions.voiceChannels(c)); announce(); return }
             VOICE_COMMANDS_ROW -> { LiveOptions.setVoiceCommands(c, !LiveOptions.voiceCommands(c)); announce(); return }
             RES_BADGE_ROW -> { LiveOptions.setResolutionBadges(c, !LiveOptions.resolutionBadges(c)); on.invalidate(); announce(); return }
-            STREAM_BADGES_ROW -> { LiveOptions.setStreamBadgePictures(c, !LiveOptions.streamBadgePictures(c)); on.invalidate(); announce(); return }
-            BADGE_LOOK_ROW -> { LiveOptions.setBadgesInLook(c, !LiveOptions.badgesInLook(c)); on.invalidate(); announce(); return }
             GUIDE_PANEL_ROW -> { LiveOptions.setGuidePanel(c, !LiveOptions.guidePanel(c)); announce(); return }
             GUIDE_SEARCH_ROW -> { LiveOptions.setGuideSearchFull(c, !LiveOptions.guideSearchFull(c)); announce(); return }
             COMMUNITY_ON_ROW -> { LiveOptions.setCommunityDesigns(c, !LiveOptions.communityDesigns(c)); announce(); return }
@@ -1586,7 +1574,6 @@ internal abstract class LiveRows {
         internal const val COMMUNITY_ROW = 218
         internal const val COMMUNITY_ON_ROW = 219
         internal const val RES_BADGE_ROW = 220
-        internal const val STREAM_BADGES_ROW = 221
         internal const val HAND_GUIDES_ROW = 222
         internal const val GUIDE_SEARCH_ROW = 223
         internal const val GUIDE_PANEL_ROW = 224
@@ -1629,7 +1616,6 @@ internal abstract class LiveRows {
         internal const val INFO_PICTURE_ROW = 277
         internal const val FAST_GUIDE_ROW = 278
         internal const val SETTINGS_TRAY_ROW = 279
-        internal const val BADGE_LOOK_ROW = 273
         internal const val BRIDGE_ROW = 274
         internal const val GROW_ROW = 275
         internal const val HOME_GROUND_ROW = 276
@@ -1712,7 +1698,7 @@ internal abstract class LiveRows {
             intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, PREVIEW_ROW, RESET_ROW),
-            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, STREAM_BADGES_ROW, BADGE_LOOK_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
+            intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, ORDER_ROW,
                 RESET_ROW),
             intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, DATES_ROW, KICKS_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),

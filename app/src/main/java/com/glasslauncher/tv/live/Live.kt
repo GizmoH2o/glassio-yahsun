@@ -2553,18 +2553,10 @@ internal class Live : Activity() {
         layoutVideo(true)
     }
 
-    /**
-     * What the stream is, as tags: its resolution, frame rate (when it tells it), codec, HDR, and the sound's kind and
-     * channels; each with the badge set's id for it ("" none: the frame rate) and its words (LiveBadgeArt).
-     */
-    fun streamTags(): MutableList<LiveBadgeArt.Tag> {
-        val pl = player ?: return ArrayList()
-        return LiveBadgeArt.tags(pl.videoFormat, pl.audioFormat, frameRate.measured)
-    }
-
-    /** The stream's tags in words (streamTags), as the player said them before its badges. */
+    /** What the stream is: its resolution, frame rate, codec, HDR, and the sound's kind and channels (LiveStreamTags). */
     fun badges(): MutableList<String> {
-        return LiveBadgeArt.words(streamTags())
+        val pl = player ?: return ArrayList()
+        return LiveStreamTags.of(pl.videoFormat, pl.audioFormat, frameRate.measured)
     }
 
     /** The tracks of `type` (C.TRACK_TYPE_AUDIO or TEXT) the TV can play, by name (language, or a number). */

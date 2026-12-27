@@ -947,8 +947,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             ratedAge = LiveTmdb.rating(live, shown, null)
         }
         if (past == null && (ratedAge > 0 || ratedAge == LiveRating.NONE && shown != null && live.lockAge() > 0)) {
-            x = drawPill(c, LiveRating.label(ratedAge, true), x, y, if (LiveBadge.inLook) LiveTheme.tile or 0xFF000000.toInt() else LiveTheme.chip(),
-                if (LiveBadge.inLook) LiveTheme.ink else 0xFFFFFFFF.toInt(), false) + 10 * k     // "12+"; "No rating" under the lock
+            x = LiveBadge.one(c, LiveRating.label(ratedAge, true), x + 2 * k, y - Ui.halfCap(small), 36 * k, small.color, k) + 10 * k     // "12+"; "No rating" under the lock
         }
         // Trouble first (it matters more than the quality tags), then the tags that fit.
         if (ch !== healthFor || up - healthAt > 3000) {
@@ -957,14 +956,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             unstable = ch.id > 0 && LiveHealth.recent(live, ch.id, 10 * 60_000L) > 0
         }
         if (unstable) x = drawPill(c, Ui.tr("INSTÁVEL", "UNSTABLE"), x, y, 0xCCC77800.toInt(), false) + 10 * k
-        if (past == null && LiveOptions.streamDetails(live) == LiveOptions.DETAILS_BADGES) {        // what the stream is: the badge set's pictures (Stream badges), else in words
-            if (LiveOptions.streamBadgePictures(live)) {
-                LiveBadgeArt.row(live, c, live.streamTags(), x + 2 * k, y - Ui.halfCap(small), (if (joined) buttonX(0) - 40 else R) * k, 36 * k, k,
-                    Runnable { view.postInvalidate() })
-            } else {
-                val tech = TextUtils.join("  ·  ", live.badges())
-                if (x + small.measureText(tech) <= (if (joined) buttonX(0) - 40 else R) * k) c.drawText(tech, x + 2 * k, y, small)
-            }
+        if (past == null && LiveOptions.streamDetails(live) == LiveOptions.DETAILS_BADGES) {        // what the stream is
+            LiveBadge.row(c, live.badges(), x + 2 * k, y - Ui.halfCap(small), (if (joined) buttonX(0) - 40 else R) * k, 36 * k, small.color, k)
         }
 
         // What TMDB knows of the show: IMDb's rating, a picture (asked for once; a redraw when it comes).

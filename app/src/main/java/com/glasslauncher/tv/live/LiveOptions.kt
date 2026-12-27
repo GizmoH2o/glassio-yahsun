@@ -1410,8 +1410,6 @@ internal object LiveOptions {
         setFlag(c, "live-no-voice-commands", !on)
     }
 
-    /** The resolution badge (4K, 2K, FHD, HD, SD) at the top right of each channel's logo: on unless off. */
-    /** The player's stream badges as the badge set's pictures (LiveBadgeArt): on unless off; off, in words. */
     /** Guide… on a channel as the panel at the right, or the plain list. */
     @JvmStatic
     fun guidePanel(c: Context): Boolean {
@@ -1434,28 +1432,7 @@ internal object LiveOptions {
         setFlag(c, "live-guide-search-box", !on)
     }
 
-    @JvmStatic
-    fun streamBadgePictures(c: Context): Boolean {
-        return !flag(c, "live-words-stream-badges").exists()
-    }
-
-    @JvmStatic
-    fun setStreamBadgePictures(c: Context, on: Boolean) {
-        setFlag(c, "live-words-stream-badges", !on)
-    }
-
-    /** The badges (the stream's, the resolution's) in the design's own colors, else the badge set's. */
-    @JvmStatic
-    fun badgesInLook(c: Context): Boolean {
-        return !flag(c, "live-badges-own-colors").exists()
-    }
-
-    @JvmStatic
-    fun setBadgesInLook(c: Context, on: Boolean) {
-        setFlag(c, "live-badges-own-colors", !on)
-        LiveBadge.inLook = on
-    }
-
+    /** The resolution badge (4K, 2K, FHD, HD, SD) at the top right of each channel's logo: on unless off. */
     @JvmStatic
     fun resolutionBadges(c: Context): Boolean {
         return !flag(c, "live-no-resolution-badges").exists()
