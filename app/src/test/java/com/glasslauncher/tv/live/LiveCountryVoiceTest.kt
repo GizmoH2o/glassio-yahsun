@@ -124,6 +124,7 @@ class LiveCountryVoiceTest {
         assertEquals(484, found("can you put on BBC 1 please"))
         assertEquals(800, found("watch sky sports main event ireland"))
         assertEquals(null, found("watch zzqx florp"))
+        assertEquals(739, found("watch channel 739")); assertEquals(484, found("put on 484"))
         assertEquals(true, asked < 30)
     }
 

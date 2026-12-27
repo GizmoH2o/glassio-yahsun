@@ -310,10 +310,10 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
             null -> { pick = null; query.value = w.trim().take(60) }
             is VoiceCommand.Page -> { app.requestSettings.intValue = cmd.code; app.requestSettingsRev.intValue++ }
             // Something Live TV does itself ("put the Arsenal game on"); else what's on with those words.
-            is VoiceCommand.Channel -> if (LiveHome.ready(ctx) && (w.any { it.isDigit() } || LiveVoiceCommand.parse(w) != null)) go(LiveHome.search(ctx, w))
+            is VoiceCommand.Channel -> if (LiveHome.ready(ctx) && LiveVoiceCommand.parse(w) != null) go(LiveHome.search(ctx, w))
                 else {
                     val look = { SearchFilter.now.value = "live"; query.value = w.trim().trimEnd('.', '!').replace(Regex("^put (on )?(the )?| on$", RegexOption.IGNORE_CASE), "").trim().take(60) }
-                    com.glasslauncher.tv.live.LiveVoice.watched(w)?.let { name -> watch(name, w, look) } ?: look()
+                    (com.glasslauncher.tv.live.LiveVoice.watched(w) ?: w.takeIf { it.any(Char::isDigit) })?.let { name -> watch(name, w, look) } ?: look()
                 }
             is VoiceCommand.Watch -> watch(cmd.name, w) { pick = null; query.value = cmd.name.take(60) }
             is VoiceCommand.Fits -> {
