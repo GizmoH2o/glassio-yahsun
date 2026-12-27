@@ -197,7 +197,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val tileReq = remember { FocusRequester() }
     fun closeMood() { pick = null; minutes = 0; onKeys = false; scope.launch { delay(60); if (runCatching { tileReq.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() } } }
     fun openMood(p: MoodPick) { tileAt = p.label; pick = p; minutes = p.minutes; onKeys = false; scope.launch { delay(60); runCatching { tabReq.requestFocus() } } }
-    // Back: from the results to the keyboard, then the words cleared, then out (opened from Live TV: back to it).
+    // Back: from the results to the line, then the words cleared, then out (opened from Live TV: back to it).
     BackHandler(enabled = active) {
         when {
             browsing -> closeMood()
@@ -216,11 +216,11 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     // A channel still playing in the small window: out of the results' way.
     DisposableEffect(Unit) { MiniLive.low.value = true; onDispose { MiniLive.low.value = false } }
     LaunchedEffect(downAsk) { if (downAsk > 0) runCatching { keyFocus.requestFocus() } }     // Down from the tabs
-    // In front again: back on what you came from, else the keyboard.
+    // In front again: back on what you came from, else the line.
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         delay(120)
-        // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes to the keyboard.
+        // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes to the line.
         if (lastItem.value == null && TabHandoff.holding(Screen.Search)) return@LaunchedEffect
         if (lastItem.value == null || runCatching { lastFocus.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() }
     }
@@ -336,7 +336,10 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                     else PosterGrid(fitting, s, first, tabReq, ::mark, onTitle)
                 }
                 !typed -> SearchStart(app, s, onKeys, recent, tab == "live", moods, tileAt, tileReq, rows.trending, first, keyFocus, ::mark,
-                    onWords = { query.value = it.take(60); runCatching { keyFocus.requestFocus() } }, changed = { rev.intValue++ }, onMood = ::openMood, onTitle = onTitle)
+                    onWords = { query.value = it.take(60); runCatching { keyFocus.requestFocus() } }, changed = {
+                        // The one selected has gone: back on the line, not nowhere.
+                        rev.intValue++; scope.launch { delay(120); runCatching { keyFocus.requestFocus() } }
+                    }, onMood = ::openMood, onTitle = onTitle)
                 searching -> Text("Searching…", color = Text2, fontSize = (14.5f * s).sp, modifier = Modifier.padding(top = (20 * s).dp))
                 nothing -> NothingFound(s, onKeys, words, meant, meantTitles, rows.trending, first, keyFocus, ::mark, onSettings = openSettings.takeIf { settingsOn }, onWords = { query.value = it.take(60); runCatching { keyFocus.requestFocus() } }, onTitle = onTitle)
                 else -> {
