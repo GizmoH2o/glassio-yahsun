@@ -587,6 +587,12 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     }
 
     /** What's hidden changed: the match alerts again without it, once the toggling is over. */
+    /** Hidden from the list itself: what goes by the saved list follows, in a while. */
+    fun syncHidden() {
+        view.removeCallbacks(hideSync)
+        view.postDelayed(hideSync, 4000)
+    }
+
     private val hideSync: Runnable = Runnable {
         val app = view.context.applicationContext
         live.relist()

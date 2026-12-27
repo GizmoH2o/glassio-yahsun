@@ -429,6 +429,56 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
         else show(LiveMenu.RIGHT_PAGE, Supplier { channelPage(lineup?.find(of.id) ?: of, watch, inHistory) })
     }
 
+    /**
+     * A category (OK held on it, in the channel list or beside the guide): to the top or not, hidden, behind the PIN, a
+     * joined one in its pieces. `move` picks a pinned one up; `leaving` runs before it's hidden.
+     */
+    fun category(cg: Xtream.Category, move: Runnable, leaving: Runnable) = show(LiveMenu.RIGHT_PAGE, Supplier { categoryPage(cg, move, leaving) })
+
+    private fun categoryPage(cg: Xtream.Category, move: Runnable, leaving: Runnable): Page {
+        val rows = ArrayList<Row>()
+        val id = cg.id ?: ""
+        val ids = if (cg is LiveJoin.Joined) cg.members.map { it.id ?: "" } else listOf(id)
+        val pins = view.pins()
+        if (pins.contains(id)) {
+            if (pins.count { p -> lineup?.categories?.any { it.id == p } == true } > 1) rows.add(Row.go(Ui.tr("Mover", "Move"), "move", press = move))
+            rows.add(Row.go(Ui.tr("Desafixar", "Unpin"), "pin") {
+                view.setPins(pins.filter { it != id })
+                view.hiddenChanged()
+            })
+        } else rows.add(Row.go(Ui.tr("Fixar no topo", "Pin to the top"), "pin") {
+            view.setPins(pins + id)
+            view.hiddenChanged()
+            notices.flash(Ui.tr("Fixada no topo", "Pinned to the top"))
+        })
+        rows.add(Row.go(Ui.tr("Ocultar", "Hide"), "hide") {
+            leaving.run()
+            for (i in ids) LiveOptions.setHidden(context, i, true)
+            view.hiddenChanged()
+            view.settings.syncHidden()
+            notices.flash(Ui.tr("Oculta. Volta em Ajustes › Categorias ocultas", "Hidden. It's back in Settings › Hidden categories"))
+        })
+        val locked = LiveOptions.locked(context).containsAll(ids)
+        rows.add(Row.act(Ui.tr("Pedir o PIN", "Ask for the PIN"), "lock", if (locked) Ui.tr("Ligado", "On") else Ui.tr("Desligado", "Off"), "lock") {
+            val change = Runnable { for (i in ids) LiveOptions.setLocked(context, i, !locked) }
+            if (!LiveOptions.hasPin(context)) view.askNewPin(change)
+            else if (locked && !live.isUnlocked()) view.askPin(change, null)
+            else change.run()
+        })
+        if (cg is LiveJoin.Joined) rows.add(Row.go(Ui.tr("Mostrar em listas separadas", "Show as separate lists"), "list") {
+            LiveOptions.setApart(context, cg.key, true)
+            view.hiddenChanged()
+        }) else view.apartKey(cg)?.let { key ->
+            rows.add(Row.go(Ui.tr("Juntar de novo", "Join them again"), "list") {
+                LiveOptions.setApart(context, key, false)
+                view.hiddenChanged()
+            })
+        }
+        val n = cg.channels.size
+        val tag = view.shortTag(cg)
+        return page(view.shortCategory(cg) + (if (tag.isEmpty()) "" else " $tag"), rows, n.toString() + (if (n == 1) Ui.tr(" canal", " channel") else Ui.tr(" canais", " channels")))
+    }
+
     private fun card(ch: Xtream.Channel, line: String, watch: Runnable?) =
         LiveMenu.Show(view.nameWithCountry(ch) ?: "", line, if (watch == null) "" else Ui.tr("Assistir agora", "Watch now"), -1f, "", ch, watch)
 

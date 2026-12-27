@@ -2219,3 +2219,7 @@ TV's keyboard	Tastatur des TVs
 Show all results	Alle Ergebnisse zeigen
 What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Was OK auf der Suchzeile öffnet. Glassios Tasten: die Buchstaben der Reihe nach, die Ergebnisse daneben. Tastatur des TVs: die aus anderen Apps
 Categories by country	Kategorien nach Land
+Fold categories	Kategorien einklappen
+Join duplicate categories	Doppelte Kategorien zusammenfassen
+Resume recordings	Aufnahmen fortsetzen
+Problems in Recordings	Probleme in Aufnahmen

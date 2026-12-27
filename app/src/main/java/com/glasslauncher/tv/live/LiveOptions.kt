@@ -1734,6 +1734,30 @@ internal object LiveOptions {
     @JvmStatic
     fun setByCountry(c: Context, on: Boolean) = sp(c).edit().putBoolean("byCountry", on).apply()
 
+    /** By country, each one's (and each kind's) categories stand behind one line, opened with OK. */
+    fun foldCategories(c: Context): Boolean = sp(c).getBoolean("foldCategories", true)
+
+    fun setFoldCategories(c: Context, on: Boolean) = sp(c).edit().putBoolean("foldCategories", on).apply()
+
+    /** A list the provider has in pieces ("MLB", "MLB (2)", "MLB Teams") is one category (LiveJoin). */
+    fun joinCategories(c: Context): Boolean = sp(c).getBoolean("joinCategories", true)
+
+    fun setJoinCategories(c: Context, on: Boolean) = sp(c).edit().putBoolean("joinCategories", on).apply()
+
+    /** The joined ones shown as their pieces again: their keys. */
+    fun apartCategories(c: Context): Set<String> = HashSet(sp(c).getStringSet("apartCategories", HashSet())!!)
+
+    fun setApart(c: Context, key: String, on: Boolean) {
+        val s = HashSet(apartCategories(c))
+        if (on) s.add(key) else s.remove(key)
+        sp(c).edit().putStringSet("apartCategories", s).apply()
+    }
+
+    /** The categories pinned to the top, by id, in their order. */
+    fun pins(c: Context): List<String> = sp(c).getString("pinnedCategories", "")!!.split('\n').filter { it.isNotEmpty() }
+
+    fun setPins(c: Context, ids: List<String>) = sp(c).edit().putString("pinnedCategories", ids.joinToString("\n")).apply()
+
     // MARK: - Merging similar channels
 
     /** Channels of the same name in other qualities (HD, FHD, 4K, HEVC…) as one, playing the best the connection carries. */

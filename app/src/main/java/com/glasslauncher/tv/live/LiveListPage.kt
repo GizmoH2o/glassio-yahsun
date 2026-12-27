@@ -37,9 +37,12 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         private const val CAT_STEP = 70f
         private const val CAT_HEAD = 56f
         private const val CAT_MORE = 100f
+        private const val CAT_TITLE = 78f
         /** The channels: the category's name, then the rows. */
         private const val HEAD = 92f
         private const val ROWS = 140f
+        /** The pieces of a joined category, over its channels. */
+        private const val PARTS = 72f
         private const val ROW = 112f
         private const val ROW_STEP = 118f
         private const val LOGO_W = 112f
@@ -55,7 +58,12 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
     var column = 1
     /** The category chosen (SEARCH_ROW: Search, over them all), the channel in it. */
     var cat = 0
+    /** The categories' lines: Search, what's pinned, a country's or a kind's group… */
+    private val cats = LiveCats(view, CAT_STEP, CAT_HEAD, CAT_TITLE, true)
     private var catTop = 0f
+    /** Which piece of a joined category (0: all of it), and whether the focus is up there. */
+    private var part = 0
+    private var onParts = false
     var ch = 0
     var chTop = 0
     /** In what's on later: when the show in focus starts. */
@@ -72,7 +80,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
     private val onLater = Spring.select()
     /** The words about another show, coming in. */
     private val about = Spring.enter(1f)
-    private val springs = arrayOf(catPlate, catScroll, plate, chScroll, laterPlate, laterScroll, onCats, onList, onLater, about)
+    private val springs = arrayOf(catPlate, catScroll, plate, chScroll, laterPlate, laterScroll, onCats, onList, onLater, about, cats.slide)
 
     /** The list came from the guide (its Back): Back there leaves Live TV (twice); from watching, back to the video. */
     var listFromGuide = false
@@ -155,6 +163,9 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
 
     /** As it is now, at once. */
     private fun settle() {
+        part = 0
+        onParts = false
+        cats.open(cat)
         keepVisible()
         aimList(true)
         announce()
@@ -196,48 +207,41 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
 
     fun channels(): List<Xtream.Channel> {
         if (lineup == null || cat < 0 || cat >= lineup!!.categories.size) return emptyList()
-        return lineup!!.categories[cat].channels
+        val cg = lineup!!.categories[cat]
+        return if (part == 0) cg.channels else parts().getOrNull(part - 1)?.channels ?: cg.channels
     }
 
-    /** The categories' headings, and the top of each row, Search's first. */
-    private var headings: List<String?> = emptyList()
-    private var tops = FloatArray(2)
-    /** Whether they're by country, each under its own. */
-    private var byCountry = false
-
-    private fun placeCategories() {
-        val codes = lineup?.categories?.map { view.countryGroup(it) } ?: emptyList()
-        headings = LiveListRules.headings(codes)
-        byCountry = headings.any { it != null }
-        tops = LiveListRules.tops(headings, CAT_STEP, CAT_HEAD)
-    }
+    private fun parts(): List<LiveJoin.Part> = (lineup?.categories?.getOrNull(cat) as? LiveJoin.Joined)?.parts ?: emptyList()
 
     private fun left(): Float = LiveTheme.edge()
     private fun chLeft(): Float = left() + CATS + CATS_GAP
     private fun sideLeft(): Float = LiveTheme.right() - SIDE
     private fun chRight(): Float = sideLeft() - SIDE_GAP
-    private fun chRows(): Int = ((1080 - ROWS) / ROW_STEP).toInt()
+    private fun rowsTop(): Float = if (parts().isEmpty()) ROWS else ROWS + PARTS
+    private fun chRows(): Int = ((1080 - rowsTop()) / ROW_STEP).toInt()
     /** The top of what's on later: under the words about the show, which take more in larger text. */
     private fun laterTop(): Float = TOP + PICTURE + 24 + 250 * Ui.grown() + 6
     private fun laterRows(): Int = Math.max(1, ((1080 - 16 - laterTop()) / LATER).toInt())
 
     /** Scrolls each column so its focused row stays in view, a row in from the edges while there's more. */
     fun keepVisible() {
-        placeCategories()
-        val row = Math.max(0, Math.min(cat + 1, tops.size - 2))
-        val over = if (row > 0 && headings.getOrNull(row - 1) != null) CAT_HEAD else 0f
-        catTop = LiveListRules.scrollTo(tops[row] - over, tops[row] + CAT, catTop, 1080 - TOP, tops[tops.size - 1] + 20, CAT_MORE)
+        cats.refresh(cat)
+        cat = cats.row?.cat ?: 0
+        if (part > parts().size) part = 0
+        if (parts().isEmpty()) onParts = false
+        val top = cats.tops[cats.at]
+        catTop = LiveListRules.scrollTo(top - cats.over(), top + CAT, catTop, 1080 - TOP, cats.tops[cats.tops.size - 1] + 20, CAT_MORE)
         chTop = scroll(ch, chTop, chRows(), channels().size)
     }
 
     /** Sets the list's springs to the focus (snap: no movement). */
     fun aimList(snap: Boolean) {
-        catPlate.target = tops[Math.max(0, Math.min(cat + 1, tops.size - 2))]
+        catPlate.target = cats.tops[Math.min(cats.at, cats.tops.size - 1)]
         catScroll.target = catTop
         plate.target = ch.toFloat()
         chScroll.target = chTop.toFloat()
         onCats.target = if (column == 0) 1f else 0f
-        onList.target = if (column == 1) 1f else 0f
+        onList.target = if (column == 1 && !onParts) 1f else 0f
         onLater.target = if (column == 2) 1f else 0f
         if (snap) for (s in springs) s.snap(s.target)
     }
@@ -279,8 +283,15 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         }
         c.translate(0f, (1 - a) * 30 * k)
         drawCategories(c)
-        drawChannels(c, list)
-        if (focused != null) drawSide(c, focused)
+        val group = cats.row?.group
+        if (group != null) drawGroup(c, group)
+        else {
+            val dim = if (cats.moving) c.saveLayerAlpha(chLeft() * k, 0f, (chRight() + 10) * k, h.toFloat(), 90) else c.save()
+            drawChannels(c, list)
+            c.restoreToCount(dim)
+        }
+        if (cats.moving) drawMoving(c)
+        else if (focused != null) drawSide(c, focused)
         c.restoreToCount(save)
     }
 
@@ -305,46 +316,104 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         val x1 = (left() + CATS) * k
         val y0 = TOP - catScroll.value
         val on = Ui.clamp(onCats.value)
-        c.save()
+        val rows = cats.rows
+        val tops = cats.tops
+        val come = Ui.clamp(cats.slide.value)
+        val save = if (come < 0.995f) c.saveLayerAlpha(0f, 0f, x1 + 10 * k, h.toFloat(), Math.round(255 * come)) else c.save()
         c.clipRect(0f, 0f, x1 + 10 * k, h.toFloat())
+        c.translate((1 - come) * cats.way * 40 * k, 0f)
+        if (cats.inside) {      // the open group, and the way back
+            val cy = (y0 + 33) * k
+            Symbols.draw(context, c, "chevron_left", x0 + 15 * k, cy, 27 * k, LiveTheme.fg())
+            catText!!.color = LiveTheme.fg()
+            Marquee.line(c, view.groupName(cats.group.key), x0 + 38 * k, cy + Ui.halfCap(catText!!), x1 - x0 - 50 * k, catText!!, k, column == 0)
+        }
         r.set(x0, (y0 + catPlate.value) * k, x1, (y0 + catPlate.value + CAT) * k)
         val round = LiveTheme.button(r.height(), LiveTheme.rowRound(k, 20f)).coerceAtMost(LiveTheme.rowRound(k, 20f))
         drawPlate(c, r, round, on)
-        val n = lineup!!.categories.size
-        for (row in 0..n) {
-            val i = row - 1
-            val heading = if (i >= 0) headings.getOrNull(i) else null
-            val y = y0 + tops[row]
+        for (i in rows.indices) {
+            val row = rows[i]
+            val y = y0 + tops[i]
             if (y > 1080 + CAT_HEAD || y + CAT < -10) continue
-            if (heading != null) Marquee.line(c, view.countryHeading(heading), x0 + 22 * k, (y - 14) * k, x1 - x0 - 44 * k, catHead, k, false)
-            val chosen = i == cat
-            val near = Ui.clamp(1 - Math.abs(catPlate.value - tops[row]) / CAT_STEP) * on
+            if (row.heading != null) Marquee.line(c, view.categoryHeading(row.heading), x0 + 22 * k, (y - 14) * k, x1 - x0 - 44 * k, catHead, k, false)
+            val chosen = i == cats.at
+            val near = Ui.clamp(1 - Math.abs(catPlate.value - tops[i]) / CAT_STEP) * on
             val ink = LiveTheme.onTile(LiveTheme.fg(), near)
             val cy = (y + CAT / 2) * k
             catText!!.color = ink
             catCount.color = if (near > 0.5f) LiveTheme.inkSoft() else LiveTheme.fg2()
             var x = x0 + 22 * k
-            val cg = if (i < 0) null else lineup!!.categories[i]
-            val icon = if (cg == null) "search" else if (i == 0) "heart" else if (cg === view.history) "history" else ""
+            val cg = lineup!!.categories.getOrNull(row.cat)
+            val icon = if (chosen && cats.moving) "move" else if (row.cat == SEARCH_ROW) "search" else if (row.cat == 0) "heart" else if (cg != null && cg === view.history) "history" else ""
             if (icon.isNotEmpty()) {
                 Symbols.draw(context, c, icon, x + 15 * k, cy, 27 * k, ink)
                 x += 48 * k
             }
             var end = x1 - 22 * k
-            // (Under its country, a category needs no tag.)
-            val grouped = byCountry && cg != null && view.countryGroup(cg) != null
-            var name = if (cg == null) Ui.tr("Buscar", "Search") else if (grouped) view.plainCategory(cg.name) else view.nameOfCategory(cg.name)
-            val size = if (cg == null || cg === view.history) "" else cg.channels.size.toString()
+            if (row.group != null) {
+                Symbols.draw(context, c, "chevron_right", end - 2 * k, cy, 21 * k, catCount.color)
+                end -= 20 * k
+            }
+            var name = cats.name(row)
+            val tag = cats.tag(row)
+            val size = cats.count(row)
             val sizeRoom = if (size.isEmpty()) 0f else catCount.measureText(size) + 14 * k
             if (catText!!.measureText(name) > end - x - sizeRoom) name = LiveListRules.tail(name)
             // (How many goes where the name leaves room for it; it's over the channels too.)
-            if (size.isNotEmpty() && (catText!!.measureText(name) <= end - x - sizeRoom || catText!!.measureText(name) > end - x)) {
+            val tagged = if (tag.isEmpty()) 0f else 52 * k
+            if (size.isNotEmpty() && catText!!.measureText(name) + tagged <= end - x - sizeRoom) {
                 c.drawText(size, end, cy + Ui.halfCap(catCount), catCount)
                 end -= sizeRoom
             }
-            view.textAndTag(c, name, if (cg == null || grouped) "" else view.tagOfCategory(cg.name), x, cy + Ui.halfCap(catText!!), catText!!, end - x, chosen && column == 0)
+            view.textAndTag(c, name, tag, x, cy + Ui.halfCap(catText!!), catText!!, end - x, chosen && column == 0)
         }
-        c.restore()
+        c.restoreToCount(save)
+    }
+
+    /** A group in focus: what's in it, where the channels go. */
+    private fun drawGroup(c: Canvas, group: LiveFold.Group) {
+        val x0 = chLeft()
+        val x1 = chRight()
+        val count = cats.size(group)
+        c.drawText(count, (x1 - 12) * k, HEAD * k + Ui.halfCap(headCount), headCount)
+        Marquee.line(c, view.groupName(group.key), (x0 + 12) * k, HEAD * k + Ui.halfCap(head), (x1 - x0 - 48) * k - headCount.measureText(count), head, k, true)
+        title.color = LiveTheme.fg()
+        time.color = LiveTheme.fg2()
+        val step = 74 * Ui.grown()
+        var y = ROWS
+        for (row in group.rows) {
+            if (y + step > 1080 - 20) break
+            val cy = (y + step / 2) * k
+            val size = cats.count(row)
+            c.drawText(size, (x1 - 12) * k, cy + Ui.halfCap(time), time)
+            val cg = lineup!!.categories.getOrNull(row.cat)
+            val name = if (row.group != null) view.groupName(row.group.key) else LiveFold.label(cg?.name ?: "", group.key)
+            view.textAndTag(c, name, if (row.group == null && cg != null && group.key == LiveFold.COUNTRIES) view.shortTag(cg) else "", (x0 + 12) * k, cy + Ui.halfCap(title), title, (x1 - x0 - 48) * k - time.measureText(size), false)
+            y += step
+        }
+    }
+
+    /** A pinned category being moved: how, and the order as it is. */
+    private fun drawMoving(c: Canvas) {
+        val g = Ui.grown()
+        val x = (sideLeft() + 8) * k
+        val room = (SIDE - 16) * k
+        var y = (TOP + PICTURE + 24 + 40 * g) * k
+        Marquee.line(c, cats.row?.let { cats.name(it) } ?: "", x, y, room, big, k, true)
+        y += 48 * k * g
+        meta.color = LiveTheme.fg2()
+        Marquee.line(c, Ui.tr("▲ ▼ movem, OK solta, Voltar deixa onde estava.", "▲ ▼ move it, OK puts it down, Back leaves it where it was."), x, y, room, meta, k, true)
+        y += 66 * k * g
+        laterTitle.color = LiveTheme.fg()
+        var n = 0
+        for (row in cats.rows) if (row.pinned) {
+            n++
+            if (y > h - 20 * k) break
+            meta.color = LiveTheme.fg2()
+            c.drawText(n.toString(), x, y, meta)
+            view.textAndTag(c, cats.name(row), cats.tag(row), x + 48 * k * g, y, laterTitle, room - 48 * k * g, false)
+            y += 60 * k * g
+        }
     }
 
     /** What the focus is on: the theme's tile as far as the column has it, else a soft one that stays. */
@@ -361,9 +430,9 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         val x1 = chRight()
         val cg = lineup!!.categories.getOrNull(cat)
         val count = if (cg == null) "" else list.size.toString() + (if (list.size == 1) Ui.tr(" canal", " channel") else Ui.tr(" canais", " channels"))
-        val name = if (cg == null) Ui.tr("Buscar", "Search") else view.nameOfCategory(cg.name)
+        val name = if (cg == null) Ui.tr("Buscar", "Search") else view.shortCategory(cg)
         c.drawText(count, (x1 - 12) * k, HEAD * k + Ui.halfCap(headCount), headCount)
-        view.textAndTag(c, name, if (cg == null) "" else view.tagOfCategory(cg.name), (x0 + 12) * k, HEAD * k + Ui.halfCap(head), head, (x1 - x0 - 48) * k - headCount.measureText(count))
+        view.textAndTag(c, name, if (cg == null) "" else view.shortTag(cg), (x0 + 12) * k, HEAD * k + Ui.halfCap(head), head, (x1 - x0 - 48) * k - headCount.measureText(count))
         if (list.isEmpty()) {
             val words = if (cg == null) Ui.tr("Canais, programas e o que vem depois.", "Channels, shows and what's on later.")
                 else if (cg === view.history) Ui.tr("Os canais que você assistir aparecem aqui.", "Channels you watch show up here.")
@@ -373,19 +442,67 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             Marquee.line(c, words, (x0 + 12) * k, (ROWS + 50) * k, (x1 - x0 - 24) * k, meta, k, true)
             return
         }
+        drawParts(c, x0, x1)
         c.save()
-        c.clipRect(0f, (ROWS - 8) * k, (x1 + 10) * k, h.toFloat())
-        val y0 = ROWS - chScroll.value * ROW_STEP
+        c.clipRect(0f, (rowsTop() - 8) * k, (x1 + 10) * k, h.toFloat())
+        val y0 = rowsTop() - chScroll.value * ROW_STEP
         val on = Ui.clamp(onList.value)
-        if (column > 0 || on > 0.01f) {
+        if (column > 0 && !onParts || on > 0.01f) {
             r.set(x0 * k, (y0 + plate.value * ROW_STEP) * k, x1 * k, (y0 + plate.value * ROW_STEP + ROW) * k)
             drawPlate(c, r, LiveTheme.rowRound(k, 26f), on)
         }
         val first = Math.max(0, Math.floor(chScroll.value.toDouble()).toInt())
         val last = Math.min(list.size, first + chRows() + 2)
         val now = System.currentTimeMillis()
-        for (i in first until last) drawChannel(c, list[i], x0, y0 + i * ROW_STEP, x1, Ui.clamp(1 - Math.abs(plate.value - i)) * on, i == ch && column == 1, now)
+        for (i in first until last) drawChannel(c, list[i], x0, y0 + i * ROW_STEP, x1, Ui.clamp(1 - Math.abs(plate.value - i)) * on, i == ch && column == 1 && !onParts, now)
         c.restore()
+    }
+
+    /** A joined category's pieces: all of it, then each. */
+    private fun drawParts(c: Canvas, x0: Float, x1: Float) {
+        val parts = parts()
+        if (parts.isEmpty()) return
+        val high = 56 * k
+        val y = (ROWS + 2) * k
+        val names = ArrayList<String>()
+        names.add(Ui.tr("Todos", "All") + " " + parts.sumOf { it.channels.size })
+        for (p in parts) names.add(partName(p) + " " + p.channels.size)
+        val gap = 12 * k
+        val pad = 24 * k
+        var wide = 0f
+        for (n in names) wide += sub.measureText(n) + 2 * pad + gap
+        // (More than fit: as far along as the chosen one needs.)
+        val room = (x1 - x0) * k
+        var before = 0f
+        for (i in 0 until part) before += sub.measureText(names[i]) + 2 * pad + gap
+        val end = before + sub.measureText(names[part]) + 2 * pad
+        val off = if (wide <= room) 0f else Math.max(0f, Math.min(wide - room, end - room * 0.7f))
+        c.save()
+        c.clipRect(x0 * k, 0f, x1 * k, h.toFloat())
+        var x = x0 * k - off
+        for (i in names.indices) {
+            val w1 = sub.measureText(names[i]) + 2 * pad
+            r.set(x, y, x + w1, y + high)
+            val focus = i == part && onParts && column == 1
+            fill.shader = null
+            fill.color = if (focus) LiveTheme.tile else if (i == part) LiveTheme.pg(0x3DFFFFFF) else LiveTheme.pg(0x1AFFFFFF)
+            val round = LiveTheme.button(high, 28 * k)
+            c.drawRoundRect(r, round, round, fill)
+            sub.color = if (focus) LiveTheme.ink else LiveTheme.fg()
+            c.drawText(names[i], x + pad, r.centerY() + Ui.halfCap(sub), sub)
+            x += w1 + gap
+        }
+        c.restore()
+    }
+
+    private fun partName(p: LiveJoin.Part): String = when (p.name.lowercase(java.util.Locale.ROOT)) {
+        "" -> if (LiveFold.isLeague(lineup?.categories?.getOrNull(cat)?.name ?: "")) Ui.tr("Jogos", "Games") else Ui.tr("Principal", "Main")
+        "teams" -> Ui.tr("Times", "Teams")
+        "replays" -> Ui.tr("Reprises", "Replays")
+        "matches" -> Ui.tr("Partidas", "Matches")
+        "games" -> Ui.tr("Jogos", "Games")
+        "events" -> Ui.tr("Eventos", "Events")
+        else -> p.name
     }
 
     /** A channel by what's on it: the show, then the channel's number and name; at the right what's left of it. */
@@ -426,7 +543,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             end -= 42 * k
         }
         // (The category's own country is over the list already.)
-        val tag = view.tagOf(channel).takeIf { it != view.tagOfCategory(lineup?.categories?.getOrNull(cat)?.name) } ?: ""
+        val tag = view.tagOf(channel).takeIf { it != lineup?.categories?.getOrNull(cat)?.let { cg -> view.shortTag(cg) } } ?: ""
         val badge = view.badgeOf(channel)
         val number = if (mark == LiveOptions.MARK_NUMBER) "" else num
         if (p == null) {        // no guide: the channel itself
@@ -623,7 +740,10 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
 
     /** Back in the list: from what's on later, the channels; from watching, back to the video; from the guide, the categories, then (twice) out. */
     fun listBack() {
-        if (column == 2) {
+        if (cats.moving || column == 0 && cats.inside) {
+            if (cats.moving) cats.drop(false) else cats.up()
+            changedLine(false)
+        } else if (column == 2) {
             column = 1
             aimList(false)
             announce()
@@ -648,19 +768,59 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             laterKey(code, list.getOrNull(ch))
             return
         }
+        if (cats.moving) {
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_UP -> cats.carryBy(-1)
+                KeyEvent.KEYCODE_DPAD_DOWN -> cats.carryBy(1)
+                else -> if (ok(code)) cats.drop(true)
+            }
+            changedLine(false)
+            return
+        }
+        if (column == 1 && onParts) {
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (part > 0) choosePart(part - 1) else {
+                    onParts = false
+                    column = 0
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> choosePart(Math.min(parts().size, part + 1))
+                KeyEvent.KEYCODE_DPAD_UP -> {}
+                else -> if (code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_CHANNEL_DOWN || ok(code)) onParts = false
+            }
+            keepVisible()
+            aimList(false)
+            announce()
+            return
+        }
         var jump = false     // went round the categories: no gliding through all of them
         when (code) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP ->
-                if (column == 0) jump = moveCategory(-1) else ch = Math.max(0, ch - (if (code == KeyEvent.KEYCODE_CHANNEL_UP) chRows() else 1))
+                if (column == 0) jump = moveCategory(-1)
+                else if (ch == 0 && parts().isNotEmpty()) onParts = true
+                else ch = Math.max(0, ch - (if (code == KeyEvent.KEYCODE_CHANNEL_UP) chRows() else 1))
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN ->
                 if (column == 0) jump = moveCategory(1)
                 else ch = Math.min(Math.max(0, list.size - 1), ch + (if (code == KeyEvent.KEYCODE_CHANNEL_DOWN) chRows() else 1))
-            KeyEvent.KEYCODE_DPAD_LEFT -> column = 0
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (column == 0) toChannels() else toLater(list.getOrNull(ch))
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (column == 0) {
+                if (!cats.up()) return
+                changedLine(true)
+                return
+            } else column = 0
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (column == 0) {
+                if (cats.enter()) {
+                    changedLine(true)
+                    return
+                }
+                toChannels()
+            } else toLater(list.getOrNull(ch))
             else -> if (ok(code)) {
                 if (column == 0) {
                     if (cat == SEARCH_ROW) {
                         openSearch()
+                        return
+                    }
+                    if (cats.enter()) {
+                        changedLine(true)
                         return
                     }
                     toChannels()
@@ -747,16 +907,56 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
 
     /** One row up or down through the categories and Search, round at the ends; true when it went round. */
     private fun moveCategory(dir: Int): Boolean {
-        val n = lineup!!.categories.size + 1
-        val next = (cat + 1 + dir + n) % n - 1
-        if (next == cat) return false
-        val round = Math.abs(next - cat) > 1
-        cat = next
+        val was = cats.at
+        val round = cats.move(dir, true)
+        if (cats.at == was) return false
+        cat = cats.row!!.cat
+        fromTop()
+        return round
+    }
+
+    /** Another category's channels: they start at the top. */
+    private fun fromTop() {
         ch = 0
         chTop = 0
-        plate.snap(0f)       // another category's channels: they start at the top
+        part = 0
+        onParts = false
+        plate.snap(0f)
         chScroll.snap(0f)
-        return round
+    }
+
+    private fun choosePart(to: Int) {
+        if (to == part) return
+        fromTop()
+        part = to
+        onParts = true
+    }
+
+    /** The focus is on another line, or the lines are others: a group opened or left (`at once`), one moved. */
+    private fun changedLine(atOnce: Boolean) {
+        val was = cat
+        cat = cats.row?.cat ?: 0
+        if (cat != was) fromTop()
+        keepVisible()
+        aimList(false)
+        if (atOnce) {
+            catPlate.snap(catPlate.target)
+            catScroll.snap(catScroll.target)
+        }
+        announce()
+        invalidate()
+    }
+
+    /** Whether OK, held, has something to say where the focus is. */
+    fun holds(): Boolean = column == 2 || column == 1 && !onParts || column == 0 && !cats.moving && held(cats.row) != null
+
+    private fun held(row: LiveFold.Row?): Xtream.Category? = if (row == null || row.group != null) null else lineup?.categories?.getOrNull(row.cat)?.takeIf { view.isProviders(it) }
+
+    /** The category menu's: `cg` picked up, to be put elsewhere among the pinned. */
+    private fun carry(cg: Xtream.Category) {
+        cats.refresh(cat)
+        cats.carry(cg.id!!)
+        changedLine(true)
     }
 
     /** OK on a channel or a show acts when let go; held, its menu. */
@@ -788,6 +988,14 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             view.menus.show(p.via ?: channel, p, Runnable { if (p.end <= now) watchAgain(channel, p, now) else watch(channel) })
             return
         }
+        if (column == 0) {
+            val cg = held(cats.row) ?: return
+            view.menus.category(cg, Runnable { carry(cg) }, Runnable {        // hidden: the focus on the next
+                val next = cats.neighbour()
+                if (next >= 0) cat = next
+            })
+            return
+        }
         val channel = channels().getOrNull(ch) ?: return
         view.menus.channel(channel, Runnable { watch(channel) }, lineup!!.categories[cat] === view.history)
     }
@@ -806,10 +1014,11 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
     fun announce() {
         if (lineup == null) return
         if (column == 0) {
-            val cg = lineup!!.categories.getOrNull(cat)
-            val code = if (cg == null) null else view.countryGroup(cg)
-            LiveSpeech.say(view, if (cg == null) Ui.tr("Buscar", "Search")
-                else LiveSpeech.join(if (code.isNullOrEmpty()) cg.name ?: "" else view.plainCategory(cg.name) + ", " + view.countryHeading(code), cg.channels.size.toString() + Ui.tr(" canais", " channels")))
+            LiveSpeech.say(view, cats.spoken())
+            return
+        }
+        if (onParts) {
+            LiveSpeech.say(view, if (part == 0) Ui.tr("Todos", "All") else partName(parts()[part - 1]))
             return
         }
         val c = channels().getOrNull(ch) ?: return

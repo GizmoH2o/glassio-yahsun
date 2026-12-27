@@ -200,7 +200,10 @@ internal object LiveProfiles {
     fun kidsByWords(l: Xtream.Lineup, ch: Xtream.Channel): Boolean = isKids(ch.name) || isKids(groupName(l, ch))
 
     private fun groupName(l: Xtream.Lineup, ch: Xtream.Channel): String? {
-        for (cg in l.categories) if (cg.id != null && cg.id == ch.category) return cg.name
+        for (cg in l.categories) {
+            if (cg is LiveJoin.Joined) cg.members.firstOrNull { it.id == ch.category }?.let { return it.name }
+            else if (cg.id != null && cg.id == ch.category) return cg.name
+        }
         return ""
     }
 

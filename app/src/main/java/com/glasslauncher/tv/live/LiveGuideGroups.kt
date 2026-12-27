@@ -12,7 +12,6 @@ import com.glasslauncher.tv.live.LiveView.Companion.GR_TOP
 import com.glasslauncher.tv.live.LiveView.Companion.GR_W
 import com.glasslauncher.tv.live.LiveView.Companion.ok
 import com.glasslauncher.tv.live.LiveView.Companion.scroll
-import java.util.ArrayList
 
 /** The guide's groups (left from now): the menu rail and the categories beside the guide. */
 internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
@@ -24,6 +23,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         /** Room for a country's name over its categories, and what shows past the focus. */
         private const val HEAD = 60f
         private const val MORE = 80f
+        private const val TITLE = 84f
     }
 
     // The guide's groups (◀ in the guide, TiviMate's): the menu rail and the categories beside the guide, which
@@ -33,13 +33,10 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     var railDown = false
     var railHeld = false
     var gRailIdx = 0
-    private var gGroupIdx = 0
     private var gGroupAt = 0f
-    /** The countries over the categories, and each row's top (one more: where they end), as the channel list has them. */
-    private var headings: List<String?> = emptyList()
-    private var tops = FloatArray(1)
+    /** The categories' lines, as the channel list has them (Search is on the rail). */
+    private val cats = LiveCats(view, GR_STEP, HEAD, TITLE, false)
     private lateinit var gHead: android.graphics.Paint
-    private val panelCats: MutableList<Int> = ArrayList()
     val gPanel = Spring(0.26f, 1f, 0f)
     val gGroupRow = Spring.select()
     val gGroupTop = Spring.scroll()
@@ -62,8 +59,8 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
 
     /** Scrolls so the focused category shows (its country's name with it, when it's the first). */
     private fun showGroup() {
-        val over = if (headings.getOrNull(gGroupIdx) != null) HEAD else 0f
-        gGroupAt = LiveListRules.scrollTo(tops[gGroupIdx] - over, tops[gGroupIdx] + GR_STEP, gGroupAt, 1080 - GR_TOP, tops[tops.size - 1] + 20, MORE)
+        val top = cats.tops[cats.at]
+        gGroupAt = LiveListRules.scrollTo(top - cats.over(), top + GR_STEP, gGroupAt, 1080 - GR_TOP, cats.tops[cats.tops.size - 1] + 20, MORE)
     }
 
     /** The rail (Search, the channel list, Recordings, History, Settings) and the categories, sliding in at the left. */
@@ -84,27 +81,47 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         c.drawRect(x0 + GP_RAIL * k, 0f, dx, h.toFloat(), fill)
         // The categories, the focused one (or the guide's, from the rail) on a tile.
         val top = gGroupTop.value
-        val byCountry = headings.any { it != null }
+        val rows = cats.rows
+        val tops = cats.tops
         groupRow(x0 + GP_RAIL * k, gGroupRow.value, top, view.focusRect)
         view.focusRect.right = dx - 24 * k
         fill.color = if (gRail) LiveTheme.surface else LiveTheme.tile
+        val come = Ui.clamp(cats.slide.value)
+        val inner = if (come < 0.995f) c.saveLayerAlpha(x0 + GP_RAIL * k, 0f, dx, h.toFloat(), Math.round(255 * come)) else c.save()
+        c.clipRect(x0 + GP_RAIL * k, 0f, dx, h.toFloat())
+        c.translate((1 - come) * cats.way * 40 * k, 0f)
         c.drawRoundRect(view.focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
-        for (i in panelCats.indices) {
-            val cg = lineup!!.categories[panelCats[i]]
+        if (cats.inside) {      // the open group, and the way back
+            val cy = (GR_TOP + 36 - top) * k
+            val x = x0 + GP_RAIL * k + 28 * k
+            text.color = LiveTheme.pg(0xE6FFFFFF.toInt())
+            Symbols.draw(context, c, "chevron_left", x + 8 * k, cy, 28 * k, text.color)
+            Marquee.line(c, view.groupName(cats.group.key), x + 36 * k, cy + Ui.halfCap(text), dx - x - 70 * k, text, k, false)
+        }
+        for (i in rows.indices) {
+            val row = rows[i]
             groupRow(x0 + GP_RAIL * k, tops[i], top, r)
             if (r.top > h + HEAD * k || r.bottom < 0) continue
             r.right = dx - 24 * k
-            val heading = headings.getOrNull(i)
-            if (heading != null) Marquee.line(c, view.countryHeading(heading), r.left + 28 * k, r.top - 14 * k, r.width() - 56 * k, gHead, k, false)
-            val grouped = byCountry && view.countryGroup(cg) != null        // under its country it needs no tag
+            if (row.heading != null) Marquee.line(c, view.categoryHeading(row.heading), r.left + 28 * k, r.top - 14 * k, r.width() - 56 * k, gHead, k, false)
             val onTile = !gRail && Math.abs(gGroupRow.value - tops[i]) < GR_STEP / 2
             text.color = if (onTile) LiveTheme.ink else LiveTheme.pg(0xE6FFFFFF.toInt())
             gCount.color = if (onTile) Ui.alpha(LiveTheme.ink, 0.6f) else LiveTheme.pg(0x80FFFFFF.toInt())
-            val size = cg.channels.size.toString()
-            c.drawText(size, r.right - 24 * k - gCount.measureText(size), r.centerY() + Ui.halfCap(gCount), gCount)
-            view.textAndTag(c, if (grouped) view.plainCategory(cg.name) else view.nameOfCategory(cg.name), if (grouped) "" else view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(text), text,
-                r.width() - 80 * k - gCount.measureText(size), onTile)
+            var end = r.right - 24 * k
+            if (row.group != null) {
+                Symbols.draw(context, c, "chevron_right", end - 6 * k, r.centerY(), 23 * k, gCount.color)
+                end -= 26 * k
+            }
+            val size = cats.count(row)
+            c.drawText(size, end - gCount.measureText(size), r.centerY() + Ui.halfCap(gCount), gCount)
+            var x = r.left + 28 * k
+            if (cats.moving && i == cats.at) {
+                Symbols.draw(context, c, "move", x + 12 * k, r.centerY(), 27 * k, text.color)
+                x += 44 * k
+            }
+            view.textAndTag(c, cats.name(row), cats.tag(row), x, r.centerY() + Ui.halfCap(text), text, end - gCount.measureText(size) - 18 * k - x, onTile)
         }
+        c.restoreToCount(inner)
         text.color = LiveTheme.pg(0xE6FFFFFF.toInt())
         gCount.color = LiveTheme.pg(0x80FFFFFF.toInt())
         drawRail(c, x0)
@@ -160,45 +177,91 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
 
     /** ◀ in the guide (or Back before anything plays): the rail and the categories beside it, the focus on the guide's category. */
     fun openGuideGroups() {
-        listGroups()
-        if (panelCats.isEmpty()) return
+        cats.open(view.guidePage.gCat)
+        if (cats.rows.isEmpty()) return
         gGroups = true
         gRail = false
-        gGroupIdx = Math.max(0, panelCats.indexOf(view.guidePage.gCat))
-        gGroupAt = tops[gGroupIdx] - (1080 - GR_TOP) / 2       // in the middle
+        gGroupAt = cats.tops[cats.at] - (1080 - GR_TOP) / 2       // in the middle
         showGroup()
-        gGroupRow.snap(tops[gGroupIdx])
+        gGroupRow.snap(cats.tops[cats.at])
         gGroupTop.snap(gGroupAt)
         gPanel.target = 1f
         live.shiftPreview(if (videoRight()) 0f else GP_W)       // the window moves over with the guide (TiviMate's)
-        LiveSpeech.say(view, lineup!!.categories[view.guidePage.gCat].name)
+        LiveSpeech.say(view, cats.spoken())
         invalidate()
     }
 
-    private fun listGroups() {
-        panelCats.clear()
-        for (i in 0 until lineup!!.categories.size) {
-            panelCats.add(i)
-        }
-        headings = LiveListRules.headings(panelCats.map { view.countryGroup(lineup!!.categories[it]) })
-        // (The rules leave the first row to the channel list's Search.)
-        val all = LiveListRules.tops(headings, GR_STEP, HEAD)
-        tops = FloatArray(all.size - 1) { all[it + 1] - GR_STEP }
-    }
-
-    /** The channels were read again: the groups as they are now, the guide's own in focus. */
+    /** The channels were read again: the groups as they are now, the focus where it was. */
     fun relisted() {
-        if (panelCats.isEmpty()) return
-        listGroups()
-        if (panelCats.isEmpty()) {
-            if (gGroups) closeGuideGroups()
-            return
-        }
-        gGroupIdx = Math.max(0, panelCats.indexOf(view.guidePage.gCat))
+        if (!gGroups) return
+        cats.refresh(if (cats.row?.group != null) LiveFold.GROUP else view.guidePage.gCat)
         showGroup()
-        gGroupRow.snap(tops[gGroupIdx])
+        gGroupRow.snap(cats.tops[cats.at])
         gGroupTop.snap(gGroupAt)
     }
+
+    /** What opens or closes comes in. */
+    fun step(dt: Float): Boolean = cats.slide.step(dt)
+
+    /** On line `cats.at`: the guide follows it (a group leaves the guide as it is); `snap`: other lines than before. */
+    private fun onLine(snap: Boolean) {
+        val row = cats.row ?: return
+        if (row.group == null && row.cat >= 0 && row.cat != view.guidePage.gCat) useGuideCategory(row.cat)
+        showGroup()
+        gGroupRow.target = cats.tops[cats.at]
+        gGroupTop.target = gGroupAt
+        if (snap) {
+            gGroupRow.snap(gGroupRow.target)
+            gGroupTop.snap(gGroupTop.target)
+        }
+        LiveSpeech.say(view, cats.spoken())
+        invalidate()
+    }
+
+    /** Back: what's being moved stays where it was, else out of the open group; false when there's neither. */
+    fun back(): Boolean {
+        if (gRail) return false
+        if (cats.moving) cats.drop(false)
+        else if (!cats.up()) return false
+        onLine(true)
+        return true
+    }
+
+    private var okDown = false
+    private var okHeld = false
+
+    /** OK on a category acts when let go; held, its menu. False: not here. */
+    fun heldOk(code: Int, first: Boolean, down: Boolean, canceled: Boolean): Boolean {
+        val row = cats.row
+        val cg = if (gRail || cats.moving || row == null || row.group != null) null else lineup?.categories?.getOrNull(row.cat)?.takeIf { view.isProviders(it) }
+        if (cg == null && !okDown) return false
+        if (down) {
+            if (first) {
+                okDown = true
+                okHeld = false
+            } else if (okDown && !okHeld && cg != null) {
+                okHeld = true
+                view.menus.category(cg, Runnable {
+                    cats.refresh(row!!.cat)
+                    cats.carry(cg.id!!)
+                    onLine(true)
+                    notices.flash(Ui.tr("▲ ▼ movem, OK solta", "▲ ▼ move it, OK puts it down"))
+                }, Runnable {
+                    val next = cats.neighbour()
+                    if (next >= 0) useGuideCategory(next)
+                })
+            }
+            return true
+        }
+        val act = okDown && !okHeld && !canceled
+        okDown = false
+        okHeld = false
+        if (act) guideGroupsKey(code)
+        return true
+    }
+
+    /** The categories changed (one hidden, joined or pinned). */
+    fun changed() = relisted()
 
     fun closeGuideGroups() {
         gRail = false
@@ -210,6 +273,15 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
 
     /** Keys with the guide's groups beside it. */
     fun guideGroupsKey(code: Int) {
+        if (cats.moving && !gRail) {
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_UP -> cats.carryBy(-1)
+                KeyEvent.KEYCODE_DPAD_DOWN -> cats.carryBy(1)
+                else -> if (ok(code)) cats.drop(true)
+            }
+            onLine(false)
+            return
+        }
         when (code) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
                 val d = if (code == KeyEvent.KEYCODE_DPAD_UP) -1 else if (code == KeyEvent.KEYCODE_DPAD_DOWN) 1
@@ -217,21 +289,17 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
                 if (gRail) {
                     gRailIdx = Math.max(0, Math.min(RAIL_ICONS.size - 1, gRailIdx + (if (d > 0) 1 else -1)))
                 } else {
-                    gGroupIdx = Math.max(0, Math.min(panelCats.size - 1, gGroupIdx + d))
-                    useGuideCategory(panelCats[gGroupIdx])
-                    showGroup()
-                    gGroupRow.target = tops[gGroupIdx]
-                    gGroupTop.target = gGroupAt
-                    LiveSpeech.say(view, lineup!!.categories[view.guidePage.gCat].name)
+                    cats.move(d, false)
+                    onLine(false)
                 }
             }
             KeyEvent.KEYCODE_DPAD_LEFT ->
-                gRail = true
+                if (gRail || !cats.up()) gRail = true else onLine(true)
             KeyEvent.KEYCODE_DPAD_RIGHT ->
-                if (gRail) gRail = false else closeGuideGroups()
+                if (gRail) gRail = false else if (cats.enter()) onLine(true) else closeGuideGroups()
             else -> if (ok(code)) {
                 if (!gRail) {
-                    closeGuideGroups()
+                    if (cats.enter()) onLine(true) else closeGuideGroups()
                 } else {
                     val which = gRailIdx
                     closeGuideGroups()

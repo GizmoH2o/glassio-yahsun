@@ -1769,6 +1769,7 @@ internal class Live : Activity() {
         if (LiveOptions.hideNoGuide(this)) LiveGroups.onlyGuided(l, XmltvStore.guided(this))
         applyLogos(l)
         if (LiveProfiles.kids(this)) l = LiveProfiles.kidsOnly(this, l)     // a Kids profile: the children's channels only
+        LiveJoin.warm(l.categories)
         if (l.countries == null) l.countries = LiveCountry.categories(l)      // the list's country tags (a fifth of a second on the screen's thread)
         return l
     }

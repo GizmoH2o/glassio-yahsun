@@ -72,7 +72,7 @@ internal object Xtream {
         @JvmField var smart = false
     }
 
-    class Category {
+    open class Category {
         @JvmField var id: String? = null
         @JvmField var name: String? = null
         @JvmField val channels: MutableList<Channel> = ArrayList()

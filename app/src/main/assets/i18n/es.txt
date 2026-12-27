@@ -2218,3 +2218,7 @@ TV's keyboard	Teclado del TV
 Show all results	Ver todos los resultados
 What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Lo que abre OK en la línea de búsqueda. Teclas de Glassio: las letras en orden, con los resultados al lado. Teclado del TV: el que usan otras apps
 Categories by country	Categorías por país
+Fold categories	Plegar categorías
+Join duplicate categories	Unir categorías duplicadas
+Resume recordings	Continuar las grabaciones
+Problems in Recordings	Problemas en Grabaciones

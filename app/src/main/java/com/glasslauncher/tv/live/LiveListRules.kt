@@ -29,17 +29,6 @@ internal object LiveListRules {
         return codes.mapIndexed { i, c -> if (c == null || i > 0 && codes[i - 1] == c) null else c }
     }
 
-    /** The top of each row (the first is Search, over the categories), `step` apart, `head` more over one that's headed; then where they end. */
-    fun tops(headings: List<String?>, step: Float, head: Float): FloatArray {
-        val out = FloatArray(headings.size + 2)
-        out[1] = step
-        for (i in headings.indices) {
-            if (headings[i] != null) out[i + 1] += head
-            out[i + 2] = out[i + 1] + step
-        }
-        return out
-    }
-
     /** How far down a column is, so what's from `top` to `bottom` shows with `more` to spare on both sides while there is. */
     fun scrollTo(top: Float, bottom: Float, now: Float, room: Float, all: Float, more: Float): Float {
         var s = now

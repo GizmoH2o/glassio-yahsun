@@ -1,7 +1,6 @@
 package com.glasslauncher.tv.live
 
 import java.util.Locale
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -34,11 +33,6 @@ class LiveListRulesTest {
         assertEquals(listOf(null, null, null), LiveListRules.headings(listOf(null, "US", "US")))
         assertEquals(listOf(null, null), LiveListRules.headings(listOf("", "")))
         assertEquals(emptyList<String?>(), LiveListRules.headings(emptyList()))
-    }
-
-    @Test fun `the rows stand under Search, lower where there's a heading over them`() {
-        assertArrayEquals(floatArrayOf(0f, 70f, 196f, 266f, 336f), LiveListRules.tops(listOf(null, "US", null), 70f, 56f), 0.01f)
-        assertArrayEquals(floatArrayOf(0f, 70f), LiveListRules.tops(emptyList(), 70f, 56f), 0.01f)
     }
 
     @Test fun `a column goes down only as far as the focus needs, and never past its ends`() {

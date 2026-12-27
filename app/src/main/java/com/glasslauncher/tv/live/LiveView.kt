@@ -372,7 +372,7 @@ internal class LiveView(a: Live) : View(a) {
         val guideCh = if (had) guidePage.guideChannels().getOrNull(guidePage.gRow)?.id else null
         val listCat = listPage.cat
         val listId = if (had) idAt(listCat) else null
-        val listCh = if (had && listCat != SEARCH_ROW) listPage.channels().getOrNull(listPage.ch)?.id else null
+        val listCh = if (had && listCat >= 0) listPage.channels().getOrNull(listPage.ch)?.id else null
         val listAt = listPage.ch
         val playId = if (had) idAt(playCat) else null
         lineup = l
@@ -399,7 +399,7 @@ internal class LiveView(a: Live) : View(a) {
         sort()
         // The saved category; without one, Favorites when there are any, else all channels.
         var at = if (!l.categories.isEmpty() && !l.categories[0].channels.isEmpty()) 0 else Math.min(1, l.categories.size - 1)
-        for (i in 0 until l.categories.size) if (l.categories[i].id == categoryId) at = i
+        for (i in 0 until l.categories.size) if (l.categories[i].id == shownId(categoryId)) at = i
         listPage.cat = Math.max(0, at)
         playCat = listPage.cat
         val playing = live.playing()
@@ -412,7 +412,7 @@ internal class LiveView(a: Live) : View(a) {
             playCat = indexOf(playId)
             guidePage.relisted(indexOf(guideId), guideCh)
             if (mode == LIST) {
-                if (listCat == SEARCH_ROW) listPage.cat = SEARCH_ROW
+                if (listCat < 0) listPage.cat = listCat
                 else {
                     listPage.cat = indexOf(listId)
                     val list = listPage.channels()
@@ -479,6 +479,9 @@ internal class LiveView(a: Live) : View(a) {
             val cg = providerOrder[i]
             if (cg !== history) Collections.sort(cg.channels, order)
         }
+        channelOrder = order
+        joinedCountry.clear()
+        joinIds = LiveJoin.ids(providerOrder.filter { isProviders(it) })
         filterHidden()
     }
 
@@ -499,7 +502,7 @@ internal class LiveView(a: Live) : View(a) {
         val focused = if (listPage.ch < list.size) list[listPage.ch] else null
         val guideRow = if (guidePage.gRow < rows.size) rows[guidePage.gRow] else null
         sort()
-        if (listPage.cat != SEARCH_ROW) listPage.cat = indexOf(catId)
+        if (listPage.cat >= 0) listPage.cat = indexOf(catId)
         playCat = indexOf(playId)
         guidePage.gCat = indexOf(guideId)
         list = listPage.channels()
@@ -513,7 +516,7 @@ internal class LiveView(a: Live) : View(a) {
     fun countryGroup(cg: Xtream.Category): String? {
         if (cg === history || cg === smartGroup || LiveGroups.isOne(cg) || !LiveOptions.byCountry(context)) return null
         if (cg === allCategories.getOrNull(0) || cg === allCategories.getOrNull(1)) return null
-        return categoryCountry[cg.id] ?: ""
+        return codeOf(cg)
     }
 
     /** A country's heading over its categories (the channel list's, the guide's). */
@@ -536,23 +539,100 @@ internal class LiveView(a: Live) : View(a) {
     /** The lineup without the categories hidden in the settings (Favorites, All channels and Search always stay; LiveHide empties those of their channels). */
     private fun filterHidden() {
         val hidden = LiveOptions.hidden(context)
-        lineup!!.categories.clear()
+        val shown = ArrayList<Xtream.Category>()
         for (i in 0 until allCategories.size) {
             val cg = allCategories[i]
-            if (i < 2 || cg === history || cg === smartGroup || !hidden.contains(cg.id)) lineup!!.categories.add(cg)
+            if (i < 2 || cg === history || cg === smartGroup || !hidden.contains(cg.id)) shown.add(cg)
         }
+        joinedInto.clear()
+        lineup!!.categories.clear()
+        lineup!!.categories.addAll(if (LiveOptions.joinCategories(context)) LiveJoin.join(shown, LiveOptions.apartCategories(context), { isProviders(it) }, joinIds) else shown)
+        for (cg in lineup!!.categories) if (cg is LiveJoin.Joined) {
+            for (m in cg.members) joinedInto[m.id!!] = cg.id!!
+            categoryCountry[cg.members[0].id]?.let { code -> if (categoryCountry[cg.id] != code) joinedCountry[cg.id!!] = code }
+            if (LiveOptions.channelSort(context) != LiveOptions.PROVIDER) Collections.sort(cg.channels, channelOrder)
+        }
+        catsStamp++
     }
 
-    /** A category was hidden or shown: the list changes, the focus stays on the same categories (by id). */
+    /** What a joined category's pieces go by now (their ids to its own), and its country when its id is another's. */
+    private val joinedInto = HashMap<String, String>()
+    private val joinedCountry = HashMap<String, String>()
+    private var joinIds: Map<String, String> = emptyMap()
+    private var channelOrder: Comparator<Xtream.Channel> = Comparator { _, _ -> 0 }
+    /** The categories changed: the lines they stand in are made again (LiveCats). */
+    var catsStamp = 0
+        private set
+
+    /** The id a category is shown under: a joined one's for its pieces. */
+    fun shownId(id: String?): String? = joinedInto[id] ?: id
+
+    /** One of the provider's, not Glassio's own or a group of yours. */
+    fun isProviders(cg: Xtream.Category): Boolean = cg !== allCategories.getOrNull(0) && cg !== allCategories.getOrNull(1) && cg !== history && cg !== smartGroup && !LiveGroups.isOne(cg)
+
+    /** The key of the ones `cg` was joined with, now shown apart by choice; null when it wasn't. */
+    fun apartKey(cg: Xtream.Category): String? {
+        if (!LiveOptions.joinCategories(context) || !isProviders(cg)) return null
+        val apart = LiveOptions.apartCategories(context)
+        return if (apart.isEmpty()) null else LiveJoin.keysOf(cg.name ?: "").firstOrNull { apart.contains(it) }
+    }
+
+    private fun codeOf(cg: Xtream.Category): String = joinedCountry[cg.id] ?: categoryCountry[cg.id] ?: ""
+
+    /** The pinned ones in this order; any not shown now (hidden, another playlist's) after them. */
+    fun setPins(ids: List<String>) {
+        LiveOptions.setPins(context, ids + LiveOptions.pins(context).filter { val id = shownId(it); !ids.contains(id) && lineup!!.categories.none { cg -> cg.id == id } })
+        catsStamp++
+    }
+
+    /** The pinned categories as they're shown now, in their order. */
+    fun pins(): List<String> = LiveOptions.pins(context).map { shownId(it)!! }.distinct()
+
+    /** The categories in the lines the channel list (`search`: Search over them) and the guide show them in. */
+    fun foldCategories(search: Boolean, pins: List<String>): LiveFold.Group {
+        val country = LiveOptions.byCountry(context)
+        val items = lineup!!.categories.mapIndexed { i, cg -> LiveFold.Item(i, cg.id ?: "", if (!isProviders(cg)) null else if (country) codeOf(cg) else "", cg.name ?: "") }
+        return LiveFold.build(items, pins, LiveCountry.code(java.util.Locale.getDefault().country, false) ?: "", country && LiveOptions.foldCategories(context), search)
+    }
+
+    /** What's over some categories: a country, what's pinned, or the rest. */
+    fun categoryHeading(heading: String): String = when (heading) {
+        LiveFold.PINNED -> Ui.tr("Fixadas", "Pinned")
+        LiveFold.BROWSE -> Ui.tr("Explorar", "Browse")
+        else -> countryHeading(heading)
+    }
+
+    /** A folded group's name. */
+    fun groupName(key: String): String = when (key) {
+        LiveFold.COUNTRIES -> Ui.tr("Outros países", "Other countries")
+        LiveFold.ALL_DAY -> Ui.tr("Canais 24/7", "24/7 channels")
+        LiveFold.LEAGUES -> Ui.tr("Ligas", "Leagues")
+        LiveFold.SPORTS -> Ui.tr("Mais esportes", "More sports")
+        LiveFold.STREAMING -> Ui.tr("Streaming", "Streaming")
+        LiveFold.EVENTS -> Ui.tr("Eventos e rádio", "Events and radio")
+        LiveFold.REST -> Ui.tr("Outras", "Other")
+        "w:Local" -> Ui.tr("Emissoras locais", "Local stations")
+        else -> if (key.startsWith("c:")) countryHeading(key.substring(2)) else key.substringAfter(':')
+    }
+
+    /** A category by itself: its name without the provider's own words before it, and its country's tag. */
+    fun shortCategory(cg: Xtream.Category): String =
+        if (!isProviders(cg) || !LiveCountry.on(context)) nameOfCategory(cg.name) else LiveFold.label(cg.name ?: "", "")
+
+    fun shortTag(cg: Xtream.Category): String = if (!isProviders(cg) || !LiveCountry.on(context)) "" else codeOf(cg)
+
+    /** A category was hidden or shown, joined, or pinned: the list changes, the focus stays on the same categories (by id). */
     fun hiddenChanged() {
         if (lineup == null) return
         val catId = idAt(listPage.cat)
         val playId = idAt(playCat)
         val guideId = idAt(guidePage.gCat)
         filterHidden()
-        if (listPage.cat != SEARCH_ROW) listPage.cat = indexOf(catId)
+        if (listPage.cat >= 0) listPage.cat = indexOf(catId)
         playCat = indexOf(playId)
         guidePage.gCat = indexOf(guideId)
+        listPage.listChanged()
+        guideGroups.changed()
         invalidate()
     }
 
@@ -561,7 +641,8 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** The category with `id` (a hidden one: All channels). */
-    private fun indexOf(id: String?): Int {
+    private fun indexOf(wanted: String?): Int {
+        val id = shownId(wanted)
         for (i in 0 until lineup!!.categories.size) if (lineup!!.categories[i].id!! == id) return i
         return Math.min(1, lineup!!.categories.size - 1)
     }
@@ -581,8 +662,9 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** The channels ↑ ↓ go through, and the guide opens on: category `id` (Favorites, from the home screen's row). */
-    fun useCategory(id: String?) {
+    fun useCategory(wanted: String?) {
         if (lineup == null) return
+        val id = shownId(wanted)
         for (i in 0 until lineup!!.categories.size) if (lineup!!.categories[i].id!! == id) playCat = i
     }
 
@@ -596,7 +678,7 @@ internal class LiveView(a: Live) : View(a) {
         for (i in 2 until lineup!!.categories.size) {
             val cg = lineup!!.categories[i]
             if (cg === history) continue
-            if (ch.category!! == cg.id) {
+            if (shownId(ch.category) == cg.id) {
                 playCat = i
                 return
             }
@@ -755,7 +837,7 @@ internal class LiveView(a: Live) : View(a) {
         moving = moving or (guidePage.fRow.step(dt) or guidePage.fA.step(dt) or guidePage.fB.step(dt) or guidePage.fCol.step(dt) or guidePage.gRowsTop.step(dt) or guidePage.gTimeOff.step(dt) or guidePage.info.step(dt))
         guideGroups.gRailOpen.target = if (guideGroups.gGroups && guideGroups.gRail) 1f else 0f
         guideGroups.gRailRow.target = guideGroups.gRailIdx.toFloat()
-        moving = moving or (settings.step(dt) or overlay.step(dt) or guideGroups.gPanel.step(dt) or guideGroups.gGroupRow.step(dt) or guideGroups.gGroupTop.step(dt)
+        moving = moving or (settings.step(dt) or overlay.step(dt) or guideGroups.gPanel.step(dt) or guideGroups.step(dt) or guideGroups.gGroupRow.step(dt) or guideGroups.gGroupTop.step(dt)
             or guideGroups.gRailOpen.step(dt) or guideGroups.gRailRow.step(dt))
         if (closingTo >= 0 && appear.value <= 0.01f) {    // the screen has gone: the next one is there already
             mode = closingTo
@@ -1236,6 +1318,7 @@ internal class LiveView(a: Live) : View(a) {
                 return true
             }
             if (mode == GUIDE && guideGroups.gGroups) {      // the guide's groups: back to the guide (nothing playing: twice, out)
+                if (guideGroups.back()) return true
                 if (live.playing() != null) guideGroups.closeGuideGroups() else exitPress()
                 invalidate()
                 return true
@@ -1309,6 +1392,7 @@ internal class LiveView(a: Live) : View(a) {
                 }
                 return true
             }
+            if (ok(code) && guideGroups.heldOk(code, e.repeatCount == 0, down, e.isCanceled)) return true
             if (down) guideGroups.guideGroupsKey(code)
             return true
         }
@@ -1318,7 +1402,7 @@ internal class LiveView(a: Live) : View(a) {
             && digits.isEmpty()) {
             return guidePage.guideSkip(e, down)
         }
-        if (mode == LIST && ok(code) && digits.isEmpty() && listPage.column > 0) return listPage.heldOk(e, down)
+        if (mode == LIST && ok(code) && digits.isEmpty() && listPage.holds()) return listPage.heldOk(e, down)
         if (!down) return true
         val digit = digit(code)
         if (digit >= 0) {

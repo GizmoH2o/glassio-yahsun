@@ -67,9 +67,9 @@ internal class LiveSettingsPages(
             val all = lineup.all()
             val without = ArrayList<String>()
             val locked = LiveOptions.locked(live)      // never by name on this page, PIN or not
-            locked.addAll(LiveOptions.adultIds(lineup.categories))
+            locked.addAll(LiveOptions.adultIds(view.providerCategories()))
             val groups = HashMap<String, String>()
-            for (g in lineup.categories) groups[g.id!!] = g.name!!
+            for (g in lineup.categories + view.providerCategories()) groups[g.id!!] = g.name!!
             var with = 0
             var expected = 0
             for (ch in ArrayList(all)) {

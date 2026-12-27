@@ -226,6 +226,13 @@ internal object LiveCountry {
         return Xtream.fold(s.name) + '\u0000' + s.code
     }
 
+    /** Countries in words, as categories have them, to their codes. */
+    private val NAMED: Map<String, String> by lazy {
+        val out = HashMap<String, String>()
+        for (c in Locale.getISOCountries()) out[Locale("", c).getDisplayCountry(Locale.ENGLISH).lowercase(Locale.ROOT)] = ALIAS[c] ?: c
+        out
+    }
+
     /** Streaming services sold in one country only, as their categories name them (spaces gone, lower case). */
     private val SERVICE: MutableMap<String, String> = HashMap()
 
@@ -245,6 +252,7 @@ internal object LiveCountry {
         var c = split(name, true).code
         if (!c.isEmpty()) return c
         val parts = name.jsplit("\\|")
+        if (parts.size > 1) NAMED[parts[0].jtrim().lowercase(Locale.ROOT)]?.let { return it }       // "India | TV"
         for (i in 1 until parts.size) {
             val part = parts[i].jtrim().replace(Regex("\\s*\\(\\d+\\)$"), "")
             c = split(part, true).code
