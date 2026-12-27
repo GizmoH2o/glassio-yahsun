@@ -27,11 +27,18 @@ import java.util.concurrent.TimeUnit
  * Adapted from NuvioTV's InAppYouTubeExtractor (github.com/NuvioMedia/NuvioTV, GPL-3.0, as Glassio): YouTube's own
  * player API asked as its visionOS, Android and iOS apps, one at a time until one gives streams this TV can decode.
  * A separate 1080p (or smaller) H.264 video and the original-language audio come first, then YouTube's HLS playlist,
- * then a single file with both. YouTube refusing (HTTP 429, or "confirm you're not a bot") pauses asking for a while.
+ * then a single file with both.
+ *
+ * YouTube gives some visits (about 2 in 5) only the first minute of the files: any piece past it is refused (403), while
+ * the start answers. So a file counts only when its last byte answers; the HLS playlist isn't cut off. YouTube refusing
+ * (HTTP 429, or "confirm you're not a bot") pauses asking for a while.
  */
 object YouTubeStreams {
-    /** Where to play from: [videoUrl], and [audioUrl] for the separate audio (null when the video has its sound). */
-    data class Source(val videoUrl: String, val audioUrl: String?, val hls: Boolean = false)
+    /**
+     * Where to play from: [videoUrl], and [audioUrl] for the separate audio (null when the video has its sound).
+     * [backup]: YouTube's HLS playlist, for when those won't play after all.
+     */
+    data class Source(val videoUrl: String, val audioUrl: String?, val hls: Boolean = false, val backup: String? = null)
 
     internal data class Candidate(
         val client: String, val priority: Int, val url: String, val score: Double, val hasN: Boolean,
@@ -108,6 +115,7 @@ object YouTubeStreams {
             strikes++
             val pause = (60_000L shl (strikes - 1).coerceAtMost(4)).coerceAtMost(15 * 60_000L)
             blockedUntil = System.currentTimeMillis() + pause
+            config = null       // once the pause is over, from the start (kept, the refused visit was used for three hours)
             Glog.w("Trailer: YouTube is refusing (${e.message}), pausing ${pause / 1000}s")
         } catch (e: Stale) {
             Glog.w("Trailer: YouTube still asks to sign in for $vid")
@@ -120,6 +128,12 @@ object YouTubeStreams {
             resolved["$vid@$maxHeight"] = out to ((expire ?: (now + 3_600_000)) - 10 * 60_000)
         }
         out
+    }
+
+    /** What [id] resolved to didn't play: read again next time (kept, it failed for hours, until its links expired). */
+    fun forget(id: String) {
+        val vid = videoId(id) ?: return
+        resolved.keys.removeAll { it.startsWith("$vid@") }
     }
 
     private fun videoId(input: String): String? {
@@ -205,7 +219,7 @@ object YouTubeStreams {
         if (v != null && a != null) {
             val vu = reachable(v.url)
             val au = vu?.let { reachable(a.url) }
-            if (vu != null && au != null) return Source(vu, au)
+            if (vu != null && au != null) return Source(vu, au, backup = manifests.firstOrNull())
         }
         // YouTube's HLS playlist (it has its sound), then a file with both.
         manifests.firstOrNull()?.let { return Source(it, null, hls = true) }
@@ -254,8 +268,8 @@ object YouTubeStreams {
     private fun hasN(url: String) = runCatching { !Uri.parse(url).getQueryParameter("n").isNullOrBlank() }.getOrDefault(false)
 
     /**
-     * A googlevideo link that answers: its own host, else one of the other servers it names (`mn`), whichever answers
-     * first within 2 s; null when none does (a 403 everywhere).
+     * A googlevideo link that answers to its end ([lastByte]): its own host, else one of the other servers it names (`mn`),
+     * whichever answers first within 2 s; null when none does (a 403 everywhere).
      */
     private suspend fun reachable(url: String): String? {
         if (!url.contains("googlevideo.com")) return url
@@ -268,14 +282,21 @@ object YouTubeStreams {
             if (alt != host) all += url.replace(host, alt)
         }
         if (all.size == 1) return if (answers(url)) url else null
-        val first = CompletableDeferred<String>()
+        val first = CompletableDeferred<String?>()
         val scope = CoroutineScope(Dispatchers.IO)
-        all.forEach { u -> scope.launch { if (answers(u)) first.complete(u) } }
+        val left = java.util.concurrent.atomic.AtomicInteger(all.size)
+        // (All of them refused: known at once, not after the 2 s.)
+        all.forEach { u -> scope.launch { if (answers(u)) first.complete(u) else if (left.decrementAndGet() == 0) first.complete(null) } }
         return try { withTimeoutOrNull(2_000) { first.await() } } finally { scope.cancel() }
     }
 
+    /** Where the file at [url] ends (its length is in the link, `clen`); its start when it doesn't say. Pure. */
+    internal fun lastByte(url: String): Long =
+        (Regex("[?&]clen=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull() ?: 1L).coerceAtLeast(1L) - 1
+
     private fun answers(url: String): Boolean = runCatching {
-        probeHttp.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").header("user-agent", UA).build()).execute().use { it.code == 200 || it.code == 206 }
+        val last = lastByte(url)
+        probeHttp.newCall(Request.Builder().url(url).header("Range", "bytes=$last-$last").header("user-agent", UA).build()).execute().use { it.code == 200 || it.code == 206 }
     }.getOrDefault(false)
 
     /** GET (or POST [body] as JSON): the status and the text. */

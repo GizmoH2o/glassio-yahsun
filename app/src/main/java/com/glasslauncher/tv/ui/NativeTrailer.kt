@@ -71,6 +71,10 @@ class NativeTrailer(
         )
         .build().apply {
             repeatMode = Player.REPEAT_MODE_OFF
+            // YouTube's HLS playlist has every quality: the same as the separate files, H.264 and as tall as asked, from the start.
+            val tall = if (small) 720 else 1080
+            trackSelectionParameters = trackSelectionParameters.buildUpon().setMaxVideoSize(tall * 16 / 9, tall)
+                .setPreferredVideoMimeType(MimeTypes.VIDEO_H264).setForceHighestSupportedBitrate(true).build()
             videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
             volume = 0f
         }
@@ -84,7 +88,7 @@ class NativeTrailer(
             override fun onRenderedFirstFrame() {
                 if (played) return
                 played = true
-                player.videoFormat?.let { f -> Glog.w("Trailer playing ${list.getOrNull(at)}: ${f.sampleMimeType} ${f.width}x${f.height} ${f.codecs ?: ""}") }
+                player.videoFormat?.let { f -> Glog.w("Trailer playing ${list.getOrNull(at)}: ${f.sampleMimeType} ${f.width}x${f.height} ${f.codecs ?: ""}${if (source?.hls == true) " (HLS)" else ""}") }
                 if (!muted) ramp(TRAILER_VOLUME, 1200)
                 onPlaying()
                 main.postDelayed({ if (!released) TrailerGuard.playedWell(context) }, 30_000)
@@ -93,8 +97,11 @@ class NativeTrailer(
                 if (state == Player.STATE_ENDED) next(ended = true)
             }
             override fun onPlayerError(error: PlaybackException) {
-                Glog.w("Trailer: ${list.getOrNull(at)} won't play: ${error.errorCodeName}")
-                next(ended = false)
+                val status = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+                Glog.w("Trailer: ${list.getOrNull(at)} won't play: ${error.errorCodeName}${status?.let { " $it" } ?: ""}")
+                list.getOrNull(at)?.let { YouTubeStreams.forget(it) }
+                val backup = source?.backup
+                if (!released && !played && backup != null) play(YouTubeStreams.Source(backup, null, hls = true)) else next(ended = false)
             }
         })
         TrailerMemory.playing[this] = Runnable { release(); onEnded() }      // (at once: a page that's left isn't composed again)
@@ -118,7 +125,10 @@ class NativeTrailer(
         }
     }
 
+    private var source: YouTubeStreams.Source? = null
+
     private fun play(src: YouTubeStreams.Source) {
+        source = src
         played = false; fading = false
         player.volume = 0f
         val factory = DefaultMediaSourceFactory(YouTubeChunks())
@@ -221,7 +231,8 @@ internal object VideoDecoders {
 
 /**
  * YouTube's streams read in 10 MB pieces, each asked with YouTube's own `&range=` (it slows down or drops a connection
- * that takes a whole stream at once, and serves pieces at full speed). Other links as they are. From NuvioTV's
+ * that takes a whole stream at once, and serves pieces at full speed). Other links as they are, an HLS playlist's
+ * pieces on the same servers too (they're small files of their own, their address a path, not a query). From NuvioTV's
  * YoutubeChunkedDataSourceFactory (GPL-3.0).
  */
 @UnstableApi
@@ -240,7 +251,7 @@ private class YouTubeChunks(private val chunk: Long = 10L * 1024 * 1024) : DataS
         override fun addTransferListener(transferListener: TransferListener) = up.addTransferListener(transferListener)
 
         override fun open(dataSpec: DataSpec): Long {
-            yt = dataSpec.uri.host.orEmpty().contains("googlevideo.com")
+            yt = dataSpec.uri.host.orEmpty().contains("googlevideo.com") && dataSpec.uri.path == "/videoplayback"
             if (!yt) return up.open(dataSpec)
             spec = dataSpec; start = dataSpec.position; total = dataSpec.length
             return openChunk()
