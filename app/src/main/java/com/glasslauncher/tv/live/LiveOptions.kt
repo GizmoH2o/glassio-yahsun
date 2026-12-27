@@ -513,7 +513,14 @@ internal object LiveOptions {
         sp(c).edit().putBoolean("multiFreeze", on).apply()
     }
 
-    /** The Recordings page's first row, what went wrong: on unless off. */
+    /** Whether a recording goes on from where it was left, and the Recordings page says what's been watched. */
+    @JvmStatic
+    fun recordPlaces(c: Context): Boolean = sp(c).getBoolean("recordPlaces", true)
+
+    @JvmStatic
+    fun setRecordPlaces(c: Context, on: Boolean) = sp(c).edit().putBoolean("recordPlaces", on).apply()
+
+    /** The Recordings page's Problems, what went wrong: on unless off. */
     @JvmStatic
     fun attention(c: Context): Boolean {
         return sp(c).getBoolean("attention", true)

@@ -215,7 +215,8 @@ internal abstract class LiveRows {
             PLAYER_LOGO_ROW -> Ui.tr("Logo no player", "Logo in the player")
             CATCHUP_BAR_ROW -> Ui.tr("Barra do player nas reprises", "Catch-up player bar")
             CATCHUP_NEXT_ROW -> Ui.tr("A seguir nas reprises", "Up next on catch-up")
-            ATTENTION_ROW -> Ui.tr("Fileira Precisam de atenção", "Needs attention row")
+            ATTENTION_ROW -> Ui.tr("Problemas em Gravações", "Problems in Recordings")
+            PLACES_ROW -> Ui.tr("Continuar gravações de onde parou", "Resume recordings")
             MISSED_ROW -> Ui.tr("Gravações perdidas", "Missed recordings")
             LIMIT_ROW -> Ui.tr("Sem canal livre na conta", "When there's no stream to spare")
             RECORD_OFF_ROW -> Ui.tr("TV desligada durante uma gravação", "TV turned off while recording")
@@ -429,6 +430,7 @@ internal abstract class LiveRows {
             CATCHUP_BAR_ROW -> return if (LiveOptions.catchupBar(c)) Ui.tr("Nova", "New") else Ui.tr("Clássica", "Classic")
             CATCHUP_NEXT_ROW -> return catchupNextName(LiveOptions.catchupNext(c))
             ATTENTION_ROW -> return onOff(LiveOptions.attention(c))
+            PLACES_ROW -> return onOff(LiveOptions.recordPlaces(c))
             MISSED_ROW -> return missedName(LiveOptions.missedShows(c))
             LIMIT_ROW -> return limitName(LiveOptions.streamLimit(c))
             RECORD_OFF_ROW -> return recordOffName(LiveOptions.recordOff(c))
@@ -757,8 +759,10 @@ internal abstract class LiveRows {
                     "Each channel's logo and name in the guide's column: at the left, lined up, or in the middle.")
                 CATCHUP_BAR_ROW -> return Ui.tr("Ao ver uma reprise ou gravação: o tempo visto e o que falta numa linha só, ou os botões de pular de antes.",
                     "Watching catch-up or a recording: the time gone and left on one line, or the skip buttons as before.")
-                ATTENTION_ROW -> return Ui.tr("Na página Gravações, o que deu errado primeiro, com o que fazer.",
-                    "On the Recordings page, what went wrong first, with what to do about it.")
+                ATTENTION_ROW -> return Ui.tr("Na página Gravações, o que deu errado num lugar só, com o que fazer.",
+                    "On the Recordings page, what went wrong in a place of its own, with what to do about it.")
+                PLACES_ROW -> return Ui.tr("Uma gravação continua de onde você parou, e a página Gravações mostra o que já foi visto. Desligado: sempre do começo.",
+                    "A recording goes on from where you stopped, and the Recordings page shows what's been watched. Off: always from the start.")
                 MISSED_ROW -> return Ui.tr("Um programa perdido que a reprise do canal ainda tem: oferecido, ou gravado de lá sozinho quando há um canal livre.",
                     "A missed show the channel's catch-up still has: offered, or recorded from there by itself when there's a stream.")
                 LIMIT_ROW -> return Ui.tr("Quando gravar ou assistir passaria dos canais que a sua conta toca ao mesmo tempo, e o provedor cortaria um.",
@@ -995,6 +999,7 @@ internal abstract class LiveRows {
             BRIDGE_ROW -> LiveOptions.bridgeDrops(c)
             AVOID_BAD_ROW -> LiveOptions.avoidBadSources(c)
             ATTENTION_ROW -> LiveOptions.attention(c)
+            PLACES_ROW -> LiveOptions.recordPlaces(c)
             GUIDE_GREY_ROW -> LiveOptions.guideGrey(c)
             GUIDE_STATUS_ROW -> LiveOptions.guideStatus(c)
             CLASHES_ROW -> LiveOptions.recordClashes(c)
@@ -1040,7 +1045,7 @@ internal abstract class LiveRows {
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == BY_COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == BY_COUNTRY_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1164,6 +1169,7 @@ internal abstract class LiveRows {
             KEEP_SHOW_ROW -> { LiveOptions.setKeepPerShow(c, LiveOptions.step(LiveOptions.KEEP_SHOW, LiveOptions.keepPerShow(c), dir)); announce(); return }
             GUIDE_ALIGN_ROW -> { LiveOptions.setGuideLogosLeft(c, !LiveOptions.guideLogosLeft(c)); on.invalidate(); announce(); return }
             CATCHUP_BAR_ROW -> { LiveOptions.setCatchupBar(c, !LiveOptions.catchupBar(c)); on.invalidate(); announce(); return }
+            PLACES_ROW -> { LiveOptions.setRecordPlaces(c, !LiveOptions.recordPlaces(c)); announce(); return }
             ATTENTION_ROW -> { LiveOptions.setAttention(c, !LiveOptions.attention(c)); announce(); return }
             MISSED_ROW -> { LiveOptions.setMissedShows(c, Math.floorMod(LiveOptions.missedShows(c) + dir, 3)); announce(); return }
             LIMIT_ROW -> { LiveOptions.setStreamLimit(c, Math.floorMod(LiveOptions.streamLimit(c) + dir, 3)); announce(); return }
@@ -1443,7 +1449,7 @@ internal abstract class LiveRows {
             }
             RECORDINGS_SECTION -> {     // the recordings' times (never the recordings)
                 LiveOptions.setRecordPadding(c, 0, 2)
-                LiveOptions.forget(c, "recordOff", "streamLimit", "attention", "missedShows")
+                LiveOptions.forget(c, "recordOff", "streamLimit", "attention", "missedShows", "recordPlaces")
                 LiveSchedule.armAll(c)
             }
             PARENTAL_SECTION -> {     // the age lock and the profiles' options (never the PIN)
@@ -1628,6 +1634,7 @@ internal abstract class LiveRows {
         internal const val DATES_ROW = 290
         internal const val KICKS_ROW = 291
         internal const val BY_COUNTRY_ROW = 292
+        internal const val PLACES_ROW = 293
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1713,7 +1720,7 @@ internal abstract class LiveRows {
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
             intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, MATCH_STYLE_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW,
                 RESET_ROW),
-            intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
+            intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, PLACES_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
             intArrayOf(HEAD_PARENTAL, PIN_ROW, LOCKED_ROW, LOCK_ADULT_ROW, AGE_ROW, UNRATED_ROW, HEAD_PROFILES, PROFILES_ROW, ASK_PROFILE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, RESET_ROW),
             intArrayOf(),
             intArrayOf(SUBSCRIPTION_ROW, EXPORT_ROW, IMPORT_ROW, PLAYLISTS_ROW, ADD_PLAYLIST_ROW, WARN_ROW, TELL_ROW, SIGN_OUT_ROW))

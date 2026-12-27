@@ -196,7 +196,7 @@ internal class LiveView(a: Live) : View(a) {
             if (Ui.de) return "Noch " + (if (h.isEmpty()) "" else "$h Std. ") + m + " Min."
             if (Ui.fr) return "Encore " + (if (h.isEmpty()) "" else "$h h ") + m + " min"
             if (Ui.it) return "Mancano " + (if (h.isEmpty()) "" else "$h h ") + m + " min"
-            if (Ui.en) return (if (h.isEmpty()) "" else "${h}h ") + m + " min left"
+            if (Ui.en) return (if (h.isEmpty()) "" else "$h h ") + m + " min left"
             return "Faltam " + (if (h.isEmpty()) "" else "$h h ") + m + " min"
         }
 
@@ -1640,8 +1640,8 @@ internal class LiveView(a: Live) : View(a) {
     }
 
     /** A recording picked on its page: it plays, full screen. */
-    fun playFromRecordings(r: LiveRecordings.Rec) {
-        live.playRecording(r)
+    fun playFromRecordings(r: LiveRecordings.Rec, fromStart: Boolean = false) {
+        if (fromStart) live.playRecording(r, 0) else live.playRecording(r)
         if (mode != WATCH) leave(WATCH)
         invalidate()
     }

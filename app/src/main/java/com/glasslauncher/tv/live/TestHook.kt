@@ -29,6 +29,9 @@ import java.util.TreeMap
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es unfollow "Arsenal"  and stops following it
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --es recproblem missed   Live TV (open): a missed recording
  *                                                                    of the channel on, told as a real one is (off: deleted)
+ *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez library true       Live TV (open): the Recordings page
+ *                                                                    with made-up recordings of every kind (none is written;
+ *                                                                    false: the real ones again)
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez channels true      Live TV (open): the Channels row
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez info true          Live TV (open): the player's Info
  *   adb shell am broadcast -a com.glasslauncher.tv.live.TEST -p com.glassioyahsun.tv --ez upnextcard true    Live TV (open): the Up next card
@@ -72,6 +75,64 @@ internal object TestHook {
     @JvmStatic
     fun register(c: Context, r: BroadcastReceiver) {
         androidx.core.content.ContextCompat.registerReceiver(c, r, IntentFilter(ACTION), DUMP, null, androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    /** Made-up recordings for the Recordings page, in memory only: one of each kind there is. */
+    class Library(@JvmField val recs: List<LiveRecordings.Rec>, @JvmField val later: List<LiveSchedule.Item>, @JvmField val rules: List<LiveSeries.Rule>,
+                  @JvmField val places: Map<String, LiveRecordingPlaces.Place>)
+
+    @JvmField var library: Library? = null
+
+    fun library(channels: List<Xtream.Channel>, now: Long): Library {
+        val hour = 3600_000L
+        val recs = ArrayList<LiveRecordings.Rec>()
+        val places = HashMap<String, LiveRecordingPlaces.Place>()
+        fun rec(ch: Int, title: String, about: String, ago: Double, hours: Double, change: LiveRecordings.Rec.() -> Unit = {}) {
+            val r = LiveRecordings.Rec()
+            r.id = "demo:" + recs.size + ":" + (now - (ago * hour).toLong())
+            r.ch = channels[ch % channels.size]
+            r.title = title
+            r.about = about
+            r.start = now - (ago * hour).toLong()
+            r.end = r.start + (hours * hour).toLong()
+            r.showEnd = r.end
+            r.size = (hours * 2_100_000_000L).toLong()
+            r.state = LiveRecordings.DONE
+            r.file = "demo"
+            r.change()
+            recs.add(r)
+        }
+        fun at(part: Double) {
+            val r = recs.last()
+            places[r.id!!] = LiveRecordingPlaces.Place(((r.end - r.start) * part).toLong(), r.end - r.start)
+        }
+        rec(0, "Law & Order", "S24 E08 Third Law of Thermodynamics\nA stand-in for a recording under way.", 0.6, 1.0) { state = LiveRecordings.RECORDING; beat = now }
+        for (i in 1..6) {
+            rec(1, "The Office", "S0" + (1 + i / 4) + " E0" + i + " " + listOf("Pilot", "Diversity Day", "Health Care", "The Alliance", "Basketball", "Hot Girl")[i - 1] + "\nLife at a paper company's branch, filmed.", 2.0 + 24 * (6 - i), 0.5)
+            if (i < 3) at(1.0)
+        }
+        rec(2, "Oppenheimer", "The story of the physicist who led the making of the first atomic bomb, and of what came after.", 4.0, 3.0); at(0.6)
+        rec(3, "A Very Long Title of a Documentary About the Rivers of the North", "One river at a time.", 50.0, 1.75)
+        rec(4, "Friends", "", 80.0, 0.5); at(1.0)
+        rec(4, "Friends", "", 56.0, 0.5); at(1.0)
+        rec(0, "Jeopardy!", "Three play.", 300.0, 0.5) { gaps.add(longArrayOf(start + 300_000, start + 540_000)) }
+        rec(1, "Interstellar", "Explorers go through a wormhole.", 20.0, 2.8) { state = LiveRecordings.FAILED; file = ""; size = 0; why = Ui.tr("a TV estava desligada", "the TV was off") }
+        rec(2, "", "", 700.0, 1.0)
+        fun item(ch: Int, title: String, about: String, soon: Double, hours: Double, rule: LiveSeries.Rule? = null) = LiveSchedule.Item().apply {
+            kind = LiveSchedule.RECORD
+            this.ch = channels[ch % channels.size]
+            this.title = title
+            this.about = about
+            start = now + (soon * hour).toLong()
+            end = start + (hours * hour).toLong()
+            series = rule?.key()
+        }
+        fun rule(ch: Int, title: String) = LiveSeries.Rule().apply { kind = LiveSchedule.RECORD; this.ch = channels[ch % channels.size]; this.title = title }
+        val office = rule(1, "The Office")
+        val nothing = rule(3, "Saturday Night Live")
+        val later = listOf(item(1, "The Office", "S02 E07 The Client\nA meeting at a restaurant.", 20.0, 0.5, office), item(2, "Dune: Part Two", "Paul joins the Fremen.", 20.2, 2.8),
+            item(0, "Oppenheimer", "", 20.4, 3.0), item(4, "Gladiator II", "Rome again.", 75.0, 2.5))
+        return Library(recs, later, listOf(office, nothing), places)
     }
 
     @JvmStatic

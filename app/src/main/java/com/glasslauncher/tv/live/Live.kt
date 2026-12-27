@@ -252,6 +252,7 @@ internal class Live : Activity() {
     private var catchup: Xtream.Program? = null
     /** A recording playing (its file; catchup holds its show), or null. */
     private var recordingFile: String? = null
+    private var recordingId: String? = null
     /** The recording playing is still being made: its id (LiveRecordSource), else null. */
     private var growing: String? = null
 
@@ -975,6 +976,11 @@ internal class Live : Activity() {
                 r.why = Ui.tr("a TV estava desligada", "the TV was off")
                 LiveRecordings.put(this@Live, r)
                 LiveRecordings.tell(this@Live, r, Ui.tr("Gravação perdida", "Recording missed"))
+                return
+            }
+            if (i.hasExtra("library")) {     // the Recordings page with made-up ones
+                TestHook.library = if (i.getBooleanExtra("library", false)) TestHook.library(view.lineup!!.all().take(400).filter { !it.logo.isNullOrEmpty() }.take(5), System.currentTimeMillis()) else null
+                if (TestHook.library != null) view.openRecordings()
                 return
             }
             if (i.hasExtra("zapgap")) {     // the wait between streams while recording (ms)
@@ -3570,13 +3576,25 @@ internal class Live : Activity() {
 
     /** A past program stops playing (another channel, live, the screen goes): Continue Watching gets where it got to. */
     private fun leftCatchup() {
-        if (player == null || catchup == null || playing == null || recordingFile != null) return
+        if (player == null || catchup == null || playing == null) return
+        if (recordingFile != null) {
+            keepRecordingPlace(player!!.playbackState == Player.STATE_ENDED)
+            return
+        }
         val ch = playing!!
         val p = catchup!!
         val at = if (player!!.playbackState == Player.STATE_ENDED && endSeen) Long.MAX_VALUE / 2 else position()
         val length = length()
         val app = applicationContext
         io.execute { LiveResume.left(app, ch, p, at, length) }
+    }
+
+    /** Where the recording playing got to, for the next time (LiveRecordingPlaces). */
+    private fun keepRecordingPlace(ended: Boolean) {
+        val p = catchup ?: return
+        // (One still being made: of all it will be, not of what there is.)
+        val length = if (growing() != null) p.end - p.start else length()
+        LiveRecordingPlaces.left(this, recordingId, if (ended && growing() == null) length else position(), length)
     }
 
     private var askRecording: String? = null
@@ -3630,12 +3648,12 @@ internal class Live : Activity() {
         }
     }
 
-    /** Plays a recording from its file, like a past program (pause, skip, LIVE back to its channel). */
+    /** Plays a recording from its file, like a past program (pause, skip, LIVE back to its channel): on from where it was left. */
     fun playRecording(r: LiveRecordings.Rec) {
-        playRecording(r, 0)
+        playRecording(r, LiveRecordingPlaces.start(LiveRecordingPlaces.of(this, r.id)))
     }
 
-    private fun playRecording(r: LiveRecordings.Rec, from: Long) {
+    fun playRecording(r: LiveRecordings.Rec, from: Long) {
         var ch = find(r.ch!!.id)
         if (ch == null) ch = r.ch      // a channel the provider no longer has: its recording still plays
         val channel: Xtream.Channel = ch!!
@@ -3662,6 +3680,7 @@ internal class Live : Activity() {
         reconnects = 0
         catchup = p
         recordingFile = r.file
+        recordingId = r.id
         growing = if (LiveRecordings.RECORDING == r.state && !r.fetch && !LiveRecordings.interrupted(r, System.currentTimeMillis())) r.id else null
         startId++
         waited = false
@@ -3758,6 +3777,10 @@ internal class Live : Activity() {
             offerNext(length)
             // Its place kept as it plays, not only when it's left: a crash or a power cut loses a minute, not the place.
             val up = SystemClock.uptimeMillis()
+            if (recordingFile != null && player!!.isPlaying && catchupPending < 0 && up - placeKeptAt > 60_000) {
+                placeKeptAt = up
+                keepRecordingPlace(false)
+            }
             if (recordingFile == null && playing != null && player!!.isPlaying && catchupPending < 0 && up - placeKeptAt > 60_000) {
                 placeKeptAt = up
                 val ch = playing!!

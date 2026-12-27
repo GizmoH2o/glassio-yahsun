@@ -958,11 +958,12 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             extra = Ui.tr("Começa às ", "Starts at ") + Ui.time(p.start)
         }
         guideCells.gLeft.color = LiveTheme.liveText()
-        c.drawText(kick, x, 63 * k, guideCells.gLeft)
+        val kickY = (63 - 60 * (Ui.grown() - 1)) * k        // larger text: clear of the title under it
+        c.drawText(kick, x, kickY, guideCells.gLeft)
         if (!extra.isEmpty()) {
             guideCells.gLeft.color = pastColor()
             val kw = if (kick.isEmpty()) 0f else guideCells.gLeft.measureText(kick) + 16 * k
-            Marquee.line(c, extra, x + kw, 63 * k, room - cw - kw - 30 * k, guideCells.gLeft, k, true)
+            Marquee.line(c, extra, x + kw, kickY, room - cw - kw - 30 * k, guideCells.gLeft, k, true)
             guideCells.gLeft.color = LiveTheme.liveText()
         }
         val titleRoom = room - (if (badged) 140 * k else 0f) - gShift() * k

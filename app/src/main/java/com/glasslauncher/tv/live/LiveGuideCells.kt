@@ -287,10 +287,14 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         val numbered = channel.num > 0 && LiveOptions.channelMark(context) != LiveOptions.MARK_LOGO
         val under = numbered || !tag.isEmpty() || !badge.isEmpty() || channel.archive > 0 || Xtream.isFavorite(lineup, channel.id)
             || playing != null && playing.id == channel.id
+        // (Two lines and the rest under them in larger text: the name a little smaller, or the row wouldn't hold it.)
+        val size = gNameBig.textSize
+        if (two && under) gNameBig.textSize = size * Ui.clamp((view.guidePage.cell.height() - 4 * k) / (size * 3.6f))
         val step = gNameBig.textSize * 1.2f
         val base = cy + Ui.halfCap(gNameBig) - ((if (two) 1 else 0) + (if (under) 1 else 0)) * step / 2
         c.drawText(l[1], x, base, gNameBig)
         if (two) c.drawText(l[2], x, base + step, gNameBig)
+        gNameBig.textSize = size
         val my = base + (if (two) 2 else 1) * step + 3 * k
         var mx = x
         val end = view.guidePage.cell.right - 8 * k
