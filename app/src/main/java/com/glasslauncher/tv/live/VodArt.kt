@@ -42,6 +42,21 @@ internal class VodArt(@JvmField val back: Bitmap?, @JvmField val logo: Bitmap?, 
         /** Pure. */
         fun big(url: String): String = if (url.startsWith("https://image.tmdb.org/")) url.replace("/t/p/w500/", "/t/p/w1280/") else url
 
+        /** Fetched for later, when it isn't here yet. */
+        fun ahead(c: Context, url: String) {
+            val app = c.applicationContext
+            io.execute {
+                try {
+                    val big = big(url)
+                    val dir = File(app.cacheDir, "vod-art")
+                    val f = File(dir, Integer.toHexString(big.hashCode()) + ".img")
+                    if (!f.exists()) keep(dir, f, fetch(big))
+                } catch (ignored: IOException) {
+                } catch (ignored: RuntimeException) {
+                }
+            }
+        }
+
         private fun picture(c: Context, url: String, w: Int, h: Int): Bitmap? = try {
             val dir = File(c.cacheDir, "vod-art")
             val f = File(dir, Integer.toHexString(url.hashCode()) + ".img")

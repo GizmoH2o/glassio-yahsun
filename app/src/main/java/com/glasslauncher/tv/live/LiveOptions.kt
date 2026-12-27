@@ -457,6 +457,12 @@ internal object LiveOptions {
         return sp(c).getBoolean("smallPicture", false)
     }
 
+    /** Live TV opens on what's on (LiveOpening), not on black. */
+    @JvmStatic
+    fun openingScreen(c: Context): Boolean {
+        return sp(c).getBoolean("openingScreen", true)
+    }
+
     @JvmStatic
     fun tuneCard(c: Context): Boolean {
         return sp(c).getBoolean("tuneCard", true)

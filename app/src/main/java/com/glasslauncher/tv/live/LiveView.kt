@@ -92,6 +92,7 @@ internal class LiveView(a: Live) : View(a) {
         }
 
         private const val STILL_AFTER_MS = 12_000L
+        private const val KEEP_OPENING_MS = 6_000L
 
         /** Glassio's ease-out (cubic-bezier 0.2, 0.8, 0.2, 1), for its page change's timing. Pure. */
         @JvmStatic
@@ -269,6 +270,8 @@ internal class LiveView(a: Live) : View(a) {
     @JvmField val sleepTimer = LiveSleep(this)
     /** Signing in. */
     @JvmField val signInPage = LiveSignIn(this)
+    /** Going into Live TV, until its first picture. */
+    @JvmField val opening = LiveOpening(this)
     var mode = WATCH
     var k = 1f
     var w = 0
@@ -715,6 +718,11 @@ internal class LiveView(a: Live) : View(a) {
     fun showBanner(c: Xtream.Channel?) {
         val past = live.catchup()
         LiveSpeech.say(this, LiveSpeech.join(spoken(c), if (past == null) "" else past.title))
+        if (opening.on()) {       // the channel and what's on are on it already
+            menus.channelChanged()
+            invalidate()
+            return
+        }
         overlay.brief()     // drawn only while watching: from the guide or the list, it shows as they go
         invalidate()
     }
@@ -726,6 +734,7 @@ internal class LiveView(a: Live) : View(a) {
 
     /** A channel starts: the video goes to black until its first frame (tuned), so nothing half-decoded shows. */
     fun tuning() {
+        opening.tuning()
         dip.snap(1f)
         tunedAt = 0
         tuningAt = android.os.SystemClock.uptimeMillis()
@@ -735,10 +744,23 @@ internal class LiveView(a: Live) : View(a) {
     /** The new channel's first frame is on screen: it fades in. */
     fun tuned() {
         dip.target = 0f
+        opening.arrived()
         if (dip.value > 0.5f) tunedAt = android.os.SystemClock.uptimeMillis()
+        removeCallbacks(keepOpening)
+        postDelayed(keepOpening, KEEP_OPENING_MS)
         nextChannels.settled()
         invalidate()
     }
+
+    /** Once it's been on for a moment: what Live TV opens with next time. */
+    private val keepOpening = Runnable { opening.keep() }
+
+    fun isBuffering(): Boolean = buffering
+
+    /** The player's bar, a menu or a number is up: nothing covers the screen behind it. */
+    fun busyOver(): Boolean = overlay.tall() || overlay.peeking() != null || menus.beside() || !digits.isEmpty()
+
+    fun loadingWords(): String = Ui.tr("Carregando os canais…", "Loading channels…")
 
     fun setStatus(s: String?) {
         status = s ?: ""
@@ -836,6 +858,7 @@ internal class LiveView(a: Live) : View(a) {
         line.strokeJoin = Paint.Join.ROUND
         typed = Ui.numbers(Ui.semibold, 76 * k, WHITE)
         LiveTheme.overVideo { overlay.size(k, w, h) }
+        opening.restyle()
         styledWith = LiveTheme.loads
         subtitles.captionsChanged()
         guideCells.gTitle = null     // the guide's paints, for the new size
@@ -895,7 +918,8 @@ internal class LiveView(a: Live) : View(a) {
         if (mode == SIGN_IN) {
             signInPage.drawSignIn(c)
         } else {
-            drawDip(c)
+            if (opening.draw(c)) moving = true
+            if (!opening.on()) drawDip(c)
             if (mode == GUIDE) guidePage.drawGuide(c, up)
             else if (mode == LIST) listPage.drawList(c)
             else if (mode == SETTINGS) settings.draw(c, Ui.clamp(appear.value), w, h)
@@ -907,7 +931,7 @@ internal class LiveView(a: Live) : View(a) {
                 if (troubleClear()) trouble.draw(c, k)
             }
             subtitles.drawSubtitle(c)
-            if (buffering && status.isEmpty() && mode != SETTINGS) {
+            if (buffering && status.isEmpty() && mode != SETTINGS && !opening.loading()) {
                 // Over the video: its window's middle in the guide and the list, else the screen's.
                 val win = if (mode == LIST) LiveListPage.window() else null
                 val cx = if (mode == GUIDE) (P_X + P_W / 2 + guidePage.gShift()) * k else if (win != null) (win[0] + win[2] / 2) * k else w / 2f
@@ -916,7 +940,7 @@ internal class LiveView(a: Live) : View(a) {
                 moving = true
                 drawStillTrying(c, cx, cy + (if (mode == GUIDE || win != null) 60 else 76) * k, up)
             }
-            drawStatus(c)
+            if (!opening.loading()) drawStatus(c)
             if (drawDigits(c, up)) moving = true
             if (notices.drawGoal(c, up)) moving = true
         }
@@ -1377,6 +1401,7 @@ internal class LiveView(a: Live) : View(a) {
         }
         val ours = isOurs(code)
         if (!ours) return false
+        if (mode == WATCH && digits.isEmpty() && opening.key(e)) return true
         if (mode == WATCH && !overlay.tall() && digits.isEmpty() && nextCard.key(e)) return true
         if (mode == WATCH && digits.isEmpty() && trouble.key(e, troubleClear())) return true
         // A goal card offering the match: OK goes there.
@@ -1671,6 +1696,7 @@ internal class LiveView(a: Live) : View(a) {
     /** Asks for the PIN: `ok` when it's right; a wrong one (or Cancel) runs `cancel` (may be null). */
     /** The parental PIN asked (the number pad): `ok` once it's right, `cancel` when left. */
     fun askPin(ok: Runnable, cancel: Runnable?) {
+        opening.end()
         LivePinPad.ask(context, Ui.tr("PIN dos pais", "Parental PIN"), Ui.tr("Digite o PIN", "Enter the PIN"), true, LivePinPad.Done { pin ->
             if (!LiveOptions.checkPin(context, pin)) return@Done false
             ok.run()
@@ -1719,6 +1745,7 @@ internal class LiveView(a: Live) : View(a) {
     /** Who's watching? (the profiles). */
     fun openProfiles() {
         overlay.hide()
+        opening.end()
         LiveProfilesPage(context, this, live).show()
     }
 
@@ -1943,13 +1970,20 @@ internal class LiveView(a: Live) : View(a) {
 
     /** The next (or previous) channel in the category it was picked from, going round at the ends. */
     private fun zap(dir: Int) {
+        val to = zapTarget(dir) ?: return
+        opening.end()
+        live.play(to)
+    }
+
+    /** The channel after the one playing, in its category (`dir` -1: before); null for none. */
+    fun zapTarget(dir: Int): Xtream.Channel? {
         val playing = live.playing()
-        if (playing == null || playCat >= lineup!!.categories.size) return
+        if (playing == null || lineup == null || playCat >= lineup!!.categories.size) return null
         val list = lineup!!.categories[playCat].channels
-        if (list.isEmpty()) return
+        if (list.isEmpty()) return null
         var at = list.indexOfFirst { it.id == playing.id }
         if (at < 0) at = if (playing.id != goneId || goneAt < 0) 0 else if (dir > 0) goneAt - 1 else goneAt
-        live.play(list[(at + dir + list.size) % list.size])
+        return list[(at + dir + list.size) % list.size]
     }
 
     /** What's playing: the past program (catch-up, a recording), else the show on now; null without a guide. */

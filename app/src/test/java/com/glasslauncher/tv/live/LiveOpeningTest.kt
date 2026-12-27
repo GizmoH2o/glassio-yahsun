@@ -1,0 +1,31 @@
+package com.glasslauncher.tv.live
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What Live TV opens with. */
+class LiveOpeningTest {
+    @Test
+    fun theShowOnNow() {
+        val times = longArrayOf(100, 200, 200, 300, 350, 400)
+        assertEquals(0, LiveOpening.showAt(times, 100))
+        assertEquals(1, LiveOpening.showAt(times, 200))      // the next one from its very start
+        assertEquals(-1, LiveOpening.showAt(times, 320))     // a gap in the guide
+        assertEquals(-1, LiveOpening.showAt(times, 400))     // all over: kept too long ago
+        assertEquals(-1, LiveOpening.showAt(LongArray(0), 100))
+    }
+
+    @Test
+    fun fillsOneWay() {
+        val steps = listOf(LiveOpening.filled(false, false, false, 0, 5000), LiveOpening.filled(true, false, false, 0, 5000), LiveOpening.filled(true, true, false, 0, 5000),
+            LiveOpening.filled(true, true, false, 2500, 5000), LiveOpening.filled(true, true, false, 9000, 5000), LiveOpening.filled(true, true, true, 0, 5000))
+        for (i in 1 until steps.size) assertTrue("$i", steps[i] > steps[i - 1])
+        assertTrue(steps.last() < 1f)      // whole only with the picture
+    }
+
+    @Test
+    fun nothingNeededIsNotADivisionByZero() {
+        assertEquals(0.42f, LiveOpening.filled(true, true, false, -5, 0), 0.001f)
+    }
+}

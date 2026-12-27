@@ -660,8 +660,38 @@ internal class Live : Activity() {
         if (savedInstanceState == null) readIntent(intent)
         else if (askedAgain != null) readIntent(askedAgain)
         askedAgain = null
-        if (Xtream.signedIn(this)) load() else view.showSignIn()
+        if (Xtream.signedIn(this)) {
+            openingFirst(savedInstanceState == null)
+            load()
+        } else view.showSignIn()
     }
+
+    /** What Live TV opens with (LiveOpening): the channel asked for, or the last one. Not when a page of it was asked for. */
+    private fun openingFirst(fresh: Boolean) {
+        if (askGuide || askDigit >= 0 || askSearch != null || askSettings >= -1 || !fresh && lineup != null) return
+        val listed = Xtream.listFile(this).exists()
+        val other = askPlaylist != null && askPlaylist != LivePlaylists.active(this)
+        val guarded = lockAge() > 0 || familyApplies() || LiveProfiles.kids(this)
+        // What's asked for, when it may be shown before the rules on it are read; else only Live TV's name.
+        val channel = if (guarded || other || askRecording != null || askResume >= 0 || LiveHome.nextChannelPending(this)) -1
+            else if (askChannel >= 0) askChannel else prefs().getInt("channel", -1)
+        view.opening.begin(channel, if (askResume >= 0 && !guarded) resumeProgram else null, listed)
+    }
+
+    /** Whether what's on `ch` may be kept to open with: nothing about it asks for a PIN. */
+    fun openingKept(ch: Xtream.Channel): Boolean {
+        if (lockAge() > 0 || familyApplies() || LiveProfiles.kids(this) || LiveOptions.isLocked(this, ch.category)) return false
+        return ch.sources?.none { LiveOptions.isLocked(this, it.category) } ?: true
+    }
+
+    /** How far the channel has come, for the opening's lettering. */
+    fun openingFilled(): Float = LiveOpening.filled(lineup != null, playing != null && player != null, player?.playbackState == Player.STATE_READY,
+        player?.totalBufferedDuration ?: 0, START_RESERVE_MS)
+
+    fun loadingList(): Boolean = loading
+
+    /** The channels asked for again (they didn't come). */
+    fun loadAgain() = load()
 
     override fun onStart() {
         super.onStart()
@@ -706,7 +736,10 @@ internal class Live : Activity() {
         createPlayer()
         if (playing == null) return
         if (locked(playing!!) || catchup != null && ratedLocked(catchup)) view.askPin({ unlocked = true; resume() }, { view.guidePage.openGuide() })
-        else resume()
+        else {
+            if (view.mode == LiveView.WATCH && lockAge() <= 0 && !familyApplies()) view.opening.again()
+            resume()
+        }
     }
 
     /** Another TV's changes came in (Sync with other TVs): the favorites, the profiles and the names read again. */
@@ -886,6 +919,8 @@ internal class Live : Activity() {
 
     override fun onStop() {
         away = true
+        view.opening.keep()
+        view.opening.end()
         view.testStandIn(false)
         view.menus.close()
         startId++      // one waiting to open: not any more
@@ -1115,6 +1150,10 @@ internal class Live : Activity() {
             }
             if (i.getBooleanExtra("aboutshow", false)) {      // About the show, as the player's button opens it
                 view.showMenus.aboutPlaying()
+                return
+            }
+            if (i.hasExtra("opening")) {      // the opening screen in a state of its own: slow, fail, first, hold, arrive, off
+                view.opening.test(i.getStringExtra("opening")!!)
                 return
             }
             if (i.hasExtra("standin")) {      // a plain picture behind everything, for capturing screens
@@ -1548,7 +1587,10 @@ internal class Live : Activity() {
         createPlayer()
         view.guideShows.guideReplaced()
         view.closeMenu()
-        if (load && Xtream.signedIn(this)) load() else view.showSignIn()
+        if (load && Xtream.signedIn(this)) {
+            if (view.mode == LiveView.WATCH) view.opening.beginList()
+            load()
+        } else view.showSignIn()
     }
 
     /** The saved channels right away (starting the last channel), then a fresh list when it's old. */
@@ -1556,7 +1598,7 @@ internal class Live : Activity() {
         if (loading) return
         loading = true
         val run = loadRun
-        view.setStatus(Ui.tr("Carregando os canais…", "Loading channels…"))
+        view.setStatus(view.loadingWords())
         val app = applicationContext
         // What the provider has on demand, once a day: well after the channel's on and the guide's in.
         main.postDelayed({ Thread({ VodCatalog.refresh(app) }, "on-demand").start() }, 40_000)
