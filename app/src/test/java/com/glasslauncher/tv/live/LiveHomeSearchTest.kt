@@ -96,4 +96,17 @@ class LiveHomeSearchTest {
         assertFalse(LiveSearchRules.matches("Arsenal v Spurs", "chelsea arsenal"))
         assertFalse(LiveSearchRules.matches("Anything", "   "))
     }
+
+    @Test fun `a favorite has the number the list has now, not the day's it was added`() {
+        val kept = Xtream.Channel().apply { id = 7; num = 1266; name = "USA Network West" }
+        val now = Xtream.Channel().apply { id = 7; num = 1265; name = "USA Network West" }
+        val list = Xtream.Lineup().apply { byId[7] = now }
+        assertEquals(1265, LiveSearchRules.listed(kept, list).num)
+    }
+
+    @Test fun `a favorite the list no longer has stays as it was`() {
+        val kept = Xtream.Channel().apply { id = 7; num = 1266 }
+        assertEquals(1266, LiveSearchRules.listed(kept, Xtream.Lineup()).num)
+        assertEquals(1266, LiveSearchRules.listed(kept, null).num)
+    }
 }

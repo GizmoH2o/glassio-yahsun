@@ -44,12 +44,14 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     lateinit var gName: Paint
     lateinit var gNameOn: Paint
     private lateinit var gBadge: Paint
+    private lateinit var gRepeat: Paint
     private val badgeRect = RectF()
     private var pendingBadge = 0       // 1 NEW, 2 LIVE: drawn on the next tile (over it)
     private var pendingBadgeText = ""
     private var badgeNew = "NEW"
     private var badgeLive = "LIVE"
-    private var badgeRepeat = "REPEAT"
+    /** A repeat's mark: the word's first letter, as printed listings have it. */
+    private var repeatMark = "R"
     var guideTags = 0
     private val redraw = Runnable { view.postInvalidate() }
     lateinit var gAboutPaint: TextPaint
@@ -178,7 +180,9 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         view.guidePage.artFadeTop = LinearGradient(0f, 0f, 0f, 110 * k, (top and 0x00FFFFFF) or 0xCC000000.toInt(), top and 0x00FFFFFF, Shader.TileMode.CLAMP)
         gNameOn = Ui.text(Ui.medium, 19 * cs * k, LiveTheme.text)
         gBadge = Ui.text(Ui.semibold, 16 * cs * k, LiveTheme.pg(WHITE))
-        badgeRepeat = Ui.tr("REPRISE", "REPEAT")
+        gRepeat = Paint(gBadge)
+        gRepeat.textSize = gBadge.textSize * 0.72f      // a badge's letters: under the smallest size words may have
+        repeatMark = LiveTags.text(LiveTags.REPEAT_TAG)!!.take(1)
         guideTags = LiveOptions.guideTags(context)
         badgeNew = Ui.tr("NOVO", "NEW")
         badgeLive = Ui.tr("AO VIVO", "LIVE")
@@ -342,11 +346,13 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             c.drawText(view.ellipsize(title, tp, room), x, view.guidePage.cell.centerY() + Ui.halfCap(tp), tp)
             return
         }
-        val marks = (if (rec) 22 * k else 0f) + (if (bell) 28 * k else 0f)
-        val titleRoom = if (room - marks > 70 * k) room - marks else room
+        val repeat = score == null && tag == LiveTags.REPEAT_TAG
         // The Apple TV look: the episode under the name, not the times (the selected show's are in the header).
         val glass = LiveTheme.appleGlass()
-        val kind = score ?: LiveTags.text(tag)
+        val beside = repeat && glass && p.sub.isEmpty()       // no line under the name: the mark goes after it
+        val marks = (if (rec) 22 * k else 0f) + (if (bell) 28 * k else 0f) + (if (beside) repeatWidth() + 10 * k else 0f)
+        val titleRoom = if (room - marks > 70 * k) room - marks else room
+        val kind = if (repeat) null else score ?: LiveTags.text(tag)
         var times = if (glass) p.sub else Ui.time(p.start) + " – " + Ui.time(p.end)
         val alone = glass && kind == null && times.isEmpty()
         val base = if (alone) view.guidePage.cell.centerY() + Ui.halfCap(tp) else view.guidePage.cell.centerY() - 5 * k * Ui.grown()
@@ -371,12 +377,19 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
                 c.drawCircle(tx + 7 * k, mid, 7 * k, fill)
                 tx += 22 * k
             }
-            if (bell) Symbols.draw(context, c, "bell", tx + 9 * k, mid, 19 * k, if (ink) LiveTheme.ink else LiveTheme.pg(0xCCFFFFFF.toInt()))
+            if (bell) {
+                Symbols.draw(context, c, "bell", tx + 9 * k, mid, 19 * k, if (ink) LiveTheme.ink else LiveTheme.pg(0xCCFFFFFF.toInt()))
+                tx += 28 * k
+            }
+            if (beside) drawRepeat(c, tx, mid, sp.color)
         }
         if (alone) return
         val line = view.guidePage.cell.centerY() + 22 * k * Ui.grown()     // larger text: further apart, not into each other
         if (kind == null) {
-            Marquee.line(c, times, x, line, room, sp, k, picked)
+            // A repeat's mark after them, never in their place: a tile too narrow for both goes without it.
+            val rw = if (repeat && !beside && room > repeatWidth() + 90 * k) repeatWidth() + 10 * k else 0f
+            Marquee.line(c, times, x, line, room - rw, sp, k, picked)
+            if (rw > 0f) drawRepeat(c, x + Math.min(sp.measureText(times), room - rw) + 10 * k, line - Ui.halfCap(sp), sp.color)
             return
         }
         // Its badge after the times; on a narrow tile first, with the start beside it: it's what would be cut off.
@@ -551,8 +564,9 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         val two = !sub.isEmpty() && view.guidePage.cell.height() >= 56 * k
         val base = if (two) view.guidePage.cell.centerY() - 5 * k * rs else view.guidePage.cell.centerY() + Ui.halfCap(tp)
         // The tags' room: kept only when the title still has a fair share.
-        val tagText = score ?: LiveTags.text(tag)
-        val tagW = if (tagText == null) 0f else gBadge.measureText(tagText) + 14 * k
+        val repeat = score == null && tag == LiveTags.REPEAT_TAG
+        val tagText = if (repeat) repeatMark else score ?: LiveTags.text(tag)
+        val tagW = if (tagText == null) 0f else if (repeat) repeatWidth() else gBadge.measureText(tagText) + 14 * k
         var tagsW = (if (tagText == null) 0f else tagW + 10 * k) + (if (rec) 22 * k else 0f) + (if (bell) 28 * k else 0f)
         if (room - tagsW < 70 * k) tagsW = 0f
         val titleRoom = room - tagsW
@@ -571,7 +585,10 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         if (tagsW > 0) {
             var tx = x + tw + 10 * k
             val mid = base - Ui.halfCap(tp)
-            if (tagText != null) {
+            if (repeat) {
+                drawRepeat(c, tx, mid, if (ink) gSubOn.color else gSub.color)
+                tx += tagW + 10 * k
+            } else if (tagText != null) {
                 badgeRect.set(tx, mid - 12 * k * Math.min(1f, rs + 0.1f), tx + tagW, mid + 12 * k * Math.min(1f, rs + 0.1f))
                 fill.shader = null
                 fill.color = if (tag == 1 || tag == 4) LiveTheme.accent else if (tag == 2) newTag() else if (tag >= LiveTags.PREMIERE_TAG) TAG_FIRST else if (LiveTheme.cinema()) LiveTheme.pg(0x59FFFFFF) else TAG_REPEAT
@@ -595,6 +612,17 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             if (ep != null) LiveEpisode.draw(c, ep, sx, sy, sp, room + indent, k, picked)
             else Marquee.line(c, sub, sx, sy, room + indent, sp, k, picked)
         }
+    }
+
+    private fun repeatWidth(): Float = gRepeat.measureText(repeatMark) + gRepeat.textSize * 0.9f
+
+    /** A repeat's quiet mark at `x`, `mid` its middle: its letter in a thin outline, smaller and softer than the words by it. */
+    private fun drawRepeat(c: Canvas, x: Float, mid: Float, ink: Int) {
+        val hh = gRepeat.textSize * 0.72f
+        gRepeat.color = Ui.alpha(ink, 0.8f)
+        badgeRect.set(x, mid - hh, x + repeatWidth(), mid + hh)
+        LiveBadge.outline(c, badgeRect, gRepeat.color, k)
+        c.drawText(repeatMark, badgeRect.centerX() - gRepeat.measureText(repeatMark) / 2, mid + Ui.halfCap(gRepeat), gRepeat)
     }
 
     /** A program tile's corners. */

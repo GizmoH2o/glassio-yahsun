@@ -582,6 +582,7 @@ internal object Xtream {
             synchronized(this) {
                 copy = copyOf(merged(c, f))
             }
+            LiveChannelEdits.apply(c, copy)      // names and numbers changed by hand: on Home and in Search too
             addFavorites(copy, favorites(c))
             return LiveHide.apply(c, copy)
         } catch (e: IOException) {

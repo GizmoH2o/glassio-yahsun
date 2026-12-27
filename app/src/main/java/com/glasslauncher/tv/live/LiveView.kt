@@ -509,12 +509,19 @@ internal class LiveView(a: Live) : View(a) {
         invalidate()
     }
 
-    /** The country a category stands under in the channel list: "" for none, null where there are no countries (your own, or the setting off). */
+    /** The country a category stands under in the channel list and the guide: "" for none, null where there are no countries (your own, or the setting off). */
     fun countryGroup(cg: Xtream.Category): String? {
         if (cg === history || cg === smartGroup || LiveGroups.isOne(cg) || !LiveOptions.byCountry(context)) return null
         if (cg === allCategories.getOrNull(0) || cg === allCategories.getOrNull(1)) return null
         return categoryCountry[cg.id] ?: ""
     }
+
+    /** A country's heading over its categories (the channel list's, the guide's). */
+    fun countryHeading(code: String): String = if (code.isEmpty()) Ui.tr("Outras", "Other")
+        else if (code == LiveCountry.ARABIC) Ui.tr("Árabe", "Arabic") else LiveListRules.country(code, Ui.locale())
+
+    /** A category's name without its country, for under that heading. */
+    fun plainCategory(name: String?): String = LiveCountry.splitCached(name ?: "", true).name.ifEmpty { name ?: "" }
 
     /** History's channels: the ones watched lately, as the lineup shows them (the latest first). */
     fun refreshHistory() {

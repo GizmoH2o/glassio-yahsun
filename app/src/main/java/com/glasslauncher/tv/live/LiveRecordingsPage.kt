@@ -107,7 +107,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         }
         page.isFocusable = true
         page.requestFocus()
-        LiveSpeech.say(page, Ui.tr("Gravações", "Recordings"))
+        LiveSpeech.say(page, if (rows.isEmpty()) LiveSpeech.join(Ui.tr("Gravações", "Recordings"), Ui.tr("Nenhuma gravação ainda.", "No recordings yet."), openGuide()) else Ui.tr("Gravações", "Recordings"))
     }
 
     /** The recordings and the schedule's recordings, read again (one stopped, deleted, cancelled). */
@@ -190,6 +190,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
 
     /** The focused recording (or one set for later), as TalkBack says it. */
     private fun focusSaid(): String {
+        if (rows.isEmpty()) return openGuide()
         val r = rec()
         if (r != null) return LiveSpeech.join(if (r.title.isEmpty()) view.nameWithCountry(r.ch) else r.title, `when`(r.start, r.end), view.nameWithCountry(r.ch),
             if (r.state == LiveRecordings.RECORDING) Ui.tr("gravando", "recording") else "")
@@ -200,8 +201,16 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         return ""
     }
 
+    /** The empty page's button. */
+    private fun openGuide(): String = Ui.tr("Abrir o guia de TV", "Open the TV guide")
+
     /** OK: a recording plays; one set for later, or with something wrong, its choices. */
     private fun pick() {
+        if (rows.isEmpty()) {       // nothing here yet: to the guide, to pick something
+            dismiss()
+            view.guidePage.openGuide(view.playCat)
+            return
+        }
         val kind = kind()
         if (kind == LATER || kind == ATTENTION) {
             choices()
@@ -498,6 +507,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         private lateinit var nameOn: Paint
         private lateinit var sub: Paint
         private lateinit var emptyPaint: Paint
+        private lateinit var buttonPaint: Paint
         private lateinit var pill: Paint
         private var k = 0f
         private var last: Long = 0
@@ -516,6 +526,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             name = Ui.text(Ui.medium, 26 * k, LiveTheme.pg(0xB3FFFFFF.toInt()))
             nameOn = Ui.text(Ui.semibold, 26 * k, LiveTheme.pg(0xFFF5F5F7.toInt()))
             sub = Ui.text(Ui.regular, 22 * k, LiveTheme.pg(0x80FFFFFF.toInt()))
+            buttonPaint = Ui.text(Ui.semibold, 28 * k, LiveTheme.ink)
             emptyPaint = Ui.text(Ui.regular, 30 * k, LiveTheme.pg(0x99FFFFFF.toInt()))
             pill = Ui.badge(Ui.semibold, 18 * k, LiveTheme.pg(0xFFFFFFFF.toInt()))
         }
@@ -559,6 +570,14 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 val how = Ui.tr("No guia, aperte OK num programa e escolha Gravar; ou o botão vermelho do player.",
                     "In the guide, press OK on a show and choose Record; or the player's red button.")
                 c.drawText(how, mid - sub.measureText(how) / 2, top + 144 * k, sub)
+                val go = openGuide()
+                val gw = buttonPaint.measureText(go)
+                val bh = 76 * k * Ui.grown()
+                val by = top + 196 * k
+                val round = LiveTheme.button(bh, 18 * k * LiveTheme.rounding())
+                fill.color = LiveTheme.tile
+                c.drawRoundRect(mid - gw / 2 - 40 * k, by, mid + gw / 2 + 40 * k, by + bh, round, round, fill)
+                c.drawText(go, mid - gw / 2, by + bh / 2 + Ui.halfCap(buttonPaint), buttonPaint)
                 c.restore()
                 if (moving) postInvalidateOnAnimation() else last = 0     // the page still fading in
                 return

@@ -909,7 +909,8 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             c.drawText(Ui.tr("Começa às ", "Starts at ") + Ui.time(p.start), x, y + 2 * k, guideCells.gLeft)
         }
         val `when` = if (p == null) (if (loading) "" else Ui.tr("Sem guia para este canal", "No guide for this channel"))
-        else Ui.time(p.start) + " – " + Ui.time(p.end)
+        else Ui.time(p.start) + " – " + Ui.time(p.end) +
+            (if (LiveTags.tag(p, guideCells.guideTags) == LiveTags.REPEAT_TAG) "  ·  " + Ui.tr("Reprise", "Repeat") else "")
         view.textAndTag(c, (if (`when`.isEmpty()) "" else `when` + "  ·  ") + (if (channel.num > 0) channel.num.toString() + "  " else "") + view.nameOf(channel), view.tagOf(channel),
             x, 212 * k, guideCells.gMeta, room)
         // The episode (its season and number on a chip, then its title) first, the synopsis in the lines left.
@@ -971,7 +972,8 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             guideCells.drawPendingBadge(c)
         }
         val `when` = if (p == null) (if (loading) "" else Ui.tr("Sem guia para este canal", "No guide for this channel"))
-        else Ui.time(p.start) + " – " + Ui.time(p.end)
+        else Ui.time(p.start) + " – " + Ui.time(p.end) +
+            (if (LiveTags.tag(p, guideCells.guideTags) == LiveTags.REPEAT_TAG) "  ·  " + Ui.tr("Reprise", "Repeat") else "")
         view.textAndTag(c, (if (`when`.isEmpty()) "" else `when` + "  ·  ") + (if (channel.num > 0) channel.num.toString() + "  " else "") + view.nameOf(channel), view.tagOf(channel),
             x, 172 * k, guideCells.gMeta, room)
         val ep = LiveEpisode.of(context, p, true, Runnable { view.postInvalidate() })

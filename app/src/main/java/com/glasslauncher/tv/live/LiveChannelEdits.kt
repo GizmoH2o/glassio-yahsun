@@ -34,6 +34,13 @@ internal object LiveChannelEdits {
         }
     }
 
+    /** What the edits change with. */
+    @JvmStatic
+    fun stamp(c: Context): Long {
+        val f = file(c)
+        return f.lastModified() * 31 + f.length()
+    }
+
     /** Whether its name or number was changed by hand. */
     @JvmStatic
     fun edited(c: Context, id: Int): Boolean {

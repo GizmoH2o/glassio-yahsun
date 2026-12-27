@@ -954,11 +954,12 @@ object LiveHome {
         return a
     }
 
-    private fun airing(c: Context, ch: Xtream.Channel, p: Xtream.Program?): Airing {
+    private fun airing(c: Context, kept: Xtream.Channel, p: Xtream.Program?): Airing {
         val a = Airing()
-        a.ch = ch
+        a.ch = kept
         a.p = p
-        a.channel = ch.id
+        a.channel = kept.id
+        val ch = current(c, kept)
         a.number = ch.num
         a.channelName = ch.name ?: ""
         if (LiveOptions.countryTags(c)) {       // the country on its tag, the name without it
@@ -1279,7 +1280,7 @@ object LiveHome {
         }
         val recent = LiveHide.shown(c, Xtream.recent(c))
         if (!recent.isEmpty() && recent[0].id != matchChannel) {
-            val ch = recent[0]
+            val ch = current(c, recent[0])
             val p = onNow(c, ch, now)
             val k = HomeCard()
             k.kind = HomeCard.CHANNEL
@@ -1558,6 +1559,14 @@ object LiveHome {
             }
             return miniLineup
         }
+    }
+
+    /**
+     * `ch` as the list has it now. A favorite, one watched or a reminder's is kept as it was that day, and the provider
+     * numbers its channels again as some come and go: Search said 1266 for the one Live TV had at 1265.
+     */
+    private fun current(c: Context, ch: Xtream.Channel): Xtream.Channel {
+        return LiveSearchRules.listed(ch, cachedLineup(c))
     }
 
     /** A home card's badge: `ch`'s resolution, "" with Resolution badges off. */
@@ -1915,7 +1924,7 @@ object LiveHome {
         val parts = Xtream.fold(words).jtrim().jsplit("\\s+")
         val now = System.currentTimeMillis()
         val kids = LiveProfiles.kids(c)
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null })
+        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         // A number typed: that channel first (as Live TV's own search found it), then the names with it.
@@ -2082,7 +2091,7 @@ object LiveHome {
         }
         val now = System.currentTimeMillis()
         val kids = LiveProfiles.kids(c)
-        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null })
+        val order: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
         order.addAll(l.all())
         val seen: MutableSet<Int> = HashSet()
         val names: MutableSet<String> = HashSet()

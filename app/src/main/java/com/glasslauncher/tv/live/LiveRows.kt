@@ -690,8 +690,8 @@ internal abstract class LiveRows {
                     "Smoother picture and sound in step on some TVs. If video stutters, turn it off.")
                 MERGE_ROW -> return Ui.tr("HD, FHD, 4K e HEVC do mesmo nome num canal só, no melhor que a sua internet aguenta.",
                     "HD, FHD, 4K and HEVC of one name as one channel, playing the best your internet carries.")
-                BY_COUNTRY_ROW -> return Ui.tr("As categorias de cada país juntas, sob o nome dele na lista de canais. Desligado: na ordem escolhida acima.",
-                    "Each country's categories together, under its name in the channel list. Off: in the order chosen above.")
+                BY_COUNTRY_ROW -> return Ui.tr("As categorias de cada país juntas, sob o nome dele na lista de canais e no guia. Desligado: na ordem escolhida acima.",
+                    "Each country's categories together, under its name in the channel list and the guide. Off: in the order chosen above.")
                 COUNTRY_ROW -> return Ui.tr("O país do canal (US, UK, CA…) numa etiqueta ao lado do nome, lido do nome ou da categoria.",
                     "The channel's country (US, UK, CA…) on a tag beside its name, read from its name or its category.")
                 VOICE_ROW -> return Ui.tr("\"Play TLC USA on Glassio Yahsun\" abre o canal. Os canais também podem aparecer na busca da TV.",

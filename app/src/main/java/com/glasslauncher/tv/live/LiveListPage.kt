@@ -316,7 +316,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             val heading = if (i >= 0) headings.getOrNull(i) else null
             val y = y0 + tops[row]
             if (y > 1080 + CAT_HEAD || y + CAT < -10) continue
-            if (heading != null) Marquee.line(c, countryName(heading), x0 + 22 * k, (y - 14) * k, x1 - x0 - 44 * k, catHead, k, false)
+            if (heading != null) Marquee.line(c, view.countryHeading(heading), x0 + 22 * k, (y - 14) * k, x1 - x0 - 44 * k, catHead, k, false)
             val chosen = i == cat
             val near = Ui.clamp(1 - Math.abs(catPlate.value - tops[row]) / CAT_STEP) * on
             val ink = LiveTheme.onTile(LiveTheme.fg(), near)
@@ -333,7 +333,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             var end = x1 - 22 * k
             // (Under its country, a category needs no tag.)
             val grouped = byCountry && cg != null && view.countryGroup(cg) != null
-            var name = if (cg == null) Ui.tr("Buscar", "Search") else if (grouped) plain(cg.name) else view.nameOfCategory(cg.name)
+            var name = if (cg == null) Ui.tr("Buscar", "Search") else if (grouped) view.plainCategory(cg.name) else view.nameOfCategory(cg.name)
             val size = if (cg == null || cg === view.history) "" else cg.channels.size.toString()
             val sizeRoom = if (size.isEmpty()) 0f else catCount.measureText(size) + 14 * k
             if (catText!!.measureText(name) > end - x - sizeRoom) name = LiveListRules.tail(name)
@@ -355,12 +355,6 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         fill.color = Ui.alpha(LiveTheme.tile, on)
         if (on > 0f) c.drawRoundRect(at, round, round, fill)
     }
-
-    /** A category's name without its country. */
-    private fun plain(name: String?): String = LiveCountry.splitCached(name ?: "", true).name.ifEmpty { name ?: "" }
-
-    private fun countryName(code: String): String = if (code.isEmpty()) Ui.tr("Outras", "Other")
-        else if (code == LiveCountry.ARABIC) Ui.tr("Árabe", "Arabic") else LiveListRules.country(code, Ui.locale())
 
     private fun drawChannels(c: Canvas, list: List<Xtream.Channel>) {
         val x0 = chLeft()
@@ -815,7 +809,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             val cg = lineup!!.categories.getOrNull(cat)
             val code = if (cg == null) null else view.countryGroup(cg)
             LiveSpeech.say(view, if (cg == null) Ui.tr("Buscar", "Search")
-                else LiveSpeech.join(if (code.isNullOrEmpty()) cg.name ?: "" else plain(cg.name) + ", " + countryName(code), cg.channels.size.toString() + Ui.tr(" canais", " channels")))
+                else LiveSpeech.join(if (code.isNullOrEmpty()) cg.name ?: "" else view.plainCategory(cg.name) + ", " + view.countryHeading(code), cg.channels.size.toString() + Ui.tr(" canais", " channels")))
             return
         }
         val c = channels().getOrNull(ch) ?: return

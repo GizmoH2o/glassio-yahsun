@@ -4,6 +4,9 @@ import java.util.Collections
 
 /** What Home's search lists from the guide and the recordings. Pure. */
 internal object LiveSearchRules {
+    /** `kept` (a favorite, one watched) as the list has it now, its number and name today's; itself when it's gone. Pure. */
+    fun listed(kept: Xtream.Channel, now: Xtream.Lineup?): Xtream.Channel = now?.find(kept.id) ?: kept
+
     private val YEAR_AT_END = Regex("\\((19|20)\\d{2}\\)\\s*$")
     private val EPISODE_AT_END = Regex("\\s+s\\d+\\s*e\\d+$")
 

@@ -21,6 +21,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         private val RAIL_ICONS = arrayOf("home", "search", "list", "recordings", "history", "settings")
 
         private const val RAIL_OPEN_W = 400f
+        /** Room for a country's name over its categories, and what shows past the focus. */
+        private const val HEAD = 60f
+        private const val MORE = 80f
     }
 
     // The guide's groups (◀ in the guide, TiviMate's): the menu rail and the categories beside the guide, which
@@ -31,7 +34,11 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     var railHeld = false
     var gRailIdx = 0
     private var gGroupIdx = 0
-    private var gGroupTopI = 0
+    private var gGroupAt = 0f
+    /** The countries over the categories, and each row's top (one more: where they end), as the channel list has them. */
+    private var headings: List<String?> = emptyList()
+    private var tops = FloatArray(1)
+    private lateinit var gHead: android.graphics.Paint
     private val panelCats: MutableList<Int> = ArrayList()
     val gPanel = Spring(0.26f, 1f, 0f)
     val gGroupRow = Spring.select()
@@ -43,9 +50,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     var gText: android.graphics.Paint? = null
     private lateinit var gCount: android.graphics.Paint
 
-    /** A row of the guide's categories panel, whose column starts at `x`. Its own: Glassio 3's list has other columns. */
-    private fun groupRow(x: Float, row: Float, top: Float, out: RectF) {
-        val y = (GR_TOP + (row - top) * GR_STEP) * k
+    /** A row of the guide's categories panel, whose column starts at `x`, `at` down the list. */
+    private fun groupRow(x: Float, at: Float, scrolled: Float, out: RectF) {
+        val y = (GR_TOP + at - scrolled) * k
         out.set(x, y, x + (GR_W - 24) * k, y + (GR_STEP - 8) * k)
     }
 
@@ -53,11 +60,18 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         return ((1080 - GR_TOP) / GR_STEP).toInt()
     }
 
+    /** Scrolls so the focused category shows (its country's name with it, when it's the first). */
+    private fun showGroup() {
+        val over = if (headings.getOrNull(gGroupIdx) != null) HEAD else 0f
+        gGroupAt = LiveListRules.scrollTo(tops[gGroupIdx] - over, tops[gGroupIdx] + GR_STEP, gGroupAt, 1080 - GR_TOP, tops[tops.size - 1] + 20, MORE)
+    }
+
     /** The rail (Search, the channel list, Recordings, History, Settings) and the categories, sliding in at the left. */
     fun drawGuideGroups(c: Canvas, dx: Float) {
         if (gText == null) {
             gText = Ui.text(Ui.medium, 32 * k, LiveTheme.pg(0xE6FFFFFF.toInt()))
             gCount = Ui.numbers(Ui.medium, 24 * k, LiveTheme.pg(0x80FFFFFF.toInt()))
+            gHead = Ui.text(Ui.semibold, 25 * k, LiveTheme.pg(0x99FFFFFF.toInt()))
         }
         val text = gText!!
         val x0 = dx - GP_W * k
@@ -69,24 +83,26 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         fill.color = LiveTheme.column
         c.drawRect(x0 + GP_RAIL * k, 0f, dx, h.toFloat(), fill)
         // The categories, the focused one (or the guide's, from the rail) on a tile.
-        val rows = groupRows()
         val top = gGroupTop.value
-        val first = Math.max(0, Math.floor(top.toDouble()).toInt())
-        val last = Math.min(panelCats.size, first + rows + 2)
+        val byCountry = headings.any { it != null }
         groupRow(x0 + GP_RAIL * k, gGroupRow.value, top, view.focusRect)
         view.focusRect.right = dx - 24 * k
         fill.color = if (gRail) LiveTheme.surface else LiveTheme.tile
         c.drawRoundRect(view.focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
-        for (i in first until last) {
+        for (i in panelCats.indices) {
             val cg = lineup!!.categories[panelCats[i]]
-            groupRow(x0 + GP_RAIL * k, i.toFloat(), top, r)
+            groupRow(x0 + GP_RAIL * k, tops[i], top, r)
+            if (r.top > h + HEAD * k || r.bottom < 0) continue
             r.right = dx - 24 * k
-            val onTile = !gRail && i == Math.round(gGroupRow.value)
+            val heading = headings.getOrNull(i)
+            if (heading != null) Marquee.line(c, view.countryHeading(heading), r.left + 28 * k, r.top - 14 * k, r.width() - 56 * k, gHead, k, false)
+            val grouped = byCountry && view.countryGroup(cg) != null        // under its country it needs no tag
+            val onTile = !gRail && Math.abs(gGroupRow.value - tops[i]) < GR_STEP / 2
             text.color = if (onTile) LiveTheme.ink else LiveTheme.pg(0xE6FFFFFF.toInt())
             gCount.color = if (onTile) Ui.alpha(LiveTheme.ink, 0.6f) else LiveTheme.pg(0x80FFFFFF.toInt())
             val size = cg.channels.size.toString()
             c.drawText(size, r.right - 24 * k - gCount.measureText(size), r.centerY() + Ui.halfCap(gCount), gCount)
-            view.textAndTag(c, view.nameOfCategory(cg.name), view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(text), text,
+            view.textAndTag(c, if (grouped) view.plainCategory(cg.name) else view.nameOfCategory(cg.name), if (grouped) "" else view.tagOfCategory(cg.name), r.left + 28 * k, r.centerY() + Ui.halfCap(text), text,
                 r.width() - 80 * k - gCount.measureText(size), onTile)
         }
         text.color = LiveTheme.pg(0xE6FFFFFF.toInt())
@@ -149,9 +165,10 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         gGroups = true
         gRail = false
         gGroupIdx = Math.max(0, panelCats.indexOf(view.guidePage.gCat))
-        gGroupTopI = scroll(gGroupIdx, Math.max(0, gGroupIdx - groupRows() / 2), groupRows(), panelCats.size)
-        gGroupRow.snap(gGroupIdx.toFloat())
-        gGroupTop.snap(gGroupTopI.toFloat())
+        gGroupAt = tops[gGroupIdx] - (1080 - GR_TOP) / 2       // in the middle
+        showGroup()
+        gGroupRow.snap(tops[gGroupIdx])
+        gGroupTop.snap(gGroupAt)
         gPanel.target = 1f
         live.shiftPreview(if (videoRight()) 0f else GP_W)       // the window moves over with the guide (TiviMate's)
         LiveSpeech.say(view, lineup!!.categories[view.guidePage.gCat].name)
@@ -163,6 +180,10 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         for (i in 0 until lineup!!.categories.size) {
             panelCats.add(i)
         }
+        headings = LiveListRules.headings(panelCats.map { view.countryGroup(lineup!!.categories[it]) })
+        // (The rules leave the first row to the channel list's Search.)
+        val all = LiveListRules.tops(headings, GR_STEP, HEAD)
+        tops = FloatArray(all.size - 1) { all[it + 1] - GR_STEP }
     }
 
     /** The channels were read again: the groups as they are now, the guide's own in focus. */
@@ -174,9 +195,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
             return
         }
         gGroupIdx = Math.max(0, panelCats.indexOf(view.guidePage.gCat))
-        gGroupTopI = scroll(gGroupIdx, gGroupTopI, groupRows(), panelCats.size)
-        gGroupRow.snap(gGroupIdx.toFloat())
-        gGroupTop.snap(gGroupTopI.toFloat())
+        showGroup()
+        gGroupRow.snap(tops[gGroupIdx])
+        gGroupTop.snap(gGroupAt)
     }
 
     fun closeGuideGroups() {
@@ -198,9 +219,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
                 } else {
                     gGroupIdx = Math.max(0, Math.min(panelCats.size - 1, gGroupIdx + d))
                     useGuideCategory(panelCats[gGroupIdx])
-                    gGroupTopI = scroll(gGroupIdx, gGroupTopI, groupRows(), panelCats.size)
-                    gGroupRow.target = gGroupIdx.toFloat()
-                    gGroupTop.target = gGroupTopI.toFloat()
+                    showGroup()
+                    gGroupRow.target = tops[gGroupIdx]
+                    gGroupTop.target = gGroupAt
                     LiveSpeech.say(view, lineup!!.categories[view.guidePage.gCat].name)
                 }
             }
