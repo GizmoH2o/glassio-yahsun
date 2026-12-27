@@ -764,7 +764,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     Toggle(name, "A tile in Control Center, the profile's button at the top right", { k !in st.ccHidden }, { on -> st.ccHidden = if (on) st.ccHidden - k else st.ccHidden + k })
                 }.toTypedArray(),
                 Toggle("Search everything", "Search also looks through the TV guide, your recordings and your library", { st.searchEverything }, { st.searchEverything = it }),
-                Toggle("Mood and time filters", "Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts", { st.moodFilters }, { st.moodFilters = it }),
+                Toggle("Mood and time filters", "Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts", { st.moodFilters }, { st.moodFilters = it }),
             )
         },
         Category("My List") {
@@ -1875,9 +1875,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("No connection banner", "One banner at the top while the TV is offline, in Glassio and Live TV, instead of each page failing on its own", { st.offlineBanner }, { st.offlineBanner = it }))
                 add(Toggle("Now playing in the top bar", "A small badge while Live TV's small window or music plays", { st.nowBadge }, { st.nowBadge = it }))
                 add(Toggle("People's pages", "OK on someone in a title's cast or in Search opens their page (who they are, what they're known for). Off: their titles in a row", { st.personPages }, { st.personPages = it }))
-                add(Adjust("Keyboard", "Search's letters. Grid: at the left, the results beside it. One row: as on Apple TV, a line of letters across the top, the results under it",
-                    { if (st.searchKeys == "row") "One row" else "Grid" },
-                    { st.searchKeys = cycle(listOf("grid", "row"), st.searchKeys, it) }, { listOf("Grid", "One row") }))
+                add(Toggle("Glassio's listening screen", "Searching by voice shows the words as they're heard, over the whole screen. It asks for the microphone the first time. Off: the TV's own screen", { st.voiceScreen }, { st.voiceScreen = it }))
                 add(Toggle("Browse by genre", "A row of genres in Search, each opening its own page of popular films and series and yours", { st.searchGenres }, { st.searchGenres = it }))
                 add(Toggle("Keep the channel playing", "Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it", { st.keepPlaying }, { st.keepPlaying = it }))
                 add(Adjust("Search from Live TV", "Live TV's Search key and its menu's Search open this Search, on Live TV's channels and shows or on everything. Back goes back to Live TV",

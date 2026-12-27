@@ -512,7 +512,6 @@ Specials	Спецвыпуски
 No app for titles on this TV: Nuvio or Stremio plays them	На этом ТВ нет приложения для титулов: их играют Nuvio или Stremio
 More like this	Похожее
 Titles, channels and apps	Титулы, каналы и приложения
-Type with the keys below	Введите клавишами ниже
 Space	Пробел
 Delete	Стереть
 Titles	Титулы
@@ -789,7 +788,6 @@ Saved in Downloads: Glassio-problem-report.txt	Сохранено в «Загр�
 Couldn't save the report	Не удалось сохранить отчёт
 Search everything	Искать везде
 Search also looks through the TV guide, your recordings and your library	Поиск также просматривает телегид, ваши записи и вашу библиотеку
-In your library	В вашей библиотеке
 On TV	На ТВ
 Your recordings	Ваши записи
 UP NEXT	ДАЛЕЕ
@@ -806,11 +804,8 @@ Directed by 	Режиссёр:
 Created by 	Создатель: 
 Rich title pages	Подробные страницы
 Title pages show where to watch, Live TV and your recordings included, and the cast with their other titles	Страницы показывают, где смотреть, включая Live TV и записи, и актёров с другими их работами
-In the mood for	Настроение
 Looking through your titles…	Ищем среди ваших титулов…
-Nothing fits both yet. Try one filter.	Пока ничего не подходит под оба. Попробуйте один фильтр.
 Mood and time filters	Фильтры по настроению и времени
-Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts	Поиск предлагает Смешное, Страшное, До 30 мин и другое из библиотеки, каталогов и чартов
 Funny	Смешное
 Feel-good	Для настроения
 Exciting	Захватывающее
@@ -1173,7 +1168,6 @@ The selected poster leans toward where you came from and settles, as on Apple TV
 Show the welcome tour	Показать приветственный тур
 The first-run tour again: signing in, making Glassio the TV's home	Тур первого запуска заново: вход, Glassio как главный экран ТВ
 Recent searches	Недавние запросы
-Suggestions	Подсказки
 Clear recent searches	Очистить недавние запросы
 People	Люди
 With	С участием
@@ -1186,7 +1180,6 @@ Trakt watchlist in My List	Список Trakt в «Моём списке»
 The selected poster in My List	Выбранный постер в «Моём списке»
 in My List	в «Моём списке»
 Browse what's trending	Смотреть популярное
-Clear the search	Очистить поиск
 Searching…	Поиск…
 Move this row up	Поднять этот ряд
 Move this row down	Опустить этот ряд
@@ -1227,7 +1220,6 @@ Browse by genre	По жанрам
 in your lists	в ваших списках
 In your lists	В ваших списках
 From your lists and what's popular now.	Из ваших списков и популярное сейчас.
-Known for	Известен по
 titles	названий
 Born	Родился в
 in	в
@@ -1888,10 +1880,6 @@ Live TV in its Glassio theme design at every hour: the theme's look (glass, blac
 Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Имя Glassio на мгновение при запуске, затем приветствие, если профилей больше одного
 After an update. Off: a line in the Inbox for a week, the bell showing a dot	После обновления. Выкл: строка во «Входящих» на неделю и точка на колокольчике
 A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)	Мягкий сигнал, когда приходит напоминание или уведомление о матче (свой, не звуки навигации)
-Keyboard	Клавиатура
-Search's letters. Grid: at the left, the results beside it. One row: as on Apple TV, a line of letters across the top, the results under it	Буквы поиска. Сетка: слева, результаты рядом. Одна строка: как на Apple TV, строка букв вверху, результаты под ней
-One row	Одна строка
-Grid	Сетка
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Микрофон пульта открывает поиск и слушает, отовсюду в Glassio и из ТВ-каналов («watch» и название канала по-прежнему включает его)
 Dialog style	Стиль окон
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Окна, поля ввода и сообщения, здесь и в ТВ-каналах. Современный: стеклянные листы и клавиатура Glassio. Классика: как раньше
@@ -2183,3 +2171,45 @@ Anime skip times	Метки пропуска для аниме
 Openings and endings of anime, looked up in AniSkip too	Опенинги и эндинги аниме — ещё и из AniSkip
 Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	Метки делают зрители TheIntroDB, IntroDB и AniSkip: где их нет, кнопка не появится.
 No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Пока нет фильмов и сериалов от вашего IPTV-провайдера. Их ищут раз в день, при открытии ТВ.
+You're offline. Your lists, recordings and apps are still searched; titles from the internet come back with the connection.	Нет подключения. Ваши списки, записи и приложения по-прежнему доступны для поиска; фильмы и сериалы из интернета вернутся вместе со связью.
+Nothing fits both yet. Try another length.	Пока ничего не подходит под оба условия. Выберите другую длительность.
+Nothing here for “%s”. The other tabs have what was found.	Здесь ничего по запросу «%s». Найденное — на других вкладках.
+App	Приложение
+Channel	Канал
+Missed it?	Пропустили?
+Film	Фильм
+Settings for “%s”	Настройки по запросу «%s»
+Later	Позже
+Films and series	Фильмы и сериалы
+%s min left	осталось %s мин
+This TV can't listen for Glassio	Этот телевизор не может слушать для Glassio
+What are you in the mood for?	Что хочется посмотреть?
+Any length	Любая длительность
+1 season	1 сезон
+%s seasons	Сезонов: %s
+Did you mean %s?	Возможно, вы имели в виду %s?
+Nothing found for “%s”	Ничего не найдено по запросу «%s»
+Nothing matches “%s”.	По запросу «%s» ничего нет.
+Try fewer words, or a person's name.	Попробуйте меньше слов или имя человека.
+There is 1 result for “%s”: %s.	По запросу «%s» найден 1 результат: %s.
+Search “%s”	Искать «%s»
+I didn't catch that	Не удалось разобрать
+Listening	Слушаю
+Press OK to try again	Нажмите OK, чтобы повторить
+You can also say	Можно также сказать
+Actor	Актёрская работа
+Director	Режиссура
+Writer	Сценарий
+Producer	Продюсирование
+Creator	Автор идеи
+You've watched %s of %s	Вы посмотрели %s из %s
+Search this name on TV	Искать это имя на ТВ
+Adventure	Приключения
+Mystery	Детектив
+Science Fiction	Фантастика
+Slow and cosy	Спокойное и уютное
+Glassio's listening screen	Экран прослушивания Glassio
+Searching by voice shows the words as they're heard, over the whole screen. It asks for the microphone the first time. Off: the TV's own screen	Голосовой поиск показывает слова по мере распознавания, на весь экран. В первый раз запрашивается доступ к микрофону. Выкл.: экран самого телевизора
+Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts	Поиск предлагает Приключения, Страшное, До 2 часов и другое — из вашей библиотеки, каталогов и чартов
+There are %s results for “%s”, starting with %s.	Найдено результатов: %s, по запросу «%s», первый — %s.
+Press OK to type	Нажмите OK, чтобы ввести текст

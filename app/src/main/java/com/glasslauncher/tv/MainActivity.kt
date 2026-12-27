@@ -355,7 +355,6 @@ class MainActivity : ComponentActivity() {
         if (i?.hasExtra("top_shelf") == true) app.settings.topShelf = i.getBooleanExtra("top_shelf", true)     // Terminal helper
         i?.getStringExtra("app_tiles")?.let { if (it in setOf("frosted", "glass")) app.settings.appTiles = it }     // Terminal helper
         i?.getStringExtra("focus_plate")?.let { if (it in setOf("light", "dark", "glass", "amoled")) app.settings.focusPlate = it }     // Terminal helper
-        i?.getStringExtra("search_keys")?.let { if (it in setOf("grid", "row")) app.settings.searchKeys = it }
         i?.getStringExtra("episodes_look")?.let { if (it in setOf("list", "stills")) app.settings.episodesLook = it }
         // Live TV's More info on a programme: the home screen's own title page for it (its TMDB title).
         if ((i?.getIntExtra("open_tmdb", 0) ?: 0) > 0) {

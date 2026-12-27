@@ -48,7 +48,7 @@ object SettingsPages {
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
             Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
             Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "News tab", "Weather in Control Center")),
-            Group("Search", listOf("Search everything", "Mood and time filters", "Keyboard", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
+            Group("Search", listOf("Search everything", "Mood and time filters", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
         )),
         Page("Live TV", "M4 7h16v12H4zM8 3l4 4 4-4", Preview.PLAYER, listOf(
             Group("Playlists", listOf("Playlists", "Add a playlist", "Subscription", "Warn before switching")),
@@ -137,7 +137,7 @@ object SettingsPages {
             "Live TV design" to listOf("Live TV follows the theme"),
             "Goals and scores" to listOf("Alert chime"),
             "Posters and cards" to listOf("People's pages"),
-            "Search" to listOf("Keyboard", "Browse by genre", "Search from Live TV", "Mic opens Glassio's search"),
+            "Search" to listOf("Browse by genre", "Glassio's listening screen", "Search from Live TV", "Mic opens Glassio's search"),
             "Player" to listOf("Keep the channel playing"),
         )),
         GLASS to Src("Clock and weather", to(

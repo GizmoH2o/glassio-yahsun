@@ -187,5 +187,3 @@ internal fun appleLook(): Boolean =
 internal val AppleSheen = androidx.compose.ui.graphics.Brush.verticalGradient(
     0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f), 0.45f to androidx.compose.ui.graphics.Color.Transparent)
 
-/** Text cards on a page in the Apple TV look (Search's results): selected without an outline, as its posters. */
-internal val LocalAppleCards = androidx.compose.runtime.staticCompositionLocalOf { false }

@@ -1028,6 +1028,34 @@ private fun SectionBar(sections: List<String>, current: String, s: Float, modifi
     }
 }
 
+/** A plain card of text (where else it is: a channel, a recording, an app). */
+@Composable
+private fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
+    /** A Live TV channel's country, as its tag after the title's line or the sub line ("" none), as everywhere else. */
+    titleTag: String = "", subTag: String = "", onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val th = LocalTheme.current
+    Column(
+        modifier.width((150 * s).dp)
+            .onFocusChanged { focused = it.isFocused }
+            .tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
+            .cardFocus(s, focused, apple = false)
+            .background(if (focused) th.sel else th.surface)
+            .padding(horizontal = (9 * s).dp, vertical = (7 * s).dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = if (focused) th.selInk else th.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
+            if (titleTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(titleTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(sub.ifBlank { " " }, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
+            if (subTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(subTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
+        }
+    }
+}
+
 /** A small poster (More like this, Search): OK goes to its title page. */
 @Composable
 internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, onFocused: () -> Unit = {}, onClick: () -> Unit) {

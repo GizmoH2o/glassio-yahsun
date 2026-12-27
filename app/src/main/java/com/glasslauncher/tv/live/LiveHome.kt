@@ -1816,6 +1816,7 @@ object LiveHome {
         val own: MutableList<Xtream.Channel> = ArrayList(Xtream.favorites(c))
         own.addAll(Xtream.recent(c))
         for (ch in own) if (ch.epg != null && !ch.epg!!.isEmpty()) mine.add(ch.epg!!.lowercase(Locale.ROOT))
+        val marks = marks(c)      // what's already set, so the page says so and OK cancels it
         for (f in LiveSearchRules.shows(theirs, mine, now, max)) {
             val p = Xtream.Program()
             p.title = f.title!!
@@ -1825,7 +1826,10 @@ object LiveHome {
             p.end = f.end
             Xtream.mark(p)
             LiveTags.apply(c, p, f.tags, f.epg)
-            out.add(airing(c, byGuide[f.epg]!!, p))
+            val a = airing(c, byGuide[f.epg]!!, p)
+            a.remind = marks.contains(LiveSchedule.REMIND + ":" + a.channel + ":" + a.start)
+            a.record = marks.contains(LiveSchedule.RECORD + ":" + a.channel + ":" + a.start)
+            out.add(a)
         }
         return out
     }

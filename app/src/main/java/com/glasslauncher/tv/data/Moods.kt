@@ -11,10 +11,13 @@ object Moods {
     const val LOOKUP = 150
 
     val ALL = listOf(
+        Mood("Adventure", setOf("adventure", "action")),
+        Mood("Crime", setOf("crime", "mystery"), setOf("comedy", "family")),
+        Mood("Slow and cosy", setOf("drama", "romance", "family", "music", "musical"), setOf("horror", "thriller", "crime", "war", "action", "mystery")),
+        Mood("Scary", setOf("horror")),
         Mood("Funny", setOf("comedy")),
         Mood("Feel-good", setOf("comedy", "family", "romance", "music", "musical"), setOf("horror", "thriller", "crime", "war")),
         Mood("Exciting", setOf("action", "adventure", "thriller")),
-        Mood("Scary", setOf("horror")),
         Mood("Romantic", setOf("romance"), setOf("horror")),
         Mood("True stories", setOf("documentary", "biography", "history")),
         Mood(KIDS, emptySet()),
@@ -22,6 +25,17 @@ object Moods {
 
     /** The lengths offered, in minutes, and how each is called. */
     val TIMES = listOf(30 to "Under 30 min", 60 to "Under 1 hour", 120 to "Under 2 hours")
+
+    /**
+     * Search's tiles, in their order: each one's name, its mood (null: only a length) and its longest, in minutes. With
+     * [kids], without the ones that aren't theirs (nor "With the kids": it's all with them).
+     */
+    fun tiles(kids: Boolean): List<Triple<String, Mood?, Int>> {
+        val moods = ALL.filter { !kids || it.label !in setOf("Crime", "Scary", KIDS) }.map { Triple<String, Mood?, Int>(it.label, it, 0) }
+        val time = TIMES.last().let { Triple<String, Mood?, Int>(it.second, null, it.first) }
+        val at = moods.indexOfFirst { it.first == "Funny" }
+        return moods.take(at) + time + moods.drop(at)
+    }
 
     private val HOURS = Regex("""(\d+)\s*h""")
     private val MINUTES = Regex("""(\d+)\s*m""")

@@ -512,7 +512,6 @@ Specials	Especiales
 No app for titles on this TV: Nuvio or Stremio plays them	No hay app para títulos en este TV: Nuvio o Stremio los reproducen
 More like this	Más como este
 Titles, channels and apps	Títulos, canales y apps
-Type with the keys below	Usa las teclas de abajo
 Space	Espacio
 Delete	Borrar
 Titles	Títulos
@@ -788,7 +787,6 @@ Saved in Downloads: Glassio-problem-report.txt	Guardado en Descargas: Glassio-pr
 Couldn't save the report	No se pudo guardar el informe
 Search everything	Buscar en todo
 Search also looks through the TV guide, your recordings and your library	La búsqueda también mira la guía de TV, tus grabaciones y tu biblioteca
-In your library	En tu biblioteca
 On TV	En TV
 Your recordings	Tus grabaciones
 UP NEXT	A CONTINUACIÓN
@@ -805,11 +803,8 @@ Directed by 	Dirigida por
 Created by 	Creada por 
 Rich title pages	Páginas de título completas
 Title pages show where to watch, Live TV and your recordings included, and the cast with their other titles	Las páginas de título muestran dónde verlo, incluidas la TV en directo y tus grabaciones, y el reparto con sus otros títulos
-In the mood for	Con ganas de
 Looking through your titles…	Buscando entre tus títulos…
-Nothing fits both yet. Try one filter.	Nada encaja con ambos todavía. Prueba un filtro.
 Mood and time filters	Filtros de ánimo y tiempo
-Search shows Funny, Scary, Under 30 min and more, across your library, catalogs and charts	La búsqueda muestra Divertido, Miedo, Menos de 30 min y más, en tu biblioteca, catálogos y listas
 Funny	Divertido
 Feel-good	Para sentirse bien
 Exciting	Emocionante
@@ -1172,7 +1167,6 @@ The selected poster leans toward where you came from and settles, as on Apple TV
 Show the welcome tour	Mostrar la guía de bienvenida
 The first-run tour again: signing in, making Glassio the TV's home	La guía del primer inicio otra vez: iniciar sesión, hacer de Glassio el inicio de la TV
 Recent searches	Búsquedas recientes
-Suggestions	Sugerencias
 Clear recent searches	Borrar búsquedas recientes
 People	Personas
 With	Con
@@ -1185,7 +1179,6 @@ Trakt watchlist in My List	Lista de Trakt en Mi lista
 The selected poster in My List	El póster elegido en Mi lista
 in My List	en Mi lista
 Browse what's trending	Ver lo más popular
-Clear the search	Borrar la búsqueda
 Searching…	Buscando…
 Move this row up	Subir esta fila
 Move this row down	Bajar esta fila
@@ -1226,7 +1219,6 @@ Browse by genre	Explorar por género
 in your lists	en tus listas
 In your lists	En tus listas
 From your lists and what's popular now.	De tus listas y lo más popular ahora.
-Known for	Conocido por
 titles	títulos
 Born	Nacido en
 in	en
@@ -1887,10 +1879,6 @@ Live TV in its Glassio theme design at every hour: the theme's look (glass, blac
 Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	El nombre de Glassio un momento al iniciar, y luego la bienvenida cuando hay más de un perfil
 After an update. Off: a line in the Inbox for a week, the bell showing a dot	Tras una actualización. Desactivado: una línea en Novedades durante una semana y un punto en la campana
 A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)	Un sonido suave cuando aparece un recordatorio o un aviso de partido (propio, no los sonidos de navegación)
-Keyboard	Teclado
-Search's letters. Grid: at the left, the results beside it. One row: as on Apple TV, a line of letters across the top, the results under it	Las letras de Buscar. Cuadrícula: a la izquierda, con los resultados al lado. Una fila: como en Apple TV, una línea de letras arriba y los resultados debajo
-One row	Una fila
-Grid	Cuadrícula
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	El micrófono del mando abre Buscar y escucha, desde cualquier parte de Glassio y desde TV en vivo («watch» y un canal sigue sintonizándolo)
 Dialog style	Estilo de las ventanas
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Ventanas, cuadros de texto y avisos, aquí y en TV en vivo. Moderno: láminas de cristal y el teclado de Glassio. Clásico: como antes
@@ -2182,3 +2170,45 @@ Anime skip times	Tiempos de salto para anime
 Openings and endings of anime, looked up in AniSkip too	Openings y endings de anime, buscados también en AniSkip
 Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows.	Los tiempos de salto los crean los espectadores de TheIntroDB, IntroDB y AniSkip: si no hay, no aparece ningún botón.
 No films or series from your IPTV provider here yet. They're looked for once a day, as Live TV opens.	Aún no hay películas ni series de tu proveedor de IPTV. Se buscan una vez al día, al abrir la TV en directo.
+You're offline. Your lists, recordings and apps are still searched; titles from the internet come back with the connection.	No tienes conexión. Se sigue buscando en tus listas, grabaciones y apps; los títulos de internet vuelven con la conexión.
+Nothing fits both yet. Try another length.	Nada encaja con ambos todavía. Prueba otra duración.
+Nothing here for “%s”. The other tabs have what was found.	Aquí no hay nada para “%s”. Lo encontrado está en las otras pestañas.
+App	App
+Channel	Canal
+Missed it?	¿Te lo perdiste?
+Film	Película
+Settings for “%s”	Ajustes para “%s”
+Later	Más tarde
+Films and series	Películas y series
+%s min left	quedan %s min
+This TV can't listen for Glassio	Esta TV no puede escuchar para Glassio
+What are you in the mood for?	¿Qué te apetece ver?
+Any length	Cualquier duración
+1 season	1 temporada
+%s seasons	%s temporadas
+Did you mean %s?	¿Quisiste decir %s?
+Nothing found for “%s”	No se encontró nada para “%s”
+Nothing matches “%s”.	Nada coincide con “%s”.
+Try fewer words, or a person's name.	Prueba con menos palabras o con el nombre de una persona.
+There is 1 result for “%s”: %s.	Hay 1 resultado para “%s”: %s.
+Search “%s”	Buscar “%s”
+I didn't catch that	No te he entendido
+Listening	Escuchando
+Press OK to try again	Pulsa OK para intentarlo de nuevo
+You can also say	También puedes decir
+Actor	Interpretación
+Director	Dirección
+Writer	Guion
+Producer	Producción
+Creator	Creación
+You've watched %s of %s	Has visto %s de %s
+Search this name on TV	Buscar este nombre en la TV
+Adventure	Aventura
+Mystery	Misterio
+Science Fiction	Ciencia ficción
+Slow and cosy	Tranquilo y acogedor
+Glassio's listening screen	Pantalla de escucha de Glassio
+Searching by voice shows the words as they're heard, over the whole screen. It asks for the microphone the first time. Off: the TV's own screen	La búsqueda por voz muestra las palabras según se oyen, en toda la pantalla. Pide el micrófono la primera vez. Desactivado: la pantalla de la propia TV
+Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts	Buscar muestra Aventura, De miedo, Menos de 2 horas y más, en tu biblioteca, catálogos y listas
+There are %s results for “%s”, starting with %s.	Hay %s resultados para “%s”, empezando por %s.
+Press OK to type	Pulsa OK para escribir

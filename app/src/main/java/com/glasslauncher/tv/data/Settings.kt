@@ -546,8 +546,8 @@ class Settings(private val ctx: Context) {
     var personPages: Boolean get() = b("personPages", true); set(v) = putB("personPages", v)
     /** Search's Browse by genre row (each genre its own page). */
     var searchGenres: Boolean get() = b("searchGenres", true); set(v) = putB("searchGenres", v)
-    /** Search's keyboard: grid (at the left, as before) | row (as on Apple TV: one line of letters across the top, the results under it) */
-    var searchKeys: String get() = s("searchKeys", "grid"); set(v) = putS("searchKeys", v)
+    /** Search listens on its own screen (the words as they're heard); off: on the TV's. */
+    var voiceScreen: Boolean get() = b("voiceScreen", true); set(v) = putB("voiceScreen", v)
     /** Back on Home's first press explained itself (it starts the screensaver). */
     var backSaverHinted: Boolean get() = b("backSaverHinted", false); set(v) = putB("backSaverHinted", v)
     /** Look & motion › Dialog style: "modern" (glass sheets, Glassio's keyboard, glass notices) | "classic". */
