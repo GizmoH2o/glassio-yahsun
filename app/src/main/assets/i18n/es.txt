@@ -2212,3 +2212,8 @@ Searching by voice shows the words as they're heard, over the whole screen. It a
 Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts	Buscar muestra Aventura, De miedo, Menos de 2 horas y más, en tu biblioteca, catálogos y listas
 There are %s results for “%s”, starting with %s.	Hay %s resultados para “%s”, empezando por %s.
 Press OK to type	Pulsa OK para escribir
+Search keyboard	Teclado de búsqueda
+Glassio's keys	Teclas de Glassio
+TV's keyboard	Teclado del TV
+Show all results	Ver todos los resultados
+What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Lo que abre OK en la línea de búsqueda. Teclas de Glassio: las letras en orden, con los resultados al lado. Teclado del TV: el que usan otras apps

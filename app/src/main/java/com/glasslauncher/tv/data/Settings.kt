@@ -546,6 +546,8 @@ class Settings(private val ctx: Context) {
     var personPages: Boolean get() = b("personPages", true); set(v) = putB("personPages", v)
     /** Search's Browse by genre row (each genre its own page). */
     var searchGenres: Boolean get() = b("searchGenres", true); set(v) = putB("searchGenres", v)
+    /** OK on the search line brings: "own" (Glassio's keys, the results beside them) | "tv" (the TV's keyboard). */
+    var searchKeyboard: String get() = s("searchKeyboard", "own"); set(v) = putS("searchKeyboard", v)
     /** Search listens on its own screen (the words as they're heard); off: on the TV's. */
     var voiceScreen: Boolean get() = b("voiceScreen", true); set(v) = putB("voiceScreen", v)
     /** Back on Home's first press explained itself (it starts the screensaver). */

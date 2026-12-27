@@ -74,4 +74,26 @@ class SearchWordsTest {
         val kids = Moods.tiles(true).map { it.first }
         assertTrue("Scary" !in kids && "Crime" !in kids && Moods.KIDS !in kids && "Under 2 hours" in kids)
     }
+
+    @Test fun `watch opens what it names`() {
+        fun watched(said: String) = (voiceCommand(said) as? VoiceCommand.Watch)?.name
+        assertEquals("sky sports main event uk", watched("Watch Sky Sports Main Event UK"))
+        assertEquals("bbc one", watched("I want to watch BBC One please."))
+        assertEquals("tlc", watched("switch to TLC"))
+        assertNull(watched("watchmen"))
+        assertNull(watched("sky sports main event"))
+        assertTrue(voiceCommand("watch something scary") is VoiceCommand.Fits)
+        assertTrue(voiceCommand("watch channel 302") is VoiceCommand.Channel)
+        assertTrue(voiceCommand("play Severance") is VoiceCommand.Play)
+    }
+
+    @Test fun `the keys and the names they could be`() {
+        assertEquals("da", typedOn("d", "a"))
+        assertEquals("", typedOn("", " ")); assertEquals("a ", typedOn("a ", " "))
+        assertEquals(60, typedOn("a".repeat(60), "b").length)
+        assertEquals(1, keyRight(0, 36)); assertNull(keyRight(5, 36)); assertNull(keyRight(35, 36)); assertNull(keyRight(33, 34))
+        assertEquals(listOf("Dexter", "Dexter: Resurrection", "Poor Dexter"), namesFrom("dex", listOf("Poor Dexter", "Dexter", "Heat", "dexter", "Dexter: Resurrection")))
+        assertEquals(emptyList<String>(), namesFrom("", listOf("Dexter")))
+        assertTrue(startsWord("de", "Rio de Janeiro")); assertTrue(!startsWord("de", "Ryders"))
+    }
 }

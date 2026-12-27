@@ -116,7 +116,8 @@ private fun Modifier.between(k: State<Float>, from: Float, to: Float, s: Float):
 }
 
 /**
- * The search line, its words as large as a title: OK on it brings the TV's own keyboard, and what's typed goes to [onText] letter by letter. The
+ * The search line, its words as large as a title. OK on it: [onKeys] (Glassio's keys, [keysUp] while they're there), or with none
+ * the TV's own keyboard, and what's typed goes to [onText] letter by letter. That
  * keyboard put away (its Search key: [onDone]; Back), the box is selected again. [empty]: what it says with nothing
  * in it; [name]: a mood picked, in its place. Before the words the microphone ([speak]); at the right end Clear (with something in it).
  * [k] at 1: small, once the selection has gone down to the results.
@@ -124,11 +125,12 @@ private fun Modifier.between(k: State<Float>, from: Float, to: Float, s: Float):
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchBox(text: String, name: String, empty: String, k: State<Float>, s: Float, req: FocusRequester, up: FocusRequester?, down: FocusRequester, active: Boolean,
-                       onText: (String) -> Unit, onDone: () -> Unit, speak: (() -> Unit)?) {
+                       onText: (String) -> Unit, onDone: () -> Unit, speak: (() -> Unit)?, keysUp: Boolean = false, onKeys: (() -> Unit)? = null) {
     val th = LocalTheme.current
     val keyboard = LocalSoftwareKeyboardController.current
     val field = remember { FocusRequester() }
     var typing by remember { mutableStateOf(false) }
+    var asked by remember { mutableStateOf(0) }      // each OK asks again: one the TV didn't answer never blocks the next
     var focused by remember { mutableStateOf(false) }
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     if (value.text != text) value = TextFieldValue(text, TextRange(text.length))      // a recent search, words said
@@ -136,7 +138,7 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
     val again = { runCatching { req.requestFocus() }; Unit }
     // The keyboard put away with Back: it takes that press itself, so it's seen by its going.
     val up0 = rememberUpdatedState(WindowInsets.isImeVisible)
-    LaunchedEffect(typing) {
+    LaunchedEffect(typing, asked) {
         if (!typing) return@LaunchedEffect
         value = value.copy(selection = TextRange(value.text.length))
         runCatching { field.requestFocus() }
@@ -160,7 +162,7 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
     val measurer = rememberTextMeasurer()
     val words = remember(value.text, look) { measurer.measure(value.text, look, maxLines = 1, softWrap = false).size.width }
     val wide = with(LocalDensity.current) { words.toDp() } + ((if (typing) 34 else 2) * s).dp
-    val dim = th.ink.copy(alpha = if (LocalHighContrast.current) 0.75f else if (focused || typing) 0.6f else 0.42f)
+    val dim = th.ink.copy(alpha = if (LocalHighContrast.current) 0.75f else if (focused || typing || keysUp) 0.6f else 0.42f)
     Box(Modifier.fillMaxWidth().between(k, 52f, 36f, s)) {
         Row(Modifier.fillMaxWidth().height((52 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
             val sides = Modifier.nav(up = up, down = down)
@@ -171,7 +173,7 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
                     val c = 1f - 0.4f * k.value
                     scaleX = c; scaleY = c; transformOrigin = TransformOrigin(0f, 0.5f)
                 }.padding(end = (8 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-                    @Composable fun Caret() = Box(Modifier.padding(horizontal = (2 * s).dp).graphicsLayer { alpha = if (focused && !typing) 1f - k.value else 0f }.width((2.5f * s).dp).height((size * 0.95f * s).dp).clip(Ds.Pill).background(LocalAccent.current))
+                    @Composable fun Caret() = Box(Modifier.padding(horizontal = (2 * s).dp).graphicsLayer { alpha = if ((focused || keysUp) && !typing) 1f - k.value else 0f }.width((2.5f * s).dp).height((size * 0.95f * s).dp).clip(Ds.Pill).background(LocalAccent.current))
                     if (text.isEmpty()) Caret()
                     Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) RawText(name.ifEmpty { empty }, color = if (name.isEmpty()) dim else th.ink, fontSize = (40f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -194,9 +196,9 @@ internal fun SearchBox(text: String, name: String, empty: String, k: State<Float
                 }
                 // (Over the words: OK anywhere on them.)
                 Box(sides.nav(left = edge(speak == null), right = edge(text.isEmpty())).focusRequester(req).onFocusChanged { focused = it.isFocused }
-                    .tvPress(onKey = backKey()) { typing = true }.matchParentSize().semantics { contentDescription = text.ifEmpty { empty } })
+                    .tvPress(onKey = backKey()) { if (onKeys != null) onKeys() else { typing = true; asked++ } }.matchParentSize().semantics { contentDescription = text.ifEmpty { empty } })
             }
-            if (focused && !typing) Text("Press OK to type", color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, modifier = Modifier.padding(end = (6 * s).dp).graphicsLayer { alpha = 1f - k.value })
+            if (focused && !typing && !keysUp) Text("Press OK to type", color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, modifier = Modifier.padding(end = (6 * s).dp).graphicsLayer { alpha = 1f - k.value })
             if (text.isNotEmpty()) RoundKey(SearchIcon.DELETE, "Clear", s, Modifier.graphicsLayer { alpha = 1f - k.value }.then(sides).nav(left = req, right = FocusRequester.Cancel)) { again(); onText("") }
         }
     }

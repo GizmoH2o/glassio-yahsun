@@ -109,6 +109,22 @@ class LiveCountryVoiceTest {
         assertEquals(95, LiveVoice.fit("TLC HD", "tlc"))
         assertEquals(60, LiveVoice.fit("TLC West", "tlc"))
         assertEquals(0, LiveVoice.fit("TNT", "tlc"))
+        // As it's heard: a number either way, an s more or less.
+        assertEquals(92, LiveVoice.fit("BBC One HD", "bbc 1"))
+        assertEquals(92, LiveVoice.fit("Sky Sports Main Event", "sky sport main event"))
+        assertEquals(0, LiveVoice.fit("BBC Two", "bbc 1"))
+    }
+
+    @Test fun `what is said to Search opens the channel meant, its country worked out for a few only`() {
+        val many = (1000..13000).map { ch(it, it, "FR: Chaine $it") } + listOf(ch(1, 739, "Sky Sports Main Event", "uk"), ch(2, 740, "UK: Sky Sports Main Event 4K"),
+            ch(3, 741, "Sky Sports News", "uk"), ch(4, 800, "IE: Sky Sports Main Event"), ch(5, 484, "BBC One", "uk"), ch(6, 485, "BBC One Wales", "uk"))
+        var asked = 0
+        fun found(said: String) = LiveVoice.best(many, LiveVoice.parse(LiveVoice.watched(said)), { asked++; if (it.category == "uk") "UK" else LiveCountry.split(it.name).code }, { 0 })?.num
+        assertEquals(739, found("Watch Sky Sports Main Event UK"))
+        assertEquals(484, found("can you put on BBC 1 please"))
+        assertEquals(800, found("watch sky sports main event ireland"))
+        assertEquals(null, found("watch zzqx florp"))
+        assertEquals(true, asked < 30)
     }
 
     private fun ch(id: Int, num: Int, name: String, cat: String = "") = Xtream.Channel().apply {

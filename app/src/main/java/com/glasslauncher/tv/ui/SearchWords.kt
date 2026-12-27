@@ -22,6 +22,18 @@ internal fun rivals(q: String, titles: List<HeroItem>): List<HeroItem> {
     return listOfNotNull(best, titles.firstOrNull { it.name.equals(best.name, true) && it.type != best.type })
 }
 
+/** The names among [names] that [q] could be the start of (of the name, else of a word in it), [max] at most, none twice. Pure. */
+internal fun namesFrom(q: String, names: List<String>, max: Int = 6): List<String> {
+    val t = q.trim()
+    if (t.isEmpty()) return emptyList()
+    val fit = names.filter { it.length <= 32 && !it.equals(t, true) }.distinctBy { it.lowercase() }
+    val (starts, others) = fit.filter { startsWord(t, it) }.partition { it.startsWith(t, true) }
+    return (starts + others).take(max)
+}
+
+/** Whether a word of [name] starts with [q] ("de": Dexter, Rio de Janeiro; not Ryders). Pure. */
+internal fun startsWord(q: String, name: String): Boolean = q.trim().let { t -> name.startsWith(t, true) || name.contains(" $t", true) }
+
 /** A few of each kind: the first of every group, then the second ones, [max] at most. */
 internal fun <T> mixed(groups: List<List<T>>, max: Int): List<T> {
     val out = ArrayList<T>()
@@ -65,6 +77,8 @@ sealed class VoiceCommand {
     class Page(val code: Int) : VoiceCommand()
     object Channel : VoiceCommand()
     class Play(val title: String) : VoiceCommand()
+    /** "Watch Sky Sports Main Event UK", "I want to watch Severance": a channel by that name, else a title. */
+    class Watch(val name: String) : VoiceCommand()
     /** "Films under 2 hours", "something scary": [mood] null for any, [minutes] 0 for any length. */
     class Fits(val mood: Moods.Mood?, val minutes: Int) : VoiceCommand()
 }
@@ -80,7 +94,7 @@ internal fun voiceCommand(said: String): VoiceCommand? {
         // "Put the football on", "put on the Arsenal game": Live TV finds it in its guide.
         Regex("""^put (on .{2,}|.{2,} on)$""").matches(t) -> VoiceCommand.Channel
         t.startsWith("play ") && t.length > 6 -> VoiceCommand.Play(said.trim().substringAfter(' ').trim())
-        else -> fitsAsked(t)
+        else -> fitsAsked(t) ?: com.glasslauncher.tv.live.LiveVoice.watched(said)?.let { w -> fitsAsked(w) ?: VoiceCommand.Watch(w) }
     }
 }
 

@@ -1938,6 +1938,30 @@ object LiveHome {
         return out
     }
 
+    /**
+     * The channel [name] means ("sky sports main event uk", "302"), or -1; [exact]: only one that's really called that,
+     * not one whose name only starts with it or has it in it. Blocking: the first time it reads the channel list.
+     */
+    @JvmStatic
+    fun channelSaid(c: Context, name: String, exact: Boolean): Int {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val cat = (if (Xtream.ready(c)) LiveVoice.catalog(c) else null) ?: return -1
+        val q = LiveVoice.parse(name)
+        val t1 = android.os.SystemClock.elapsedRealtime()
+        val ch = cat.find(q)
+        AppLog.w("search: voice read the list in " + (t1 - t0) + " ms, looked through " + cat.channels.size + " in " + (android.os.SystemClock.elapsedRealtime() - t1) + " ms")
+        if (ch == null) return -1
+        if (exact && q.number < 0 && maxOf(LiveVoice.fit(LiveCountry.split(ch.name).name, q.name), LiveVoice.fit(ch.name, q.whole)) < 90) return -1
+        AppLog.w("search: voice opens " + ch.num + " " + ch.name)
+        return ch.id
+    }
+
+    /** Reads the channel list ahead of [channelSaid]. Blocking. */
+    @JvmStatic
+    fun readyForVoice(c: Context) {
+        if (Xtream.ready(c)) LiveVoice.catalog(c)
+    }
+
     /** The channels watched lately, newest first, with what's on now (Search's Live TV results before anything is typed). Blocking. */
     @JvmStatic
     fun recentChannels(c: Context, max: Int): MutableList<Airing> {

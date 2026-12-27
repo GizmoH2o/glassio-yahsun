@@ -74,8 +74,8 @@ private class MoodPick(val label: String, val mood: Moods.Mood?, val minutes: In
 
 /**
  * Search everything from one line: titles (Cinemeta, no account needed) and your lists, what's on in the TV guide, your
- * recordings, Live TV's channels, episodes, people, apps and settings. OK on the line brings the
- * TV's keyboard, with the results as you type; the microphone is next to it. [query] is held by Home, so coming back from a title finds it as you left it; [active]: this page is the one on (not under a title's page).
+ * recordings, Live TV's channels, episodes, people, apps and settings. OK on the line brings
+ * Glassio's keys (SearchKeys; or the TV's keyboard), with the results as you type; the microphone is next to it. [query] is held by Home, so coming back from a title finds it as you left it; [active]: this page is the one on (not under a title's page).
  */
 @Composable
 fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boolean, downAsk: Int = 0, toTabs: FocusRequester? = null, onClose: () -> Unit, onTitle: (HeroItem) -> Unit) {
@@ -183,6 +183,9 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val tabReq = remember { FocusRequester() }
     val first = remember { FocusRequester() }         // where Down goes from the keys (nothing typed), or from the tabs
     val lastFocus = remember { FocusRequester() }
+    /** Glassio's keys are there, the results beside them ([padReq]: the key last on). */
+    var keysUp by remember { mutableStateOf(false) }
+    val padReq = remember { FocusRequester() }
     val lastItem = remember { mutableStateOf<String?>(null) }
     /** On the search line (or just come). */
     var onKeys by remember { mutableStateOf(true) }
@@ -200,6 +203,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     // Back: from the results to the line, then the words cleared, then out (opened from Live TV: back to it).
     BackHandler(enabled = active) {
         when {
+            keysUp -> { keysUp = false; onKeys = true; runCatching { keyFocus.requestFocus() } }
             browsing -> closeMood()
             inResults -> runCatching { keyFocus.requestFocus() }
             q.isNotEmpty() -> query.value = ""
@@ -226,7 +230,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     }
 
     // MARK: what OK does
-    val keep = { RecentSearches.add(ctx, q) }
+    val keep = { if (words.length >= 3) RecentSearches.add(ctx, q) }
     val openTitle: (HeroItem) -> Unit = { h -> if (typed) keep(); onTitle(h) }
     var person by remember(words) { mutableStateOf<TitlePeople.Person?>(null) }
     val openPerson: (TitlePeople.Person) -> Unit = { p -> if (st.personPages) { keep(); onTitle(Browse.personPage(p)) } else person = p }
@@ -253,25 +257,75 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         }
     }
 
+    /** The best of each kind for the words, as lines: a channel, what's on, an episode, a person… */
+    fun bestLines(top: HeroItem?, max: Int): List<Found> {
+        val now = System.currentTimeMillis()
+        val onNow = finder.shows.filter { it.onNow(now) }
+        val meansCh = finder.channels.filter { meansChannel(words, it.number, it.channelName) }
+        fun live(a: LiveHome.Airing): Found = if (a.onNow(now)) Found("live:${a.key()}", a.title, Lang.tr("On now") + " · " + a.channelName, onNowLine(a.start, a.end, now)?.let { "${it.second} min left" }.orEmpty(), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
+            else Found("live:${a.key()}", a.title, a.channelName, dayTime(a.start), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { remind(a) }
+        fun channel(a: LiveHome.Airing) = Found("ch:${a.channel}", (if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title.ifBlank { "Channel" }, "", "", a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
+        // A channel named first when its number or name was typed; then one of each kind, then the second ones.
+        return mixed(listOf(
+            meansCh.map(::channel), onNow.map(::live), episodes.map { (sr, e) -> episodeLine(sr, e, info[sr.key]?.background.orEmpty()) { openEpisode(sr, e) } },
+            finder.people.map { p -> Found("person:${p.id}", p.name, jobName(p.role), picture = p.photo, round = true) { openPerson(p) } },
+            finder.recordings.map { a -> Found("rec:${a.recording}", a.title, Lang.tr("Your recording") + " · " + dayTime(a.start).substringBefore(", "), lasted(a.end - a.start), a.art, a.logo) { keep(); go(LiveHome.openRecording(ctx, a.recording)) } },
+            (finder.channels - meansCh.toSet()).map(::channel), finder.shows.filter { !it.onNow(now) }.map(::live),
+            finder.catchup.map { a -> Found("miss:${a.key()}", a.title, Lang.tr("Missed it?") + " · " + a.channelName, dayTime(a.start), a.art, a.logo, tag = a.country) { keep(); go(LiveHome.openCatchup(ctx, a)) } },
+            appsFound.map { e -> Found("app:${e.pkg}", e.label, "App", app = e.pkg) { AppLock.open(app, ctx, e) } },
+            films.filter { it.key != top?.key }.map { h -> Found("line:${h.key}", h.name, listOf(Lang.tr(if (h.type.equals("movie", true)) "Film" else "Series"), h.year.take(4)).filter { it.isNotBlank() }.joinToString(" · "), picture = h.background.ifBlank { h.poster }) { openTitle(h) } },
+            if (settingsOn) listOf(settingsLine(words, openSettings)) else emptyList(),
+        ), max)
+    }
+
     // MARK: voice
+    // The title it names: yours first (Continue watching, My List), else the first found; [exact]: only one really called that.
+    suspend fun titleSaid(name: String, exact: Boolean): HeroItem? {
+        val f = { n: String -> com.glasslauncher.tv.live.Xtream.fold(n) }
+        val want = f(name)
+        return (app.cw.items.value + app.library.saved.value + app.library.nuvioList.value + app.library.stremioList.value).firstOrNull { f(it.name) == want }
+            ?: withContext(Dispatchers.IO) { app.recs.search(name) }.let { l -> l.firstOrNull { f(it.name) == want } ?: if (exact) null else l.firstOrNull() }
+    }
+    fun playTitle(t: HeroItem) { if (NuvioLaunch.playable(ctx, st)) com.glasslauncher.tv.data.VodCards.play(app, ctx, app.cw.items.value.firstOrNull { it.key == t.key } ?: t) else onTitle(t) }
+    suspend fun channelSaid(name: String, exact: Boolean) = withContext(Dispatchers.IO) { runCatching { LiveHome.channelSaid(ctx, name, exact) }.getOrDefault(-1) }
+    /** What was said, on the line while it's being found. */
+    var finding by remember { mutableStateOf("") }
+    // "Watch Sky Sports Main Event UK": the channel called that; else the title; else a channel with it in its name; else a search.
+    fun watch(name: String, words: String, orElse: () -> Unit) {
+        if (LiveHome.ready(ctx) && LiveVoiceCommand.parse(words) != null) { go(LiveHome.search(ctx, words)); return }
+        scope.launch {
+            finding = words.trim()
+            try {
+                val ch = channelSaid(name, true)
+                if (ch >= 0) { go(LiveHome.open(ctx, ch, false)); delay(Handover.COVER_MS); return@launch }
+                titleSaid(name, true)?.let { playTitle(it); return@launch }
+                val near = channelSaid(name, false)
+                if (near >= 0) go(LiveHome.open(ctx, near, false)) else orElse()
+            } finally { finding = "" }
+        }
+    }
     val said: (String) -> Unit = { w ->
+        keysUp = false
         when (val cmd = voiceCommand(w)) {
             null -> { pick = null; query.value = w.trim().take(60) }
             is VoiceCommand.Page -> { app.requestSettings.intValue = cmd.code; app.requestSettingsRev.intValue++ }
             // Something Live TV does itself ("put the Arsenal game on"); else what's on with those words.
             is VoiceCommand.Channel -> if (LiveHome.ready(ctx) && (w.any { it.isDigit() } || LiveVoiceCommand.parse(w) != null)) go(LiveHome.search(ctx, w))
-                else { SearchFilter.now.value = "live"; query.value = w.trim().trimEnd('.', '!').replace(Regex("^put (on )?(the )?| on$", RegexOption.IGNORE_CASE), "").trim().take(60) }
+                else {
+                    val look = { SearchFilter.now.value = "live"; query.value = w.trim().trimEnd('.', '!').replace(Regex("^put (on )?(the )?| on$", RegexOption.IGNORE_CASE), "").trim().take(60) }
+                    com.glasslauncher.tv.live.LiveVoice.watched(w)?.let { name -> watch(name, w, look) } ?: look()
+                }
+            is VoiceCommand.Watch -> watch(cmd.name, w) { pick = null; query.value = cmd.name.take(60) }
             is VoiceCommand.Fits -> {
                 query.value = ""
                 val label = cmd.mood?.label ?: Moods.TIMES.first { it.first == cmd.minutes }.second
                 openMood(MoodPick(label, cmd.mood, cmd.minutes, ""))
             }
             is VoiceCommand.Play -> scope.launch {
-                // The title it names: yours first (Continue watching, My List), else the first found.
-                val t = (app.cw.items.value + app.library.saved.value + app.library.nuvioList.value + app.library.stremioList.value).firstOrNull { it.name.equals(cmd.title, true) }
-                    ?: withContext(Dispatchers.IO) { app.recs.search(cmd.title).firstOrNull() }
-                if (t == null) { query.value = cmd.title; return@launch }
-                if (NuvioLaunch.playable(ctx, st)) com.glasslauncher.tv.data.VodCards.play(app, ctx, app.cw.items.value.firstOrNull { it.key == t.key } ?: t) else onTitle(t)
+                titleSaid(cmd.title, true)?.let { playTitle(it); return@launch }
+                val ch = channelSaid(cmd.title, true)      // "play TLC"
+                if (ch >= 0) { go(LiveHome.open(ctx, ch, false)); return@launch }
+                titleSaid(cmd.title, false)?.let { playTitle(it) } ?: run { query.value = cmd.title }
             }
         }
     }
@@ -300,9 +354,14 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
             speak()
         }
     }
+    val lately by produceState("", listening) { if (listening) value = withContext(Dispatchers.IO) { runCatching { LiveHome.recentChannels(ctx, 1).firstOrNull()?.channelName }.getOrNull() }.orEmpty() }
+    // Words said elsewhere (another app's voice, over the intent): as if heard here.
+    LaunchedEffect(Unit) { snapshotFlow { SearchFilter.heard.value }.collect { w -> if (w.isNotEmpty()) { SearchFilter.heard.value = ""; delay(250); query.value = ""; said(w) } } }
+    // (The channel list read while you speak, so "watch …" opens at once.)
+    LaunchedEffect(Unit) { delay(1_500); withContext(Dispatchers.IO) { runCatching { LiveHome.readyForVoice(ctx) } } }
     if (listening) VoiceListen(s, rows.trending.firstOrNull { it.background.isNotBlank() }?.background.orEmpty(),
         // (These are understood in English only, so they're only offered there.)
-        if (Lang.code.value != "en") emptyList() else listOfNotNull(rows.trending.firstOrNull { it.name.length <= 20 }?.let { "Something like ${it.name}" }, "Put the football on".takeIf { LiveHome.ready(ctx) }, "Films under 2 hours".takeIf { st.moodFilters }),
+        if (Lang.code.value != "en") emptyList() else listOfNotNull("Watch $lately".takeIf { lately.isNotEmpty() && lately.length <= 24 }, rows.trending.firstOrNull { it.name.length <= 20 }?.let { "Something like ${it.name}" }, "Put the football on".takeIf { LiveHome.ready(ctx) }, "Films under 2 hours".takeIf { st.moodFilters }),
         onHeard = { listening = false; said(it) }, onTvs = { listening = false; tvsListen() }, onClose = { listening = false })
 
     // MARK: the page
@@ -316,13 +375,37 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
     val behind = if (typed && !nothing) top?.background?.takeIf { it.isNotBlank() && it != top.poster } else null
     if (behind != null && !LocalTheme.current.light && !LocalHighContrast.current)
         Art(behind, 640, 360, Modifier.behindTabs(s).graphicsLayer { alpha = 0.1f })
-    val down = when { nothing || q.length < 2 && !browsing -> first; else -> tabReq }
+    val down = when { keysUp -> padReq; nothing || q.length < 2 && !browsing -> first; else -> tabReq }
+    val downNow by androidx.compose.runtime.rememberUpdatedState(down)
+    val ownKeys: (() -> Unit)? = if (st.searchKeyboard == "tv") null else ({ if (browsing) { pick = null; minutes = 0 }; onKeys = true; keysUp = true; scope.launch { delay(60); runCatching { padReq.requestFocus() } }; Unit })
     Column(Modifier.fillMaxSize().padding(horizontal = (EDGE * s).dp)) {
         Spacer(Modifier.height((14 * s).dp))
         Box(Modifier.onFocusChanged { if (it.hasFocus) onKeys = true }) {
-            SearchBox(q, if (browsing) Lang.tr(pick?.label.orEmpty()) else "", Lang.tr(if (everything) "Search everything" else "Titles, channels and apps"), fold, s, keyFocus, toTabs, down, active,
-                onText = { query.value = it }, onDone = { if (runCatching { down.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() } }, speak = speak.takeIf { tvsCan || ownCan })
+            SearchBox(q, if (browsing) Lang.tr(pick?.label.orEmpty()) else finding, Lang.tr(if (everything) "Search everything" else "Titles, channels and apps"), fold, s, keyFocus, toTabs, down, active,
+                onText = { query.value = it }, onDone = { if (runCatching { down.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() } }, speak = speak.takeIf { tvsCan || ownCan },
+                keysUp = keysUp, onKeys = ownKeys)
         }
+        if (keysUp) {
+            // (A line picked, or another page: they're still here on the way back.)
+            val names = remember(words, films, known, finder.people, finder.channels, meant, rows.trending) {
+                if (words.isEmpty()) rows.trending.map { it.name }.filter { it.length <= 32 }.distinct().take(5)
+                else (listOfNotNull(meant) + namesFrom(words, films.map { it.name } + known.map { it.name } + finder.people.map { it.name } + finder.channels.map { it.channelName })).distinct().take(6)
+            }
+            val done = { keysUp = false; if (words.length >= 3) keep(); scope.launch { delay(60); if (runCatching { downNow.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() } }; Unit }
+            fun word(w: String) { query.value = w.take(60); keysUp = false; onKeys = true; scope.launch { delay(60); runCatching { keyFocus.requestFocus() } } }
+            fun line(h: HeroItem) = Found("line:${h.key}", h.name, listOf(Lang.tr(if (h.type.equals("movie", true)) "Film" else "Series"), h.year.take(4)).filter { it.isNotBlank() }.joinToString(" · "), picture = h.background.ifBlank { h.poster }) { openTitle(h) }
+            val lines = when {
+                // Names that begin with what's typed: two of the other kinds, films and series, the rest of them; those with it inside a word only to fill up.
+                typed -> bestLines(top, 14).partition { startsWord(words, it.title) }.let { (fits, others) ->
+                    val titles = (films + known).filter { startsWord(words, it.name) }.distinctBy { it.name.lowercase() }.sortedBy { if (it.name.startsWith(words, true)) 0 else 1 }.take(5).map { line(it) }
+                    (listOfNotNull(top?.let { line(it) }) + fits.take(2) + titles + fits.drop(2) + others).distinctBy { it.key }.distinctBy { it.title + it.sub }.take(9)
+                }
+                recent.isNotEmpty() -> recent.map { w -> Found("recent:$w", w, "", icon = SearchIcon.CLOCK) { word(w) } }
+                else -> rows.trending.take(8).map { line(it) }
+            }
+            SearchKeys(q, names, if (typed) "" else if (recent.isNotEmpty()) "Recent searches" else "Trending now", lines, if (!typed) "" else if (searching) "Searching…" else if (nothing) "Nothing found for “$words”" else "", s,
+                keyFocus, padReq, ::mark, onText = { query.value = it }, onName = { word(it) }, onDone = done)
+        } else
         Column(Modifier.weight(1f).fillMaxWidth().onFocusChanged { inResults = it.hasFocus; if (it.hasFocus) onKeys = false }) {
             // Offline: what still works, said once at the top (My List's titles and recordings are found as usual).
             if (!Online.up.value) Text("You're offline. Your lists, recordings and apps are still searched; titles from the internet come back with the connection.",
@@ -369,23 +452,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                             (if (settingsOn) listOf(settingsLine(words, openSettings)) else emptyList()), s, first, tabReq, ::mark)
                         tab == "people" -> PeopleResults(app, onKeys || onTabs, finder.people, person, kids, s, first, tabReq, ::mark, openPerson, openTitle)
                         else -> {
-                            val now = System.currentTimeMillis()
-                            val onNow = finder.shows.filter { it.onNow(now) }
-                            val meansCh = finder.channels.filter { meansChannel(words, it.number, it.channelName) }
-                            fun live(a: LiveHome.Airing): Found = if (a.onNow(now)) Found("live:${a.key()}", a.title, Lang.tr("On now") + " · " + a.channelName, onNowLine(a.start, a.end, now)?.let { "${it.second} min left" }.orEmpty(), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
-                                else Found("live:${a.key()}", a.title, a.channelName, dayTime(a.start), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { remind(a) }
-                            fun channel(a: LiveHome.Airing) = Found("ch:${a.channel}", (if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title.ifBlank { "Channel" }, "", "", a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
-                            // A channel named first when its number or name was typed; then one of each kind, then the second ones.
-                            val best = mixed(listOf(
-                                meansCh.map(::channel), onNow.map(::live), episodes.map { (sr, e) -> episodeLine(sr, e, info[sr.key]?.background.orEmpty()) { openEpisode(sr, e) } },
-                                finder.people.map { p -> Found("person:${p.id}", p.name, jobName(p.role), picture = p.photo, round = true) { openPerson(p) } },
-                                finder.recordings.map { a -> Found("rec:${a.recording}", a.title, Lang.tr("Your recording") + " · " + dayTime(a.start).substringBefore(", "), lasted(a.end - a.start), a.art, a.logo) { keep(); go(LiveHome.openRecording(ctx, a.recording)) } },
-                                (finder.channels - meansCh.toSet()).map(::channel), finder.shows.filter { !it.onNow(now) }.map(::live),
-                                finder.catchup.map { a -> Found("miss:${a.key()}", a.title, Lang.tr("Missed it?") + " · " + a.channelName, dayTime(a.start), a.art, a.logo, tag = a.country) { keep(); go(LiveHome.openCatchup(ctx, a)) } },
-                                appsFound.map { e -> Found("app:${e.pkg}", e.label, "App", app = e.pkg) { AppLock.open(app, ctx, e) } },
-                                films.filter { it.key != top?.key }.map { h -> Found("line:${h.key}", h.name, listOf(Lang.tr(if (h.type.equals("movie", true)) "Film" else "Series"), h.year.take(4)).filter { it.isNotBlank() }.joinToString(" · "), picture = h.background.ifBlank { h.poster }) { openTitle(h) } },
-                                if (settingsOn) listOf(settingsLine(words, openSettings)) else emptyList(),
-                            ), 4)
+                            val best = bestLines(top, 4)
                             AllResults(app, s, onKeys || onTabs, top, best, films.filter { it.key != top?.key || films.size == 1 }, like, first, tabReq, ::mark, openTitle)
                         }
                     }
@@ -425,6 +492,8 @@ object SearchFilter {
     val backTo = mutableStateOf("")
     /** Search asked to start listening (the remote's microphone), taken once the page is up. */
     val listen = mutableStateOf(false)
+    /** What was said, for Search to act on once it's up ("" none). */
+    val heard = mutableStateOf("")
 }
 
 /** Over the whole screen from inside the page, which starts under the tabs. */

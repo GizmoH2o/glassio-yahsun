@@ -388,6 +388,7 @@ class MainActivity : ComponentActivity() {
             app.requestSearchBack = back
             app.requestSearchFor = System.identityHashCode(this)     // this home screen's (not another copy's)
             if (back == "live") com.glasslauncher.tv.ui.Handover.ask("")
+            if (i.getBooleanExtra("open_search_said", false)) com.glasslauncher.tv.ui.SearchFilter.heard.value = it
             app.requestSearch.value = it
         }
         i?.getStringExtra("bg_mode")?.let { if (it in setOf("carousel", "image", "video", "aerial")) app.settings.bgMode = it }

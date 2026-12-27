@@ -137,7 +137,7 @@ object SettingsPages {
             "Live TV design" to listOf("Live TV follows the theme"),
             "Goals and scores" to listOf("Alert chime"),
             "Posters and cards" to listOf("People's pages"),
-            "Search" to listOf("Browse by genre", "Glassio's listening screen", "Search from Live TV", "Mic opens Glassio's search"),
+            "Search" to listOf("Search keyboard", "Browse by genre", "Glassio's listening screen", "Search from Live TV", "Mic opens Glassio's search"),
             "Player" to listOf("Keep the channel playing"),
         )),
         GLASS to Src("Clock and weather", to(

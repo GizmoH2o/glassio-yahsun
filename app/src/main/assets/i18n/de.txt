@@ -2213,3 +2213,8 @@ Searching by voice shows the words as they're heard, over the whole screen. It a
 Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts	Die Suche zeigt Abenteuer, Gruselig, Unter 2 Stunden und mehr, aus deiner Bibliothek, den Katalogen und Charts
 There are %s results for “%s”, starting with %s.	Es gibt %s Ergebnisse zu „%s“, zuerst %s.
 Press OK to type	Zum Tippen OK drücken
+Search keyboard	Suchtastatur
+Glassio's keys	Glassios Tasten
+TV's keyboard	Tastatur des TVs
+Show all results	Alle Ergebnisse zeigen
+What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Was OK auf der Suchzeile öffnet. Glassios Tasten: die Buchstaben der Reihe nach, die Ergebnisse daneben. Tastatur des TVs: die aus anderen Apps

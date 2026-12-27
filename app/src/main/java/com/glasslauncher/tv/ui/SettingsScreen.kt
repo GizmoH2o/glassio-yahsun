@@ -1875,6 +1875,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("No connection banner", "One banner at the top while the TV is offline, in Glassio and Live TV, instead of each page failing on its own", { st.offlineBanner }, { st.offlineBanner = it }))
                 add(Toggle("Now playing in the top bar", "A small badge while Live TV's small window or music plays", { st.nowBadge }, { st.nowBadge = it }))
                 add(Toggle("People's pages", "OK on someone in a title's cast or in Search opens their page (who they are, what they're known for). Off: their titles in a row", { st.personPages }, { st.personPages = it }))
+                add(Adjust("Search keyboard", "What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use",
+                    { if (st.searchKeyboard == "tv") "TV's keyboard" else "Glassio's keys" }, { st.searchKeyboard = if (st.searchKeyboard == "tv") "own" else "tv" }, { listOf("Glassio's keys", "TV's keyboard") }))
                 add(Toggle("Glassio's listening screen", "Searching by voice shows the words as they're heard, over the whole screen. It asks for the microphone the first time. Off: the TV's own screen", { st.voiceScreen }, { st.voiceScreen = it }))
                 add(Toggle("Browse by genre", "A row of genres in Search, each opening its own page of popular films and series and yours", { st.searchGenres }, { st.searchGenres = it }))
                 add(Toggle("Keep the channel playing", "Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it", { st.keepPlaying }, { st.keepPlaying = it }))

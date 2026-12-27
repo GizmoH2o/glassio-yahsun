@@ -71,6 +71,26 @@ internal object LiveVoice {
         return null
     }
 
+    private val POLITE = arrayOf("please ", "can you ", "could you ", "i want to ", "i wanna ", "i d like to ", "let s ", "lets ")
+
+    /** [afterWatch], also when it's asked politely ("can you put on TLC", "I want to watch BBC One please"). */
+    @JvmStatic
+    fun watched(said: String?): String? {
+        var q = Xtream.fold(said ?: "")
+        var again = true
+        while (again) {
+            again = false
+            for (w in POLITE) if (q.startsWith(w)) { q = q.substring(w.length); again = true }
+        }
+        return afterWatch(q.removeSuffix(" please"))?.ifEmpty { null }
+    }
+
+    private val NUMBERS = mapOf("one" to "1", "two" to "2", "three" to "3", "four" to "4", "five" to "5", "six" to "6", "seven" to "7", "eight" to "8", "nine" to "9", "ten" to "10")
+
+    /** A name as it may be heard: "BBC 1" and "BBC One", "Sky Sport" and "Sky Sports" are the same. */
+    private fun heard(name: String): String =
+        name.split(' ').joinToString(" ") { w -> NUMBERS[w] ?: if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w }
+
     /** What was said, read (it never throws: an empty name when nothing's left). */
     @JvmStatic
     fun parse(said: String?): Query {
@@ -155,7 +175,7 @@ internal object LiveVoice {
 
     /**
      * How well channel `name` (as the provider writes it, its country tag already off) fits the name said: 100 the
-     * same, 95 the same but a picture tag (TLC HD), 60 a name that starts with it (TLC West), 40 one that has it in
+     * same, 95 the same but a picture tag (TLC HD), 92 the same as it's heard (BBC 1 for BBC One), 60 a name that starts with it (TLC West), 40 one that has it in
      * whole words, 0 none.
      */
     @JvmStatic
@@ -170,6 +190,12 @@ internal object LiveVoice {
         if (bare == said) return 95
         if (n.startsWith("$said ")) return 60
         if (" $n ".contains(" $said ")) return 40
+        // (Only for a name that begins alike: this runs for thousands of channels.)
+        if (n[0] != said[0] && !n[0].isDigit() && !said[0].isDigit()) return 0
+        val h = heard(bare)
+        val asked = heard(said)
+        if (h == asked) return 92
+        if (h.startsWith("$asked ")) return 58
         return 0
     }
 
@@ -187,7 +213,12 @@ internal object LiveVoice {
         if (q.name.isEmpty()) return null
         var best: Xtream.Channel? = null
         var bestScore = 0
+        // The name's letters have to be in the channel's before its country is worked out: that's slow, and there are thousands.
+        val plain = q.name.replace(" ", "")
+        val alike = heard(q.name).replace(" ", "")
         for (ch in channels) {
+            val n = Xtream.fold(ch.name)
+            if (!n.replace(" ", "").contains(plain) && !heard(n).replace(" ", "").contains(alike)) continue
             val cc = country.apply(ch)
             // The whole of what was said as the channel's whole name ("USA Network": not USA's "Network").
             val whole = if (q.country.isEmpty()) 0 else fit(ch.name, q.whole)

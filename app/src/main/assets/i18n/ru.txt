@@ -2213,3 +2213,8 @@ Searching by voice shows the words as they're heard, over the whole screen. It a
 Search shows Adventure, Scary, Under 2 hours and more, across your library, catalogs and charts	Поиск предлагает Приключения, Страшное, До 2 часов и другое — из вашей библиотеки, каталогов и чартов
 There are %s results for “%s”, starting with %s.	Найдено результатов: %s, по запросу «%s», первый — %s.
 Press OK to type	Нажмите OK, чтобы ввести текст
+Search keyboard	Клавиатура поиска
+Glassio's keys	Клавиши Glassio
+TV's keyboard	Клавиатура ТВ
+Show all results	Показать все результаты
+What OK on the search line brings. Glassio's keys: the letters in order, with the results beside them. TV's keyboard: the one other apps use	Что открывает OK на строке поиска. Клавиши Glassio: буквы по порядку, результаты рядом. Клавиатура ТВ: та же, что в других приложениях
