@@ -2,6 +2,16 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.4.1 — 2026-12-28
+
+**Fixed**
+- **Live TV's channel list**: going up or down through a channel's programs moves the highlight at once and always shows the program's details. The highlight could stay one press behind, with the details blank.
+- The same fault is fixed in the code for Reminders, Recordings, a show's page, pop-up panels, Multiview's channel picker and the on demand player.
+- Live TV no longer reports "screen not answering" when Android had only paused it in the background.
+
+**Removed**
+- The **News page**, with its tab and its settings. News channels in Live TV stay as they were.
+
 ## 6.4.0 — 2026-12-27
 
 For every TV. It brings what was tried in the betas 6.2.0 to 6.3.1 too: the first part is new since 6.3.1, and **If you come from 6.1.0** sums up the rest.
