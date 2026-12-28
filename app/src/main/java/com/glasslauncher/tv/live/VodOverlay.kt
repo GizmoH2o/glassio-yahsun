@@ -7,8 +7,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
@@ -58,15 +56,9 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val SKIP = 0
         const val BUTTONS = 1
         const val LINE = 2
-        /** The opening: how faint the logo is where it isn't full yet, and the soft edge of the full part. */
-        /** How far the darker middle behind the logo reaches: past the sides, so no edge shows. */
-        const val POOL = 1250f
-        const val FAINT = 0.28f
-        const val EDGE = 70f
-        const val LOGO_W = 760f
-        const val LOGO_H = 260f
-        const val LOGO_Y = 500f
-        const val FADE_MS = 420f
+        /** The opening's words stay this long over the picture. */
+        const val WORDS_MS = 1800L
+        const val FADE_MS = OpeningLook.FADE_MS
     }
 
     private enum class Button(val icon: String) { EPISODES("list"), TRACKS("captions"), NEXT("next"), START("start_over"), PICTURE("tv"), VERSION("swap") }
@@ -98,11 +90,18 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private val skipIn = Spring.enter()
     private val skipY = Spring.select(SKIP_Y)
 
-    /** Over everything until its first picture: its own picture, dimmed, and its logo, filling as it loads. */
+    /** Over everything until its first picture: its own picture, and its logo, filling as it loads (OpeningLook, as Live TV opens). */
     private var curtain = true
     /** Going once the picture's there, 1..0. */
     private var veil = 1f
-    private var full = 0f
+    private val look = OpeningLook()
+    /** The words over the picture once it's there, 1..0, and when it came. */
+    private var said = 0f
+    private var hereAt = 0L
+    private var tint = 0
+    private var artAt = 0L
+    private var strong = Paint()
+    private var soft = Paint()
     private var artOf = ""
     private var back: Bitmap? = null
     private var backIn = 0f
@@ -110,7 +109,6 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private var logoIn = 0f
     private var logoDark = false
     private val white = PorterDuffColorFilter(-1, PorterDuff.Mode.SRC_IN)
-    private val hide = Paint().also { it.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private var message = ""
     private var retry = false
     private var silent = false
@@ -165,7 +163,6 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG)
     private lateinit var bottomShade: Shader
     private lateinit var topShade: Shader
-    private lateinit var pool: Shader
     private val r = RectF()
     private val path = Path()
 
@@ -176,7 +173,6 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         k = w / 1920f
-        pool = RadialGradient(0f, 0f, POOL * k, intArrayOf(0x80000000.toInt(), 0x6B000000, 0x42000000, 0x1A000000, 0), floatArrayOf(0f, 0.3f, 0.55f, 0.78f, 1f), Shader.TileMode.CLAMP)
         LiveTheme.overVideo {
             title = shadowed(Ui.text(Ui.displaySemibold, 72 * k, WHITE), 10f, 0xB3000000.toInt())
             title.letterSpacing = 0.008f
@@ -194,6 +190,9 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             center.textAlign = Paint.Align.CENTER
             centerTitle = Ui.text(Ui.displaySemibold, 56 * k, WHITE)
             centerTitle.textAlign = Paint.Align.CENTER
+            strong = Ui.text(Ui.semibold, 32 * k, WHITE)
+            soft = Ui.text(Ui.medium, 28 * k, 0xFFC9CED1.toInt())
+            look.restyle()
             line.style = Paint.Style.STROKE
             line.strokeCap = Paint.Cap.ROUND
             line.strokeJoin = Paint.Join.ROUND
@@ -218,7 +217,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     fun opening(again: Boolean) {
         curtain = true
         veil = 1f
-        if (!again) full = 0f
+        said = 1f
+        if (!again) look.full = 0f
         silent = false
         message = ""
         retry = false
@@ -230,6 +230,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     /** The next one, already loaded: no opening. */
     fun onward() {
+        said = 0f
         silent = false
         message = ""
         retry = false
@@ -250,6 +251,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     /** Its first picture's there: the logo fills up and it all goes. */
     fun picture() {
+        if (curtain) hereAt = SystemClock.uptimeMillis()
         curtain = false
         if (Spring.still) veil = 0f
         invalidate()
@@ -260,14 +262,20 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         val key = VodArt.backOf(p) + " " + VodArt.logoOf(p)
         if (key == artOf) return
         artOf = key
+        artAt = SystemClock.uptimeMillis()
         back = null
         logo = null
+        tint = 0
         backIn = 0f
         logoIn = 0f
         VodArt.load(context, p) { b, l, dark ->
+            val t = if (b == null) null else com.glasslauncher.tv.ui.BackdropTint.of(b)
             post {
                 if (artOf != key) return@post
-                if (b != null) back = b
+                if (b != null) {
+                    back = b
+                    tint = t ?: 0
+                }
                 if (l != null) {
                     logo = l
                     logoDark = dark
@@ -677,11 +685,16 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             if (veil > 0f) veil = maxOf(0f, veil - dt * 1000 / FADE_MS)
             if (!page.showing()) drawCaptions(c)
         }
-        if (veil > 0f) {
+        if (!curtain && said > 0f) {      // gone sooner with anything else to see there
+            val other = showing || message.isNotEmpty() || silent || page.showing() || target >= 0 || words.isNotEmpty() || this.pictures.isNotEmpty() || skipShown()
+            if (other || up - hereAt > WORDS_MS) said = if (Spring.still) 0f else maxOf(0f, said - dt / 0.3f)
+        }
+        val opens = veil > 0f
+        if (opens || said > 0f) {
             drawOpening(c, dt)
             moving = true
         }
-        if (message.isNotEmpty()) drawMessage(c)
+        if (message.isNotEmpty()) { if (!opens) drawMessage(c) }
         else if (live.loading() && !silent && !curtain && veil <= 0f && !looking()) {
             line.strokeWidth = 6 * k
             line.color = 0xE6FFFFFF.toInt()
@@ -706,76 +719,50 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
     }
 
-    /** Its picture, dimmed; on it the logo, faint, filled from the left as far as it has loaded. No logo: its name, the same way. */
+    /** Its picture and on it, at the lower left, the logo filling from the left as far as it has loaded (no logo: its name); then over the video, smaller, for a moment. */
     private fun drawOpening(c: Canvas, dt: Float) {
         val p = live.play
         val w = width.toFloat()
         val h = height.toFloat()
         val still = Spring.still
-        val a = Ui.clamp(veil)
-        val save = if (a < 1f) c.saveLayerAlpha(0f, 0f, w, h, Math.round(255 * a)) else c.save()
-        c.drawColor(0xFF000000.toInt())
-        back?.let { b ->
-            backIn = if (still) 1f else minOf(1f, backIn + dt / 0.5f)
-            // Fills the screen, what's over cut off evenly.
-            val z = maxOf(w / b.width, h / b.height)
-            r.set((w - b.width * z) / 2, (h - b.height * z) / 2, (w + b.width * z) / 2, (h + b.height * z) / 2)
-            fill.color = -1
-            fill.alpha = Math.round(255 * backIn)
-            c.drawBitmap(b, null, r, fill)
-            c.drawColor(0x99000000.toInt())
-            // Darker behind the logo, fading out all round: it reads over a face as over a sky.
-            c.save()
-            c.translate(w / 2, LOGO_Y * k)
-            c.scale(1f, 0.55f)
-            fill.shader = pool
-            fill.color = -1
-            c.drawCircle(0f, 0f, POOL * k, fill)
-            fill.shader = null
-            c.restore()
-        }
-        if (message.isEmpty() && !silent) {
-            // It moves on a little by itself, so a slow answer doesn't look like a stop; it never goes back.
-            val to = if (!curtain) 1f else live.filled()
-            full = if (still) maxOf(full, to) else if (to > full) minOf(to, full + (to - full) * minOf(1f, dt * (if (curtain) 5f else 14f)) + dt * 0.02f) else minOf(maxOf(full, 0.92f), full + dt * 0.012f)
-            val b = logo
-            if (b != null) {
-                logoIn = if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
-                val z = minOf(LOGO_W * k / b.width, LOGO_H * k / b.height)
-                r.set(w / 2 - b.width * z / 2, LOGO_Y * k - b.height * z / 2, w / 2 + b.width * z / 2, LOGO_Y * k + b.height * z / 2)
-                fill.color = -1
-                fill.colorFilter = if (logoDark) white else null
-                fill.alpha = Math.round(255 * FAINT * logoIn)
-                c.drawBitmap(b, null, r, fill)
-                fill.alpha = Math.round(255 * logoIn)
-                filling(c, r.left, r.top, r.right, r.bottom) { c.drawBitmap(b, null, r, fill) }
-                fill.colorFilter = null
-            } else {
-                val half = minOf(750 * k, centerTitle.measureText(p.name) / 2)
-                val y = LOGO_Y * k + Ui.halfCap(centerTitle)
-                centerTitle.alpha = Math.round(255 * FAINT)
-                Marquee.line(c, p.name, w / 2, y, 1500 * k, centerTitle, k, true, this)
-                centerTitle.alpha = 255
-                filling(c, w / 2 - half, y - 70 * k, w / 2 + half, y + 30 * k) { Marquee.line(c, p.name, w / 2, y, 1500 * k, centerTitle, k, true, this) }
+        val cover = if (curtain) 1f else if (still) 0f else 1f - LiveView.pageEase(1f - Ui.clamp(veil))
+        val small = 1f - cover
+        if (cover > 0.004f) {
+            val save = if (cover < 1f) c.saveLayerAlpha(0f, 0f, w, h, Math.round(255 * cover)) else c.save()
+            val g = OpeningLook.ground(tint)
+            c.drawColor(g)
+            back?.let { b ->
+                backIn = if (still) 1f else minOf(1f, backIn + dt / 0.45f)
+                look.picture(c, b, g, w, h, backIn)
             }
+            c.restoreToCount(save)
+        }
+        if (silent || said <= 0.004f || message.isNotEmpty() && !curtain) return
+        if (!curtain) look.under(c, said * small, w, h)
+        val save = if (said < 1f) c.saveLayerAlpha(0f, 0f, w, h, Math.round(255 * said)) else c.save()
+        val ts = Ui.grown()
+        val x = OpeningLook.X * k
+        val room = w - 2 * x
+        var y = h - OpeningLook.FOOT * k
+        val wrong = message.isNotEmpty()
+        if (wrong) {      // what's wrong, and the way on
+            if (retry) {
+                c.drawText(Ui.tr("OK tenta de novo  ·  Voltar sai", "OK tries again  ·  Back leaves"), x, y - 16 * k * ts + Ui.halfCap(soft), soft)
+                y -= 44 * k * ts
+            }
+            Marquee.line(c, message, x, y - 20 * k * ts + Ui.halfCap(strong), room, strong, k, true, this)
+            y -= 68 * k * ts
+        } else {
             val under = if (p.tv) VodPlay.label(p.season, p.episode, p.episodeTitle) else if (p.year > 0) p.year.toString() else ""
-            if (under.isNotEmpty() && !(p.tv && p.pick)) Marquee.line(c, under, w / 2, (LOGO_Y + LOGO_H / 2 + 70) * k, 1500 * k, center, k, true, this)
+            if (under.isNotEmpty() && !(p.tv && p.pick)) {
+                Marquee.line(c, under, x, y - 18 * k * ts + Ui.halfCap(strong), room, strong, k, true, this)
+                y -= 64 * k * ts
+            }
+            look.fill(if (!curtain) 1f else live.filled(), !curtain, dt)
         }
-        c.restoreToCount(save)
-    }
-
-    /** What `draw` draws in that box, as far as it's full, its edge soft. */
-    private inline fun filling(c: Canvas, l: Float, t: Float, e: Float, b: Float, draw: () -> Unit) {
-        if (full >= 0.999f) {
-            draw()
-            return
-        }
-        val soft = EDGE * k
-        val x = l - soft + (e - l + soft) * full
-        val save = c.saveLayer(l, t, e, b, null)
-        draw()
-        hide.shader = LinearGradient(x, 0f, x + soft, 0f, -1, 0x00FFFFFF, Shader.TileMode.CLAMP)
-        c.drawRect(l, t, e, b, hide)
+        val b = logo
+        logoIn = if (b == null) 0f else if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
+        look.lettering(c, b, logoDark, logoIn, p.name, VodArt.logoOf(p).isNotEmpty() && SystemClock.uptimeMillis() - artAt < OpeningLook.COMING_MS, x, y, (if (wrong) 0.75f else 1f) * (1f - (1f - OpeningLook.SMALL) * small), k)
         c.restoreToCount(save)
     }
 

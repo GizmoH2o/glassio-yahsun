@@ -1049,6 +1049,7 @@ My designs	I miei design
 Community designs	Design della community
 Open when the TV starts	Apri all'avvio della TV
 Open when the TV wakes up	Apri all'uscita dallo standby
+Loading screen	Schermata di caricamento
 Previews on the home screen	Anteprime nella schermata Home
 Match alerts	Avvisi partite
 Hide scores on catch-up	Nascondi i punteggi in differita

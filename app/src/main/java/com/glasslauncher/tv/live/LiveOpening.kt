@@ -2,19 +2,13 @@ package com.glasslauncher.tv.live
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.TextUtils
 import android.view.KeyEvent
 import com.glasslauncher.tv.ui.BackdropTint
 import org.json.JSONArray
@@ -35,9 +29,10 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private class Head(@JvmField val id: Int, @JvmField val num: Int, @JvmField val name: String, @JvmField val tag: String, @JvmField val badge: String, @JvmField val logo: String)
 
     private var phase = OFF
-    private var beganAt = 0L
     /** The picture came (uptime). */
     private var hereAt = 0L
+    /** Its first frame came (uptime), the player still taking in the rest: a still picture until it plays. 0: not yet. */
+    private var framedAt = 0L
     /** Waiting for this channel since. */
     private var since = 0L
     private var head: Head? = null
@@ -54,9 +49,13 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private var back: Bitmap? = null
     private var backIn = 0f
     private var tint = 0
+    /** The colours found for pictures, by address: kept with the show. */
+    private val tints = HashMap<String, Int>()
     private var logoIn = 0f
-    private var full = 0f
+    private val look = OpeningLook()
     private var last = 0L
+    /** How long it has been drawn (s): a stop while the app starts doesn't count. */
+    private var shown = 0f
     private val waiting = Spring.enter()
 
     private class Button(@JvmField val icon: String, @JvmField val text: String, @JvmField val act: Runnable)
@@ -68,7 +67,6 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
 
     private val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val shade = Paint()
-    private val hide = Paint().also { it.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val white = PorterDuffColorFilter(-1, PorterDuff.Mode.SRC_IN)
     private val to = RectF()
     private var sized = 0f
@@ -78,9 +76,6 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private var soft = Paint()
     private var says = Paint()
     private var label = Paint()
-    private var titlePaint = TextPaint()
-    private var titleOf = ""
-    private var title: StaticLayout? = null
 
     /** On screen, until the picture and its words have settled. */
     fun on(): Boolean = phase != OFF
@@ -95,8 +90,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         if (!LiveOptions.openingScreen(context)) return
         clear()
         phase = LOADING
-        beganAt = SystemClock.uptimeMillis()
-        since = beganAt
+        since = SystemClock.uptimeMillis()
         first = !listed
         past = resume != null
         if (resume != null) {
@@ -111,7 +105,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     /** Back in Live TV, on what was playing. */
     fun again() {
         begin(-1, null, true)
-        if (phase == LOADING) aim(System.currentTimeMillis())
+        if (phase == LOADING && test != "first") aim(System.currentTimeMillis())
     }
 
     /** Something else has the screen (a menu, the guide, a PIN): gone at once. */
@@ -130,30 +124,34 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         on = null
         past = false
         first = false
+        framedAt = 0
         backOf = ""
         back = null
         backIn = 0f
         tint = 0
         logoIn = 0f
-        full = 0f
+        look.full = 0f
         last = 0
+        shown = 0f
         waiting.snap(0f)
         buttons = emptyList()
         focus = 0
         pressed = false
         test = ""
-        title = null
-        titleOf = ""
     }
 
     /** A channel starts: with the picture already here, or another one picked, it's a change of channel. */
     fun tuning() {
+        framedAt = 0
         if (phase == HERE) end()
     }
 
-    /** The first picture is on screen. */
+    /** The first picture is on screen: the words make way once it plays. */
     fun arrived() {
-        if (phase != LOADING || test.isNotEmpty()) return
+        if (phase == LOADING) framedAt = SystemClock.uptimeMillis()
+    }
+
+    private fun here() {
         phase = HERE
         hereAt = SystemClock.uptimeMillis()
         buttons = emptyList()
@@ -166,7 +164,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         test = state
         if (state == "arrive") {
             test = ""
-            arrived()
+            here()
         }
     }
 
@@ -217,6 +215,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
                 back = b
                 backIn = 0f
                 tint = t ?: 0
+                tints[url] = tint
                 invalidate()
             }
         }
@@ -242,7 +241,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
                     if (s.back.isNotEmpty()) VodArt.ahead(context, s.back)
                     if (s.logo.isNotEmpty()) LiveLogos.get(context, s.logo, null)
                 }
-                shows.put(JSONObject().put("t", s.title).put("e", s.episode).put("s", s.start).put("z", s.end).put("b", s.back).put("l", s.logo).put("v", s.live))
+                shows.put(JSONObject().put("t", s.title).put("e", s.episode).put("s", s.start).put("z", s.end).put("b", s.back).put("l", s.logo).put("v", s.live).put("c", tints[s.back] ?: 0))
             }
             val out = JSONArray()
             val place = LivePlaylists.active(context)
@@ -279,6 +278,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             if (at < 0) return
             val s = shows.optJSONObject(at)
             show = Show(s.optString("t"), s.optString("e"), s.optLong("s"), s.optLong("z"), s.optString("b"), s.optString("l"), s.optBoolean("v"))
+            tint = s.optInt("c")
             return
         }
     }
@@ -348,8 +348,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         soft = Ui.text(Ui.medium, 32 * k, DIM)
         says = Ui.text(Ui.regular, 28 * k, DIM)
         label = Ui.text(Ui.semibold, 28 * k, WHITE)
-        titlePaint = TextPaint(Ui.text(Ui.displaySemibold, TITLE * k, WHITE))
-        titleOf = ""
+        look.restyle()
     }
 
     /** The look changed: its letters again. */
@@ -360,14 +359,17 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     /** Draws it in place of the black over the video; true while it moves. */
     fun draw(c: Canvas): Boolean {
         if (phase == OFF) return false
-        if (view.mode != LiveView.WATCH || view.busyOver()) {
+        val menu = view.menus.open()
+        if (view.mode != LiveView.WATCH || view.busyOver() || menu && phase == HERE) {
             end()
             return false
         }
         val up = SystemClock.uptimeMillis()
         val dt = if (last == 0L) 1 / 60f else ((up - last) / 1000f).coerceIn(0f, 0.1f)
         last = up
-        if (phase == LOADING) aim(System.currentTimeMillis())
+        shown += dt
+        if (phase == LOADING && test != "first") aim(System.currentTimeMillis())
+        if (phase == LOADING && framedAt > 0 && test.isEmpty() && (!view.isBuffering() || up - framedAt > STILL_MS)) here()
         if (phase == OFF) return false
         size()
         findBack()
@@ -377,44 +379,34 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         var small = 0f
         if (phase == HERE) {
             val t = up - hereAt
-            cover = if (still) 0f else 1f - LiveView.pageEase(t / FADE_MS)
-            small = if (still) 1f else LiveView.pageEase(t / FADE_MS)
+            cover = if (still) 0f else 1f - LiveView.pageEase(t / OpeningLook.FADE_MS)
+            small = if (still) 1f else LiveView.pageEase(t / OpeningLook.FADE_MS)
             words = if (!LiveOptions.tuneCard(context)) cover else 1f - Ui.clamp((t - STAY_MS) / 350f)
             if (words <= 0.004f && cover <= 0.004f) {
                 end()
                 return false
             }
         }
-        if (cover > 0.004f) drawGround(c, cover, dt)
-        if (phase == HERE) drawShade(c, words * (1f - cover))
-        drawWords(c, words, small, dt, up)
+        if (cover > 0.004f) LiveTheme.overVideo { drawGround(c, cover, dt) }
+        if (menu) return true      // its words would show through it
+        if (phase == HERE) look.under(c, words * (1f - cover), w.toFloat(), h.toFloat())
+        LiveTheme.overVideo { drawWords(c, words, small, dt, up) }
         return true
-    }
-
-    private fun ground(): Int {
-        val bg = LiveTheme.bg
-        val black = bg and 0x00FFFFFF == 0
-        return if (black) 0xFF000000.toInt() else if (tint != 0) tint else if (LiveTheme.lightPage()) 0xFF0E0E11.toInt() else bg or 0xFF000000.toInt()
     }
 
     private fun drawGround(c: Canvas, cover: Float, dt: Float) {
         val wide = w.toFloat()
         val high = h.toFloat()
         val save = if (cover < 1f) c.saveLayerAlpha(0f, 0f, wide, high, Math.round(255 * cover)) else c.save()
-        val g = ground()
+        val g = OpeningLook.ground(tint)
         c.drawColor(g)
         val now = System.currentTimeMillis()
         val b = back ?: match(now)
         if (b != null) {
             backIn = if (Spring.still) 1f else minOf(1f, backIn + dt / 0.45f)
-            val z = maxOf(wide / b.width, high / b.height)
-            to.set((wide - b.width * z) / 2, (high - b.height * z) / 2, (wide + b.width * z) / 2, (high + b.height * z) / 2)
-            image.colorFilter = null
-            image.alpha = Math.round(255 * backIn)
-            c.drawBitmap(b, null, to, image)
-            shades(c, g, wide, high)
-        } else if (head != null) bigLogo(c, g)
-        else if (g != 0xFF000000.toInt()) {      // nothing known yet: a glow, so it isn't a blank screen
+            look.picture(c, b, g, wide, high, backIn)
+        } else if (head != null && !(coming() && !show?.back.isNullOrEmpty())) bigLogo(c, g)
+        else if (g != 0xFF000000.toInt() && tint == 0) {      // nothing known yet: a glow, so it isn't a blank screen
             shade.shader = RadialGradient(1500 * k, 260 * k, 1300 * k, GLOW, GLOW and 0x00FFFFFF, Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, wide, high, shade)
         }
@@ -427,6 +419,9 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         if (!LiveMatchArt.on(context)) return null
         return LiveMatchArt.of(context, LiveMatchCards.find(s.title, s.start), !past && s.start <= now && now < s.end, Runnable { view.postInvalidate() })
     }
+
+    /** Its picture and lettering, known, may still be on their way from the disk. */
+    private fun coming(): Boolean = phase == LOADING && shown * 1000 < OpeningLook.COMING_MS
 
     /** No picture for the show: its channel's logo, large and faint. */
     private fun bigLogo(c: Canvas, g: Int) {
@@ -441,49 +436,13 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         image.colorFilter = null
     }
 
-    private fun shades(c: Canvas, g: Int, wide: Float, high: Float) {
-        val rgb = g and 0x00FFFFFF
-        fun a(v: Float) = (Math.round(255 * v) shl 24) or rgb
-        shade.shader = LinearGradient(0f, 0f, 0f, high, intArrayOf(a(0.18f), a(0.2f), a(0.9f), a(1f)), floatArrayOf(0f, 0.34f, 0.82f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, wide, high, shade)
-        shade.shader = LinearGradient(0f, 0f, wide, 0f, intArrayOf(a(0.82f), a(0.5f), a(0f)), floatArrayOf(0f, 0.38f, 0.72f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, wide, high, shade)
-    }
-
-    /** Behind the words once they're over the video. */
-    private fun drawShade(c: Canvas, a: Float) {
-        if (a <= 0.004f) return
-        val wide = w.toFloat()
-        val high = h.toFloat()
-        shade.shader = LinearGradient(0f, 0.45f * high, 0f, high, 0, Math.round(222 * a) shl 24, Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0.45f * high, wide, high, shade)
-    }
-
     private fun name(): String = show?.title?.ifEmpty { null } ?: head?.name?.ifEmpty { null } ?: Ui.tr("TV ao vivo", "Live TV")
-
-    private fun titleLines(): StaticLayout {
-        val t = name()
-        val was = title
-        if (was != null && t == titleOf) return was
-        titleOf = t
-        titlePaint.letterSpacing = -0.02f
-        val room = Math.round(1400 * k)
-        fun lines() = StaticLayout.Builder.obtain(t, 0, t.length, titlePaint, room).setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).setLineSpacing(0f, 0.95f).build()
-        var size = TITLE * k * Ui.grown()
-        titlePaint.textSize = size
-        while (size > 72 * k && titlePaint.measureText(t) > room * (if (size > 104 * k) 1f else 1.8f)) {      // one line, else two smaller ones
-            size *= 0.92f
-            titlePaint.textSize = size
-        }
-        return lines().also { title = it }
-    }
 
     private fun drawWords(c: Canvas, alpha: Float, small: Float, dt: Float, up: Long) {
         if (alpha <= 0.004f) return
         val ts = Ui.grown()
-        val x = 96 * k
-        val bottom = 1080 * k - 88 * k
+        val x = OpeningLook.X * k
+        val bottom = (1080 - OpeningLook.FOOT) * k
         val still = Spring.still
         val save = if (alpha < 1f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * alpha)) else c.save()
 
@@ -512,40 +471,11 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         if (wait > 0.02f) alphaed(c, wait) { drawTrouble(c, x, bottom - waitH, headline(status), slow || failed) }
         y -= 28 * k
 
-        // It never goes back, and goes on a little by itself: a slow answer doesn't look like a stop.
-        val reach = if (phase == HERE) 1f else live.openingFilled()
-        full = if (still) maxOf(full, reach) else if (reach > full) minOf(reach, full + (reach - full) * minOf(1f, dt * (if (phase == HERE) 16f else 4f)) + dt * 0.02f) else minOf(maxOf(full, 0.92f), full + dt * 0.01f)
-        val scale = (1f - 0.25f * wait) * (1f - 0.45f * small)
+        look.fill(if (phase == HERE) 1f else live.openingFilled(if (on == null) 0 else up - since), phase == HERE, dt)
+        val scale = (1f - 0.25f * wait) * (1f - (1f - OpeningLook.SMALL) * small)
         val b = show?.logo?.ifEmpty { null }?.let { LiveLogos.get(context, it, Runnable { view.postInvalidate() }) }?.takeIf { it.width > 0 && it.height > 0 }
-        if (b != null) {
-            logoIn = if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
-            val z = minOf(LOGO_W * k / b.width, LOGO_H * k / b.height) * scale
-            to.set(x, y - b.height * z, x + b.width * z, y)
-            image.colorFilter = if (LiveLogos.isDark(b)) white else null
-            image.alpha = Math.round(255 * FAINT * logoIn)
-            if (full < 0.999f) c.drawBitmap(b, null, to, image)
-            image.alpha = Math.round(255 * logoIn)
-            filling(c, to.left, to.top, to.right, to.bottom) { c.drawBitmap(b, null, to, image) }
-            image.colorFilter = null
-            y = to.top
-        } else {
-            logoIn = 0f
-            val t = titleLines()
-            var wide = 1f
-            for (i in 0 until t.lineCount) wide = maxOf(wide, t.getLineWidth(i))
-            val high = t.height.toFloat()
-            c.save()
-            c.translate(x, y - high * scale)
-            c.scale(scale, scale)
-            if (full < 0.999f) {
-                titlePaint.alpha = Math.round(255 * FAINT)
-                t.draw(c)
-                titlePaint.alpha = 255
-            }
-            filling(c, 0f, 0f, wide, high + 12 * k) { t.draw(c) }
-            c.restore()
-            y -= high * scale
-        }
+        logoIn = if (b == null) 0f else if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
+        y = look.lettering(c, b, LiveLogos.isDark(b), logoIn, name(), coming() && !show?.logo.isNullOrEmpty(), x, y, scale, k)
         y -= 30 * k
         head?.let { drawHead(c, it, x, y - 20 * k * ts) }
         c.restoreToCount(save)
@@ -554,18 +484,6 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private inline fun alphaed(c: Canvas, a: Float, draw: () -> Unit) {
         val save = if (a < 1f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
         draw()
-        c.restoreToCount(save)
-    }
-
-    /** What `draw` draws in that box, as far as it's full, its edge soft. */
-    private inline fun filling(c: Canvas, l: Float, t: Float, e: Float, b: Float, draw: () -> Unit) {
-        if (full >= 0.999f) return draw()
-        val edge = EDGE * k
-        val x = l - edge + (e - l + edge) * full
-        val save = c.saveLayer(l, t, e, b, null)
-        draw()
-        hide.shader = LinearGradient(x, 0f, x + edge, 0f, -1, 0x00FFFFFF, Shader.TileMode.CLAMP)
-        c.drawRect(l, t, e, b, hide)
         c.restoreToCount(save)
     }
 
@@ -615,12 +533,14 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         y += 17 * k * ts + 26 * k
         val bh = BUTTON * k * ts
         var bx = x
-        // Long names give way, so every button is there.
-        val most = (w - 2 * x - (buttons.size - 1) * 14 * k) / buttons.size
+        // The longest name gives way when they don't all fit, so every button is there.
+        val longest = buttons.maxOf { label.measureText(it.text) }
+        val over = buttons.sumOf { label.measureText(it.text).toDouble() }.toFloat() + buttons.size * 122 * k - 14 * k - (w - 2 * x)
+        val most = longest - maxOf(0f, over)
         for (i in buttons.indices) {
             val b = buttons[i]
             val on = i == focus
-            val tw = minOf(label.measureText(b.text), most - 108 * k)
+            val tw = minOf(label.measureText(b.text), most)
             val bw = tw + 108 * k
             to.set(bx, y, bx + bw, y + bh)
             fill.shader = null
@@ -659,16 +579,12 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         private const val WHITE = 0xFFF5F5F7.toInt()
         private const val DIM = 0xFFC9CED1.toInt()
         private const val GLOW = 0x662B6470
-        private const val TITLE = 150f
-        private const val LOGO_W = 820f
-        private const val LOGO_H = 300f
         private const val BUTTON = 76f
-        private const val FAINT = 0.3f
-        private const val EDGE = 26f
 
-        private const val FADE_MS = 600f
         /** How long its words stay once the picture's there. */
         private const val STAY_MS = 3400L
+        /** A first picture that still doesn't play after this long is shown as it is. */
+        private const val STILL_MS = 4000L
         private const val SLOW_MS = 12_000L
         /** Another channel this soon is still the one being opened (a card on Home), not a change of channel. */
         private const val ADOPT_MS = 1500L
@@ -679,8 +595,16 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             return -1
         }
 
-        /** How full the lettering is: the list, then the channel asked for, then its first seconds coming in. Pure. */
-        fun filled(listed: Boolean, asked: Boolean, ready: Boolean, inHand: Long, needs: Long): Float =
-            if (ready) 0.96f else if (!listed) 0.22f else if (!asked) 0.32f else 0.42f + 0.5f * (maxOf(0L, inHand) / maxOf(1L, needs).toFloat()).coerceAtMost(1f)
+        /**
+         * How full the lettering is: the list, then the channel asked for (its answer takes some seconds: `waited` ms so
+         * far), then its first seconds coming in. Pure.
+         */
+        fun filled(listed: Boolean, asked: Boolean, ready: Boolean, waited: Long, inHand: Long, needs: Long): Float {
+            if (ready) return 0.96f
+            if (!listed) return 0.22f
+            if (!asked) return 0.32f
+            val answer = 0.4f + 0.35f * (1f - Math.exp(-maxOf(0L, waited) / 2500.0).toFloat())
+            return answer + (0.94f - answer) * (maxOf(0L, inHand) / maxOf(1L, needs).toFloat()).coerceAtMost(1f)
+        }
     }
 }

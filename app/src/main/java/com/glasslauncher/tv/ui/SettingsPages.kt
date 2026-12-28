@@ -59,7 +59,7 @@ object SettingsPages {
             Group("Channels", listOf("Hidden categories", "Sort channels", "Country tags", "Favorites order", "Channel logos"), preview = Preview.GUIDE),
             Group("Recordings", listOf("Recorded shows", "Start recordings", "Keep recording", "Delete old recordings", "Record to a USB drive")),
             Group("Live TV design", listOf("Live TV follows the theme", "Design", "Design at night", "My designs", "Community designs"), listOf(LOOK, LIVE), preview = Preview.GUIDE),
-            Group("When Live TV opens", listOf("Open when the TV starts", "Open when the TV wakes up", "Live TV opens on", "Previews on the home screen"), listOf(LIVE, HOME)),
+            Group("When Live TV opens", listOf("Open when the TV starts", "Open when the TV wakes up", "Live TV opens on", "Loading screen", "Previews on the home screen"), listOf(LIVE, HOME)),
         )),
         Page("Sport and alerts", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z", Preview.NONE, listOf(
             One(LIVE, "Following", LiveRows.FOLLOW_ROW),
@@ -208,7 +208,7 @@ object SettingsPages {
         LiveRows.FOLLOW_ROW, LiveRows.MATCH_ROW, LiveRows.SPOILER_GUARD_ROW, LiveRows.REMIND_LEAD_ROW -> "Sport and alerts"
         LiveRows.SCHEDULE_ROW, LiveRows.SERIES_ROW, LiveRows.REMIND_AUTO_ROW, LiveRows.SNOOZE_ROW, LiveRows.REMIND_WATCHING_ROW, LiveRows.UP_NEXT_ROW -> "Reminders"
         LiveRows.PASSTHROUGH_ROW, LiveRows.AUDIO_LANG_ROW, LiveRows.CC_ON_ROW, LiveRows.CC_SIZE_ROW, LiveRows.CC_STYLE_ROW, LiveRows.CC_COLOR_ROW -> "Sound and captions"
-        LiveRows.BOOT_ROW, LiveRows.WAKE_ROW, LiveRows.PREVIEW_ROW -> "When Live TV opens"
+        LiveRows.BOOT_ROW, LiveRows.WAKE_ROW, LiveRows.OPENING_ROW, LiveRows.PREVIEW_ROW -> "When Live TV opens"
         LiveRows.CHECK_ROW, LiveRows.FORMAT_ROW, LiveRows.BUFFER_ROW, LiveRows.RESERVE_ROW, LiveRows.GROW_ROW, LiveRows.REWIND_ANY_ROW, LiveRows.BRIDGE_ROW, LiveRows.FRAME_RATE_ROW,
         LiveRows.TUNNELING_ROW, LiveRows.MERGE_ROW, LiveRows.HD_TWINS_ROW, LiveRows.AVOID_BAD_ROW, LiveRows.SEPARATE_ROW, LiveRows.HEALTH_ROW -> "Connection"
         LiveRows.PIN_ROW -> "PIN"

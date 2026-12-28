@@ -1050,6 +1050,7 @@ My designs	Meine Designs
 Community designs	Designs der Community
 Open when the TV starts	Beim Einschalten öffnen
 Open when the TV wakes up	Beim Aufwachen öffnen
+Loading screen	Ladebildschirm
 Previews on the home screen	Vorschauen auf dem Startbildschirm
 Match alerts	Spiel-Alarme
 Hide scores on catch-up	Spielstände in Wiederholungen verbergen

@@ -1049,6 +1049,7 @@ My designs	Mis diseños
 Community designs	Diseños de la comunidad
 Open when the TV starts	Abrir al encender la TV
 Open when the TV wakes up	Abrir al despertar la TV
+Loading screen	Pantalla de carga
 Previews on the home screen	Vistas previas en el inicio
 Match alerts	Alertas de partidos
 Hide scores on catch-up	Ocultar marcadores en diferido

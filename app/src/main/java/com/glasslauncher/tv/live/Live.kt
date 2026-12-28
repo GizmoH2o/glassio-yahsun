@@ -685,8 +685,8 @@ internal class Live : Activity() {
     }
 
     /** How far the channel has come, for the opening's lettering. */
-    fun openingFilled(): Float = LiveOpening.filled(lineup != null, playing != null && player != null, player?.playbackState == Player.STATE_READY,
-        player?.totalBufferedDuration ?: 0, START_RESERVE_MS)
+    fun openingFilled(waited: Long): Float = LiveOpening.filled(lineup != null, playing != null && player != null, player?.playbackState == Player.STATE_READY,
+        waited, player?.totalBufferedDuration ?: 0, START_RESERVE_MS)
 
     fun loadingList(): Boolean = loading
 

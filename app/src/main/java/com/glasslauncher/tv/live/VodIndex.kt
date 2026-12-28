@@ -131,6 +131,9 @@ object VodIndex {
         return d.take(8).joinToString("") { "%02x".format(it) }
     }
 
+    /** An episode's length from what's said to be seconds; some providers' are sixty times that (a day and more: 216,660 for an hour). */
+    fun minutes(seconds: Int): Int = if (seconds < 0) 0 else if (seconds > 86_400) seconds / 3600 else seconds / 60
+
     /** A series' episodes from the provider's answer (`episodes`: seasons, each a list), in order. */
     fun episodes(o: JSONObject): List<VodEpisode> {
         val out = ArrayList<VodEpisode>()
@@ -144,7 +147,7 @@ object VodIndex {
                 val info = e.optJSONObject("info")      // ([] when there's none)
                 fun say(vararg keys: String) = keys.firstNotNullOfOrNull { k -> info?.optString(k)?.trim()?.takeIf { it.isNotEmpty() && it != "null" } }.orEmpty()
                 out += VodEpisode(ref, e.optInt("season", number), n, e.optString("container_extension").takeIf { it != "null" }.orEmpty(), if (isEpisode(said)) split(said)?.third.orEmpty() else said,
-                    say("movie_image", "cover_big").takeIf { it.startsWith("http") }.orEmpty(), say("plot", "overview"), (info?.optInt("duration_secs") ?: 0) / 60, say("releasedate", "release_date", "air_date"))
+                    say("movie_image", "cover_big").takeIf { it.startsWith("http") }.orEmpty(), say("plot", "overview"), minutes(info?.optInt("duration_secs") ?: 0), say("releasedate", "release_date", "air_date"))
             }
         }
         val all = o.opt("episodes")

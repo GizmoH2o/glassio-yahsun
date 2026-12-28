@@ -1049,6 +1049,7 @@ My designs	Meus designs
 Community designs	Designs da comunidade
 Open when the TV starts	Abrir quando a TV liga
 Open when the TV wakes up	Abrir quando a TV acorda
+Loading screen	Tela de abertura
 Previews on the home screen	Prévias no Início
 Match alerts	Alertas de jogos
 Hide scores on catch-up	Esconder placar nas reprises

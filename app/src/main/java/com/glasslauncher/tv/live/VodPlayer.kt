@@ -384,6 +384,7 @@ internal class VodPlayer : Activity() {
         stops = 0
         loader?.reserveMs = 0
         asked = true
+        askedAt = SystemClock.uptimeMillis()
         val had = ahead
         ahead = null
         pl.pauseAtEndOfMediaItems = false
@@ -484,8 +485,9 @@ internal class VodPlayer : Activity() {
         "  ·  " + minOf(99, (player?.totalBufferedDuration ?: 0) * 100 / VodPlay.reserve(stops)) + "%"
 
     /** How full the logo is, 0..1. */
-    fun filled(): Float = if (ready) 1f else VodPlay.filled(asked, player?.totalBufferedDuration ?: 0)
+    fun filled(): Float = if (ready) 1f else VodPlay.filled(asked, SystemClock.uptimeMillis() - askedAt, player?.totalBufferedDuration ?: 0)
     private var asked = false
+    private var askedAt = 0L
 
     private val listener = object : Player.Listener {
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {

@@ -1049,6 +1049,7 @@ My designs	Mes designs
 Community designs	Designs de la communauté
 Open when the TV starts	Ouvrir au démarrage de la TV
 Open when the TV wakes up	Ouvrir à la sortie de veille
+Loading screen	Écran de chargement
 Previews on the home screen	Aperçus sur l'écran d'accueil
 Match alerts	Alertes de match
 Hide scores on catch-up	Masquer les scores en replay

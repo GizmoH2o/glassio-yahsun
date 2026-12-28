@@ -6,6 +6,10 @@ import org.junit.Test
 
 /** What the episodes' screen says of each one. */
 class VodSeasonTest {
+    @Test fun lengthsSentSixtyTimesTooLong() {
+        assertEquals(listOf(58, 60, 0, 0), listOf(3480, 216_660, 0, -5).map { VodIndex.minutes(it) })
+    }
+
     @Test fun factsAreByNumberAndNullsAreNothing() {
         val m = VodSeason.facts(JSONObject("""{"episodes":[
             {"episode_number":1,"name":"Pilot","overview":" A start. ","runtime":58,"still_path":"/a.jpg","air_date":"2008-01-20"},

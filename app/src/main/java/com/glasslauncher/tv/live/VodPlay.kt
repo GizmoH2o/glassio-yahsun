@@ -73,10 +73,14 @@ class VodPlay(
         }
 
         /**
-         * How full the logo is as it opens: a little once it's asked for, more when the stream is (`asked`), the rest as
-         * what it needs to begin comes in.
+         * How full the logo is as it opens: a little at first, more when the stream is asked for (`asked`) and through the
+         * seconds its answer takes (`waited` ms so far), the rest as what it needs to begin comes in.
          */
-        fun filled(asked: Boolean, buffered: Long): Float = if (!asked) 0.12f else 0.3f + 0.7f * (maxOf(0L, buffered) / START_MS.toFloat()).coerceAtMost(1f)
+        fun filled(asked: Boolean, waited: Long, buffered: Long): Float {
+            if (!asked) return 0.12f
+            val answer = 0.3f + 0.4f * (1f - Math.exp(-maxOf(0L, waited) / 3000.0).toFloat())
+            return answer + (1f - answer) * (maxOf(0L, buffered) / START_MS.toFloat()).coerceAtMost(1f)
+        }
 
         /** What it needs in hand to begin, ms: with half of it, slow files stopped again just after their first picture. */
         const val START_MS = 3000

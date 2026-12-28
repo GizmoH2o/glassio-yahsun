@@ -1050,6 +1050,7 @@ My designs	Мои дизайны
 Community designs	Дизайны сообщества
 Open when the TV starts	Открывать при включении
 Open when the TV wakes up	Открывать при пробуждении
+Loading screen	Экран загрузки
 Previews on the home screen	Превью на главном экране
 Match alerts	Оповещения о матчах
 Hide scores on catch-up	Скрывать счёт в записи

@@ -18,14 +18,14 @@ class LiveOpeningTest {
 
     @Test
     fun fillsOneWay() {
-        val steps = listOf(LiveOpening.filled(false, false, false, 0, 5000), LiveOpening.filled(true, false, false, 0, 5000), LiveOpening.filled(true, true, false, 0, 5000),
-            LiveOpening.filled(true, true, false, 2500, 5000), LiveOpening.filled(true, true, false, 9000, 5000), LiveOpening.filled(true, true, true, 0, 5000))
+        val steps = listOf(LiveOpening.filled(false, false, false, 0, 0, 5000), LiveOpening.filled(true, false, false, 0, 0, 5000), LiveOpening.filled(true, true, false, 0, 0, 5000),
+            LiveOpening.filled(true, true, false, 3000, 0, 5000), LiveOpening.filled(true, true, false, 3200, 2500, 5000), LiveOpening.filled(true, true, false, 3300, 9000, 5000), LiveOpening.filled(true, true, true, 3400, 0, 5000))
         for (i in 1 until steps.size) assertTrue("$i", steps[i] > steps[i - 1])
         assertTrue(steps.last() < 1f)      // whole only with the picture
     }
 
     @Test
     fun nothingNeededIsNotADivisionByZero() {
-        assertEquals(0.42f, LiveOpening.filled(true, true, false, -5, 0), 0.001f)
+        assertEquals(0.4f, LiveOpening.filled(true, true, false, -5, -5, 0), 0.001f)
     }
 }
