@@ -169,8 +169,6 @@ Title page	Page du titre
 Recommendations	Recommandations
 Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in	Titres tendance et populaires de TMDB. Auto : sans compte Nuvio ou Stremio connecté
 Always	Toujours
-Live match ticker	Bandeau des matchs en direct
-A team you follow playing now: its score under the tabs	Une équipe que vous suivez joue : son score sous les onglets
 Titles you're not interested in	Titres qui ne vous intéressent pas
 None	Aucun
 Show them again	Les réafficher
@@ -251,7 +249,6 @@ Weather	Météo
 Top bar, next to the settings button	Barre du haut, à côté du bouton des réglages
 Temperature	Température
 Temperature + sky	Température + ciel
-Temperature + city	Température + ville
 Everything	Tout
 Weather city	Ville de la météo
 Fahrenheit	Fahrenheit
@@ -1310,7 +1307,6 @@ Sport fan	Fan de sport
 Fast	Rapide
 Trailers don't play by themselves	Les bandes-annonces ne se lancent pas seules
 No suggestions, automatic rows or At a glance	Pas de suggestions, de rangées automatiques ni En un coup d'œil
-No match ticker or Sport tab	Pas de bandeau des matchs ni d'onglet Sport
 No titles above your apps	Pas de titres au-dessus de vos applis
 Trailers play by themselves, with sound in the open card	Les bandes-annonces se lancent seules, avec le son dans la carte ouverte
 Posters open up as you rest on them	Les affiches s'ouvrent quand vous vous y arrêtez
@@ -1531,8 +1527,6 @@ Show the code	Afficher le code
 Your guest Wi-Fi's QR code	Le QR code de votre Wi-Fi invité
 %s on Home: sensors, doors, locks, climate, people…	%s sur l'Accueil : capteurs, portes, serrures, climat, personnes…
 %s removed	%s : retiré
-Hide the top bar	Masquer la barre du haut
-As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Comme sur Apple TV : les onglets, l'horloge et les boutons s'effacent, et descendent quand vous montez vers eux. Retour, depuis une page, y mène d'abord
 Button names	Noms des boutons
 App tiles	Tuiles d'applis
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Vos applis sur l'Accueil avec un thème de verre. Verre : du vrai verre qui laisse voir l'image à travers chaque tuile, comme le dock du Glassio d'origine. Dépoli : la plaque dépolie du thème, comme le dossier Applis (plus légère pour une TV lente)
@@ -2300,3 +2294,18 @@ What you're told about what you follow	Ce qu'on vous dit de ce que vous suivez
 Shows you turned off	Émissions que vous avez coupées
 OK: alerts about them again	OK : alertes à leur sujet à nouveau
 Live matches on your channels	Matchs en direct sur vos chaînes
+Tabs while you're in the page	Onglets pendant que vous êtes dans la page
+Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back	Replier : seul le nom de la page reste. Masquer : ils disparaissent, avec l'horloge et les boutons, comme sur Apple TV. Garder : toujours là. Remonter ramène tout
+Fold	Replier
+Stay	Garder
+Page changes	Changements de page
+From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab	D'un onglet à l'autre. Glisser : les pages glissent du côté où vous allez. Fondre : l'une se fond dans la suivante. Ouvrir : la page grandit depuis son onglet
+Carry	Glisser
+Dissolve	Fondre
+Preview under the tabs	Aperçu sous les onglets
+Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it	Restez sur un onglet pour voir un élément de sa page : la dernière chaîne, le match en cours. Bas, puis OK, le lance
+Live match on the tabs	Match en direct sur les onglets
+A red dot on Sport while a team you follow plays	Un point rouge sur Sport pendant qu'une équipe suivie joue
+Last channel	Dernière chaîne
+Added last	Dernier ajout
+No Sport tab	Pas d'onglet Sport

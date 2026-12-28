@@ -169,8 +169,6 @@ Title page	Страница титула
 Recommendations	Рекомендации
 Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in	Популярное и трендовое из TMDB. Авто: когда не выполнен вход в Nuvio или Stremio
 Always	Всегда
-Live match ticker	Счёт матча в эфире
-A team you follow playing now: its score under the tabs	Команда, за которой вы следите, играет: её счёт под вкладками
 Titles you're not interested in	Неинтересные титулы
 None	Нет
 Show them again	Показать снова
@@ -251,7 +249,6 @@ Weather	Погода
 Top bar, next to the settings button	Верхняя панель, рядом с кнопкой настроек
 Temperature	Температура
 Temperature + sky	Температура + небо
-Temperature + city	Температура + город
 Everything	Всё
 Weather city	Город погоды
 Fahrenheit	Фаренгейт
@@ -1311,7 +1308,6 @@ Sport fan	Спорт
 Fast	Быстрый
 Trailers don't play by themselves	Трейлеры не включаются сами
 No suggestions, automatic rows or At a glance	Без рекомендаций, автоматических рядов и «Кратко»
-No match ticker or Sport tab	Без строки матчей и вкладки «Спорт»
 No titles above your apps	Без тайтлов над приложениями
 Trailers play by themselves, with sound in the open card	Трейлеры включаются сами, в открытой карточке со звуком
 Posters open up as you rest on them	Постеры раскрываются, когда вы на них задерживаетесь
@@ -1532,8 +1528,6 @@ Show the code	Показать код
 Your guest Wi-Fi's QR code	QR-код вашего гостевого Wi-Fi
 %s on Home: sensors, doors, locks, climate, people…	На главной: %s — датчики, двери, замки, климат, люди…
 %s removed	%s: удалено
-Hide the top bar	Скрывать верхнюю панель
-As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Как на Apple TV: вкладки, часы и кнопки не мешают и опускаются, когда вы поднимаетесь к ним. «Назад» на странице сначала ведёт к ним
 Button names	Названия кнопок
 App tiles	Плитки приложений
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Ваши приложения на главной со стеклянной темой. Стекло: живое стекло, картинка видна сквозь каждую плитку, как в доке первого Glassio. Матовое: матовая пластина темы, как в папке приложений (легче для медленного ТВ)
@@ -2301,3 +2295,18 @@ What you're told about what you follow	О чём сообщать из того,
 Shows you turned off	Отключённые вами передачи
 OK: alerts about them again	OK: снова сообщать о них
 Live matches on your channels	Прямые матчи на ваших каналах
+Tabs while you're in the page	Вкладки, пока вы на странице
+Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back	Свернуть: остаётся только название страницы. Скрыть: исчезают вместе с часами и кнопками, как на Apple TV. Оставить: всегда на месте. Вверх возвращает всё
+Fold	Свернуть
+Stay	Оставить
+Page changes	Смена страниц
+From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab	С одной вкладки на другую. Сдвиг: страницы скользят в вашу сторону. Растворение: одна переходит в другую. Раскрытие: страница вырастает из своей вкладки
+Carry	Сдвиг
+Dissolve	Растворение
+Preview under the tabs	Просмотр под вкладками
+Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it	Задержитесь на вкладке, чтобы увидеть что-то с её страницы: последний канал, идущий матч. Вниз, затем OK — смотреть
+Live match on the tabs	Матч в эфире на вкладках
+A red dot on Sport while a team you follow plays	Красная точка на «Спорте», пока играет ваша команда
+Last channel	Последний канал
+Added last	Добавлено последним
+No Sport tab	Без вкладки «Спорт»

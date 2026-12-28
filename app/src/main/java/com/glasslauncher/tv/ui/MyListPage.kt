@@ -475,7 +475,7 @@ private fun Stage(next: List<NextUp>, selected: NextUp?, row: ListEntry, now: Lo
     val at = if (shown?.item?.key == selected?.item?.key) selected else shown
     val art = at?.item?.let { h -> h.background.takeIf { it.isNotBlank() && it != h.poster } }.orEmpty()
     Box(Modifier.fillMaxSize()) {
-        Crossfade(art, animationSpec = tween(if (still) 0 else 420), label = "listStage") { a -> if (a.isNotEmpty()) Art(a, 1920, 1080) }
+        Crossfade(art, Modifier.lagging(), animationSpec = tween(if (still) 0 else 420), label = "listStage") { a -> if (a.isNotEmpty()) Art(a, 1920, 1080) }
         // Dark at the left, where the words are, at the top, for the tabs, and at the foot, where the row is.
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.76f), 0.4f to Color.Black.copy(alpha = 0.52f), 0.74f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.44f to Color.Transparent, 0.8f to Color.Black.copy(alpha = 0.66f), 1f to Color.Black.copy(alpha = 0.86f))))

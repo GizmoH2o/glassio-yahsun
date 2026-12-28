@@ -36,7 +36,7 @@ object SettingsPages {
     val PAGES = listOf(
         Page("Look", "M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 11h.01M11 7.5h.01M15.5 8.5h.01", Preview.HOME, listOf(
             One(MENU, "Theme"), One(HOME, "Accent colour"), One(HOME, "Text size"), One(LOOK, "Light and dark"), One(HOME, "Motion"), One(LOOK, "High contrast"), One(LOOK, "Language"),
-            Group("Clock and weather", listOf("Show clock", "24-hour clock", "Weather", "Weather city", "Fahrenheit", "Hide the top bar"), listOf(GLASS, LOOK), preview = Preview.HOME),
+            Group("Clock and weather", listOf("Show clock", "24-hour clock", "Weather", "Weather city", "Fahrenheit"), listOf(GLASS, LOOK), preview = Preview.HOME),
             Group("More look settings", listOf("Presets", "Reduce motion", "Night mode", "Navigation sounds", "Glass blur", "Poster tilt", "Dialog style"), listOf(HOME, LOOK, MY_LIST, GLASS), preview = Preview.HOME),
         )),
         Page("Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z", Preview.HOME, listOf(
@@ -47,7 +47,7 @@ object SettingsPages {
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
             Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
-            Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "Weather in Control Center")),
+            Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "Tabs while you're in the page", "Page changes", "Preview under the tabs")),
             Group("Search", listOf("Search everything", "Mood and time filters", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
         )),
         Page("Live TV", "M4 7h16v12H4zM8 3l4 4 4-4", Preview.PLAYER, listOf(
@@ -112,7 +112,7 @@ object SettingsPages {
             "Look" to listOf("Accent colour", "Text size", "Motion"),
             "More look settings" to listOf("Presets", "Follow the TV's animation speed", "Slow zoom"),
             "Rows on Home" to listOf("My List on Home", "Today page", "Open Today in the morning", "Airing this week", "Movies in your library", "Series in your library", "Home rows",
-                "Collections", "Your collections", "For You", "Live TV on Home", "Automatic rows", "Live match ticker"),
+                "Collections", "Your collections", "For You", "Live TV on Home", "Automatic rows"),
             "Big picture" to listOf("Big picture follows the selection", "The big picture:", "Big picture shows", "Changing title", "Going down the page", "Because you watched", "Seasonal picks first",
                 "Recommendations", "Titles you're not interested in", "Auto-play", "Title time", "Slide transition", "Title style", "Logo / title size", "Synopsis lines", "Titles per catalog",
                 "Total titles", "Shuffle all catalogs", "Synopsis language", "Artwork", "Reset pictures picked per title", "Reload titles now"),
@@ -140,14 +140,14 @@ object SettingsPages {
             "Player" to listOf("Keep the channel playing"),
         )),
         GLASS to Src("Clock and weather", to(
-            "Clock and weather" to listOf("Show clock", "24-hour clock", "Show date", "Clock position", "Weather", "Weather city", "Fahrenheit", "Hide the top bar", "Button names"),
+            "Clock and weather" to listOf("Show clock", "24-hour clock", "Show date", "Clock position", "Weather", "Weather city", "Fahrenheit", "Button names"),
             "More look settings" to listOf("Corner radius", "Glass blur", "Glass brightness"),
             "Apps and icons" to listOf("App tiles", "Colour on focus", "Selected icon plate", "Bounce at the edges", "Lift selected icon", "Show phone apps too", "Inputs in their own row"),
         )),
         APPS to Src("Apps and icons"),
         MENU to Src("Tabs and Control Center", to(
             "Look" to listOf("Theme"),
-            "Tabs and Control Center" to listOf("Live TV tab and Following", "My List tab", "Weather in Control Center"),
+            "Tabs and Control Center" to listOf("Live TV tab and Following", "My List tab", "Tabs while you're in the page", "Page changes", "Preview under the tabs", "Live match on the tabs", "Weather in Control Center"),
             "Sport page and tabs" to listOf("Following tab", "Sport page", "Sport tab", "On now first on Following"),
             "Search" to listOf("Search everything", "Mood and time filters"),
         )),
@@ -265,7 +265,7 @@ object Presets {
     val ALL = listOf(
         APPLE,
         Preset("Simple", "A calm Home: your lists, what's on and your apps",
-            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No match ticker or Sport tab", "No titles above your apps")) { s ->
+            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No Sport tab", "No titles above your apps")) { s ->
             s.trailerMode = "off"; s.cardTrailerSec = 0
             s.homeForYou = false; s.homeAuto = false; s.widgetsRow = false; s.heroBecause = false
             s.homeTicker = false; s.sportTab = false; s.topShelf = false

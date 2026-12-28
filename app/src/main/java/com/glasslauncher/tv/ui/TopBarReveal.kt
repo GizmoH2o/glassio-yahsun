@@ -10,13 +10,23 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 
 /**
- * The top bar (the tabs, the clock, the weather and the buttons) as on Apple TV: out of the way while you're in the
- * page, it comes down when you go up to it and goes again as you go down. Back from a page's content goes up to it
- * first. Settings › Home › Hide the top bar. Pure.
+ * The top bar (the tabs, the clock, the weather and the buttons) while you're in the page (Settings › Home › Tabs and Control
+ * Center › Going down the page): "fold" closes the tabs to the page's own name and takes the rest away, "hide" takes it all away
+ * as on Apple TV, "stay" leaves it. It's all there again when you go up to it; unless it stays, Back from a page's content goes
+ * up to it first. Pure.
  */
 object TopBarRules {
-    fun shown(hide: Boolean, barFocused: Boolean): Boolean = !hide || barFocused
-    fun backToBar(hide: Boolean, barFocused: Boolean): Boolean = hide && !barFocused
+    const val FOLD = "fold"
+    const val HIDE = "hide"
+    const val STAY = "stay"
+    /** The whole bar. */
+    fun shown(mode: String, barFocused: Boolean): Boolean = mode == STAY || barFocused
+    /** The tabs, whole or folded. */
+    fun tabs(mode: String, barFocused: Boolean): Boolean = mode != HIDE || barFocused
+    fun folded(mode: String, barFocused: Boolean): Boolean = mode != STAY && mode != HIDE && !barFocused
+    fun backToBar(mode: String, barFocused: Boolean): Boolean = mode != STAY && !barFocused
+    /** How it was set before Fold: hidden, or not. */
+    fun from(autoHide: Boolean): String = if (autoHide) FOLD else STAY
 }
 
 /** In and out as Apple TV's tab bar: down from above as it fades in, back up as it fades out (a fade only with Reduce motion). */

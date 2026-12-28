@@ -177,7 +177,7 @@ internal fun PartBar(part: Float, s: Float, modifier: Modifier) {
 /** A soft shadow at rest too; the selected card's own is deeper. */
 private fun Modifier.restShadow(focused: Boolean): Modifier = drawBehind { if (!focused) drawCardShadow(0.36f) }
 
-/** A wide card: the title's picture, its line at the foot ([dot]: on now; [part]: how far in, before the words). */
+/** A wide card: the title's picture, its line at the foot, its logo when that's its name ([dot]: on now; [part]: how far in, before the words). */
 @Composable
 internal fun WideTitle(h: HeroItem, line: String, dot: Boolean, part: Float, s: Float, modifier: Modifier, onFocused: () -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -191,12 +191,13 @@ internal fun WideTitle(h: HeroItem, line: String, dot: Boolean, part: Float, s: 
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp), verticalAlignment = Alignment.CenterVertically) {
             if (dot) Box(Modifier.padding(end = (6 * s).dp).size((6.5f * s).dp).clip(CircleShape).background(Color(0xFFFF453A)))
             if (part >= 0f) PartBar(part, s, Modifier.padding(end = (6 * s).dp).width((38 * s).dp))
-            RawText(line, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            val words = @Composable { RawText(line, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Box(Modifier.weight(1f)) { if (line == h.name) CardLogo(h, if (part >= 0f) 96f else 118f, 34f, s, Alignment.BottomStart, text = words) else words() }
         }
     }
 }
 
-/** A poster; its name and facts under it while it's selected ([titles]: always), their room kept so nothing moves. */
+/** A poster; its logo (its name without one) and facts under it while it's selected ([titles]: always), their room kept so nothing moves. */
 @Composable
 internal fun ListPoster(h: HeroItem, s: Float, titles: Boolean, modifier: Modifier, outer: Modifier = Modifier, onFocused: () -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -217,8 +218,10 @@ internal fun ListPoster(h: HeroItem, s: Float, titles: Boolean, modifier: Modifi
         // (A little wider than the poster, as the selected one is.)
         val a = if (focused) 1f else if (titles) 0.7f else 0f
         Column(Modifier.padding(top = (15 * s).dp).graphicsLayer { alpha = a }.wrapContentWidth(unbounded = true).width(((ListSize.POSTER + 14) * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            RawText(h.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RawText(posterFacts(h).ifEmpty { " " }, color = th.ink.copy(alpha = 0.76f), fontSize = (12 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (1 * s).dp))
+            val name = @Composable { RawText(h.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            // (On a light page a logo would have to be all black, and this small it's no longer read.)
+            if (th.light) name() else CardLogo(h, ListSize.POSTER, 26f, s, Alignment.Center, text = name)
+            RawText(posterFacts(h).ifEmpty { " " }, color = th.ink.copy(alpha = 0.76f), fontSize = (12 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (4 * s).dp))
         }
     }
 }

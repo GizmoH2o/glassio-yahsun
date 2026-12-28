@@ -340,7 +340,7 @@ class Settings(private val ctx: Context) {
     /** Once, as the top bar became Apple TV's (out of the way until you go up to it): on for everyone. */
     fun migrateTopBar() {
         if (b("topBarAppleV1", false)) return
-        topAutoHide = true
+        putB("topAutoHide", true)
         putB("topBarAppleV1", true)
     }
 
@@ -417,7 +417,12 @@ class Settings(private val ctx: Context) {
     var dotsAutoHide: Boolean get() = b("dotsAutoHide", true); set(v) = putB("dotsAutoHide", v)
 
     // ---- Clock / dock look
-    var topAutoHide: Boolean get() = b("topAutoHide", true); set(v) = putB("topAutoHide", v)
+    /** The top bar while you're in the page: "fold" | "hide" | "stay" (TopBarRules). Before it, only hidden or not (topAutoHide). */
+    var topBar: String get() = s("topBar", com.glasslauncher.tv.ui.TopBarRules.from(b("topAutoHide", true))); set(v) = putS("topBar", v)
+    /** From one tab's page to another's: "carry" | "dissolve" | "open" (TabMotion). */
+    var tabMotion: String get() = s("tabMotion", "carry"); set(v) = putS("tabMotion", v)
+    /** Resting on a tab shows one thing from its page under it (TabRest). */
+    var tabRest: Boolean get() = b("tabRest", true); set(v) = putB("tabRest", v)
     /** The top bar's round buttons say what they are (Alerts, Menu…) under them while selected. */
     var topNames: Boolean get() = b("topNames", true); set(v) = putB("topNames", v)
     var topHideSec: Int get() = i("topHideSec", 2); set(v) = putI("topHideSec", v.coerceIn(2, 30))
@@ -482,7 +487,7 @@ class Settings(private val ctx: Context) {
     /** Test only: the month the season picks go by (0: this month). */
     var seasonMonth: Int get() = i("seasonMonth", 0); set(v) = putI("seasonMonth", v)
     /** A muted trailer behind the big picture after a few seconds on a title (YouTube, through Cinemeta). */
-    /** A followed team's match on now, as a ticker in Home's top bar. */
+    /** A followed team's match on now: a red dot on the Sport tab. */
     var homeTicker: Boolean get() = b("homeTicker", true); set(v) = putB("homeTicker", v)
     /**
      * Home's widgets row, under the apps: the weather's next days, the next calendar events (iCal links: Google
@@ -750,7 +755,8 @@ class Settings(private val ctx: Context) {
     /** package name of the selected icon pack, "" = none */
     var iconPack: String get() = s("iconPack", ""); set(v) = putS("iconPack", v)
     /** Weather in the top bar: off | temp | condition | city | all */
-    var weatherMode: String get() = s("weatherMode", "off"); set(v) = putS("weatherMode", v)
+    /** "off" | "temp" | "condition" (the sky too). The town was in it once ("city", "all"): not any more, the top bar keeps to what changes. */
+    var weatherMode: String get() = when (val m = s("weatherMode", "off")) { "city" -> "temp"; "all" -> "condition"; else -> m }; set(v) = putS("weatherMode", v)
     var weatherCity: String get() = s("weatherCity", "Baghdad"); set(v) = putS("weatherCity", v.trim())
     var weatherF: Boolean get() = b("weatherF", false); set(v) = putB("weatherF", v)
     var showDate: Boolean get() = b("showDate", false); set(v) = putB("showDate", v)

@@ -547,7 +547,6 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Live TV opens on", "The list the Live TV page shows first",
                     { LiveTabs.KEYS.firstOrNull { it.first == st.livePageTab }?.second ?: LiveTabs.RECENT },
                     { st.livePageTab = cycle(LiveTabs.KEYS.map { it.first }, st.livePageTab, it) }, { LiveTabs.KEYS.map { it.second } }),
-                Toggle("Live match ticker", "A team you follow playing now: its score under the tabs", { st.homeTicker }, { st.homeTicker = it }),
                 Act("Titles you're not interested in", if (st.heroHidden.isEmpty()) "None" else "${st.heroHidden.size} kept off the big picture", if (st.heroHidden.isEmpty()) "" else "Show them again") {
                     if (st.heroHidden.isNotEmpty()) { st.heroHidden = emptyList(); toast(ctx, "They're back on the big picture") }
                 },
@@ -688,13 +687,12 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Clock position", "", { if (st.clockPos == "right") "Right, by Settings" else "Left, like Apple TV" },
                     { st.clockPos = cycle(listOf("left", "right"), st.clockPos, it) }, { listOf("Left, like Apple TV", "Right, by Settings") }),
                 Adjust("Weather", "Top bar, next to the settings button", {
-                    when (st.weatherMode) { "off" -> "Off"; "temp" -> "Temperature"; "condition" -> "Temperature + sky"; "city" -> "Temperature + city"; else -> "Everything" }
-                }, { st.weatherMode = cycle(listOf("all", "condition", "city", "temp", "off"), st.weatherMode, it); app.weather.reload() }, { listOf("Everything", "Temperature + sky", "Temperature + city", "Temperature", "Off") }),
+                    when (st.weatherMode) { "off" -> "Off"; "temp" -> "Temperature"; else -> "Temperature + sky" }
+                }, { st.weatherMode = cycle(listOf("condition", "temp", "off"), st.weatherMode, it); app.weather.reload() }, { listOf("Temperature + sky", "Temperature", "Off") }),
                 Act("Weather city", st.weatherCity + weatherFound.takeIf { it.isNotBlank() }?.let { "  →  $it" }.orEmpty(), "Change") {
                     dialog = TextEntry("Weather city", st.weatherCity, "Baghdad") { st.weatherCity = it; app.weather.reload() }
                 },
                 Toggle("Fahrenheit", "", { st.weatherF }, { st.weatherF = it }),
-                Toggle("Hide the top bar", "As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first", { st.topAutoHide }, { st.topAutoHide = it }),
                 Toggle("Button names", "The round buttons at the top right say what they are (Alerts, Control Center) while selected", { st.topNames }, { st.topNames = it }),
                 Adjust("Corner radius", "The Apps folder and its tiles (0 = square)", { "${st.cornerRadius}" }, { st.cornerRadius += it * 2 }),
                 Adjust("Glass blur", "0 turns blur off", { "${st.blurRadius}" }, { st.blurRadius += it * 4 }),
@@ -756,6 +754,14 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
                 Toggle("On now first on Following", "Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.", { st.followSoonest }, { st.followSoonest = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
+                Adjust("Tabs while you're in the page", "Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back",
+                    { when (st.topBar) { "hide" -> "Hide"; "stay" -> "Stay"; else -> "Fold" } },
+                    { st.topBar = cycle(listOf("fold", "hide", "stay"), st.topBar, it) }, { listOf("Fold", "Hide", "Stay") }),
+                Adjust("Page changes", "From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab",
+                    { when (st.tabMotion) { "dissolve" -> "Dissolve"; "open" -> "Open"; else -> "Carry" } },
+                    { st.tabMotion = cycle(listOf("carry", "dissolve", "open"), st.tabMotion, it) }, { listOf("Carry", "Dissolve", "Open") }),
+                Toggle("Preview under the tabs", "Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it", { st.tabRest }, { st.tabRest = it }),
+                Toggle("Live match on the tabs", "A red dot on Sport while a team you follow plays", { st.homeTicker }, { st.homeTicker = it }),
                 Note("Control Center"),
                 Toggle("Weather in Control Center", "At its top. Off: the date (the weather's city is under Look › Clock and weather)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
                 // Its tiles, one by one: All settings and Who's watching always show.

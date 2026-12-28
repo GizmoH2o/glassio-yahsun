@@ -169,8 +169,6 @@ Title page	Titelseite
 Recommendations	Empfehlungen
 Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in	Angesagte und beliebte Titel von TMDB. Auto: ohne angemeldetes Nuvio- oder Stremio-Konto
 Always	Immer
-Live match ticker	Live-Spielstand
-A team you follow playing now: its score under the tabs	Ein Team, dem du folgst, spielt gerade: sein Spielstand unter den Tabs
 Titles you're not interested in	Titel ohne Interesse
 None	Keine
 Show them again	Wieder zeigen
@@ -251,7 +249,6 @@ Weather	Wetter
 Top bar, next to the settings button	Obere Leiste, neben der Einstellungstaste
 Temperature	Temperatur
 Temperature + sky	Temperatur + Himmel
-Temperature + city	Temperatur + Stadt
 Everything	Alles
 Weather city	Wetterstadt
 Fahrenheit	Fahrenheit
@@ -1311,7 +1308,6 @@ Sport fan	Sportfan
 Fast	Schnell
 Trailers don't play by themselves	Trailer starten nicht von selbst
 No suggestions, automatic rows or At a glance	Keine Vorschläge, automatischen Reihen oder Auf einen Blick
-No match ticker or Sport tab	Kein Spielticker, kein Tab für Sport
 No titles above your apps	Keine Titel über deinen Apps
 Trailers play by themselves, with sound in the open card	Trailer starten von selbst, mit Ton in der offenen Karte
 Posters open up as you rest on them	Poster öffnen sich, wenn du darauf verweilst
@@ -1532,8 +1528,6 @@ Show the code	Code zeigen
 Your guest Wi-Fi's QR code	Der QR-Code deines Gäste-WLANs
 %s on Home: sensors, doors, locks, climate, people…	%s auf der Startseite: Sensoren, Türen, Schlösser, Klima, Personen…
 %s removed	%s entfernt
-Hide the top bar	Obere Leiste ausblenden
-As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Wie auf Apple TV: Tabs, Uhr und Tasten bleiben verborgen und kommen herunter, wenn du nach oben gehst. Zurück führt auf einer Seite zuerst zu ihnen
 Button names	Namen der Tasten
 App tiles	App-Kacheln
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Deine Apps auf der Startseite mit einem Glasdesign. Glas: echtes Glas, das Bild scheint durch jede Kachel, wie im Dock des ursprünglichen Glassio. Milchglas: die matte Fläche des Designs, wie im App-Ordner (leichter für langsame Fernseher)
@@ -2301,3 +2295,18 @@ What you're told about what you follow	Was du über das erfährst, dem du folgst
 Shows you turned off	Sendungen, die du abgestellt hast
 OK: alerts about them again	OK: wieder Hinweise dazu
 Live matches on your channels	Live-Spiele auf deinen Sendern
+Tabs while you're in the page	Tabs, während du auf der Seite bist
+Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back	Einklappen: nur der Name der Seite bleibt. Ausblenden: sie verschwinden samt Uhr und Tasten, wie auf Apple TV. Bleiben: immer da. Nach oben holt alles zurück
+Fold	Einklappen
+Stay	Bleiben
+Page changes	Seitenwechsel
+From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab	Von einem Tab zum anderen. Mitnehmen: die Seiten gleiten in deine Richtung. Überblenden: eine geht in die nächste über. Öffnen: die Seite wächst aus ihrem Tab
+Carry	Mitnehmen
+Dissolve	Überblenden
+Preview under the tabs	Vorschau unter den Tabs
+Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it	Bleib auf einem Tab, um etwas von seiner Seite zu sehen: den letzten Sender, das laufende Spiel. Runter, dann OK spielt es ab
+Live match on the tabs	Live-Spiel auf den Tabs
+A red dot on Sport while a team you follow plays	Ein roter Punkt auf Sport, während ein Team spielt, dem du folgst
+Last channel	Letzter Sender
+Added last	Zuletzt hinzugefügt
+No Sport tab	Kein Sport-Tab

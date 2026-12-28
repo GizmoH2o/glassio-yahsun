@@ -169,8 +169,6 @@ Title page	Pagina del titolo
 Recommendations	Consigli
 Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in	Titoli di tendenza e popolari da TMDB. Auto: senza account Nuvio o Stremio collegato
 Always	Sempre
-Live match ticker	Striscia delle partite in diretta
-A team you follow playing now: its score under the tabs	Una squadra che segui sta giocando: il punteggio sotto le schede
 Titles you're not interested in	Titoli che non ti interessano
 None	Nessuno
 Show them again	Mostrali di nuovo
@@ -251,7 +249,6 @@ Weather	Meteo
 Top bar, next to the settings button	Barra in alto, accanto al pulsante impostazioni
 Temperature	Temperatura
 Temperature + sky	Temperatura + cielo
-Temperature + city	Temperatura + città
 Everything	Tutto
 Weather city	Città del meteo
 Fahrenheit	Fahrenheit
@@ -1310,7 +1307,6 @@ Sport fan	Tifoso
 Fast	Veloce
 Trailers don't play by themselves	I trailer non partono da soli
 No suggestions, automatic rows or At a glance	Niente suggerimenti, file automatiche o A colpo d'occhio
-No match ticker or Sport tab	Niente partite in scorrimento né scheda Sport
 No titles above your apps	Nessun titolo sopra le app
 Trailers play by themselves, with sound in the open card	I trailer partono da soli, con l'audio nella scheda aperta
 Posters open up as you rest on them	Le locandine si aprono quando ti ci fermi
@@ -1531,8 +1527,6 @@ Show the code	Mostra il codice
 Your guest Wi-Fi's QR code	Il codice QR del tuo Wi-Fi ospiti
 %s on Home: sensors, doors, locks, climate, people…	%s nella Home: sensori, porte, serrature, clima, persone…
 %s removed	%s: rimosso
-Hide the top bar	Nascondi la barra in alto
-As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Come su Apple TV: schede, orologio e pulsanti restano nascosti e scendono quando sali verso di loro. Indietro, da una pagina, porta prima lì
 Button names	Nomi dei pulsanti
 App tiles	Riquadri delle app
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Le tue app nella Home con un tema di vetro. Vetro: vetro vivo con l'immagine che traspare da ogni riquadro, come il dock del Glassio originale. Satinato: la lastra satinata del tema, come la cartella App (più leggera per una TV lenta)
@@ -2300,3 +2294,18 @@ What you're told about what you follow	Cosa ti viene detto di ciò che segui
 Shows you turned off	Programmi che hai disattivato
 OK: alerts about them again	OK: di nuovo avvisi su di loro
 Live matches on your channels	Partite in diretta sui tuoi canali
+Tabs while you're in the page	Schede mentre sei nella pagina
+Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back	Ripiega: resta solo il nome della pagina. Nascondi: spariscono, con l'orologio e i pulsanti, come su Apple TV. Mantieni: sempre lì. Salendo torna tutto
+Fold	Ripiega
+Stay	Mantieni
+Page changes	Cambi di pagina
+From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab	Da una scheda all'altra. Scorri: le pagine scivolano verso dove vai. Dissolvi: una sfuma nell'altra. Apri: la pagina cresce dalla sua scheda
+Carry	Scorri
+Dissolve	Dissolvi
+Preview under the tabs	Anteprima sotto le schede
+Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it	Resta su una scheda per vedere qualcosa della sua pagina: l'ultimo canale, la partita in corso. Giù, poi OK, la avvia
+Live match on the tabs	Partita in diretta sulle schede
+A red dot on Sport while a team you follow plays	Un punto rosso su Sport mentre gioca una squadra che segui
+Last channel	Ultimo canale
+Added last	Aggiunto per ultimo
+No Sport tab	Nessuna scheda Sport

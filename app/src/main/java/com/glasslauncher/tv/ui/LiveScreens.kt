@@ -345,7 +345,7 @@ private fun LiveStageGround(a: LiveHome.Airing?, s: Float, now: Long) {
     LaunchedEffect(next) { if (shown != null && next != shown) delay(260); shown = next }
     val onNow = a?.onNow(now) == true
     Box(Modifier.fillMaxWidth().height((430 * s).dp)) {
-        androidx.compose.animation.Crossfade(shown, animationSpec = tween(if (still) 0 else 420), label = "liveStage") { g ->
+        androidx.compose.animation.Crossfade(shown, Modifier.lagging(), animationSpec = tween(if (still) 0 else 420), label = "liveStage") { g ->
             when {
                 g == null -> {}
                 g.match != null -> StageMatch(g.match, s, onNow && next == g)

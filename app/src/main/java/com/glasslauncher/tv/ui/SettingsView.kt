@@ -405,7 +405,7 @@ private fun HomePreview(app: GlassApp, s: Float) {
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
     }
     val now = remember { System.currentTimeMillis() }
-    if (!st.topAutoHide) Row(Modifier.fillMaxWidth().padding((12 * s).dp), horizontalArrangement = if (st.clockPos == "right") Arrangement.End else Arrangement.Start) {
+    if (st.topBar == TopBarRules.STAY) Row(Modifier.fillMaxWidth().padding((12 * s).dp), horizontalArrangement = if (st.clockPos == "right") Arrangement.End else Arrangement.Start) {
         Column(horizontalAlignment = if (st.clockPos == "right") Alignment.End else Alignment.Start) {
             val sky = weather?.takeIf { st.weatherMode != "off" }?.let { w -> if (st.weatherF) "${Math.round(w.tempC * 9 / 5 + 32)}°" else "${Math.round(w.tempC)}°" }
             st.clock24h

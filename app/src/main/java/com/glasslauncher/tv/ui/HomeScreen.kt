@@ -800,7 +800,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // Still painted it cost a weak TV's graphics chip about 7 ms every frame, for nothing seen (30 fps instead of 60).
             val tabOver = screen == Screen.Library || screen == Screen.LiveTv || screen == Screen.Following || screen == Screen.Search
             var backdropCovered by remember { mutableStateOf(false) }
-            LaunchedEffect(tabOver) { if (tabOver) { delay(700); backdropCovered = true } else backdropCovered = false }
+            LaunchedEffect(tabOver) { if (tabOver) { delay(1700); backdropCovered = true } else backdropCovered = false }
             val kidsOwnHome = settings.kidsMode && settings.kidsHome
             // Prime Video's motion: Home goes out in 200 ms, its picture too (all but the title's name, TitleFlight), and
             // comes back after the page has gone (200 ms), in 400 ms. No sinking back.
@@ -808,26 +808,54 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             // Home's bar, back from a tab: there at once (the tab page's went at once). Read as the screen changes.
             val lastScreenSeen = remember { arrayOf(screen) }
             val homeBarSolid = remember { booleanArrayOf(false) }
-            if (lastScreenSeen[0] != screen) { homeBarSolid[0] = screen == Screen.Home && screenIsTab(lastScreenSeen[0]); lastScreenSeen[0] = screen }
-            val homeIn = screen == Screen.Home && !folderOpen
+            /** The screen before this one. */
+            val screenBefore = remember { arrayOf(screen) }
+            if (lastScreenSeen[0] != screen) { homeBarSolid[0] = screen == Screen.Home && screenIsTab(lastScreenSeen[0]); screenBefore[0] = lastScreenSeen[0]; lastScreenSeen[0] = screen }
+            // Between Home and a tab, both ways, Home moves as the tabs' pages do (TabMotion); to anything else as below.
+            val tabWay = if (motionOff) TabMotion.STILL else settings.tabMotion
+            val viaTab = homeBarSolid[0] || screenIsTab(screen) && screenBefore[0] == Screen.Home
+            val homeIn = screen == Screen.Home && !folderOpen || viaTab && screen != Screen.Home && TabMotion.over(tabWay) && !TabMotion.covered.value
+            val homeMs = animateAtOwnSpeed(if (homeIn) TabMotion.inMs(tabWay).toFloat() else 0f,
+                if (homeIn) tween(TabMotion.inMs(tabWay), delayMillis = if (tabWay == TabMotion.CARRY) TabMotion.OUT_MS else 0, easing = androidx.compose.animation.core.LinearEasing)
+                else tween(if (tabWay == TabMotion.CARRY) TabMotion.OUT_MS else 0, easing = androidx.compose.animation.core.LinearEasing), settings.homeTvSpeed)
+            /** How far Home is from its place (px, ×[k] of what its words move): out to the left, where it is among the tabs, or below. */
+            fun homeShift(k: Float): androidx.compose.ui.geometry.Offset = if (!viaTab) androidx.compose.ui.geometry.Offset.Zero else {
+                val a = TabMotion.awayIn(tabWay, homeMs.value) * k * s * density.density
+                when (tabWay) { TabMotion.CARRY -> androidx.compose.ui.geometry.Offset(-a * TabMotion.SLIDE, 0f); TabMotion.DISSOLVE -> androidx.compose.ui.geometry.Offset(0f, a * TabMotion.RISE); else -> androidx.compose.ui.geometry.Offset.Zero }
+            }
             val homeAlphaState = animateAtOwnSpeed(if (homeIn) 1f else 0f,
-                if (!primeNav) tween(220, easing = Motion.EaseOut)
+                if (viaTab) when {
+                    !homeIn -> tween(if (TabMotion.over(tabWay)) 0 else TabMotion.OUT_MS, easing = androidx.compose.animation.core.LinearEasing)
+                    tabWay == TabMotion.CARRY -> tween(220, delayMillis = TabMotion.OUT_MS + 60, easing = androidx.compose.animation.core.LinearEasing)
+                    else -> tween(if (tabWay == TabMotion.DISSOLVE) 420 else if (tabWay == TabMotion.OPEN) 0 else Motion.PLAIN_MS, easing = androidx.compose.animation.core.LinearEasing)
+                }
+                else if (!primeNav) tween(220, easing = Motion.EaseOut)
                 else if (homeIn) tween(PrimePage.HOME_IN_MS, delayMillis = PrimePage.OUT_MS, easing = androidx.compose.animation.core.LinearEasing)
                 else tween(PrimePage.OUT_MS, easing = PrimePage.OutEasing), settings.homeTvSpeed)
+            // Its picture stays a little longer, dimmed, until the tab's page is there to take its place.
+            val homePictureState = animateAtOwnSpeed(if (homeIn) 1f else if (viaTab && tabWay == TabMotion.CARRY && !TabMotion.ready.value) TabMotion.WAIT_PICTURE else 0f,
+                tween(if (homeIn) 220 else if (TabMotion.ready.value) 320 else TabMotion.OUT_MS, delayMillis = if (homeIn) TabMotion.OUT_MS + 60 else 0, easing = androidx.compose.animation.core.LinearEasing), settings.homeTvSpeed)
             val homeVisible by remember { androidx.compose.runtime.derivedStateOf { homeAlphaState.value > 0.001f } }
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                if (!viaTab) return@graphicsLayer
+                val o = homeShift(TabMotion.PICTURE_SLIDE / TabMotion.SLIDE)
+                if (tabWay == TabMotion.CARRY && o.x != 0f) { translationX = o.x; val k = 1f + 2f * kotlin.math.abs(o.x) / size.width.coerceAtLeast(1f); scaleX = k; scaleY = k }
+                if (tabWay == TabMotion.OPEN) growing(TabHandoff.places[Screen.Home], homeMs.value)
+            }) {
             if (!folderOpen && (screen != Screen.Title || primeNav && homeVisible) && !(tabOver && backdropCovered) && !kidsOwnHome && DebugHide.intValue and 1 == 0) PageBackdrop(prevBackdropS, shownBackdropS, slideDirS, mix, "fade", backdropSlide,
                 slowZoom = !motionOff && settings.slowZoom in setOf("hero", "both"),
                 lift = { if (onHome && settings.heroScroll == "away") pageOffset.floatValue else 0f }) {
-                (if (trailerDrawn) 1f - trailerShown.value else 1f) * (if (primeNav) homeAlphaState.value else 1f)
+                (if (trailerDrawn) 1f - trailerShown.value else 1f) * (if (viaTab && tabWay == TabMotion.CARRY) homePictureState.value else if (primeNav || viaTab) homeAlphaState.value else 1f)
+            }
             }
 
             // Kept under a title's page opened from Home (its row, its scroll stay as they were).
             if (homeVisible || (screen == Screen.Home && !folderOpen) || (screen == Screen.Title && titleFrom == Screen.Home)) Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     // (Prime Video's motion: the page and the bar each fade on their own, below.)
-                    alpha = (if (primeNav) 1f else homeAlphaState.value) * cineAlpha.value
+                    alpha = (if (primeNav || viaTab) 1f else homeAlphaState.value) * cineAlpha.value
                     // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion, nor Prime Video's).
-                    if (!motionOff && !primeNav) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
+                    if (!motionOff && !primeNav && !viaTab) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
                 }
                     .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !inboxOpen && !welcomeOn && !Handoff.cardOn.value && RowHere.open.value == null }
                     .onPreviewKeyEvent { ev ->
@@ -843,7 +871,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         }
                     }
             ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { if (primeNav) alpha = homeAlphaState.value }) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    if (primeNav || viaTab) alpha = homeAlphaState.value
+                    val o = homeShift(1f); translationX = o.x; translationY = o.y
+                    if (viaTab && tabWay == TabMotion.OPEN) growing(TabHandoff.places[Screen.Home], homeMs.value)
+                }) {
                 // A kids profile: its own Home (mockup 34); the grown-ups' way out is the profile menu, behind the PIN.
                 if (settings.kidsMode && settings.kidsHome) {
                     LaunchedEffect(Unit) { backdrop = null; trailer = null; trailerItem = null }
@@ -877,26 +909,30 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     onToday = { onScreen(Screen.Today) },
                 ) }
                 }
-                // Settings › Home › Hide the top bar: out of the way on Home until you go up to it, as on Apple TV.
-                val barShown = TopBarRules.shown(settings.topAutoHide, topBarFocused || tabFocused)
-                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).topBarReveal(barShown, s).graphicsLayer {
-                    // Prime Video's motion: between Home and a tab the bar stays (this one goes, the tab page's is there at
-                    // once, and back); elsewhere it goes and comes with Home.
-                    val bar = if (!primeNav) 1f else if (screenIsTab(screen)) 0f else if (homeBarSolid[0]) 1f else homeAlphaState.value
+                // What's left of the bar while you're down in the page: Settings › Home › Tabs and Control Center (TopBarRules).
+                // (Just back from a tab, all of the bar until the selection has gone down into the page: it folds once, not open and shut again.)
+                var held by remember(screen) { mutableStateOf(homeBarSolid[0]) }
+                LaunchedEffect(screen) { if (held) { kotlinx.coroutines.withTimeoutOrNull(1_500) { androidx.compose.runtime.snapshotFlow { onHero }.first { it } }; held = false } }
+                val barFocused = topBarFocused || tabFocused || held
+                val barShown = TopBarRules.shown(settings.topBar, barFocused)
+                if (DebugHide.intValue and 4 == 0) Box(Modifier.fillMaxWidth().align(Alignment.TopStart).graphicsLayer {
+                    // Between Home and a tab the bar stays (this one goes, the tab page's is there at once, and back);
+                    // elsewhere it goes and comes with Home.
+                    val bar = if (screenIsTab(screen)) 0f else if (!primeNav || homeBarSolid[0]) 1f else homeAlphaState.value
                     alpha = (1f - pageDown.floatValue) * bar
                 }) {
+                    Box(Modifier.fillMaxWidth().topBarReveal(barShown, s)) {
                     // So the clock, tabs and weather read on a bright picture too.
                     Box(Modifier.fillMaxWidth().height((64 * s).dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)))
                     CompositionLocalProvider(LocalTopNames provides settings.topNames) {
                     TopBar(app, s, gearReq, bellReq, modifier = Modifier.fillMaxWidth().onFocusChanged { topBarFocused = it.hasFocus },
                         onMine = { askPin { menuFromBar = true; menuOpen = true } }, keepShown = tabFocused, onInbox = { inboxOpen = true })
                     }
-                    TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (17 * s).dp),
+                    }
+                    TabBar(app, Screen.Home, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (TabLook.TOP * s).dp).topBarReveal(TopBarRules.tabs(settings.topBar, barFocused), s),
+                        folded = TopBarRules.folded(settings.topBar, barFocused), held = held,
                         // Down: back into the page where you were (Play), as on Apple TV, not whatever happens to be under the tab.
                         onFocus = { tabFocused = it }, onDown = { runCatching { heroFocus.requestFocus() } }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; if (to == Screen.Home) runCatching { heroFocus.requestFocus() } else onScreen(to) }
-                    // A followed team playing now: its score under the tabs, going with them as the page scrolls
-                    // (Settings › Home › Live match ticker).
-                    if (settings.homeTicker) MatchTicker(app, s, Modifier.align(Alignment.TopCenter).padding(top = (50 * s).dp))
                 }
             }
             // Cinematic: over the trailer, the title's logo at the top left and Play at the bottom left (as on its page).
@@ -964,15 +1000,17 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             val tabPageNow = if (screen == Screen.Title) titleFrom else screen
             val themeNow = LocalTheme.current
             val isTab = tabPageNow == Screen.Library || tabPageNow == Screen.LiveTv || tabPageNow == Screen.Following || tabPageNow == Screen.Search
-            // Prime Video's motion: one layer for all the tabs' pages, so the bar stays as the page under it changes (below).
+            // One layer for all the tabs' pages, so the bar stays as the page under it changes (below).
             val lastTab = remember { mutableStateOf(Screen.Library) }
             var pageBarFocused by remember { mutableStateOf(false) }
-            // (Arriving by the tabs, Prime Video's motion: shown from the start, as the bar you were on just was; it took
+            // (Arriving by the tabs: shown from the start, as the bar you were on just was; it took
             // its tab a moment later and slid in, the bar gone for a beat.)
             // (My List's shelves have a bar of their own in its place.)
-            val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused || primeNav && TabHandoff.barFocused) && !(tabPageNow == Screen.Library && MyListHere.deep.value)
+            val pageBarUp = pageBarFocused || TabHandoff.barFocused || TabHandoff.pending != null
+            val ownBar = tabPageNow == Screen.Library && MyListHere.deep.value
+            val pageBarShown = TopBarRules.shown(settings.topBar, pageBarUp) && !ownBar
             val backFromPage: () -> Unit = {
-                if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
+                if (TopBarRules.backToBar(settings.topBar, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
             }
             // The tabs' bar, and what scrolls up behind it: in the page's own colour, so nothing reads through them; Live TV's picture and My List's fade up into them under a soft shade, as Home's does.
             @Composable fun androidx.compose.foundation.layout.BoxScope.pageBar(tabPage: Screen) {
@@ -982,21 +1020,17 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     drawRect(if (tabPage == Screen.LiveTv || tabPage == Screen.Library || tabPage == Screen.Following && MatchdayTop.shown.value || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
                         else Brush.verticalGradient(0.72f to themeNow.bg, 1f to Color.Transparent))
                 })
-                TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
+                TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (TabLook.TOP * s).dp).topBarReveal(TopBarRules.tabs(settings.topBar, pageBarUp) && !ownBar, s),
+                    folded = TopBarRules.folded(settings.topBar, pageBarUp),
                     onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) }
             }
             if (isTab) lastTab.value = tabPageNow
             if (screen != Screen.Title) Handover.Cover(over = false, s)
-            PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
+            TabPages(if (isTab) tabPageNow else null, screen, screenBefore[0], tabWay, Modifier.themeGround()) { tabPage -> Box(
                 Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
             ) {
                 val onTop = screen != Screen.Title
                 // Live TV's picture runs up behind the tabs, and My List's; the others start under them.
-                // (Prime Video's motion: another tab's page fades out, then the new one in, under the bar.)
-                // (The page drawn is the one PrimePresence shows: the one before, until it has gone.)
-                @Composable fun tabBody(page: Screen, content: @Composable (Screen) -> Unit) =
-                    if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
-                tabBody(tabPage) { tabPage ->
                 Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv || tabPage == Screen.Library || tabPage == Screen.Following && settings.sportPage) 0.dp else (48 * s).dp)) {
                     if (tabPage == Screen.Library) Held { MyListPage(app, active = onTop, downAsk = tabDown, toTabs = tabFocus,
                         onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; SearchFilter.toChart.value = true; onScreen(Screen.Search) },
@@ -1006,13 +1040,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }
                     if (tabPage == Screen.Search) Held { SearchPage(app, s, searchQuery, active = onTop, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onTitle = openTitle) }
                 }
-                }
-                // What scrolls up goes behind the tabs: in the page's own colour, so nothing reads through them and the
-                // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
-                if (onTop && !primeNav) pageBar(tabPage)
             } }
-            // Prime Video's motion: the bar over the tabs' pages, not fading with them (there at once, from Home and back).
-            if (primeNav && isTab && screen != Screen.Title) Box(Modifier.fillMaxSize().focusProperties { canFocus = FollowHere.pages.isEmpty() }) { pageBar(lastTab.value) }
+            // The bar over the tabs' pages, not moving with them (there at once, from Home and back).
+            if (isTab && screen != Screen.Title) Box(Modifier.fillMaxSize().focusProperties { canFocus = FollowHere.pages.isEmpty() }) { pageBar(lastTab.value) }
             // Following's pages (a team's, choosing who to follow) over the tab they were opened on; they go with it.
             LaunchedEffect(screen) { FollowHere.leave() }
             FollowHost(app, motionOff)
@@ -1660,16 +1690,9 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
         onSuccess = { st ->
             val sz = st.painter.intrinsicSize
             if (sz.width > 0f && sz.height > 0f) ratio = sz.width / sz.height
-            if (!darkLogos.containsKey(item.logo)) runCatching {
-                val small = android.graphics.Bitmap.createScaledBitmap((st.result.image as coil3.BitmapImage).bitmap, 48, 24, false)
-                val px = IntArray(48 * 24)
-                small.getPixels(px, 0, 48, 0, 0, 48, 24)
-                logoEdges[item.logo] = logoEdge(px, 48)
-                darkLogos[item.logo] = logoIsDark(px)
-                dark = darkLogos[item.logo] == true
-                // An empty picture (a logo service's stand-in for one it hasn't got): the name instead.
-                if (logoIsEmpty(px)) { emptyLogos += item.logo; failed = true }
-            }
+            learnLogo(item.logo, st.result.image)
+            dark = darkLogos[item.logo] == true
+            if (item.logo in emptyLogos) failed = true
         },
         colorFilter = if (onLight) (if (dark) null else ColorFilter.tint(lightInk)) else if (dark) ColorFilter.tint(Color.White) else null,
         onError = { e ->
@@ -1679,6 +1702,51 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
         modifier = Modifier.size(if (slow && ratio == null) 0.dp else w.dp, if (slow && ratio == null) 0.dp else h.dp)
             .graphicsLayer { if (flush && ratio != null) translationX = -(logoEdges[item.logo] ?: 0f) * size.width }.alpha(if (ratio == null) 0f else 1f),
     )
+}
+
+/** What a logo's picture says, read once: its left edge, whether it's a black one, or nothing at all (a logo service's stand-in for one it hasn't got). */
+private fun learnLogo(url: String, image: coil3.Image) {
+    if (!darkLogos.containsKey(url)) runCatching {
+        val small = android.graphics.Bitmap.createScaledBitmap((image as coil3.BitmapImage).bitmap, 48, 24, false)
+        val px = IntArray(48 * 24)
+        small.getPixels(px, 0, 48, 0, 0, 48, 24)
+        logoEdges[url] = logoEdge(px, 48)
+        darkLogos[url] = logoIsDark(px)
+        if (logoIsEmpty(px)) emptyLogos += url
+    }
+}
+
+/** How big a logo [ratio] wide to high is on a card, at most [maxW] by [maxH]: all of about the same weight, wide or tall. Pure. */
+internal fun cardLogo(ratio: Float, maxW: Float, maxH: Float): Pair<Float, Float> {
+    val r = ratio.coerceIn(0.3f, 12f)
+    val h = minOf(sqrt(maxW * maxH * 0.62f / r), maxH, maxW / r)
+    return h * r to h
+}
+
+/** A title's name on its card: its logo, in a space of [maxW] by [maxH] (×scale); [text] where there's none, or while it's long in coming. */
+@Composable
+internal fun CardLogo(h: HeroItem, maxW: Float, maxH: Float, s: Float, align: Alignment, modifier: Modifier = Modifier, text: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    var failed by remember(h.logo) { mutableStateOf(h.logo.isBlank() || h.logo in emptyLogos) }
+    var ratio by remember(h.logo) { mutableStateOf<Float?>(null) }
+    var slow by remember(h.logo) { mutableStateOf(false) }
+    LaunchedEffect(h.logo) { delay(2_500); slow = true }
+    Box(modifier.height((maxH * s).dp), contentAlignment = align) {
+        if (failed || slow && ratio == null) text()
+        if (!failed) {
+            val (w, high) = cardLogo(ratio ?: 3f, maxW, maxH)
+            val dark = ratio != null && darkLogos[h.logo] == true
+            // (In software: its pixels are read once.)
+            AsyncImage(remember(h.logo) { ImageRequest.Builder(ctx).data(h.logo).size(480, 200).allowHardware(false).build() }, h.name, contentScale = ContentScale.Fit, alignment = align,
+                colorFilter = if (dark) ColorFilter.tint(Color.White) else null,
+                onSuccess = { st ->
+                    learnLogo(h.logo, st.result.image)
+                    val z = st.painter.intrinsicSize
+                    if (h.logo in emptyLogos) failed = true else if (z.width > 0f && z.height > 0f) ratio = z.width / z.height
+                },
+                onError = { failed = true }, modifier = Modifier.size((w * s).dp, (high * s).dp).alpha(if (ratio == null) 0f else 1f))
+        }
+    }
 }
 
 // ───────────────────────────── top bar ─────────────────────────────
@@ -1721,14 +1789,13 @@ private fun TopBar(app: GlassApp, s: Float, gearReq: FocusRequester, bellReq: Fo
                 Spacer(Modifier.width((5 * s).dp))
                 val parts = buildList {
                     add(w.temp(settings.weatherF))
-                    if (settings.weatherMode == "condition" || settings.weatherMode == "all") w.condition.takeIf { it.isNotBlank() }?.let { add(Lang.weather(it)) }
-                    if (settings.weatherMode == "city" || settings.weatherMode == "all") add(w.city)
+                    if (settings.weatherMode == "condition") w.condition.takeIf { it.isNotBlank() }?.let { add(Lang.weather(it)) }
                 }
                 // At most what leaves the tabs clear: from where they end to where the weather must stop, less its icon.
                 val tabsEnd = tabsRight.floatValue
                 val room = (if (tabsEnd <= 0f || weatherEnd <= 0f) (170 * s).dp
                     else with(density) { (weatherEnd - tabsEnd).toDp() } - (34 * s).dp).coerceIn(0.dp, (170 * s).dp)
-                // Whole parts only, as many as fit (the city goes first, then the condition): cut mid-word with "…" it read
+                // Whole parts only, as many as fit (the sky goes first): cut mid-word with "…" it read
                 // as "Drizzle · Mo…". Measured at the size it's drawn at (small text is lifted: see legibleSp).
                 val measurer = androidx.compose.ui.text.rememberTextMeasurer()
                 val look = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = legibleSp(10 * s, s).sp)

@@ -84,6 +84,7 @@ import kotlinx.coroutines.flow.first
 
 /** Search's icons, as strokes in a 24 by 24 square ([PLAY] and [AGAIN] are filled). */
 internal object SearchIcon {
+    const val FIND = "M4.5 10.5a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M15 15l5 5"
     const val MIC = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"
     const val DELETE = "M9 6h11v12H9l-6-6z M12.5 10l4 4 M16.5 10l-4 4"
     const val CLOCK = "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M12 8v4l3 2"

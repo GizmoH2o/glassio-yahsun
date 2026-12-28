@@ -169,8 +169,6 @@ Title page	Página do título
 Recommendations	Recomendações
 Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in	Títulos em alta e populares do TMDB. Auto: sem conta do Nuvio ou Stremio conectada
 Always	Sempre
-Live match ticker	Placar ao vivo
-A team you follow playing now: its score under the tabs	Um time que você segue jogando agora: o placar sob as abas
 Titles you're not interested in	Títulos sem interesse
 None	Nenhum
 Show them again	Mostrar de novo
@@ -251,7 +249,6 @@ Weather	Clima
 Top bar, next to the settings button	Barra superior, ao lado do botão de ajustes
 Temperature	Temperatura
 Temperature + sky	Temperatura + céu
-Temperature + city	Temperatura + cidade
 Everything	Tudo
 Weather city	Cidade do clima
 Fahrenheit	Fahrenheit
@@ -1310,7 +1307,6 @@ Sport fan	Fã de esporte
 Fast	Rápido
 Trailers don't play by themselves	Os trailers não tocam sozinhos
 No suggestions, automatic rows or At a glance	Sem sugestões, fileiras automáticas nem Em resumo
-No match ticker or Sport tab	Sem a faixa de jogos nem a aba Esporte
 No titles above your apps	Sem títulos acima dos apps
 Trailers play by themselves, with sound in the open card	Os trailers tocam sozinhos, com som no cartão aberto
 Posters open up as you rest on them	Os pôsteres se abrem quando você para neles
@@ -1531,8 +1527,6 @@ Show the code	Mostrar o código
 Your guest Wi-Fi's QR code	O QR code do seu Wi-Fi de visitantes
 %s on Home: sensors, doors, locks, climate, people…	%s no Início: sensores, portas, fechaduras, clima, pessoas…
 %s removed	%s: removido
-Hide the top bar	Esconder a barra superior
-As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first	Como na Apple TV: as abas, o relógio e os botões saem do caminho e descem quando você sobe até eles. Voltar, em uma página, leva primeiro a eles
 Button names	Nomes dos botões
 App tiles	Blocos dos apps
 Your apps on Home with a glass theme. Glass: live glass with the picture through each tile, as the original Glassio's dock. Frosted: the theme's frosted plate, as the Apps folder (lighter for a slow TV)	Seus apps no Início com um tema de vidro. Vidro: vidro vivo com a imagem aparecendo em cada bloco, como o dock do Glassio original. Fosco: a placa fosca do tema, como a pasta de apps (mais leve para uma TV lenta)
@@ -2300,3 +2294,18 @@ What you're told about what you follow	O que você quer saber do que segue
 Shows you turned off	Programas que você silenciou
 OK: alerts about them again	OK: voltar a avisar sobre eles
 Live matches on your channels	Jogos ao vivo nos seus canais
+Tabs while you're in the page	Abas enquanto você está na página
+Fold: they close to the page's name. Hide: they go, with the clock and the buttons, as on Apple TV. Stay: always there. Going up brings them all back	Recolher: fica só o nome da página. Esconder: somem, com o relógio e os botões, como na Apple TV. Manter: sempre ali. Subir traz tudo de volta
+Fold	Recolher
+Stay	Manter
+Page changes	Mudanças de página
+From one tab to another. Carry: the pages slide to the side you go. Dissolve: one melts into the next. Open: the page grows out of its tab	De uma aba para outra. Deslizar: as páginas vão para o lado em que você vai. Dissolver: uma se funde na próxima. Abrir: a página cresce da sua aba
+Carry	Deslizar
+Dissolve	Dissolver
+Preview under the tabs	Prévia sob as abas
+Rest on a tab to see one thing from its page: the last channel, the match on now. Down, then OK, plays it	Fique numa aba para ver algo da página dela: o último canal, o jogo de agora. Para baixo e OK para assistir
+Live match on the tabs	Jogo ao vivo nas abas
+A red dot on Sport while a team you follow plays	Um ponto vermelho em Esporte enquanto joga um time que você segue
+Last channel	Último canal
+Added last	Adicionado por último
+No Sport tab	Sem aba Esporte

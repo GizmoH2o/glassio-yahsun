@@ -151,6 +151,9 @@ private val CARD_LIGHT = Color(0xFF2A2A2D)
 /** Which part of the page holds the focus: the big picture, or a row (in page order). */
 private enum class Part { Hero, Airing, Watch, LiveNow, LiveSoon, ForYou, Movies, Series, Trending, RecFilms, RecSeries, Col1, Col2, Col3, Mine1, Mine2, Mine3, Mine4, Mine5, Mine6, Because, Added, Season, Quick, Apps, Inputs, Widgets }
 
+/** Which of the big picture's titles Home is on, while another page is there in its place. */
+private object HomeAt { var slide = 0 }
+
 /**
  * The home screen: the big picture (a title's backdrop, logo, details, Play and + Library) over the whole page, then
  * rows — Airing this week, Continue watching, your library's Movies and Series — and your apps last. The page moves
@@ -429,7 +432,9 @@ internal fun HomePage(
     // ── the big picture: the catalogs' titles in turn (HeroPicks: not the hidden ones, the season's first, Because you
     // watched among them, family ones only in Kids mode), or the title selected in a row. Picked from the catalogs' own
     // genres, not the fuller ones found later: those would reorder the slides while you look at them.
-    var index by remember { mutableIntStateOf(0) }
+    // (Back from another tab: the title you left, still behind it all, not the first one's words over that picture.)
+    var index by remember { mutableIntStateOf(HomeAt.slide) }
+    androidx.compose.runtime.SideEffect { HomeAt.slide = index }
     val month = settings.seasonMonth.takeIf { it in 1..12 } ?: (java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)
     val picks = remember(catalogItems, settings.heroHidden, kids, cwItems, settings.heroBecause, settings.heroSeasonal, month) {
         HeroPicks.pick(catalogItems, emptyMap(), settings.heroHidden.toSet(), kids, cwItems, settings.heroBecause, settings.heroSeasonal, month)

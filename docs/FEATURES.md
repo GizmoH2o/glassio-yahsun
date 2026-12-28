@@ -10,7 +10,9 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 - **The theme styles every screen**, Live TV included: Frosted Glass, Still Glass, Dynamic Glass and Clear are glass everywhere, Black AMOLED is black, and Black on white is a full light mode.
 - **Page look** (Settings › Look › More look settings: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. Settings shows a small Home, guide or player that follows what you choose.
-- **The top bar stays out of the way**: hidden in a page, it comes down when you go up to it, and Back goes up to it first.
+- **One bar for every page**: Home, Live TV, My List, Sport and Search in a capsule that stays put while the pages change under it. Down in a page it folds to that page's name; go up to it, or press Back, and all of it is there, on Home with the clock, weather, alerts and your profile beside it. It can also hide, or stay (Settings › Home › Tabs and Control Center › *Tabs while you're in the page*).
+- **What's on another page, under its tab**: rest on a tab and it opens to show what you'd carry on with there: the next episode, the channel you last watched, the title you added last, or your team's match. ▼ and OK play it. A red dot on Sport says a match you follow is live. Both can be off.
+- **Pages change as you like**: *Carry* (in from the tab's side), *Dissolve* or *Open* (out of the tab); a plain fade with Reduce motion.
 - **Top Shelf** (Settings › Home › Apps and icons): in your apps, the selected one shows its titles in a band at the top: what you're watching in it, what's on that service, or the song a music app is playing. The Apps folder shows titles from the apps in it.
 - **Control Center** (your profile's button at the top right): one column that fits the screen. The weather and who's watching, the song that's on, the volume, then tiles for the sleep timer, inputs, look, recent apps, Wi-Fi, Bluetooth, the TV's picture and sound, Today and all settings. A tile with choices opens its own page: the sleep timer as a ring that empties, the looks as small pictures of Home, the inputs as cards, the profiles as round avatars. Which tiles show: Settings › Home › Tabs and Control Center.
 - **Who's watching** as a screen of big round avatars, and **Now Playing** full screen for music (artwork, the song, its progress, ◀◀ · play / pause · ▶▶).
@@ -49,7 +51,7 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 - **Multiview**: several channels at once, each with its picture, and a page to pick them with search.
 - **TV guide**: each channel's number before its name, the same categories as the channel list, and a small R on a repeat; Back goes straight back to the channel, full screen.
 - **LIVE, NEW and REPEAT** checked, not just taken from the guide: a match is LIVE at its real kick-off and a REPEAT hours later (ESPN's schedule), an episode is checked against the day it first aired (TMDB, with your key), and episodes shown before are found by their numbers. A switch each in Settings › Live TV › Guide.
-- **Country tags** beside channel names (US, UK, CA, ARABIC…; in the guide at the bottom right, under the catch-up mark) and **channels by voice** ("Play TLC USA on Glassio Yahsun"; inside Live TV "Watch TLC USA" — a name on its own searches), each with its own switch.
+- **Country tags** beside channel names (US, UK, CA, ARABIC, CAR for the Caribbean…; in the guide at the bottom right, under the catch-up mark) and **channels by voice** ("Play TLC USA on Glassio Yahsun"; inside Live TV "Watch TLC USA" — a name on its own searches), each with its own switch.
 - **Favorites by voice**: "Add TLC to favourites", "Remove TLC from favourites".
 - **Channel logos** from your provider, the TV guide or the public iptv-org database, or a **logo per channel** (hold OK › Logo); the home screen's Live TV cards show the same logos.
 - Live TV is ported from [Zero](https://github.com/GizmoH2o/zero-tv) (MIT, notice kept in `app/src/main/assets/licenses/Zero-MIT.txt`).
@@ -92,7 +94,7 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## My List and themes
 
-- **My List** opens on *Up next in your list*, over the title's picture: new episodes, what's on your channels, and what you've started. Films and series are on shelves below, with filters, a sort menu (order, watched, length, where it's saved) and **Surprise me**. To start on the shelves, turn off *Up next in My List*.
+- **My List** opens on *Up next in your list*, over the title's picture: new episodes, what's on your channels, and what you've started. Films and series are on shelves below, under their own logos, with filters, a sort menu (order, watched, length, where it's saved) and **Surprise me**. To start on the shelves, turn off *Up next in My List*.
 - It joins your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code), your **Stremio library** and your **Trakt watchlist**; + can save to each. Hold OK on a title for its menu, which can take it out of each list it's in.
 - **Where to watch**, on a title's page: a card for each place, with what's on now first, then later showings by day, your recordings and other apps. **Tell me** sets a reminder the first time your guide has it.
 - **Themes**: Frosted Glass, Clear Glass, Still Glass, Dynamic Glass, Black AMOLED, Black on white: for every screen, your apps' tiles and Control Center. *Colour on focus* and the **focus plate** (White, Dark, Glass or Black AMOLED behind the selected icon) work on your apps on Home and in the Apps folder.
@@ -134,7 +136,7 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Top bar
 
-- Clock and date on the left (Apple TV) or next to Settings; weather (Open-Meteo, no key) with condition and city, each part optional; hidden in a page until you go up to it (Settings › Look › Clock and weather › *Hide the top bar*).
+- Clock and date on the left (Apple TV) or next to Settings; weather (Open-Meteo, no key) with its condition, or the temperature alone; out of the way in a page until you go up to the bar (unless the bar stays).
 
 ## Screensaver
 

@@ -313,7 +313,7 @@ internal fun MatchdayPage(
     val heroH = 376f - 116f * (g - 1f)
     val filterH = 28f * g
     val bandTop = heroH + 8f
-    val pinned = if (app.settings.topAutoHide) 25f else 54f
+    val pinned = if (app.settings.topBar == TopBarRules.HIDE) 25f else 54f
     val unit = with(LocalDensity.current) { s.dp.toPx() }
 
     Box(Modifier.fillMaxSize()) {
