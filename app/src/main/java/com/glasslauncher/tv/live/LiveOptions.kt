@@ -229,17 +229,6 @@ internal object LiveOptions {
 
     /** Auto frame rate: the screen switches to a refresh rate matching the video (when the stream tells its own). */
     /** Live TV through the TV's own buffer (its last 15 minutes): ◀ goes back on any channel, catch-up or not. */
-    /** A past show's player bar: the new one (one time line, its own buttons), else the classic. */
-    @JvmStatic
-    fun catchupBar(c: Context): Boolean {
-        return sp(c).getBoolean("catchupBar", true)
-    }
-
-    @JvmStatic
-    fun setCatchupBar(c: Context, on: Boolean) {
-        sp(c).edit().putBoolean("catchupBar", on).apply()
-    }
-
     /** At a past show's end: the next one offered in a corner card, in the full panel, or not at all (live). */
     const val NEXT_CARD = 0
     const val NEXT_PANEL = 1

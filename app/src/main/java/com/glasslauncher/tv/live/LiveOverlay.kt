@@ -459,7 +459,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
         if (!showing) {
             focus = if (count > 1 && (buttons[1] == SKIP_AHEAD || buttons[0] == RECORD)) 1 else 0      // never on Record: an OK too many
-            if (newBar() && count > 1 && buttons[1] == NEXT) focus = 1       // not on Start over: a ▼ OK too many would lose the place
+            if (pastShow() && count > 1 && buttons[1] == NEXT) focus = 1       // not on Start over: a ▼ OK too many would lose the place
             focusX.snap(buttonX(focus))
             focusW.snap(buttonW(focus))
             armed = user
@@ -615,8 +615,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val ch = live.playing()
         val hasMoments = match != null && !match!!.moments.isEmpty()
         val hasCentre = match != null && !match!!.event.isEmpty() && LiveOptions.matchCentre(live)
-        var row: IntArray? = if (newBar()) pastTabs(live.hasFollowing(), hasMoments, hasCentre)
-            else if (live.catchup() != null || live.shifted()) tabs(hasMoments, hasCentre)
+        var row: IntArray? = if (pastShow()) pastTabs(live.hasFollowing(), hasMoments, hasCentre)
+            else if (live.shifted()) tabs(hasMoments, hasCentre)
             else null
         recNow = view.recordingNow()
         favNow = ch != null && Xtream.isFavorite(view.lineup(), ch.id)
@@ -664,9 +664,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         fun of(button: Int): Float
     }
 
-    /** A past show or a recording, with the new bar (Catch-up player bar). */
-    private fun newBar(): Boolean {
-        return live.catchup() != null && !live.shifted() && LiveOptions.catchupBar(live)
+    /** A past show or a recording: the time gone and left on the line's two ends, Start over and Next show. */
+    private fun pastShow(): Boolean {
+        return live.catchup() != null && !live.shifted()
     }
 
     private fun buttonW(i: Int): Float {
@@ -845,7 +845,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         x = drawPill(c, pill, x, y, if (lit) LiveTheme.accent else if (past != null) LiveTheme.tile else (LiveTheme.text and 0x00FFFFFF) or 0x59000000,
             if (past != null && !lit) LiveTheme.ink else 0xFFFFFFFF.toInt(), true) + 16 * k
         if (past != null) {        // when it was, and where
-            val `when` = LiveCatchup.dayName(past.start, now) + (if (newBar()) " " + Ui.time(past.start) else "") + "  ·  " + view.nameWithCountry(ch)
+            val `when` = LiveCatchup.dayName(past.start, now) + " " + Ui.time(past.start) + "  ·  " + view.nameWithCountry(ch)
             Marquee.line(c, `when`, x, y, 760 * k, small, k)
             x += Math.min(760 * k, small.measureText(`when`)) + 16 * k
         }
@@ -926,14 +926,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             at = live.position()
             length = live.length()
             f = if (length > 0) Ui.clamp(at / length.toFloat()) else 0f
-            rightText = (Math.max(0L, at) / 60_000).toString() + Ui.tr(" min vistos", " min in") + "  ·  " + LiveView.minutesLeft(Math.max(0L, (length - at) / 60_000).toInt())
-            if (newBar()) {      // on the line's two ends instead; paused, when it would end
-                rightText = if (live.paused() && length > at) Ui.tr("Termina às ", "Ends ") + Ui.time(now + length - at) +
-                    Ui.tr(" se continuar agora", " if you resume now") else ""
-            } else {
-                startText = Ui.time(past.start)
-                endText = Ui.time(past.end)
-            }
+            // How far in is on the line's two ends; paused, when it would end.
+            rightText = if (live.paused() && length > at) Ui.tr("Termina às ", "Ends ") + Ui.time(now + length - at) +
+                Ui.tr(" se continuar agora", " if you resume now") else ""
         } else if (behind) {        // the buffer from its oldest to now; how far behind live
             at = live.position()
             length = live.length()
@@ -983,7 +978,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val barY = BAR_Y * k
         var barL = X * k
         var barR = R * k
-        val fresh = past != null && newBar()
+        val fresh = past != null
         if (fresh) {        // the time gone, the line, the time left (where the skips will land, as they're pressed)
             val gone = LiveView.clock(at)
             val remains = "−" + LiveView.clock(Math.max(0L, length - (if (target >= 0) target else at)))
@@ -1166,8 +1161,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         fill.color = INK
         c.drawCircle(tx, barY, 16 * k, fill)
         c.drawCircle(tx, barY, 16 * k, stroke)
-        val t = if (past != null && newBar()) LiveView.clock(target) + "  ·  " + LiveCatchup.skipLabel(target, at)
-            else LiveCatchup.skipLabel(target, at) + (if (past == null) "" else " · " + Ui.time(past.start + target))
+        val t = (if (past != null) LiveView.clock(target) + "  ·  " else "") + LiveCatchup.skipLabel(target, at)
         drawBubble(c, t, tx, barL, barR, barY)
     }
 
@@ -1676,7 +1670,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             val bw = buttonW(i) * k
             val on = focused && i == focus && Math.abs(focusX.value - buttonX(i)) < 40
             r.set(bx, cy - rad, bx + bw, cy + rad)
-            if (!on && buttons[i] == LIVE && newBar()) {      // outlined: not the loudest thing on the screen
+            if (!on && buttons[i] == LIVE && pastShow()) {      // outlined: not the loudest thing on the screen
                 stroke.strokeWidth = 2.5f * k
                 stroke.color = 0x8CFFFFFF.toInt()
                 c.drawRoundRect(r, rr, rr, stroke)
@@ -1914,7 +1908,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             }
             START_OVER -> {
                 focus = 0
-                if (newBar()) {     // the past show itself, not what's on now
+                if (pastShow()) {     // the past show itself, not what's on now
                     onBar = true
                     live.jump(0)
                 } else {

@@ -90,7 +90,6 @@ internal abstract class LiveRows {
             GUIDE_PANEL_ROW -> listOf(Ui.tr("Painel", "Panel"), Ui.tr("Lista", "List"))
             GUIDE_SEARCH_ROW -> listOf(Ui.tr("Tela cheia", "Full screen"), Ui.tr("Caixa simples", "Simple box"))
             PLAYER_LOGO_ROW -> listOf(Ui.tr("No centro, fixo", "Centered, steady"), Ui.tr("Junto ao texto", "With the text"))
-            CATCHUP_BAR_ROW -> listOf(Ui.tr("Nova", "New"), Ui.tr("Clássica", "Classic"))
             CATCHUP_NEXT_ROW -> names(3) { catchupNextName(it) }
             MULTI_OK_ROW -> listOf(Ui.tr("Tela cheia", "Full screen"), Ui.tr("Escolher o canal", "Pick a channel"))
             MISSED_ROW -> names(3) { missedName(it) }
@@ -215,7 +214,6 @@ internal abstract class LiveRows {
             GUIDE_SIZE_ROW -> Ui.tr("Tamanho do guia", "Guide size")
             GUIDE_ALIGN_ROW -> Ui.tr("Logos e nomes no guia", "Logos and names in the guide")
             PLAYER_LOGO_ROW -> Ui.tr("Logo no player", "Logo in the player")
-            CATCHUP_BAR_ROW -> Ui.tr("Barra do player nas reprises", "Catch-up player bar")
             CATCHUP_NEXT_ROW -> Ui.tr("A seguir nas reprises", "Up next on catch-up")
             ATTENTION_ROW -> Ui.tr("Problemas em Gravações", "Problems in Recordings")
             PLACES_ROW -> Ui.tr("Continuar gravações de onde parou", "Resume recordings")
@@ -436,7 +434,6 @@ internal abstract class LiveRows {
             GUIDE_ALIGN_ROW -> return if (LiveOptions.guideLogosLeft(c)) Ui.tr("À esquerda", "Left") else Ui.tr("No centro", "Centered")
             PLAYER_LOGO_ROW -> return if (LiveOptions.playerLogoSteady(c)) Ui.tr("No centro, fixo", "Centered, steady")
             else Ui.tr("Junto ao texto", "With the text")
-            CATCHUP_BAR_ROW -> return if (LiveOptions.catchupBar(c)) Ui.tr("Nova", "New") else Ui.tr("Clássica", "Classic")
             CATCHUP_NEXT_ROW -> return catchupNextName(LiveOptions.catchupNext(c))
             ATTENTION_ROW -> return onOff(LiveOptions.attention(c))
             PLACES_ROW -> return onOff(LiveOptions.recordPlaces(c))
@@ -778,8 +775,6 @@ internal abstract class LiveRows {
                     "Bigger rows, easy to read from the couch, or smaller ones with more channels on screen.")
                 GUIDE_ALIGN_ROW -> return Ui.tr("O logo e o nome de cada canal na coluna do guia: à esquerda, alinhados, ou no centro.",
                     "Each channel's logo and name in the guide's column: at the left, lined up, or in the middle.")
-                CATCHUP_BAR_ROW -> return Ui.tr("Ao ver uma reprise ou gravação: o tempo visto e o que falta numa linha só, ou os botões de pular de antes.",
-                    "Watching catch-up or a recording: the time gone and left on one line, or the skip buttons as before.")
                 ATTENTION_ROW -> return Ui.tr("Na página Gravações, o que deu errado num lugar só, com o que fazer.",
                     "On the Recordings page, what went wrong in a place of its own, with what to do about it.")
                 PLACES_ROW -> return Ui.tr("Uma gravação continua de onde você parou, e a página Gravações mostra o que já foi visto. Desligado: sempre do começo.",
@@ -1072,7 +1067,7 @@ internal abstract class LiveRows {
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1199,7 +1194,6 @@ internal abstract class LiveRows {
             KEEP_DAYS_ROW -> { LiveOptions.setKeepDays(c, LiveOptions.step(LiveOptions.KEEP_DAYS, LiveOptions.keepDays(c), dir)); announce(); return }
             KEEP_SHOW_ROW -> { LiveOptions.setKeepPerShow(c, LiveOptions.step(LiveOptions.KEEP_SHOW, LiveOptions.keepPerShow(c), dir)); announce(); return }
             GUIDE_ALIGN_ROW -> { LiveOptions.setGuideLogosLeft(c, !LiveOptions.guideLogosLeft(c)); on.invalidate(); announce(); return }
-            CATCHUP_BAR_ROW -> { LiveOptions.setCatchupBar(c, !LiveOptions.catchupBar(c)); on.invalidate(); announce(); return }
             PLACES_ROW -> { LiveOptions.setRecordPlaces(c, !LiveOptions.recordPlaces(c)); announce(); return }
             ATTENTION_ROW -> { LiveOptions.setAttention(c, !LiveOptions.attention(c)); announce(); return }
             MISSED_ROW -> { LiveOptions.setMissedShows(c, Math.floorMod(LiveOptions.missedShows(c) + dir, 3)); announce(); return }
@@ -1439,7 +1433,7 @@ internal abstract class LiveRows {
                 on.playbackChanged()
                 on.relist()
                 LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "infoPicture", "settingsTray", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "openingScreen", "changeScreen", "tuneCard", "pastButtons")
-                LiveOptions.forget(c, "multiOkFull", "multiFreeze", "catchupBar", "catchupNext", "homeOnStart", "ccSize", "ccColor", "ccStyle")
+                LiveOptions.forget(c, "multiOkFull", "multiFreeze", "catchupNext", "homeOnStart", "ccSize", "ccColor", "ccStyle")
                 LiveOptions.setStartOnBoot(c, false)
                 LiveOptions.setStartOnWake(c, false)
                 LiveOptions.setHomePreviews(c, true)
@@ -1621,7 +1615,6 @@ internal abstract class LiveRows {
         internal const val GUIDE_SEARCH_ROW = 223
         internal const val GUIDE_PANEL_ROW = 224
         internal const val MOMENTS_TIMING_ROW = 225
-        internal const val CATCHUP_BAR_ROW = 226
         internal const val CATCHUP_NEXT_ROW = 227
         internal const val RECORD_OFF_ROW = 228
         internal const val LIMIT_ROW = 229
@@ -1745,7 +1738,7 @@ internal abstract class LiveRows {
         }
 
         internal val SECTION_ROWS: Array<IntArray> = arrayOf(
-            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, CHANGE_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
+            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, CHANGE_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, OPENING_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, FOLD_ROW, JOIN_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, HIDDEN_CHANNELS_ROW, ORDER_ROW,
@@ -1897,8 +1890,6 @@ internal abstract class LiveRows {
                     Ui.tr("Logos e nomes no meio da coluna", "Logos and names in the middle of the column"))
                 PLAYER_LOGO_ROW -> arrayOf(Ui.tr("Sempre no mesmo lugar, centrado", "Always in the same place, centered"),
                     Ui.tr("Centrado no título e na sinopse ao lado", "Centered on the title and synopsis beside it"))
-                CATCHUP_BAR_ROW -> arrayOf(Ui.tr("O tempo visto e o que falta, Começar do início e Próximo programa", "Time gone and left, Start over and Next show"),
-                    Ui.tr("Os botões de pular e as horas, como antes", "The skip buttons and clock times, as before"))
                 MULTI_OK_ROW -> arrayOf(Ui.tr("Voltar fecha a Multivisão", "Back closes Multiview"), Ui.tr("Voltar abre em tela cheia", "Back opens it full screen"))
                 MISSED_ROW -> arrayOf(Ui.tr("Oferece na página Gravações", "Offers it on the Recordings page"),
                     Ui.tr("Grava da reprise quando há um canal livre", "Records it from catch-up when there's a stream"),
