@@ -40,17 +40,17 @@ The big picture follows what you select. Under it: new episodes this week, what 
 
 | ![A title's page](docs/screenshots/07-title.jpg) | ![My List](docs/screenshots/05-my-list.jpg) |
 |---|---|
-| **Every title has its page**, with episodes, trailers, cast and where to watch | **My List** joins your Nuvio and Stremio libraries in one place |
+| **Every title has its page**, with episodes, trailers, cast and where to watch | **My List** opens on what's next: new episodes, what's on your channels, and what you've started |
 
 ### Live TV that feels like a streaming app
 
 ![Live TV](docs/screenshots/20-live-tv-page.jpg)
 
-Bring your own IPTV playlist: Xtream Codes, M3U or a MAG portal. You get a full guide, pause and rewind, catch-up, recordings, Multiview, reminders and a Kids profile.
+Bring your own IPTV playlist: Xtream Codes, M3U or a MAG portal. You get a full guide, pause and rewind, catch-up, recordings, Multiview, reminders and a Kids profile. Your provider's own films and series play here too, with resume, the next episode and skip intro.
 
 | ![TV guide](docs/screenshots/23-guide.jpg) | ![Looking through channels while watching](docs/screenshots/25-channels.jpg) |
 |---|---|
-| **A full TV guide**, with the channel playing in the corner | **Look through the channels** without leaving the one you're on |
+| **A full TV guide**, with the channel playing in the corner and categories in order | **Every channel by what's on now**, while yours plays on |
 
 ### Match day
 
