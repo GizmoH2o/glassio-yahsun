@@ -72,7 +72,7 @@ object SettingsPages {
         )),
         Page("My List and catalogs", "M6 4h12v16l-6-4-6 4z", Preview.NONE, listOf(
             Group(CATALOGS, listOf("Add add-ons from my phone (QR)", "Connect to Nuvio", "Add add-on link", "Refresh catalogs")),
-            Group("Lists shown in My List", listOf("Trakt watchlist in My List", "Nuvio library", "Stremio library")),
+            Group("Lists shown in My List", listOf("Up next in My List", "Trakt watchlist in My List", "Nuvio library", "Stremio library")),
             Group("What + saves to", listOf("Save to the Nuvio library too", "Save to the Stremio library too", "Save to the Trakt watchlist too")),
             One(SIGN_INS, "Open titles in"),
             Group("On demand", listOf("On demand from your provider", "Play the next episode", "Preload the next episode", "Preview pictures", "Are you still watching?", "Skip intros", "Skip end credits")),
@@ -154,7 +154,7 @@ object SettingsPages {
         )),
         MY_LIST to Src("Lists shown in My List", to(
             "What + saves to" to listOf("Save to the Nuvio library too", "Save to the Stremio library too", "Save to the Trakt watchlist too"),
-            "Lists shown in My List" to listOf("Trakt watchlist in My List", "Nuvio library", "Stremio library", "In My List:"),
+            "Lists shown in My List" to listOf("Up next in My List", "Trakt watchlist in My List", "Nuvio library", "Stremio library", "In My List:"),
             "More look settings" to listOf("Page look"),
             "Posters and cards" to listOf("Titles under posters"),
         )),

@@ -225,7 +225,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         if (!active) return@LaunchedEffect
         delay(120)
         // Opened from its tab: the selection stays on the tab (as on Apple TV); Down goes to the line.
-        if (lastItem.value == null && TabHandoff.holding(Screen.Search)) return@LaunchedEffect
+        if (lastItem.value == null && (SearchFilter.toChart.value || TabHandoff.holding(Screen.Search))) return@LaunchedEffect
         if (lastItem.value == null || runCatching { lastFocus.requestFocus() }.isFailure) runCatching { keyFocus.requestFocus() }
     }
 
@@ -490,6 +490,8 @@ object SearchFilter {
     internal fun tab(): String = now.value.let { k -> if (SEARCH_TABS.any { it.first == k }) k else "all" }
     /** Where Back from Search goes: "live" (Live TV opened it: back there), "" (out, as usual). */
     val backTo = mutableStateOf("")
+    /** Search opened for what's popular: the selection starts on the chart, taken once it's there. */
+    val toChart = mutableStateOf(false)
     /** Search asked to start listening (the remote's microphone), taken once the page is up. */
     val listen = mutableStateOf(false)
     /** What was said, for Search to act on once it's up ("" none). */
@@ -547,6 +549,11 @@ private fun SearchStart(app: GlassApp, s: Float, atTop: Boolean, recent: List<St
     fun up(r: RowEntry) = order.getOrNull(order.indexOf(r) - 1)?.req ?: keys
     fun down(r: RowEntry) = order.getOrNull(order.indexOf(r) + 1)?.req ?: FocusRequester.Cancel
     fun RowEntry.at(i: Int, last: Int) = of(i).then(if (order.firstOrNull() === this && i == state.firstVisibleItemIndex) Modifier.focusRequester(first) else Modifier).nav(up = up(this), down = down(this), left = edge(i == 0), right = edge(i == last))
+    LaunchedEffect(trending.isNotEmpty()) {
+        if (!SearchFilter.toChart.value) return@LaunchedEffect
+        if (trending.isEmpty()) { delay(4_000); SearchFilter.toChart.value = false; focusFirst(keys); return@LaunchedEffect }
+        focusFirst(chart.req); SearchFilter.toChart.value = false
+    }
     PageColumn(s, atTop, 16f, 14f) {
         // Hold OK on a recent search: its menu, to forget just that one (or all of them).
         if (recent.isNotEmpty()) LazyRow(Modifier.toEdges(s), pills.state, contentPadding = edges(s, 0f), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {

@@ -60,6 +60,8 @@ data class HeroItem(
     val watchedAt: Long = 0,
     /** A Continue Watching card for the next episode (in [sub]), the one before it finished. */
     val upNext: Boolean = false,
+    /** When it was saved to My List, for its order; 0 when the list doesn't say. */
+    val addedAt: Long = 0,
 )
 
 /**

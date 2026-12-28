@@ -84,7 +84,7 @@ class Library(
                 key = "$type:${n.id}", id = n.id, type = type, name = n.name, poster = n.poster,
                 background = n.poster, logo = "", overview = "", rating = "", year = "",
                 genres = emptyList(), platform = "",
-            )).copy(source = "Stremio")
+            )).copy(source = "Stremio", addedAt = n.at)
         }
         tidy()
         if (!again && settings.libraryToStremio) {
@@ -122,7 +122,7 @@ class Library(
                 key = "$type:${n.id}", id = n.id, type = type, name = n.name, poster = n.poster,
                 background = n.background.ifBlank { n.poster }, logo = "", overview = n.description, rating = "", year = n.year,
                 genres = emptyList(), platform = "",
-            )).copy(source = "Nuvio")
+            )).copy(source = "Nuvio", addedAt = n.at)
         }
         tidy()
         if (!again && (settings.libraryToNuvio || settings.syncAll)) waiting().let { if (it.isNotEmpty() && nuvio.setSaved(true, it)) refreshNuvio(again = true) }
@@ -178,7 +178,7 @@ class Library(
         if (toStremio) ask("Stremio", stremioList, { stremio.setSaved(now, item.id, item.type.lowercase(), item.name, item.poster) }) { refreshStremio() }
         if (!now && settings.syncAll) { removeEverywhere(item); return asked }
         if (now) synchronized(this) {
-            val l = listOf(item.copy(progress = -1f, sub = "", gallery = emptyList())) + saved.value.filterNot { it.key == item.key }
+            val l = listOf(item.copy(progress = -1f, sub = "", gallery = emptyList(), addedAt = System.currentTimeMillis())) + saved.value.filterNot { it.key == item.key }
             saved.value = l; save(l, if (toNuvio || toStremio) item.id else null)
         } else remove(item)
         if (now && settings.syncAll) scope.launch(Dispatchers.IO) { putBack?.invoke(item.id) }
@@ -288,7 +288,7 @@ class Library(
         if (!settings.libraryTrakt || !trakt.connected) { watchlist.value = emptyList(); return }
         val list = runCatching { trakt.watchlist() }.getOrElse { Glog.w("Trakt watchlist", it); status.value = "Trakt: ${it.message}"; return }
         status.value = ""
-        watchlist.value = list.take(120).mapNotNull { meta(it.type, it.imdb) }.distinctBy { it.key }
+        watchlist.value = list.take(120).mapNotNull { l -> meta(l.type, l.imdb)?.copy(addedAt = l.at) }.distinctBy { it.key }
     }
 
     /** A title's name and pictures by its IMDb number (Cinemeta, kept a week); null when it can't be found now. */
@@ -308,7 +308,7 @@ class Library(
             val o = a.getJSONObject(i)
             HeroItem(o.getString("key"), o.getString("id"), o.optString("type"), o.optString("name"), o.optString("poster"),
                 o.optString("background"), o.optString("logo"), o.optString("overview"), o.optString("rating"), o.optString("year"),
-                emptyList(), "")
+                emptyList(), "", addedAt = o.optLong("at"))
         }
     }.getOrDefault(emptyList())
 
@@ -317,7 +317,7 @@ class Library(
         val a = JSONArray()
         l.take(500).forEach {
             a.put(JSONObject().put("key", it.key).put("id", it.id).put("type", it.type).put("name", it.name).put("poster", it.poster)
-                .put("background", it.background).put("logo", it.logo).put("overview", it.overview).put("rating", it.rating).put("year", it.year))
+                .put("background", it.background).put("logo", it.logo).put("overview", it.overview).put("rating", it.rating).put("year", it.year).put("at", it.addedAt))
         }
         val ids = l.map { it.id }.toSet()
         sp.edit().putString("items", a.toString()).putStringSet("unsent", (sp.getStringSet("unsent", null).orEmpty() + listOfNotNull(toSend)).filter { it in ids }.toSet()).apply()

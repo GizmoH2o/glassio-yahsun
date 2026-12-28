@@ -36,7 +36,8 @@ internal object LiveSearchRules {
         return out
     }
 
-    private fun plain(title: String): String = Xtream.fold(title.replace("[New]", "").replace("[Live]", "")).jtrim()
+    /** A title as the guide's key has it: folded, its marks aside. */
+    fun plain(title: String): String = Xtream.fold(title.replace("[New]", "").replace("[Live]", "")).jtrim()
 
     /** Whether a guide's or recording's `title` is the title called `name`, marks, year and episode numbers aside. */
     @JvmStatic

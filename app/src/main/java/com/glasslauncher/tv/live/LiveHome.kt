@@ -1785,6 +1785,65 @@ object LiveHome {
         return out
     }
 
+    /**
+     * For each of `names`, its next showing on a channel of yours that isn't hidden or locked, from now to `ahead` ms on (one
+     * on now first, your favorite and recent channels before the others): one pass over the guide for all of them. Background thread.
+     */
+    fun nextShowings(c: Context, names: Collection<String>, ahead: Long): Map<String, Airing> {
+        if (!Xtream.ready(c) || LiveProfiles.kids(c)) return emptyMap()
+        val l = Xtream.saved(c) ?: return emptyMap()
+        val now = System.currentTimeMillis()
+        val byKey = names.groupBy { LiveSearchRules.plain(it) }.filterKeys { it.isNotEmpty() }
+        val found = XmltvStore.findKeys(c, byKey.keys, now, now + ahead).filter { LiveSearchRules.plain(it.title.orEmpty()) == it.key }
+        if (found.isEmpty()) return emptyMap()
+        val wanted = found.mapTo(HashSet()) { it.epg }
+        val hide = LiveHide.away(c, l, false)
+        val byGuide = HashMap<String, Xtream.Channel>()
+        for (ch in l.all()) {
+            val key = ch.epg?.lowercase(Locale.ROOT)?.takeIf { it in wanted && it !in byGuide } ?: continue
+            if (!hide.contains(ch.id) && !LiveOptions.isLockedAnyProcess(c, ch.category)) byGuide[key] = ch
+        }
+        val mine = (LiveHide.favorites(c) + Xtream.recent(c)).mapNotNullTo(HashSet()) { it.epg?.lowercase(Locale.ROOT)?.ifEmpty { null } }
+        val out = HashMap<String, Airing>()
+        for ((key, shows) in found.filter { it.epg in byGuide }.groupBy { it.key }) {
+            val f = LiveSearchRules.shows(shows, mine, now, 1).firstOrNull() ?: continue
+            val p = Xtream.Program()
+            p.title = f.title!!
+            p.about = ""
+            p.icon = f.icon!!
+            p.start = f.start
+            p.end = f.end
+            Xtream.mark(p)
+            p.sub = f.sub
+            val a = airing(c, byGuide[f.epg]!!, p)
+            for (n in byKey[key].orEmpty()) out[n] = a
+        }
+        return out
+    }
+
+    /** For each of `names`, its newest recording that's there to watch and not watched to the end. Background thread. */
+    fun recordedOf(c: Context, names: Collection<String>): Map<String, Airing> {
+        if (LiveProfiles.kids(c)) return emptyMap()
+        val byName = names.groupBy { LiveSearchRules.bare(it) }.filterKeys { it.isNotEmpty() }
+        val out = HashMap<String, Airing>()
+        for (r in LiveRecordings.all(c).reversed()) {
+            if (LiveRecordings.RECORDING == r.state || r.file!!.isEmpty()) continue
+            val theirs = byName[LiveSearchRules.bare(r.title.orEmpty())] ?: continue
+            if (theirs[0] in out) continue
+            val at = LiveRecordingPlaces.elsewhere(c, r.id)
+            if (at?.watched() == true) continue
+            val a = Airing()
+            a.title = r.title
+            a.sub = LiveLibrary.episodeLine(r.about)
+            if (at != null) { a.part = at.at / at.length.toFloat(); a.leftMs = at.left() }
+            a.start = r.start
+            a.end = r.end
+            a.recording = r.id!!
+            for (n in theirs) out[n] = a
+        }
+        return out
+    }
+
     /** At most this many showings of a title. */
     const val SHOWINGS = 60
 

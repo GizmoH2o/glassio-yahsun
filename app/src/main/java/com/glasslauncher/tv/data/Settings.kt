@@ -318,9 +318,13 @@ class Settings(private val ctx: Context) {
     /** A series' episodes on its page: list (seasons down the left, a line each) | stills (as on Apple TV: a row of pictures) */
     var episodesLook: String get() = s("episodesLook", "list"); set(v) = putS("episodesLook", v)
     var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
+    /** My List opens on what's next in it over the title's picture; off: on its shelves. */
+    var listUpNext: Boolean get() = b("listUpNext", true); set(v) = putB("listUpNext", v)
+    /** My List's order: added | newest | name | rating | short */
+    var listSort: String get() = s("listSort", "added"); set(v) = putS("listSort", v)
     /**
      * The look of every page (Home, My List, Live TV, Sport, Search, title pages, Settings): apple (as the Apple TV app: cards lift with a shadow and a sheen, no
-     * outline, no hint lines; My List's filters in one bar, six posters a row) | classic
+     * outline, no hint lines; Settings explains the selected row at the bottom) | classic
      */
     var pageLook: String get() = s("pageLook", "apple"); set(v) { putS("pageLook", v); writeThemeFile() }     // Live TV reads it too
     /** bow (black on white) | amoled | liquid | clear | water_still | water */

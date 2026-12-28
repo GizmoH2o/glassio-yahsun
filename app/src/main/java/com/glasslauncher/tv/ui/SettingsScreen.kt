@@ -260,7 +260,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 dialog = MenuDialog("Sign out of Simkl?", listOf("Sign out" to { sk.signOut(); tvRev.intValue++; toast(ctx, "Signed out of Simkl") }, "Cancel" to { }))
             })
             add(Toggle("Continue Watching from Simkl", "What you paused in any app that uses Simkl", { st.cwSimkl }, { st.cwSimkl = it; app.cw.pollNow() }))
-            add(Toggle("Simkl \"Plan to watch\" in My List", "Its own tab", { st.librarySimkl }, { st.librarySimkl = it; scope.launch(Dispatchers.IO) { app.library.refreshSimkl() } }))
+            add(Toggle("Simkl \"Plan to watch\" in My List", "With your other lists; Saved in, in its sort menu, shows it alone", { st.librarySimkl }, { st.librarySimkl = it; scope.launch(Dispatchers.IO) { app.library.refreshSimkl() } }))
             add(Toggle("Adding to My List saves to Simkl too", "", { st.libraryToSimkl }, { st.libraryToSimkl = it }))
         }
         add(Toggle("Sync My List and Continue Watching", "Keeps them the same on every connected account: Nuvio, Trakt and Simkl (Stremio is read). Removing a title removes it everywhere",
@@ -313,7 +313,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         })
         add(Toggle("Continue Watching from Jellyfin", "What you are partway through on the server", { st.cwJellyfin }, { st.cwJellyfin = it; if (it) app.cw.pollNow() else scope.launch(Dispatchers.IO) { app.cw.dropJellyfin() } }))
         add(Toggle("Jellyfin libraries in the catalogs", "Each film and series library, newest first. Choose which in Catalogs", { st.catalogsJellyfin }, { st.catalogsJellyfin = it; scope.launch(Dispatchers.IO) { runCatching { app.catalogs.refresh() } } }))
-        add(Toggle("Jellyfin favourites in My List", "Its own tab", { st.libraryJellyfin }, { st.libraryJellyfin = it; scope.launch(Dispatchers.IO) { app.library.refreshJellyfin() } }))
+        add(Toggle("Jellyfin favourites in My List", "With your other lists; Saved in, in its sort menu, shows it alone", { st.libraryJellyfin }, { st.libraryJellyfin = it; scope.launch(Dispatchers.IO) { app.library.refreshJellyfin() } }))
         add(Toggle("Jellyfin in Search", "Your server's titles first", { st.searchJellyfin }, { st.searchJellyfin = it }))
         add(Toggle("Prefer Jellyfin", "Any title your server has opens in the Jellyfin app, wherever you found it", { st.playJellyfin }, { st.playJellyfin = it }))
     }
@@ -783,6 +783,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Page look", "Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before",
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
                     { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }, { listOf("Apple TV", "Classic") }),
+                Toggle("Up next in My List", "It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series", { st.listUpNext }, { st.listUpNext = it }),
                 Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
                 Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included."),
             )

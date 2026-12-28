@@ -557,7 +557,6 @@ Glass	Glas
 Title backdrops	Titel-Hintergründe
 My picture	Mein Bild
 My video	Mein Video
-Nothing here yet. On the home screen, press + next to Play to save a title.	Noch nichts hier. Drücke auf dem Startbildschirm + neben Abspielen, um einen Titel zu speichern.
 Nothing in this list yet.	Noch nichts in dieser Liste.
 Suggested	Vorschläge
 Photos on this TV	Fotos auf diesem TV
@@ -1181,7 +1180,6 @@ Adding to My List saves to Simkl too	Zu Meiner Liste Hinzugefügtes landet auch 
 Trakt watchlist in My List	Trakt-Merkliste in Meiner Liste
 The selected poster in My List	Das ausgewählte Poster in Meiner Liste
 in My List	in Meiner Liste
-Browse what's trending	Trends ansehen
 Searching…	Suche…
 Move this row up	Diese Reihe nach oben
 Move this row down	Diese Reihe nach unten
@@ -1444,7 +1442,6 @@ Signed out of Simkl	Von Simkl abgemeldet
 Continue Watching from Simkl	Weiterschauen aus Simkl
 What you paused in any app that uses Simkl	Was du in einer App mit Simkl pausiert hast
 Simkl "Plan to watch" in My List	Simkl-Liste „Plan to watch“ in Meine Liste
-Its own tab	Eigener Tab
 Keeps them the same on every connected account: Nuvio, Trakt and Simkl (Stremio is read). Removing a title removes it everywhere	Hält sie in allen verbundenen Konten gleich: Nuvio, Trakt und Simkl (Stremio wird nur gelesen). Ein entfernter Titel verschwindet überall
 Jellyfin server	Jellyfin-Server
 Jellyfin connected	Jellyfin verbunden
@@ -2248,3 +2245,29 @@ OK takes the reminder off · Hold OK to record and more	OK entfernt die Erinneru
 OK to go on watching	OK zum Weiterschauen
 OK opens it in its app	OK öffnet es in der App
 Every time and channel, by day	Alle Zeiten und Sender, nach Tag
+Up next in your list	Als Nächstes in deiner Liste
+Recently added	Zuletzt hinzugefügt
+A to Z	A bis Z
+Highest rated	Beste Bewertung
+Shortest	Kürzeste
+Watched	Gesehen
+Started	Angefangen
+Length	Länge
+Any	Alle
+Saved in	Gespeichert in
+Everywhere	Überall
+This TV	Dieser TV
+Pick again	Neu wählen
+Next episode	Nächste Folge
+New episode	Neue Folge
+On now on %s	Läuft jetzt auf %s
+%d hr %d min	%d Std. %d Min.
+%d hr	%d Std.
+Nothing in your list fits this	Nichts in deiner Liste passt dazu
+Show everything	Alles zeigen
+Save what you want to watch	Speichere, was du sehen willst
+Films and series you add show up here, with new episodes and showings on your channels first.	Hinzugefügte Filme und Serien erscheinen hier, neue Folgen und Sendungen auf deinen Sendern zuerst.
+Browse popular titles	Beliebte Titel ansehen
+Up next in My List	Als Nächstes in Meine Liste
+It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series	Sie öffnet mit neuen Folgen, was auf deinen Sendern läuft und was du angefangen hast, dahinter das Bild des Titels. Aus: mit deinen Filmen und Serien
+With your other lists; Saved in, in its sort menu, shows it alone	Mit deinen anderen Listen; „Gespeichert in“ im Sortiermenü zeigt sie allein

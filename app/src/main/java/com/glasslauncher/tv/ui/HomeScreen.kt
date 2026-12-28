@@ -959,16 +959,18 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             var pageBarFocused by remember { mutableStateOf(false) }
             // (Arriving by the tabs, Prime Video's motion: shown from the start, as the bar you were on just was; it took
             // its tab a moment later and slid in, the bar gone for a beat.)
-            val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused || primeNav && TabHandoff.barFocused)
+            // (My List's shelves have a bar of their own in its place.)
+            val pageBarShown = TopBarRules.shown(settings.topAutoHide, pageBarFocused || primeNav && TabHandoff.barFocused) && !(tabPageNow == Screen.Library && MyListHere.deep.value)
             val backFromPage: () -> Unit = {
                 if (TopBarRules.backToBar(settings.topAutoHide, pageBarFocused)) runCatching { tabFocus.requestFocus() } else onScreen(Screen.Home)
             }
-            // The tabs' bar, and what scrolls up behind it: in the page's own colour, so nothing reads through them and the
-            // colour runs on up (My List); Live TV's picture fades up into them under a soft shade, as Home's does.
+            // The tabs' bar, and what scrolls up behind it: in the page's own colour, so nothing reads through them; Live TV's picture and My List's fade up into them under a soft shade, as Home's does.
             @Composable fun androidx.compose.foundation.layout.BoxScope.pageBar(tabPage: Screen) {
                 Box(Modifier.fillMaxWidth().height(((if (tabPage == Screen.LiveTv) 64 else 58) * s).dp).topBarReveal(pageBarShown, s).drawBehind {
-                    drawRect(if (tabPage == Screen.LiveTv || tabPage == Screen.Following && MatchdayTop.shown.value || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
-                        else Brush.verticalGradient(0.72f to (if (tabPage == Screen.Library) TabPageTint.color.value?.value ?: themeNow.bg else themeNow.bg), 1f to Color.Transparent))
+                    // (My List's own ground runs up behind the tabs.)
+                    if (tabPage == Screen.Library && !MyListHere.dark.value && themeNow.light) return@drawBehind
+                    drawRect(if (tabPage == Screen.LiveTv || tabPage == Screen.Library || tabPage == Screen.Following && MatchdayTop.shown.value || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
+                        else Brush.verticalGradient(0.72f to themeNow.bg, 1f to Color.Transparent))
                 })
                 TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (14 * s).dp).topBarReveal(pageBarShown, s),
                     onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) }
@@ -976,18 +978,19 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (isTab) lastTab.value = tabPageNow
             if (screen != Screen.Title) Handover.Cover(over = false, s)
             PageLayer(if (!isTab) null else if (primeNav) Screen.Library else tabPageNow, motionOff) { layerTab -> val tabPage = if (primeNav) lastTab.value else layerTab; Box(
-                // My List's colour (its selected poster's) runs up behind the tabs too, as Home's picture does.
-                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).drawBehind { if (tabPage == Screen.Library) TabPageTint.color.value?.value?.let { drawRect(it) } }.focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
+                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
             ) {
                 val onTop = screen != Screen.Title
-                // Live TV's picture runs up behind the tabs; the others start under them.
+                // Live TV's picture runs up behind the tabs, and My List's; the others start under them.
                 // (Prime Video's motion: another tab's page fades out, then the new one in, under the bar.)
                 // (The page drawn is the one PrimePresence shows: the one before, until it has gone.)
                 @Composable fun tabBody(page: Screen, content: @Composable (Screen) -> Unit) =
                     if (primeNav) PrimePresence(page, title = false, firstAtOnce = true) { content(it) } else content(page)
                 tabBody(tabPage) { tabPage ->
-                Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv || tabPage == Screen.Following && settings.sportPage) 0.dp else (48 * s).dp)) {
-                    if (tabPage == Screen.Library) Held { LibraryScreen(app, active = onTop, downAsk = tabDown, toTabs = tabFocus, onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() } }
+                Box(Modifier.fillMaxSize().padding(top = if (tabPage == Screen.LiveTv || tabPage == Screen.Library || tabPage == Screen.Following && settings.sportPage) 0.dp else (48 * s).dp)) {
+                    if (tabPage == Screen.Library) Held { MyListPage(app, active = onTop, downAsk = tabDown, toTabs = tabFocus,
+                        onBrowse = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; SearchFilter.toChart.value = true; onScreen(Screen.Search) },
+                        onSearch = { SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(Screen.Search) }, onTitle = openTitle) { if (onTop) backFromPage() } }
                     if (tabPage == Screen.LiveTv) LiveTvScreen(app, downAsk = tabDown, toTabs = tabFocus, onClose = backFromPage, onFollowing = { onScreen(Screen.Following) },
                         onSearch = { onScreen(Screen.Search) })
                     if (tabPage == Screen.Following) FollowingScreen(app, downAsk = tabDown, toTabs = tabFocus) { backFromPage() }

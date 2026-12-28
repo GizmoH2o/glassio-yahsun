@@ -332,6 +332,39 @@ internal object XmltvStore {
     }
 
     /**
+     * Every airing between `from` and `to` of the shows whose folded title is one of `keys`, by start: one pass over
+     * the guide for a whole list of titles. Background thread.
+     */
+    fun findKeys(c: Context, keys: Collection<String>, from: Long, to: Long): List<Found> {
+        val out = ArrayList<Found>()
+        if (keys.isEmpty()) return out
+        val shift = LiveOptions.guideShift(c)
+        synchronized(this) {
+            val d = read(c) ?: return out
+            // (A query takes 999 values at most on older TVs.)
+            for (some in keys.chunked(900)) try {
+                d.rawQuery("SELECT epg, title, start, stop, icon, key" + (if (dbSub) ", rep, sub" else "") + " FROM p WHERE stop > ? AND start < ? AND key IN (" +
+                    some.joinToString(",") { "?" } + ") ORDER BY start", (listOf((from - shift).toString(), (to - shift).toString()) + some).toTypedArray()).use { q ->
+                    while (q.moveToNext()) {
+                        val f = Found()
+                        f.epg = q.getString(0)
+                        f.title = q.getString(1)
+                        f.start = q.getLong(2) + shift
+                        f.end = q.getLong(3) + shift
+                        f.icon = if (q.isNull(4)) "" else q.getString(4)
+                        f.key = if (q.isNull(5)) "" else q.getString(5)
+                        if (dbSub) { f.tags = q.getInt(6); f.sub = if (q.isNull(7)) "" else q.getString(7) }
+                        out.add(f)
+                    }
+                }
+            } catch (ignored: RuntimeException) {
+            }
+        }
+        out.sortBy { it.start }
+        return out
+    }
+
+    /**
      * Every airing of a show whose title has every word (already folded) between `from` and `to`, on any guide channel
      * (each with its `epg`, lowercase): at most `limit`, by start. Background thread.
      */

@@ -557,7 +557,6 @@ Glass	Стекло
 Title backdrops	Фоны титулов
 My picture	Моя картинка
 My video	Моё видео
-Nothing here yet. On the home screen, press + next to Play to save a title.	Здесь пока пусто. На главном экране нажмите + рядом со «Смотреть», чтобы сохранить титул.
 Nothing in this list yet.	В этом списке пока пусто.
 Suggested	Предложенные
 Photos on this TV	Фото на этом ТВ
@@ -1181,7 +1180,6 @@ Adding to My List saves to Simkl too	Добавленное в «Мой спис
 Trakt watchlist in My List	Список Trakt в «Моём списке»
 The selected poster in My List	Выбранный постер в «Моём списке»
 in My List	в «Моём списке»
-Browse what's trending	Смотреть популярное
 Searching…	Поиск…
 Move this row up	Поднять этот ряд
 Move this row down	Опустить этот ряд
@@ -1444,7 +1442,6 @@ Signed out of Simkl	Вы вышли из Simkl
 Continue Watching from Simkl	«Продолжить просмотр» из Simkl
 What you paused in any app that uses Simkl	То, что вы поставили на паузу в приложениях с Simkl
 Simkl "Plan to watch" in My List	«Plan to watch» из Simkl в «Мой список»
-Its own tab	Отдельная вкладка
 Keeps them the same on every connected account: Nuvio, Trakt and Simkl (Stremio is read). Removing a title removes it everywhere	Список одинаков во всех аккаунтах: Nuvio, Trakt и Simkl (Stremio только читается). Удалённое исчезает везде
 Jellyfin server	Сервер Jellyfin
 Jellyfin connected	Jellyfin подключён
@@ -2248,3 +2245,29 @@ OK takes the reminder off · Hold OK to record and more	OK — убрать на
 OK to go on watching	OK — смотреть дальше
 OK opens it in its app	OK — открыть в приложении
 Every time and channel, by day	Всё время и каналы, по дням
+Up next in your list	Далее в вашем списке
+Recently added	Недавно добавленные
+A to Z	По алфавиту
+Highest rated	С высшим рейтингом
+Shortest	Самые короткие
+Watched	Просмотр
+Started	Начато
+Length	Длина
+Any	Любая
+Saved in	Сохранено в
+Everywhere	Везде
+This TV	Этот ТВ
+Pick again	Ещё раз
+Next episode	Следующая серия
+New episode	Новая серия
+On now on %s	Сейчас на %s
+%d hr %d min	%d ч %d мин
+%d hr	%d ч
+Nothing in your list fits this	В вашем списке нет подходящего
+Show everything	Показать всё
+Save what you want to watch	Сохраняйте то, что хотите посмотреть
+Films and series you add show up here, with new episodes and showings on your channels first.	Добавленные фильмы и сериалы появятся здесь, сначала новые серии и показы на ваших каналах.
+Browse popular titles	Популярное
+Up next in My List	Далее в «Моём списке»
+It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series	Открывается новыми сериями, тем, что идёт на ваших каналах, и начатым, с картинкой названия на фоне. Выкл.: фильмами и сериалами
+With your other lists; Saved in, in its sort menu, shows it alone	Вместе с другими списками; «Сохранено в» в меню сортировки покажет только его
