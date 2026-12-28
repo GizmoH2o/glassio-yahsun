@@ -93,6 +93,9 @@ def main():
         check(name, got is not None and got <= most, "never" if got is None else "%d ms" % got)
 
     tv.sh("am force-stop " + APP)
+    # Opened again at once, Glassio gets a Home-button service that's attached and hears nothing: Home then goes to
+    # Google TV till Glassio starts again. Nothing but a forced stop does it (not an update, not a crash).
+    time.sleep(3)
     tv.sh("logcat -c; logcat -b crash -c")
     tv.sh("am start -n " + HOME)
     check("Home opens from nothing", bool(tv.wait(lambda: tv.front().endswith("MainActivity"), 12)))
@@ -139,6 +142,12 @@ def main():
         check(page + " opens", tv.front().endswith("MainActivity"))
     tv.sh("am start -a android.intent.action.MAIN -c android.intent.category.HOME")
     time.sleep(7)       # a stream kept for nobody is closed by now
+
+    if APP + "/" in tv.sh("settings get secure enabled_accessibility_services"):
+        tv.sh("am start -a android.settings.SETTINGS")
+        time.sleep(2)
+        tv.key("HOME")
+        check("the Home button opens Glassio", bool(tv.wait(lambda: tv.front().endswith("com.glasslauncher.tv.MainActivity"), 6)))
 
     crash = [l for l in tv.sh("logcat -d -b crash").splitlines() if "FATAL" in l or "Process: " + APP in l or re.search(r"E AndroidRuntime: \S+(Exception|Error)", l)]
     ours = any(APP in l for l in crash)
