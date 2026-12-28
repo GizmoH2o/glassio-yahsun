@@ -288,6 +288,7 @@ internal class Live : Activity() {
     private val rollingStalls: MutableList<Long> = ArrayList()
     /** When the channel playing was asked for (uptime), till its first picture. */
     private var tuneAt: Long = 0
+    private var movesFrom: Long = 0
     private var extractors: DefaultExtractorsFactory? = null
     /**
      * A past program's address starts here, ms into it (the provider takes a start to the minute): the player's
@@ -441,6 +442,10 @@ internal class Live : Activity() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && movesFrom > 0) {     // the first picture is there before: this is when it moves
+                AppLog.w("live: moving after " + (SystemClock.uptimeMillis() - movesFrom) + " ms, " + (player?.totalBufferedDuration ?: 0) + " ms in hand")
+                movesFrom = 0
+            }
             watchCaptions()
             if (isPlaying && shiftPlaying && shiftStamp < 0) shift?.let { s ->      // for the home screen to go on from exactly here (LiveKeep)
                 val offset = shiftOffset
@@ -1050,6 +1055,11 @@ internal class Live : Activity() {
             if (i.hasExtra("library")) {     // the Recordings page with made-up ones
                 TestHook.library = if (i.getBooleanExtra("library", false)) TestHook.library(view.lineup!!.all().take(400).filter { !it.logo.isNullOrEmpty() }.take(5), System.currentTimeMillis()) else null
                 if (TestHook.library != null) view.openRecordings()
+                return
+            }
+            if (i.hasExtra("buffer")) {     // Settings' Buffer (LiveOptions.BUFFERS), from the next opening on; what it was, to the log
+                AppLog.w("live: buffer was " + LiveOptions.buffer(this@Live))
+                LiveOptions.setBuffer(this@Live, i.getIntExtra("buffer", LiveOptions.NORMAL))
                 return
             }
             if (i.hasExtra("zapgap")) {     // the wait between streams while recording (ms)
@@ -2193,6 +2203,7 @@ internal class Live : Activity() {
         if (playing == null || playing!!.id != ch.id) rollingFailed = false     // another channel: through the buffer again
         playing = ch
         tuneAt = SystemClock.uptimeMillis()
+        movesFrom = tuneAt
         sayWatching(ch)
         catchup = null
         recordingFile = null

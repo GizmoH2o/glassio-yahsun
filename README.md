@@ -105,7 +105,7 @@ Glass, pure black or light. Live TV can follow your theme, or take the look of a
 | ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
 | ![Player](docs/screenshots/21-player.jpg) | ![The show on now and the player's settings, beside the picture](docs/screenshots/22-player-settings.jpg) |
 | ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |
-| ![Moments asks first, so it never spoils a match](docs/screenshots/26-moments.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
+| ![Moments: the match on one line, with Play all moments](docs/screenshots/26-moments.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
 
 Live video doesn't show in screenshots, so the player's picture is black here and on the pause screen. The Moments screen uses a made-up match, and the phone screens use sample data.
 
