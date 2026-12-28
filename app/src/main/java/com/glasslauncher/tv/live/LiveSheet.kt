@@ -301,6 +301,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             val now = SystemClock.uptimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (now - last) / 1000f)
             last = now
+            Spring.aimed = false
             val moving = appear.step(dt) or at.step(dt) or scroll.step(dt)
             val a = Ui.clamp(appear.value)
             val h = height.toFloat()
@@ -400,7 +401,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
                 c.restore()
             }
             c.restore()
-            if (moving) postInvalidateOnAnimation()
+            if (moving || Spring.aimed) postInvalidateOnAnimation()
             else last = 0
         }
 

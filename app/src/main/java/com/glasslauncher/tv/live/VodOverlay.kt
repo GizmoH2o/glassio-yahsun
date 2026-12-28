@@ -742,6 +742,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         skipY.target = if (showing && !lean) SKIP_HIGH else SKIP_Y
         if (skipIn.value < 0.01f) skipY.snap(skipY.target)
         Marquee.moving = false
+        Spring.aimed = false
         var moving = false
         for (n in arrayOf(appear, focusL, focusR, along, skipIn, skipY, browse, strip, slide)) moving = n.step(dt) || moving
         moving = rest.step(dt, up) || moving
@@ -776,7 +777,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         if (skipIn.value > 0.004f) drawSkip(c, Ui.clamp(skipIn.value))
         rest.drawDark(c, k, up, logo, if (logoDark) white else null)
         if (flash.draw(c, k, width)) moving = true
-        if (moving || Marquee.moving) postInvalidateOnAnimation()
+        if (moving || Marquee.moving || Spring.aimed) postInvalidateOnAnimation()
         else {
             frame = 0
             if (showing) postInvalidateDelayed(if (live.paused()) 1000 else 250)

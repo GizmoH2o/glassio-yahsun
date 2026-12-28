@@ -237,6 +237,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
             val now = SystemClock.uptimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (now - last) / 1000f)
             last = now
+            Spring.aimed = false
             val moving = scroll.step(dt)
             LiveTheme.background(c, width, height, 1f)
             c.drawText(Ui.tr("Lembretes", "Reminders"), PAGE_X * k, 132 * k, title)
@@ -307,7 +308,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 name.color = LiveTheme.pg(0xFFF5F5F7.toInt())
                 c.drawText(t, r.left + 36 * k, r.centerY() + Ui.halfCap(name), name)
             }
-            if (moving) postInvalidateOnAnimation() else last = 0
+            if (moving || Spring.aimed) postInvalidateOnAnimation() else last = 0
         }
 
         private fun cut(s: String?, p: Paint, w: Float): String {

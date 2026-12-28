@@ -7,7 +7,12 @@ import kotlin.math.max
 internal class Spring(private val response: Float, private val damping: Float, initial: Float) {
     @JvmField var value: Float = initial
     @JvmField var velocity: Float = 0f
-    @JvmField var target: Float = initial
+    /** Where it's going. Set while drawing, the frame has already been stepped: `aimed` says another is needed. */
+    var target: Float = initial
+        set(v) {
+            if (v != field) aimed = true
+            field = v
+        }
 
     fun snap(v: Float) {
         value = v
@@ -38,6 +43,13 @@ internal class Spring(private val response: Float, private val damping: Float, i
     fun settled(): Boolean = abs(value - target) < 0.0008f && abs(velocity) < 0.004f
 
     companion object {
+        /**
+         * One was sent somewhere else since this was last cleared. A view clears it before it draws and draws again if
+         * it's set after: otherwise what was aimed in the drawing (a list's focus, words coming in) stops on its first
+         * frame, the focus a press behind. Main thread only.
+         */
+        @JvmField var aimed: Boolean = false
+
         /** Settings › Look & motion › Reduce motion: everything arrives at once. */
         @JvmField @Volatile var still: Boolean = false
 

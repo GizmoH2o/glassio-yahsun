@@ -841,6 +841,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             val up = SystemClock.uptimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (up - last) / 1000f)
             last = up
+            Spring.aimed = false
             var moving = appear.step(dt)
             for (s in springs) moving = s.step(dt) || moving
             artMissing = false
@@ -862,7 +863,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 if (stampSeen != 0L && stamp != stampSeen) post { reload() }
                 stampSeen = stamp
             }
-            if (moving) postInvalidateOnAnimation()
+            if (moving || Spring.aimed) postInvalidateOnAnimation()
             else {
                 last = 0
                 postInvalidateDelayed(if (artMissing) 300 else 1000)

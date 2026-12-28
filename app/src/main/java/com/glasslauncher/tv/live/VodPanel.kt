@@ -165,8 +165,9 @@ internal class VodPanel(private val a: Activity, private val make: () -> List<Se
             var moving = false
             for (s in arrayOf(appear, plate, scroll)) moving = s.step(dt) || moving
             Marquee.moving = false
+            Spring.aimed = false
             LiveTheme.overVideo { drawPanel(c) }
-            if (moving || Marquee.moving) postInvalidateOnAnimation()
+            if (moving || Marquee.moving || Spring.aimed) postInvalidateOnAnimation()
         }
 
         private fun drawPanel(c: Canvas) {

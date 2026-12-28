@@ -260,6 +260,7 @@ internal class VodPicker private constructor(
             var moving = appear.step(dt)
             for (s in arrayOf(plate, scroll, pillL, pillR, pillScroll, seasonsOn, swap)) moving = s.step(dt) || moving
             Marquee.moving = false
+            Spring.aimed = false
             LiveTheme.overVideo {
                 val a = Ui.clamp(appear.value)
                 c.drawColor(Ui.alpha(SCRIM, a * 0.35f))
@@ -277,7 +278,7 @@ internal class VodPicker private constructor(
                 drawStory(c)
                 c.restoreToCount(whole)
             }
-            if (moving || Marquee.moving) postInvalidateOnAnimation()
+            if (moving || Marquee.moving || Spring.aimed) postInvalidateOnAnimation()
         }
 
         private fun drawHead(c: Canvas) {

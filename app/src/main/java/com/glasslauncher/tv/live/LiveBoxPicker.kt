@@ -449,6 +449,7 @@ internal class LiveBoxPicker(
             var moving = false
             for (s in arrayOf(appear, groupPlate, groupScroll, plate, scroll, onGroups, onList, typing, swap)) moving = s.step(dt) || moving
             Marquee.moving = false
+            Spring.aimed = false
             val a = Ui.clamp(appear.value)
             val whole = if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
             c.drawText(this@LiveBoxPicker.title, LiveTheme.edge() * k, HEAD * k + Ui.halfCap(head), head)
@@ -463,7 +464,7 @@ internal class LiveBoxPicker(
             }
             faded(c, Ui.clamp(swap.value)) { drawList(c) }
             c.restoreToCount(whole)
-            if (moving || Marquee.moving) postInvalidateOnAnimation()
+            if (moving || Marquee.moving || Spring.aimed) postInvalidateOnAnimation()
         }
 
         private inline fun faded(c: Canvas, a: Float, draw: () -> Unit) {

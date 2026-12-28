@@ -415,6 +415,7 @@ internal class LiveShowPage(
             val now = System.currentTimeMillis()
             val dt = if (last == 0L) 1 / 60f else Math.min(0.05f, (up - last) / 1000f)
             last = up
+            Spring.aimed = false
             val w = width.toFloat()
             val h = height.toFloat()
             findHero()
@@ -493,7 +494,7 @@ internal class LiveShowPage(
             }
             c.restore()
             c.restore()
-            if (moving) postInvalidateOnAnimation() else {
+            if (moving || Spring.aimed) postInvalidateOnAnimation() else {
                 last = 0
                 // The minutes left and the clock go on.
                 removeCallbacks(tick)

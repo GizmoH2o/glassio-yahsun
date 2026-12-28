@@ -925,6 +925,7 @@ internal class LiveView(a: Live) : View(a) {
         if (w == 0) return
         if (standIn != null) c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), standIn!!)
         Marquee.moving = false
+        Spring.aimed = false
         var moving = step()
         val up = SystemClock.uptimeMillis()
         if (mode == SIGN_IN) {
@@ -957,7 +958,7 @@ internal class LiveView(a: Live) : View(a) {
             if (notices.drawGoal(c, up)) moving = true
         }
         if (notices.drawNotice(c)) moving = true
-        if (moving || Marquee.moving) postInvalidateOnAnimation()     // a long title scrolling
+        if (moving || Marquee.moving || Spring.aimed) postInvalidateOnAnimation()     // a long title scrolling
     }
 
     private val trouble = LiveTroubleCard(this)
