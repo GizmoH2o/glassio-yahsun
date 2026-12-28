@@ -9,7 +9,7 @@
 #   RELEASE_KEYSTORE_B64    the release keystore (.jks), base64
 #   RELEASE_STORE_PASSWORD  its password (also the key's)
 #   RELEASE_KEY_ALIAS       glassio-yahsun
-#   NUVIO_ANON_KEY, TRAKT_CLIENT_ID   as in local.properties (optional: without them, those sign-ins are off)
+#   NUVIO_ANON_KEY, TRAKT_CLIENT_ID, TMDB_READ_TOKEN   as in local.properties (optional: without them, those are off)
 name: Release
 
 on:
@@ -58,6 +58,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           NUVIO_ANON_KEY: ${{ secrets.NUVIO_ANON_KEY }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
         run: |
           [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] || {
             echo "::error::The release key's secrets aren't set (RELEASE_KEYSTORE_B64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS)"; exit 1; }
@@ -70,6 +71,7 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=$STORE_PASSWORD"
             echo "NUVIO_ANON_KEY=$NUVIO_ANON_KEY"
             echo "TRAKT_CLIENT_ID=$TRAKT_CLIENT_ID"
+            echo "TMDB_READ_TOKEN=$TMDB_READ_TOKEN"
           } > local.properties
 
       - name: Test and build

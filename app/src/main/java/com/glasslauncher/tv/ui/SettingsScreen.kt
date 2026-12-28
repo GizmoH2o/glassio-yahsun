@@ -149,7 +149,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     var tmdbChecking by remember { mutableStateOf(false) }
     LaunchedEffect(st.tmdbToken) {
         tmdbOk = null
-        val t = st.tmdbToken
+        val t = st.tmdbKey
         if (t.isBlank() || com.glasslauncher.tv.data.Tmdb.looksLikeApiKey(t)) return@LaunchedEffect
         tmdbChecking = true
         tmdbOk = kotlinx.coroutines.withContext(Dispatchers.IO) { com.glasslauncher.tv.data.Tmdb.verify(t) }
@@ -323,14 +323,16 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     fun tmdbRow(): SRow {
         val t = st.tmdbToken
         val (value, ok) = when {
-            t.isBlank() -> "Not set" to null
+            t.isBlank() && st.tmdbKey.isBlank() -> "Not set" to null
+            t.isBlank() -> if (tmdbOk == false) "Not working" to false else "Built in" to true.takeIf { tmdbOk == true }
             com.glasslauncher.tv.data.Tmdb.looksLikeApiKey(t) -> "API Key, not the token" to false
             tmdbOk == true -> "Set" to true
             tmdbOk == false -> "Not working" to false
             tmdbChecking -> "Checking…" to null
             else -> "Set (couldn't check, offline?)" to null
         }
-        return Act("TMDB token", "Use the API Read Access Token (long, starts eyJ…), not the short API Key",
+        return Act("TMDB token", if (t.isBlank() && st.tmdbKey.isNotBlank()) "Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)"
+            else "Use the API Read Access Token (long, starts eyJ…), not the short API Key",
             value, ok) {
             dialog = TextEntry("TMDB API Read Access Token", "", "The long token starting eyJ… (not the 32-character API Key). Easier from the phone page") {
                 st.tmdbToken = it; app.catalogs.clearEnrichment()
@@ -1788,7 +1790,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     }
     fun liveRow(r: com.glasslauncher.tv.live.LiveRow): SRow {
         fun now() = live?.firstOrNull { it.id == r.id && it.page == r.page } ?: r
-        return when {
+        val row = when {
             // Glassio's own page of them.
             r.id == com.glasslauncher.tv.live.LiveRows.FOLLOW_ROW -> Act("Teams and shows you follow", r.help, r.value) { app.requestSettings.intValue = 103; app.requestSettingsRev.intValue++ }
             r.id == com.glasslauncher.tv.live.LiveRows.RESET_ROW -> SettingsPages.resets(r.page).let { what -> Act(r.name, what) {
@@ -1799,6 +1801,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 if (r.choices.isEmpty()) null else ({ now().choices }), r.about) { target -> liveChange(r) { (target - it.at.coerceAtLeast(0)).takeIf { d -> d != 0 || it.at < 0 } } }
             else -> Act(r.name, r.help, r.value) { runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.openSetting(ctx, r)) } }
         }
+        row.key = "live:${r.id}"
+        return row
     }
     fun liveNote() = Note(if (liveFailed) "Live TV's settings can't be read just now. Close Settings and open it again." else "Reading Live TV's settings…")
     val sources = (pages + listOf(
@@ -1939,19 +1943,26 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     }
     fun placesOf(source: String, rows: List<SRow>) = SettingsPages.places(source, rows.map { nameOf(it) ?: (it as? Note)?.text })
     fun liveAt(place: String): List<SRow> = live?.filter { it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD && SettingsPages.livePlace(it.id, it.page) == place }?.map(::liveRow) ?: listOf(liveNote())
-    /** What's on a page: its lines. */
+    /** Where a page's groups are among its rows, as they were last shown (leaving one goes back to its line). */
+    val groupLine = remember { HashMap<String, Int>() }
+    /** What's on a page: its lines, a setting with what's under it. */
     @Composable fun pageRows(p: SettingsPages.Page): List<SRow> {
         val own = p.lines.filterIsInstance<SettingsPages.One>().filter { it.live < 0 }.map { it.source }.distinct().associateWith { rowsOf(it) }
-        return p.lines.mapNotNull { l ->
+        val all = p.lines.flatMap { l ->
             when (l) {
-                is SettingsPages.Group -> Open(l)
-                is SettingsPages.One -> if (l.live >= 0) live?.firstOrNull { it.id == l.live }?.let(::liveRow) ?: Act(l.title, (liveNote()).text) {}
-                    else own.getValue(l.source).firstOrNull { nameOf(it) == l.title }
+                is SettingsPages.Group -> listOf(Open(l))
+                is SettingsPages.One -> if (l.live >= 0) listOf(live?.firstOrNull { it.id == l.live }?.let(::liveRow) ?: Act(l.title, (liveNote()).text) {})
+                    else own.getValue(l.source).let { rows ->
+                        val i = rows.indexOfFirst { nameOf(it) == l.title }
+                        if (i < 0) emptyList() else listOf(rows[i]) + rows.drop(i + 1).takeWhile { SettingsNest.marked(nameOf(it)) }
+                    }
             }
         }
+        return SettingsNest.arrange(p.name, all).also { shown -> shown.forEachIndexed { i, r -> if (r is Open) groupLine[r.group.name] = i } }
     }
     /** What's in a group: its settings, from every list that has some of them. */
     @Composable fun groupRows(g: SettingsPages.Group): List<SRow> {
+        fun arranged(rows: List<SRow>) = SettingsNest.arrange(g.name, rows)
         // (All at once: rows coming in over the one selected would push it away.)
         if (live == null && !liveFailed && SettingsPages.LIVE in SettingsPages.sources(g.name)) return listOf(liveNote())
         val all = ArrayList<SRow>()
@@ -1964,7 +1975,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
             g.heads[source]?.let { if (rows.isNotEmpty()) all += Head(it) }
             all += rows
         }
-        return all
+        return arranged(all)
     }
     // Search: what you typed; every setting that matches, while there's something typed.
     var query by remember { mutableStateOf(SettingsAsk.take()) }
@@ -1975,8 +1986,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         for (source in SettingsPages.SOURCES) { val rows = rowsOf(source); val at = placesOf(source, rows); rows.forEachIndexed { i, r -> all += r to at[i] } }
         live?.forEach { if (it.kind != com.glasslauncher.tv.live.LiveRowsService.HEAD) all += liveRow(it) to SettingsPages.livePlace(it.id, it.page) }
         fun hits(text: String) = text.contains(q, ignoreCase = true) || Lang.tr(text).contains(q, ignoreCase = true)
-        return all.filter { (r, _) -> nameOf(r)?.let { hits(it) || hits(aboutOf(r)) } == true }.distinctBy { (r, place) -> nameOf(r) + place }
+        val found = all.filter { (r, _) -> nameOf(r)?.let { hits(it) || hits(aboutOf(r)) } == true }.distinctBy { (r, place) -> nameOf(r) + place }
             .sortedByDescending { (r, _) -> hits(nameOf(r)!!) }
+        for ((r, place) in found) r.needs = SettingsNest.needs(place, r, all.filter { it.second == place }.map { it.first })
+        return found
     }
     fun pathOf(place: String): String { val p = SettingsPages.pageOf(place); return if (p.name == place) Lang.tr(place) else Lang.tr(p.name) + "  ›  " + Lang.tr(place) }
 
@@ -1986,7 +1999,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     fun leaveRows() {
         if (query.isNotBlank()) { onRows[0] = true; query = "" }      // (The effect below puts the remote back on the page.)
         else if (group.isNotEmpty()) {
-            val line = SettingsPages.PAGES[cat].lines.indexOfFirst { it is SettingsPages.Group && it.name == group }
+            val line = groupLine[group] ?: SettingsPages.PAGES[cat].lines.indexOfFirst { it is SettingsPages.Group && it.name == group }
             swap(line); group = ""; picked.intValue = line
         } else { onRows[0] = false; runCatching { pageFocus[cat].requestFocus() } }
     }

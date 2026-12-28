@@ -68,22 +68,29 @@ import com.glasslauncher.tv.live.LiveRow
 import com.glasslauncher.tv.live.LiveRows
 
 /** A line of Settings: what it's called, what it does and how it's changed. */
-internal sealed interface SRow
-internal class Toggle(val title: String, val desc: String, val get: () -> Boolean, val set: (Boolean) -> Unit) : SRow
+internal sealed class SRow {
+    /** What [SettingsNest] knows it by, when its name is in another's words (Live TV's: "live:" and its number). */
+    var key = ""
+    /** How many settings it stands under; [brings]: what comes with it when it's on, while it's off; [needs]: the one it does nothing without, off now. */
+    var depth = 0
+    var brings: List<String> = emptyList()
+    var needs: String? = null
+}
+internal class Toggle(val title: String, val desc: String, val get: () -> Boolean, val set: (Boolean) -> Unit) : SRow()
 /**
  * [options]: all its choices, in the order [step] goes through them (picked from the list beside it); null: a number,
  * stepped with ◀ ▶. [about]: what each choice does. [pick]: one chosen by its place, when stepping there isn't enough.
  */
 internal class Adjust(val title: String, val desc: String, val value: () -> String, val step: (Int) -> Unit, val options: (() -> List<String>)? = null,
-    val about: List<String> = emptyList(), val pick: ((Int) -> Unit)? = null) : SRow
+    val about: List<String> = emptyList(), val pick: ((Int) -> Unit)? = null) : SRow()
 /** [ok]: true shows the value in green with a check mark (set and working), false in red. */
-internal class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, val onClick: () -> Unit) : SRow
-internal class Note(val text: String) : SRow
+internal class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, val onClick: () -> Unit) : SRow()
+internal class Note(val text: String) : SRow()
 /** A heading over the rows after it. */
-internal class Head(val text: String) : SRow
-internal class AppItem(val entry: AppEntry) : SRow
+internal class Head(val text: String) : SRow()
+internal class AppItem(val entry: AppEntry) : SRow()
 /** A group of settings: opens in the page's place. */
-internal class Open(val group: SettingsPages.Group) : SRow
+internal class Open(val group: SettingsPages.Group) : SRow()
 
 internal fun nameOf(r: SRow): String? = when (r) {
     is Toggle -> r.title; is Adjust -> r.title; is Act -> r.title; is AppItem -> r.entry.label; is Open -> r.group.name; is Note, is Head -> null
@@ -158,7 +165,8 @@ internal fun SettingsRows(
                 items(rows.size) { i ->
                     Box(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) picked.intValue = i }
                         // Its choices are being gone through beside it: it stays marked.
-                        .background(if (held && i == picked.intValue) th.ink.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape((10 * s).dp)).then(if (i == focusAt) Modifier.focusRequester(here) else Modifier)) {
+                        .background(if (held && i == picked.intValue) th.ink.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape((10 * s).dp)).then(if (i == focusAt) Modifier.focusRequester(here) else Modifier)
+                        .underLine(rows[i].depth, th.ink.copy(alpha = 0.18f), s).padding(start = (UNDER * rows[i].depth * s).dp)) {
                         SettingRow(rows[i], h, s, app, onApp, onOpen, onChoices)
                     }
                 }
@@ -247,7 +255,7 @@ private fun SettingRow(row: SRow, h: androidx.compose.ui.unit.Dp, s: Float, app:
 @Composable
 private fun RowName(name: String, focused: Boolean, s: Float, modifier: Modifier) {
     val th = LocalTheme.current
-    Text(name, color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    Text(SettingsNest.plain(name), color = if (focused) th.selInk else th.ink, fontSize = (13.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }
 
 @Composable
@@ -301,15 +309,31 @@ internal fun SettingDetail(
         }
         if (path.isNotEmpty()) Text(path, color = Text2, fontSize = (11.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = (3 * s).dp))
         // (Without the mark of a row under another's.)
-        nameOf(row)?.trimStart(' ', '·')?.let { Text(it, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        nameOf(row)?.let(SettingsNest::plain)?.let { Text(it, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         val about = aboutOf(row)
         if (about.isNotBlank()) Text(about, color = Text2, fontSize = (12 * s).sp, lineHeight = (16.5f * s).sp, maxLines = if (row is Adjust && row.options != null) 5 else 12, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = (4 * s).dp))
+        row.needs?.let { of -> RawText(Lang.tr("Does nothing until “%s” is on").replace("%s", Lang.tr(of)), color = th.ink.copy(alpha = 0.78f), fontSize = (12 * s).sp, lineHeight = (16.5f * s).sp,
+            fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (8 * s).dp)) }
+        // Off, with settings of its own: what they are.
+        if (row.brings.isNotEmpty() && (row !is Adjust || row.options == null)) {
+            Text("With it on", color = Text2, fontSize = (11.5f * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = (14 * s).dp))
+            for (name in row.brings.take(10)) Text(name, color = th.ink.copy(alpha = 0.78f), fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (6 * s).dp))
+        }
         if (row is Open) for (name in row.group.inside) Text(name, color = th.ink.copy(alpha = 0.78f), fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (8 * s).dp))
         if (row is Adjust && row.options == null) Text("OK, then ◀ ▶ to change", color = Text2, fontSize = (11.5f * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
         if (row is Adjust && row.options != null) { Spacer(Modifier.height((14 * s).dp)); Choices(row, s, choices, onLeave, Modifier.weight(1f)) }
         else if (foot != null) { Spacer(Modifier.height((14 * s).dp)); Box(Modifier.weight(1f)) { foot() } }
     }
+}
+
+/** How far in a setting stands under the one it goes with. */
+private const val UNDER = 18
+
+/** The settings under another: a line down their left, one for each they stand under, unbroken from one to the next. */
+private fun Modifier.underLine(depth: Int, color: Color, s: Float): Modifier = if (depth <= 0) this else drawWithContent {
+    for (d in 0 until depth) drawRect(color, androidx.compose.ui.geometry.Offset((17 + UNDER * d) * s * density, 0f), androidx.compose.ui.geometry.Size(1.5f * s * density, size.height))
+    drawContent()
 }
 
 /** A list with more above or below fades out there, not cut through a line. */

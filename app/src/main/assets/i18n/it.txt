@@ -2273,3 +2273,7 @@ It opens on new episodes, what's on your channels and what you've started, with 
 With your other lists; Saved in, in its sort menu, shows it alone	Con le altre liste; «Salvati in», nel menu di ordinamento, la mostra da sola
 Live TV didn't open. Try again	La TV in diretta non si è aperta. Riprova
 many:Series	Serie
+Does nothing until “%s” is on	Non fa nulla finché “%s” non è attivo
+With it on	Quando è attivo
+Built in	Integrato
+Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Immagini, trame e voti arrivano da TMDB con il token di Glassio. Aggiungi il tuo per usarlo al suo posto: l'API Read Access Token (lungo, inizia con eyJ…)

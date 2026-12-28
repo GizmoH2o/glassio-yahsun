@@ -1,6 +1,5 @@
 package com.glasslauncher.tv.data
 
-import com.glasslauncher.tv.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -28,7 +27,7 @@ class Recs(private val settings: Settings, private val http: Http) {
 
     val rows = MutableStateFlow(Rows())
 
-    private val token: String get() = settings.tmdbToken.ifBlank { BuildConfig.TMDB_READ_TOKEN }
+    private val token: String get() = settings.tmdbKey
     private val day = 24L * 3600 * 1000
     private val month = 30 * day
 

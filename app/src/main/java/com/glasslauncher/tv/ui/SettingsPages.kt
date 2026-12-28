@@ -42,8 +42,8 @@ object SettingsPages {
         Page("Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z", Preview.HOME, listOf(
             Group("Rows on Home", listOf("Home rows", "Airing this week", "For You", "Live TV on Home", "Collections", "Today page"), preview = Preview.HOME),
             Group("Big picture", listOf("Big picture shows", "Title time", "Title style", "Synopsis lines", "Artwork", "Recommendations"), preview = Preview.HOME),
-            Group("Posters and cards", listOf("Posters open up when selected", "Card style", "Where it streams on posters", "OK on a card", "Match cards"), listOf(HOME, MY_LIST, LOOK), preview = Preview.HOME),
-            Group("Trailers", listOf("Trailers", "Trailer in the open card", "Trailer player", "Trailer on More info")),
+            Group("Posters and cards", listOf("Posters open up when selected", "Trailer in the open card", "Poster style", "OK on a card", "Match cards"), listOf(HOME, MY_LIST, LOOK), preview = Preview.HOME),
+            Group("Trailers", listOf("Trailers", "Trailer mode", "Trailer player", "Trailer on More info")),
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
             Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
@@ -116,9 +116,9 @@ object SettingsPages {
             "Big picture" to listOf("Big picture follows the selection", "The big picture:", "Big picture shows", "Changing title", "Going down the page", "Because you watched", "Seasonal picks first",
                 "Recommendations", "Titles you're not interested in", "Auto-play", "Title time", "Slide transition", "Title style", "Logo / title size", "Synopsis lines", "Titles per catalog",
                 "Total titles", "Shuffle all catalogs", "Synopsis language", "Artwork", "Reset pictures picked per title", "Reload titles now"),
-            "Posters and cards" to listOf("Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Poster style", "Where it streams on posters",
+            "Posters and cards" to listOf("Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card", "Trailer sound in the card", "Poster style", "Where it streams on posters",
                 "Episodes", "OK on a card", "Rich title pages", "Match cards", "Channel colours"),
-            "Trailers" to listOf("Trailers", "Trailer in the open card", "Trailer sound in the card", "Trailer player", "Trailer on More info"),
+            "Trailers" to listOf("Trailers", "Trailer player", "Trailer on More info"),
             "Continue Watching" to listOf("OK on Continue watching"),
             "Apps and icons" to listOf("Top Shelf"),
             "When Live TV opens" to listOf("Live TV opens on"),
@@ -188,10 +188,13 @@ object SettingsPages {
     fun places(source: String, names: List<String?>): List<String> {
         val src = PLACES.getValue(source)
         var last = src.rest
+        var page: String? = null        // the page the one above is on itself
         val out = names.map { n ->
             val at = if (n == null) null else src.to[n] ?: src.to.entries.firstOrNull { it.key.endsWith(":") && n.startsWith(it.key) }?.value
-            // What follows a setting that's on a page itself has no place there: with the rest of its list.
-            if (at != null) last = if (PAGES.any { it.name == at }) src.rest else at
+            // What follows a setting that's on a page itself has no place there: with the rest of its list. What's under it does.
+            if (at == null && SettingsNest.marked(n)) page?.let { return@map it }
+            page = at?.takeIf { PAGES.any { p -> p.name == it } }
+            if (at != null) last = if (page != null) src.rest else at
             at ?: last
         }.toMutableList()
         // A heading goes with what's under it.

@@ -364,7 +364,7 @@ class CatalogRepository(private val ctx: Context, private val settings: Settings
 
     /** Fetches TMDB details for [item] in the background; no-op without a token. */
     suspend fun enrich(item: HeroItem) {
-        val token = settings.tmdbToken
+        val token = settings.tmdbKey
         if (token.isBlank() || enriched.value.containsKey(item.key)) return
         if (System.currentTimeMillis() - (unanswered[item.key] ?: 0L) < 60_000L) return
         withContext(Dispatchers.IO) {

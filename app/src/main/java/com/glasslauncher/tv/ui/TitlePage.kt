@@ -96,7 +96,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val ctx = LocalContext.current
     val st = app.settings
     val details by produceState(TitleDetails.NONE, item.key) { value = withContext(Dispatchers.IO) { TitleDetails.load(app.http, item) } }
-    LaunchedEffect(item.key) { if (st.tmdbToken.isNotBlank()) withContext(Dispatchers.IO) { runCatching { app.catalogs.enrich(item) } } }
+    LaunchedEffect(item.key) { if (st.tmdbKey.isNotBlank()) withContext(Dispatchers.IO) { runCatching { app.catalogs.enrich(item) } } }
     val enriched by app.catalogs.enrichedItems.collectAsState()
     val rich = enriched[item.key] ?: item
     val shown = rich.copy(

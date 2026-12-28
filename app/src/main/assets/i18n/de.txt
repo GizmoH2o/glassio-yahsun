@@ -2274,3 +2274,7 @@ It opens on new episodes, what's on your channels and what you've started, with 
 With your other lists; Saved in, in its sort menu, shows it alone	Mit deinen anderen Listen; „Gespeichert in“ im Sortiermenü zeigt sie allein
 Live TV didn't open. Try again	Live-TV ließ sich nicht öffnen. Versuch es noch einmal
 many:Series	Serien
+Does nothing until “%s” is on	Macht nichts, solange „%s“ aus ist
+With it on	Eingeschaltet kommt dazu
+Built in	Integriert
+Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Bilder, Inhalte und Bewertungen kommen von TMDB über Glassios eigenes Token. Trag deins ein, um es stattdessen zu verwenden: das API Read Access Token (lang, beginnt mit eyJ…)

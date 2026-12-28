@@ -53,8 +53,8 @@ class SettingsPagesTest {
     @Test fun `what follows a setting goes with it, a heading with what's under it`() {
         assertEquals(listOf("Trailers", "Trailers", "Big picture", "Posters and cards", "Posters and cards"),
             SettingsPages.places(SettingsPages.HOME, listOf("Trailers", "  · Trailer mode", "Title time", null, "Episodes")))
-        // Under one that's on the page itself: with the rest of its list.
-        assertEquals(listOf("Look", "More look settings"), SettingsPages.places(SettingsPages.LOOK, listOf("Light and dark", "  · Light from")))
+        // Under one that's on the page itself: there too; what only follows it, with the rest of its list.
+        assertEquals(listOf("Look", "Look", "Look", "More look settings"), SettingsPages.places(SettingsPages.LOOK, listOf("Light and dark", "  · Light from", "  · Dark from", "Something new")))
         // A note, by how it starts; one it doesn't know at the top: the list's own group.
         assertEquals(listOf("Profiles", "Profiles"), SettingsPages.places(SettingsPages.HOME, listOf("Profiles: each has its own list.", "Sam")))
         assertEquals(listOf("Big picture"), SettingsPages.places(SettingsPages.HOME, listOf("Something new")))

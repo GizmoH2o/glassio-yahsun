@@ -8,7 +8,7 @@ import com.glasslauncher.tv.GlassApp
  */
 object TitleFromTmdb {
     fun of(app: GlassApp, id: Int, tv: Boolean, name: String, year: String): HeroItem? = runCatching {
-        val token = app.settings.tmdbToken
+        val token = app.settings.tmdbKey
         if (token.isBlank()) return null
         val kind = if (tv) "tv" else "movie"
         val ext = app.http.json("https://api.themoviedb.org/3/$kind/$id/external_ids", 30L * 24 * 3600 * 1000, token)

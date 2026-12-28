@@ -1739,6 +1739,15 @@ internal object LiveOptions {
 
     fun setFoldCategories(c: Context, on: Boolean) = sp(c).edit().putBoolean("foldCategories", on).apply()
 
+    /** How those lines are sorted: LiveFold's SMART, BY_NAME, BY_SIZE or YOURS (in groupOrder). */
+    fun groupSort(c: Context): Int = sp(c).getInt("groupSort", LiveFold.SMART).coerceIn(LiveFold.SMART, LiveFold.YOURS)
+
+    fun setGroupSort(c: Context, s: Int) = sp(c).edit().putInt("groupSort", s).apply()
+
+    fun groupOrder(c: Context): List<String> = sp(c).getString("groupOrder", "")!!.split('\n').filter { it.isNotEmpty() }
+
+    fun setGroupOrder(c: Context, ids: List<String>) = sp(c).edit().putString("groupOrder", ids.joinToString("\n")).apply()
+
     /** A list the provider has in pieces ("MLB", "MLB (2)", "MLB Teams") is one category (LiveJoin). */
     fun joinCategories(c: Context): Boolean = sp(c).getBoolean("joinCategories", true)
 
@@ -1753,7 +1762,7 @@ internal object LiveOptions {
         sp(c).edit().putStringSet("apartCategories", s).apply()
     }
 
-    /** The categories pinned to the top, by id, in their order. */
+    /** The categories pinned to the top, by id, in their order (a group: LiveFold.pinOf). */
     fun pins(c: Context): List<String> = sp(c).getString("pinnedCategories", "")!!.split('\n').filter { it.isNotEmpty() }
 
     fun setPins(c: Context, ids: List<String>) = sp(c).edit().putString("pinnedCategories", ids.joinToString("\n")).apply()

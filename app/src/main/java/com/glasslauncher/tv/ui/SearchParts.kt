@@ -284,10 +284,10 @@ internal fun MoodTile(label: String, picture: String, s: Float, modifier: Modifi
 
 /**
  * A wide card with its words under it. [place]: its place in the chart, a big number before them, as in the Apple TV
- * app's Top charts (0: none). [logo]: shown whole on a plain ground when there's no picture (a channel's).
+ * app's Top charts (0: none).
  */
 @Composable
-internal fun WideCard(picture: String, logo: String, place: Int, title: String, sub: String, s: Float, modifier: Modifier, tag: String = "", key: String = "",
+internal fun WideCard(picture: String, place: Int, title: String, sub: String, s: Float, modifier: Modifier, key: String = "",
                       onFocused: () -> Unit = {}, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val th = LocalTheme.current
@@ -299,17 +299,13 @@ internal fun WideCard(picture: String, logo: String, place: Int, title: String, 
             contentAlignment = Alignment.Center,
         ) {
             if (picture.isNotBlank()) Art(picture, 500, 281)
-            else if (logo.isNotBlank()) Art(logo, 300, 160, Modifier.width((96 * s).dp).height((54 * s).dp), fit = true)
             else RawText(title, color = th.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.padding((10 * s).dp))
         }
         Row(Modifier.padding(top = (9 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
             if (place > 0) RawText("$place", color = th.ink, fontSize = (36 * s).sp, lineHeight = (36 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Column(Modifier.weight(1f)) {
                 RawText(title, color = th.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(sub.ifBlank { " " }, color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (tag.isNotEmpty()) { Spacer(Modifier.width((5 * s).dp)); CountryTag(tag, s) }
-                }
+                Text(sub.ifBlank { " " }, color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

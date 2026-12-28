@@ -2274,3 +2274,7 @@ It opens on new episodes, what's on your channels and what you've started, with 
 With your other lists; Saved in, in its sort menu, shows it alone	Вместе с другими списками; «Сохранено в» в меню сортировки покажет только его
 Live TV didn't open. Try again	ТВ-каналы не открылись. Попробуйте ещё раз
 many:Series	Сериалы
+Does nothing until “%s” is on	Не действует, пока «%s» выключено
+With it on	Когда включено
+Built in	Встроенный
+Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Картинки, описания и оценки берутся из TMDB с токеном Glassio. Добавьте свой, чтобы использовать его: API Read Access Token (длинный, начинается с eyJ…)

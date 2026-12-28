@@ -393,7 +393,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         }
     }
 
-    /** A pinned category being moved: how, and the order as it is. */
+    /** A pinned category or a group being moved: how, and the order as it is. */
     private fun drawMoving(c: Canvas) {
         val g = Ui.grown()
         val x = (sideLeft() + 8) * k
@@ -406,7 +406,8 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         y += 66 * k * g
         laterTitle.color = LiveTheme.fg()
         var n = 0
-        for (row in cats.rows) if (row.pinned) {
+        val pinned = cats.row?.pinned == true
+        for (row in cats.rows) if (row.pinned == pinned && row.id.isNotEmpty()) {
             n++
             if (y > h - 20 * k) break
             meta.color = LiveTheme.fg2()
@@ -948,7 +949,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
     }
 
     /** Whether OK, held, has something to say where the focus is. */
-    fun holds(): Boolean = column == 2 || column == 1 && !onParts || column == 0 && !cats.moving && held(cats.row) != null
+    fun holds(): Boolean = column == 2 || column == 1 && !onParts || column == 0 && !cats.moving && (cats.row?.group != null || held(cats.row) != null)
 
     private fun held(row: LiveFold.Row?): Xtream.Category? = if (row == null || row.group != null) null else lineup?.categories?.getOrNull(row.cat)?.takeIf { view.isProviders(it) }
 
@@ -956,6 +957,12 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
     private fun carry(cg: Xtream.Category) {
         cats.refresh(cat)
         cats.carry(cg.id!!)
+        changedLine(true)
+    }
+
+    private fun carry(line: LiveFold.Row) {
+        cats.refresh(cat)
+        if (line.pinned) cats.carry(line.id) else cats.carryGroup(line.id)
         changedLine(true)
     }
 
@@ -989,7 +996,12 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             return
         }
         if (column == 0) {
-            val cg = held(cats.row) ?: return
+            val line = cats.row
+            if (line?.group != null) {
+                view.menus.group(line, Runnable { carry(line) })
+                return
+            }
+            val cg = held(line) ?: return
             view.menus.category(cg, Runnable { carry(cg) }, Runnable {        // hidden: the focus on the next
                 val next = cats.neighbour()
                 if (next >= 0) cat = next

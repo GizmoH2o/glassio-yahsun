@@ -582,20 +582,28 @@ internal class LiveView(a: Live) : View(a) {
 
     private fun codeOf(cg: Xtream.Category): String = joinedCountry[cg.id] ?: categoryCountry[cg.id] ?: ""
 
-    /** The pinned ones in this order; any not shown now (hidden, another playlist's) after them. */
+    /** The pinned ones in this order: all there are (pins()), the ones not shown now (hidden, another playlist's) too. */
     fun setPins(ids: List<String>) {
-        LiveOptions.setPins(context, ids + LiveOptions.pins(context).filter { val id = shownId(it); !ids.contains(id) && lineup!!.categories.none { cg -> cg.id == id } })
+        LiveOptions.setPins(context, ids)
         catsStamp++
     }
 
-    /** The pinned categories as they're shown now, in their order. */
+    /** The groups in this order, picked by moving one; the ones another playlist has keep theirs, after them. */
+    fun setGroupOrder(ids: List<String>) {
+        LiveOptions.setGroupOrder(context, ids + LiveOptions.groupOrder(context).filter { !ids.contains(it) })
+        LiveOptions.setGroupSort(context, LiveFold.YOURS)
+        catsStamp++
+    }
+
+    /** The pinned categories (and groups) as they're shown now, in their order. */
     fun pins(): List<String> = LiveOptions.pins(context).map { shownId(it)!! }.distinct()
 
     /** The categories in the lines the channel list (`search`: Search over them) and the guide show them in. */
-    fun foldCategories(search: Boolean, pins: List<String>): LiveFold.Group {
+    fun foldCategories(search: Boolean, pins: List<String>, order: List<String>? = null): LiveFold.Group {
         val country = LiveOptions.byCountry(context)
         val items = lineup!!.categories.mapIndexed { i, cg -> LiveFold.Item(i, cg.id ?: "", if (!isProviders(cg)) null else if (country) codeOf(cg) else "", cg.name ?: "") }
-        return LiveFold.build(items, pins, LiveCountry.code(java.util.Locale.getDefault().country, false) ?: "", country && LiveOptions.foldCategories(context), search)
+        return LiveFold.build(items, pins, LiveCountry.code(java.util.Locale.getDefault().country, false) ?: "", country && LiveOptions.foldCategories(context), search,
+            if (order != null) LiveFold.YOURS else LiveOptions.groupSort(context), order ?: LiveOptions.groupOrder(context), ::groupName)
     }
 
     /** What's over some categories: a country, what's pinned, or the rest. */
@@ -617,6 +625,9 @@ internal class LiveView(a: Live) : View(a) {
         "w:Local" -> Ui.tr("Emissoras locais", "Local stations")
         else -> if (key.startsWith("c:")) countryHeading(key.substring(2)) else key.substringAfter(':')
     }
+
+    /** The country of a group that's in that country's ("Local stations" of the US), for its tag. */
+    fun groupTag(g: LiveFold.Group): String = if (g.id != g.key && g.id.startsWith("c:")) g.id.substring(2).substringBefore('\t') else ""
 
     /** A category by itself: its name without the provider's own words before it, and its country's tag. */
     fun shortCategory(cg: Xtream.Category): String =

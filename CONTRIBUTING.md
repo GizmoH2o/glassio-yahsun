@@ -80,16 +80,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Every pull request runs the same three steps on GitHub (the **Build** check). A red ✗ means something to fix
 before it can be merged.
 
-Trakt, Nuvio and Simkl need app ids that are not in the repository. Put your own in `local.properties`
+Trakt, Nuvio, Simkl and TMDB need app ids (for TMDB, its API Read Access Token) that are not in the repository. Put your own in `local.properties`
 (never commit it):
 
 ```properties
 TRAKT_CLIENT_ID=...
+TMDB_READ_TOKEN=...
 NUVIO_ANON_KEY=...
 SIMKL_CLIENT_ID=...
 ```
 
-Without them the app builds and runs; those sign-ins just ask for an id.
+Without them the app builds and runs; those sign-ins just ask for an id, and TMDB for a token of your own in Settings.
 
 ### Where things are
 

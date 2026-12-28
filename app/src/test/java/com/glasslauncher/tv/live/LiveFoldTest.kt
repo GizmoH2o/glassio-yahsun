@@ -302,6 +302,50 @@ US | Sports
         assertTrue(root.open("c:US").labels(joined).contains("Sports"))
     }
 
+    private fun sorted(sort: Int, order: List<String> = emptyList(), pins: List<String> = emptyList()): LiveFold.Group {
+        val items = ArrayList(listOf(LiveFold.Item(0, "fav", null, "Favorites"), LiveFold.Item(1, "all", null, "All channels")))
+        for (cg in joined) items.add(LiveFold.Item(items.size, cg.id!!, LiveCountry.categoryCode(cg.name), cg.name!!))
+        return LiveFold.build(items, pins, "US", true, false, sort, order) { it.substringAfter(':') }
+    }
+
+    private fun LiveFold.Group.browse(): List<String> = rows.filter { !it.pinned && it.id.isNotEmpty() }.map { it.id }
+
+    @Test fun `a group pinned is at the top and not under Browse, one inside another in both`() {
+        val local = LiveFold.pinOf(tree(joined).open("c:US").open("w:Local"))
+        val root = tree(joined, listOf("fold:leagues", "US | Sports", local, "fold:gone"))
+        val pinned = root.rows.filter { it.pinned }
+        assertEquals(listOf("fold:leagues", "US | Sports", local), pinned.map { it.id })
+        assertEquals(LiveFold.PINNED, pinned[0].heading)
+        assertEquals(1, root.rows.count { it.group?.key == "leagues" })
+        assertNotNull(root.open("c:US").rows.firstOrNull { it.group?.key == "w:Local" })
+        assertEquals(1, root.rows.count { it.heading == LiveFold.BROWSE })
+        for (i in joined.indices) assertNotNull(joined[i].name, LiveFold.find(root, i + 2))
+    }
+
+    @Test fun `every group pinned, nothing is lost`() {
+        val order = tree(joined).order
+        val root = tree(joined, order.map { "fold:$it" })
+        assertEquals(order.size, root.rows.count { it.pinned })
+        assertEquals(LiveFold.BROWSE, root.rows.last().heading)
+        assertEquals(1, root.rows.last().cat)
+    }
+
+    @Test fun `the groups by name, by size, in your order`() {
+        val smart = sorted(LiveFold.SMART).browse()
+        assertEquals(smart, sorted(LiveFold.SMART).order)
+        val names = sorted(LiveFold.BY_NAME).browse()
+        assertEquals(listOf("countries", "rest"), names.takeLast(2))
+        assertEquals(names.dropLast(2), names.dropLast(2).sortedBy { it.substringAfter(':').lowercase() })
+        assertEquals(smart.toSet(), names.toSet())
+        assertEquals("leagues", sorted(LiveFold.BY_SIZE).browse().first())
+        // One new since the order was made comes after it, as Smart has them.
+        val yours = sorted(LiveFold.YOURS, listOf("rest", "24/7", "elsewhere"))
+        assertEquals(listOf("rest", "24/7") + smart.filter { it != "rest" && it != "24/7" }, yours.browse())
+        assertEquals(1, yours.rows.last().cat)
+        // Yours keeps the place of one that's pinned.
+        assertEquals(yours.order, sorted(LiveFold.YOURS, listOf("rest", "24/7", "elsewhere"), listOf("fold:24/7")).order)
+    }
+
     @Test fun `off, or with few, they're all in one list`() {
         val flat = tree(all, fold = false)
         assertEquals(all.size + 3, flat.rows.size)

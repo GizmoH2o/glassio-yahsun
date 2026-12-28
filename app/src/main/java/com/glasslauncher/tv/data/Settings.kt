@@ -410,7 +410,10 @@ class Settings(private val ctx: Context) {
     var cacheMb: Int get() = i("cacheMb", 768); set(v) = putI("cacheMb", v.coerceIn(256, 8192))
     /** Language of synopses and titles from TMDB: en | ar | … */
     var descLang: String get() = s("descLang", "en"); set(v) = putS("descLang", v)
+    /** Your own TMDB token; what asks TMDB goes by [tmdbKey]. */
     var tmdbToken: String get() = s("tmdbToken", ""); set(v) = putS("tmdbToken", v.trim())
+    /** The token to ask TMDB with: your own, else the one Glassio was built with (TMDB_READ_TOKEN in local.properties; empty in a build without one). */
+    val tmdbKey: String get() = tmdbToken.ifBlank { com.glasslauncher.tv.BuildConfig.TMDB_READ_TOKEN }
 
     var transitionMs: Int get() = i("transitionMs", 700); set(v) = putI("transitionMs", v.coerceIn(100, 2000))
     var dotsAutoHide: Boolean get() = b("dotsAutoHide", true); set(v) = putB("dotsAutoHide", v)

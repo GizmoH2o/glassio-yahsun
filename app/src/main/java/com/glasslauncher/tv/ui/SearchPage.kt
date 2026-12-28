@@ -569,8 +569,7 @@ private fun SearchStart(app: GlassApp, s: Float, atTop: Boolean, recent: List<St
             SearchHeading("Recently watched channels", s)
             PrimeRow(Modifier.toEdges(s), chRow.state, edges(s), horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
                 itemsIndexed(channels, key = { _, a -> a.channel }) { i, a ->
-                    WideCard(a.art, a.logo, 0, a.channelName, listOf(a.number.takeIf { it > 0 }?.toString().orEmpty(), a.title).filter { it.isNotBlank() }.joinToString(" · "), s,
-                        mark("recent:${a.channel}").then(chRow.at(i, channels.lastIndex)), a.country, onLong = { hold(a) }) { Handoff.live(ctx, a) }
+                    ProgramCard(a, s, 0, true, mark("recent:${a.channel}").then(chRow.at(i, channels.lastIndex)), onLong = { hold(a) }) { Handoff.live(ctx, a) }
                 }
             }
         }
@@ -601,7 +600,7 @@ private fun TrendingChart(app: GlassApp, list: List<HeroItem>, s: Float, state: 
     SearchHeading("Trending now", s)
     PrimeRow(Modifier.toEdges(s).padding(top = (2 * s).dp), state, edges(s, 8f), horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
         itemsIndexed(ten, key = { _, h -> h.key }) { i, h ->
-            WideCard(h.background.ifBlank { h.poster }, "", i + 1, h.name, h.genres.firstOrNull()?.substringBefore(" & ") ?: if (h.type.equals("movie", true)) "Film" else "Series", s,
+            WideCard(h.background.ifBlank { h.poster }, i + 1, h.name, h.genres.firstOrNull()?.substringBefore(" & ") ?: if (h.type.equals("movie", true)) "Film" else "Series", s,
                 mark("trend:${h.key}").then(place(i, ten.lastIndex)), key = h.key, onLong = menu?.let { { it(app.shelf.filled(h)) } }) { onTitle(h) }
         }
     }

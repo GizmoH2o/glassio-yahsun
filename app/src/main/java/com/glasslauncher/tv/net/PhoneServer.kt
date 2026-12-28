@@ -501,7 +501,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
         val nuvioServer = JSONObject().put("custom", nv.custom).put("host", if (nv.custom) runCatching { java.net.URI(nv.server).host }.getOrNull() ?: nv.server else "")
             .put("login", if (nv.custom) nv.loginPage else "")
         return JSONObject().put("addons", addons).put("bg", back).put("apps", apps).put("aerial", aerial).put("cams", cams).put("accounts", acc).put("nuvioServer", nuvioServer)
-            .put("tmdb", app.settings.tmdbToken.isNotBlank()).put("ha", app.settings.haWebhook.isNotBlank())
+            .put("tmdb", app.settings.tmdbToken.isNotBlank()).put("tmdbShared", com.glasslauncher.tv.BuildConfig.TMDB_READ_TOKEN.isNotBlank()).put("ha", app.settings.haWebhook.isNotBlank())
             .put("cals", cals).put("haBase", app.settings.haBase).put("haToken", app.settings.haToken.isNotBlank())
             .put("live", app.settings.phoneLive).put("calendar", app.settings.phoneCalendar)
             .put("dav", runCatching { java.net.URI(app.settings.davUrl).host }.getOrNull().orEmpty()).put("davUser", app.settings.davUser)
@@ -753,7 +753,7 @@ var bo=el('button','s','Open');bo.onclick=function(){send('/api/app/open',{pkg:x
 var bup=el('button','s','▲');bup.onclick=function(){send('/api/app/move',{pkg:x.pkg,dir:-1})};
 var bdn=el('button','s','▼');bdn.onclick=function(){send('/api/app/move',{pkg:x.pkg,dir:1})};
 r.appendChild(bo);r.appendChild(bup);r.appendChild(bdn);r.appendChild(bu);r.appendChild(bf);r.appendChild(fi);if(x.custom)r.appendChild(br);c.appendChild(r);p.appendChild(c)});
-var ks=document.getElementById('tks');ks.textContent=d.tmdb?'\u2713 Set':'Not set';ks.className=d.tmdb?'ok':'';
+var ks=document.getElementById('tks');ks.textContent=d.tmdb?'\u2713 Set':d.tmdbShared?'\u2713 Built in: paste your own to use it instead':'Not set';ks.className=d.tmdb||d.tmdbShared?'ok':'';
 document.getElementById('tk').placeholder=d.tmdb?'Token saved (type a new one to replace, empty to remove)':'TMDB read access token';
 var hs=document.getElementById('ha');hs.previousElementSibling.innerHTML='Home Assistant webhook'+(d.ha?' <span class="ok">&#10003; Set</span>':'');
 document.getElementById('ha').placeholder=d.ha?'Webhook saved (type a new one to replace)':'http://homeassistant.local:8123/api/webhook/your_id';

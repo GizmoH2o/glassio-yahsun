@@ -60,12 +60,12 @@ internal object Prefs {
         }
     }
 
-    /** The TMDB token typed in Glassio's settings (Settings → Catalogs), for the shows' pictures and pages. */
+    /** The TMDB token for the shows' pictures and pages: the one typed in Glassio's settings (Accounts), else the one built in (Settings.tmdbKey). */
     @JvmStatic
     fun tmdbKey(c: Context?): String {
         val ctx = if (c != null) c.applicationContext else app
         if (ctx == null) return ""
         val v = ctx.getSharedPreferences("glass", Context.MODE_PRIVATE).getString("tmdbToken", "")
-        return v?.jtrim() ?: ""
+        return (v?.jtrim() ?: "").ifEmpty { com.glasslauncher.tv.BuildConfig.TMDB_READ_TOKEN }
     }
 }

@@ -448,7 +448,7 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
         val ids = if (cg is LiveJoin.Joined) cg.members.map { it.id ?: "" } else listOf(id)
         val pins = view.pins()
         if (pins.contains(id)) {
-            if (pins.count { p -> lineup?.categories?.any { it.id == p } == true } > 1) rows.add(Row.go(Ui.tr("Mover", "Move"), "move", press = move))
+            if (pinned() > 1) rows.add(Row.go(Ui.tr("Mover", "Move"), "move", press = move))
             rows.add(Row.go(Ui.tr("Desafixar", "Unpin"), "pin") {
                 view.setPins(pins.filter { it != id })
                 view.hiddenChanged()
@@ -484,6 +484,42 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
         val n = cg.channels.size
         val tag = view.shortTag(cg)
         return page(view.shortCategory(cg) + (if (tag.isEmpty()) "" else " $tag"), rows, n.toString() + (if (n == 1) Ui.tr(" canal", " channel") else Ui.tr(" canais", " channels")))
+    }
+
+    /** How many lines are pinned, as they're shown now. */
+    private fun pinned(): Int = view.foldCategories(false, view.pins()).rows.count { it.pinned }
+
+    /** A folded group (OK held on it, there too): to the top or not, elsewhere among the others, and how they're all sorted. `line`: its row. */
+    fun group(line: LiveFold.Row, move: Runnable) = show(LiveMenu.RIGHT_PAGE, Supplier { groupPage(line, move) })
+
+    private fun groupPage(line: LiveFold.Row, move: Runnable): Page {
+        val g = line.group!!
+        val rows = ArrayList<Row>()
+        val id = LiveFold.pinOf(g)
+        val pins = view.pins()
+        if (pins.contains(id)) {
+            if (line.pinned && pinned() > 1) rows.add(Row.go(Ui.tr("Mover", "Move"), "move", press = move))
+            rows.add(Row.go(Ui.tr("Desafixar", "Unpin"), "pin") {
+                view.setPins(pins.filter { it != id })
+                view.hiddenChanged()
+            })
+        } else {
+            rows.add(Row.go(Ui.tr("Fixar no topo", "Pin to the top"), "pin") {
+                view.setPins(pins + id)
+                view.hiddenChanged()
+                notices.flash(Ui.tr("Fixada no topo", "Pinned to the top"))
+            })
+            if (line.id.isNotEmpty()) rows.add(Row.go(Ui.tr("Mover", "Move"), "move", press = move))
+        }
+        rows.add(Row.open(Ui.tr("Ordenar grupos", "Sort groups"), "list", LiveRows.groupSortName(LiveOptions.groupSort(context)), "sort", Supplier {
+            page(Ui.tr("Ordenar grupos", "Sort groups"), choices(List(4) { LiveRows.groupSortName(it) }, LiveOptions.groupSort(context), "sort") {
+                LiveOptions.setGroupSort(context, it)
+                view.hiddenChanged()
+            })
+        }))
+        val tag = view.groupTag(g)
+        return page(view.groupName(g.key) + (if (tag.isEmpty()) "" else " $tag"), rows,
+            g.size.toString() + if (g.key == LiveFold.COUNTRIES) Ui.tr(" países", " countries") else Ui.tr(" categorias", " categories"))
     }
 
     private fun card(ch: Xtream.Channel, line: String, watch: Runnable?) =

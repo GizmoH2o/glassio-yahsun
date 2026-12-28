@@ -233,12 +233,21 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     /** OK on a category acts when let go; held, its menu. False: not here. */
     fun heldOk(code: Int, first: Boolean, down: Boolean, canceled: Boolean): Boolean {
         val row = cats.row
+        val line = if (gRail || cats.moving || row?.group == null) null else row
         val cg = if (gRail || cats.moving || row == null || row.group != null) null else lineup?.categories?.getOrNull(row.cat)?.takeIf { view.isProviders(it) }
-        if (cg == null && !okDown) return false
+        if (cg == null && line == null && !okDown) return false
         if (down) {
             if (first) {
                 okDown = true
                 okHeld = false
+            } else if (okDown && !okHeld && line != null) {
+                okHeld = true
+                view.menus.group(line, Runnable {
+                    cats.refresh(LiveFold.GROUP)
+                    if (line.pinned) cats.carry(line.id) else cats.carryGroup(line.id)
+                    onLine(true)
+                    notices.flash(Ui.tr("▲ ▼ movem, OK solta", "▲ ▼ move it, OK puts it down"))
+                })
             } else if (okDown && !okHeld && cg != null) {
                 okHeld = true
                 view.menus.category(cg, Runnable {
