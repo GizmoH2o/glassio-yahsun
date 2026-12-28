@@ -2279,3 +2279,5 @@ Built in	Incluido
 Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Las imágenes, sinopsis y notas vienen de TMDB con el token de Glassio. Añade el tuyo para usarlo en su lugar: el API Read Access Token (largo, empieza por eyJ…)
 OK to confirm a seek	Confirmar el salto con OK
 ◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ se mueven por la barra mientras sigue la reproducción; OK salta ahí, Atrás cancela. Desactivado: salta solo cuando paras
+Pause screen	Pantalla de pausa
+Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Tras unos segundos en pausa: la historia y el reparto, ▼ para recorrerlo. Pasados dos minutos, solo la hora, a oscuras, para cuidar la pantalla

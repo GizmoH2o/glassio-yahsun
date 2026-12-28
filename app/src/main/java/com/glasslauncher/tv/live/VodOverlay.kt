@@ -18,6 +18,7 @@ import android.view.View
  * What's over a film or an episode on demand: its logo or name, what it is, the time gone and left on a line that's cut
  * where the recap, the opening and the credits are, and under it buttons with their names; the button that skips an
  * opening, a recap or the credits; the next episode's page (VodUpNext); the subtitles. OK pauses and brings it all.
+ * Paused and left alone it makes way for the pause screen (VodPause), and then the dark.
  * ◀ ▶ once: ten seconds; more, or held: along the film, with pictures of what's there (VodPeeks), till OK or a moment's
  * wait plays from there, and Back returns. ▼ ▲ go between the skip, the line and the buttons.
  * Measurements in a 1920×1080 space (k = width / 1920).
@@ -75,6 +76,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     }
 
     val page = VodUpNext(this)
+    private val rest = VodPause(this, live)
     private val flash = LiveFlash(this)
     private val captions = LiveCaptions(live)
     private var buttons: List<Button> = emptyList()
@@ -353,6 +355,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     fun hideBar() {
         showing = false
+        rest.leave()
         appear.target = 0f
         invalidate()
     }
@@ -411,7 +414,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         invalidate()
     }
 
-    private fun skipShown(): Boolean = !page.showing() && !curtain && target < 0 && !(lean && showing) &&
+    private fun skipShown(): Boolean = !page.showing() && !curtain && target < 0 && !(lean && showing) && !rest.up && !rest.dark &&
         (nextGo != null || skip != null && (showing && !undo || SystemClock.uptimeMillis() - skipAt < SKIP_MS))
 
     /** How far along the button's line is: the stretch it skips, the seconds till it goes by itself. -1: no line. */
@@ -449,6 +452,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         lean = false
         showing = true
+        rest.leave()
         live.peeks()?.warm()
         appear.target = 1f
         lastKey = SystemClock.uptimeMillis()
@@ -463,9 +467,17 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             if (!down) skipPressed = false
             return true
         }
+        if (down && !showing) lastKey = SystemClock.uptimeMillis()      // (the dark waits from here too)
+        if (rest.lit(e)) {
+            lastKey = SystemClock.uptimeMillis()
+            return true
+        }
         if (code == KeyEvent.KEYCODE_BACK) {
             if (!down) {
-                if (target >= 0) {      // back to where it was
+                if (rest.cast) {
+                    lastKey = SystemClock.uptimeMillis()
+                    rest.closeCast()
+                } else if (target >= 0) {      // back to where it was
                     val was = lean
                     stop()
                     if (was) hideBar() else show(LINE)
@@ -531,6 +543,23 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         if (lean && !ok && code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (target < 0) show(LINE)
+            return true
+        }
+        if (rest.up && !ok) {
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_UP -> if (rest.cast) rest.closeCast() else show(LINE)
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (!rest.openCast()) {      // no cast, or past it: the buttons
+                    show(LINE)
+                    toButtons()
+                }
+                else -> {
+                    val dir = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
+                    if (rest.cast) rest.move(dir) else {
+                        rest.leave()
+                        step(dir, e.repeatCount)
+                    }
+                }
+            }
             return true
         }
         when (code) {
@@ -700,6 +729,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         frame = up
         // It goes by itself a while after the last key; paused, it stays.
         if (showing && !live.paused() && target < 0 && up - lastKey > STAY_MS && row != SKIP) hideBar()
+        repose(up)
         val s = skipShown()
         if (undo && up - skipAt >= SKIP_MS) { undo = false; skip = null }
         if (row == SKIP && !s) row = LINE
@@ -714,9 +744,10 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         Marquee.moving = false
         var moving = false
         for (n in arrayOf(appear, focusL, focusR, along, skipIn, skipY, browse, strip, slide)) moving = n.step(dt) || moving
+        moving = rest.step(dt, up) || moving
         if (!curtain) {
             if (veil > 0f) veil = maxOf(0f, veil - dt * 1000 / FADE_MS)
-            if (!page.showing()) drawCaptions(c)
+            if (!page.showing() && !rest.up && !rest.dark) drawCaptions(c)
         }
         if (!curtain && said > 0f) {      // gone sooner with anything else to see there
             val other = showing || message.isNotEmpty() || silent || page.showing() || target >= 0 || words.isNotEmpty() || this.pictures.isNotEmpty() || skipShown()
@@ -739,16 +770,36 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             }
             moving = true
         }
-        val a = Ui.clamp(appear.value)
+        val a = Ui.clamp(appear.value) * (1 - rest.darkness())
         if (page.draw(c, k, dt, back)) moving = true
         if (a > 0.004f && !page.showing()) drawBar(c, a)
         if (skipIn.value > 0.004f) drawSkip(c, Ui.clamp(skipIn.value))
+        rest.drawDark(c, k, up, logo, if (logoDark) white else null)
         if (flash.draw(c, k, width)) moving = true
         if (moving || Marquee.moving) postInvalidateOnAnimation()
         else {
             frame = 0
             if (showing) postInvalidateDelayed(if (live.paused()) 1000 else 250)
             else if (s) postInvalidateDelayed(100)      // its line goes on
+            else if (live.paused()) postInvalidateDelayed(1000)      // the dark, in a while
+        }
+    }
+
+    /** Paused with nothing asked of it: the pause screen in place of the bar, then the dark (Settings › On demand › Pause screen). */
+    private fun repose(now: Long) {
+        val free = live.paused() && live.started() && !live.failed() && message.isEmpty() && !silent && !beside && !page.showing() && hasWindowFocus() &&
+            VodCatalog.prefs(context).getBoolean("vodPause", true)
+        if (!free) {
+            if (rest.up || rest.dark || !live.paused()) rest.over()
+            if (live.paused()) lastKey = now
+            return
+        }
+        rest.ready(live.play)
+        if (target >= 0) return
+        if (now - lastKey > VodPause.DARK_MS) rest.darken(now)
+        else if (showing && !lean && !rest.up && row != SKIP && now - lastKey > VodPause.AFTER_MS) {
+            row = LINE
+            rest.enter()
         }
     }
 
@@ -835,10 +886,12 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         fill.shader = null
         val b = Ui.clamp(browse.value)
         val g = Ui.clamp(strip.value)
+        val q = rest.share()
         if (g > 0f) c.drawColor(Ui.alpha(0xFF000000.toInt(), 0.45f * g))
         val now = System.currentTimeMillis()
         val right = LiveTheme.right() * k
         val length = live.length()
+        rest.draw(c, k, q * (1 - b), logo, if (logoDark) white else null, length)
         val at = if (target >= 0) from else live.position()
         val shown = if (target >= 0) target else at
         c.drawText(Ui.time(now), right, 92 * k, clock)
@@ -848,13 +901,16 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             small.textAlign = Paint.Align.CENTER
         }
         c.translate(0f, (1 - a) * (1 - a) * 60 * k)
-        if (b < 0.996f) {
-            val own = c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), Math.round(255 * (1 - b)))
+        if (b < 0.996f && q < 0.996f) {
+            val own = c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), Math.round(255 * (1 - b) * (1 - q)))
             drawName(c)
             drawButtons(c)
             c.restoreToCount(own)
         }
+        c.save()
+        c.translate(0f, (VodPause.LINE_Y - BAR_Y) * q * k)
         drawLine(c, at, length)
+        c.restore()
         if (g > 0.004f) drawStrip(c, g)
         if (looking()) drawHints(c)
         c.restoreToCount(save)

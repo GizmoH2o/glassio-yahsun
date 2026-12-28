@@ -2280,3 +2280,5 @@ Built in	Встроенный
 Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Картинки, описания и оценки берутся из TMDB с токеном Glassio. Добавьте свой, чтобы использовать его: API Read Access Token (длинный, начинается с eyJ…)
 OK to confirm a seek	Подтверждать перемотку кнопкой OK
 ◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ двигают метку, а видео идёт дальше; OK — перейти туда, «Назад» — отмена. Выкл.: переходит само, когда вы остановились
+Pause screen	Экран паузы
+Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Через несколько секунд паузы: сюжет и актёры, ▼ — посмотреть их. Через две минуты только время, в темноте, чтобы поберечь экран

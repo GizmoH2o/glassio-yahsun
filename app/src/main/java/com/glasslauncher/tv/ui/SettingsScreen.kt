@@ -1818,6 +1818,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("Play the next episode", "By itself as one ends. Off: it asks first", { st.vodAutoplay }, { st.vodAutoplay = it }))
                 add(Toggle("Preload the next episode", "Its beginning loads once this one's file is all in, so it starts sooner", { st.vodPreload }, { st.vodPreload = it }))
                 add(Toggle("OK to confirm a seek", "◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop", { st.vodSeekOk }, { st.vodSeekOk = it }))
+                add(Toggle("Pause screen", "Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen", { st.vodPause }, { st.vodPause = it }))
                 add(Toggle("Preview pictures", "What's there, as you go along a film with ◀ ▶. It takes a second stream from your provider, so it's only for accounts with one to spare", { st.vodPeeks }, { st.vodPeeks = it }))
                 add(Toggle("Stream badges", "The resolution, frame rate, video format and sound of what's playing, over its title", { st.vodBadges }, { st.vodBadges = it }))
                 val counts = listOf(0, 2, 3, 4, 5)

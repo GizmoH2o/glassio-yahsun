@@ -405,7 +405,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // The picture with its shades painted in, once, off the main thread (as Home's is): the page then draws one solid
         // picture. Shades drawn live over it were see-through full-screen layers, and blending those took a TV's
         // graphics chip 30-50 ms a frame (the page at 15 fps). Live shades only while a trailer shows behind.
-        var baked by remember(pic) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        var baked by remember(pic, th.light, st.theme) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
         val bakeW = constraints.maxWidth; val bakeH = constraints.maxHeight
         // Down in the details the picture dims into the page's colour: with the baked picture, by its own opacity over
         // the page's solid colour (the very same result as a colour layer over it, without one more full-screen layer).
