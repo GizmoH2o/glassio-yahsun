@@ -93,8 +93,8 @@ def main():
         check(name, got is not None and got <= most, "never" if got is None else "%d ms" % got)
 
     tv.sh("am force-stop " + APP)
-    # Opened again at once, Glassio gets a Home-button service that's attached and hears nothing: Home then goes to
-    # Google TV till Glassio starts again. Nothing but a forced stop does it (not an update, not a crash).
+    # (Straight after an install this is the hard case for the Home button: Android can leave its service "crashed", or
+    # take it off the list again. Glassio looks after it in its first minute, and the check comes after that.)
     time.sleep(3)
     tv.sh("logcat -c; logcat -b crash -c")
     tv.sh("am start -n " + HOME)

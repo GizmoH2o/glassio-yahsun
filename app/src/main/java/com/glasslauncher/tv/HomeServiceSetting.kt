@@ -9,8 +9,19 @@ package com.glasslauncher.tv
  * off and on again clears that. Pure.
  */
 object HomeServiceSetting {
-    /** How long after Glassio starts its service may still be connecting. */
+    /** How long the service may take to connect: after Glassio starts, and after it was put back or switched off and on. */
     const val GRACE_MS = 4_000L
+
+    /**
+     * When it's looked at after Glassio starts. More than once: after an update Android can take the service off the
+     * list seconds after Glassio put it back, and Home then went to Google TV till Glassio was opened again.
+     */
+    val LOOKS = longArrayOf(4_000, 8_000, 14_000, 22_000, 35_000, 60_000)
+
+    /** The most times it's switched off and on in one start: a TV that never connects it is left alone. */
+    const val MAX_REBINDS = 3
+
+    enum class Repair { NONE, PUT_BACK, REBIND }
 
     private fun parts(cur: String) = cur.split(':').filter { it.isNotBlank() }
 
@@ -27,7 +38,20 @@ object HomeServiceSetting {
     fun with(cur: String, pkg: String, cls: String): String =
         if (isListed(cur, pkg, cls)) cur else (parts(cur) + "$pkg/$cls").joinToString(":")
 
-    /** Switch it off and on: it's switched on, hasn't connected [GRACE_MS] after the start, and this wasn't tried yet. */
-    fun needsRebind(listed: Boolean, connected: Boolean, msSinceStart: Long, tried: Boolean): Boolean =
-        listed && !connected && msSinceStart >= GRACE_MS && !tried
+    /** How long after Glassio was stopped or updated its start is a suspect one, and when such a start is seen to. */
+    const val SUSPECT_MS = 60_000L
+    const val SETTLED_MS = 8_000L
+
+    /**
+     * What it needs now: put back on the list, or (on it, but not connected in [GRACE_MS]) switched off and on.
+     * `suspect`: Glassio was stopped or updated just before this start. Android can then keep its old connection beside
+     * the new one and hand over no button at all, with the service on and connected as far as Glassio can see: so it's
+     * switched off and on once, when both have had time to connect.
+     */
+    fun repair(listed: Boolean, connected: Boolean, suspect: Boolean, msSinceChange: Long, rebinds: Int): Repair = when {
+        !listed -> Repair.PUT_BACK
+        connected && suspect && rebinds == 0 && msSinceChange >= SETTLED_MS -> Repair.REBIND
+        !connected && msSinceChange >= GRACE_MS && rebinds < MAX_REBINDS -> Repair.REBIND
+        else -> Repair.NONE
+    }
 }
