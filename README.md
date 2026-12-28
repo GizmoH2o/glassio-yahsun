@@ -38,6 +38,10 @@ The code always gets the newest version, and later updates arrive inside Glassio
 
 The big picture follows what you select. Under it: new episodes this week, what you were watching in Nuvio, Stremio, SmartTube and more, your library, and rows made from your own add-on catalogs.
 
+![The tabs, with the last channel under Live TV](docs/screenshots/17-tabs.jpg)
+
+One bar for every page. Rest on a tab to see what you'd carry on with there; down in the page it folds out of the way.
+
 | ![A title's page](docs/screenshots/07-title.jpg) | ![My List](docs/screenshots/05-my-list.jpg) |
 |---|---|
 | **Every title has its page**, with episodes, trailers, cast and where to watch | **My List** opens on what's next: new episodes, what's on your channels, and what you've started |

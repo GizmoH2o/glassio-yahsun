@@ -737,7 +737,7 @@ internal fun HomePage(
                                 ), picture = shown.poster.ifBlank { shown.background }, sub = sheetSub(shown), common = true, card = true, wide = shown.background, logo = shown.logo,
                                     shape = if (shown.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
                             },
-                            reason = if (shown.key == slide?.key) picks.reasons[shown.key] else null,
+                            reason = if (shown.key == slide?.key) picks.reasons[shown.key]?.replace("Because you watched", Lang.tr("Because you watched")) else null,
                             steps = steps,
                             modifier = Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = fade() * textA.value })
                         if (slides.size > 1 && hero == slide) Dashes(slides.size, index.mod(slides.size), s,

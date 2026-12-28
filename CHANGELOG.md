@@ -2,6 +2,48 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.5.0 — 2026-12-28
+
+**New tab bar**
+- One bar for Home, Live TV, My List, Sport and Search. It stays put while the pages change under it, and folds to the page's name when you go down.
+- **Rest on a tab** to see one thing from its page: your next episode, the last channel, the title you added last or the match on now. Down, then OK, plays it.
+- A red dot on Sport while a team you follow plays. It replaces the score that showed under the tabs.
+- Your choices are in Settings › Home › Tabs and Control Center: **Tabs while you're in the page** (Fold, Hide, Stay), **Page changes** (Carry, Dissolve, Open), **Preview under the tabs** and **Live match on the tabs**. **Hide the top bar** is now Hide there.
+- Home comes back on the title you left.
+
+**Phone remote, redesigned**
+- It follows the TV: the title you're on, a film's timeline, the channel's buttons, and a keyboard when the TV asks for words. Scan the code in Settings › Remote and devices › Phone remote.
+- Find a title, a person or a channel from the phone, and play it on the TV.
+- Rather have the same buttons all the time? Turn off **Phone remote follows the TV**.
+
+**Alerts, redesigned**
+- One small card for everything, which leaves the remote alone. Home opens it, Back closes it, and several at once share it.
+- The bell opens the **Alerts page**: still on, coming up, and what you missed.
+- New alerts: a new episode of a series in your library, a recording gone wrong and your subscription about to end.
+- Alerts for live matches and new shows starting on your channels. Both are off until you turn them on.
+- Quiet hours, scores kept out of alerts, and how much each team tells you: Settings › Sport and alerts › **Alerts and scores**.
+
+**Matches and moments, redesigned**
+- **Moments** is the match on one line, with a crest at each goal and red card. **Play all moments** goes through them in turn.
+- **Match details** keeps the match playing beside its story, stats, teams and table.
+- On catch-up, only what you've already watched shows, until you ask for the rest.
+
+**Live TV**
+- **Buffer › Small** opens channels faster as you go through them. It may stop more often on a slow connection.
+- Caribbean channels and categories have a group of their own, however your provider writes it (CAR, CARIB, West Indies).
+
+**My List**
+- Series cards show the show's logo in place of its name in text, and so does the poster you're on.
+
+**Fixed**
+- The channel USA was taken for a country when it came after a prefix, as in "CAR: USA".
+- A channel without a logo shows its own letters, not its prefix's.
+- On demand's episode list: the season's highlight could sit half on the season before.
+- An alert's card now closes by itself.
+- With Home in Black on white, Live TV's words could be dark on dark in some designs.
+- Goals that were disallowed, and a shoot-out's kicks, no longer count as goals in the match details.
+- "Because you watched" on the big picture is in your language.
+
 ## 6.4.2 — 2026-12-28
 
 **Fixed**
