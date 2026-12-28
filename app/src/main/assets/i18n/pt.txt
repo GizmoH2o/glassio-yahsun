@@ -1312,7 +1312,7 @@ Sport fan	Fã de esporte
 Fast	Rápido
 Trailers don't play by themselves	Os trailers não tocam sozinhos
 No suggestions, automatic rows or At a glance	Sem sugestões, fileiras automáticas nem Em resumo
-No match ticker, News tab or Sport tab	Sem a faixa de jogos nem as abas Notícias e Esporte
+No match ticker or Sport tab	Sem a faixa de jogos nem a aba Esporte
 No titles above your apps	Sem títulos acima dos apps
 Trailers play by themselves, with sound in the open card	Os trailers tocam sozinhos, com som no cartão aberto
 Posters open up as you rest on them	Os pôsteres se abrem quando você para neles
@@ -1548,10 +1548,6 @@ Imported %s icons	%s ícones importados
 No new icons. Folder: %s	Nenhum ícone novo. Pasta: %s
 Folder for <package>.png files: %s	Pasta para arquivos <package>.png: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Dá o estilo do app inteiro, TV ao vivo incluída: vidro, preto ou Preto no branco (um visual claro)
-News tab	Aba Notícias
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Uma página de notícias na barra superior: as manchetes do dia e o que passa nos seus canais de notícias
-News source	Fonte das notícias
-Where the News page's headlines come from	De onde vêm as manchetes da página de notícias
 Page look	Visual das páginas
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Todas as páginas: Início, Minha lista, TV ao vivo, Esportes, Buscar, páginas de títulos e Ajustes. Apple TV: cartões e linhas sobem com uma sombra suave, sem contornos nem linhas de dica; filtros em uma barra; os Ajustes explicam embaixo a linha selecionada. Clássico: como antes
 In My List: under every poster, not only the selected one	Na Minha lista: embaixo de cada pôster, não só do selecionado
@@ -2077,9 +2073,6 @@ OK sets a reminder	OK cria um lembrete
 Now playing	Tocando agora
 Paused	Pausado
 Add profile	Adicionar perfil
-Headlines from	Manchetes de
-and your news channels	e dos seus canais de notícias
- couldn't be reached. Check the TV's internet connection.	 não respondeu. Verifique a conexão da TV com a internet.
 Muted	Mudo
 Volume	Volume
 Open in	Abrir em

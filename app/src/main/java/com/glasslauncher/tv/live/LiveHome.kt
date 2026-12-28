@@ -2170,36 +2170,6 @@ object LiveHome {
             .putExtra(Live.EXTRA_PLAYLIST, LivePlaylists.active(c))
     }
 
-    /**
-     * The News page's channels: news channels (by name or group, LiveNews), your favourites first, one card per channel
-     * however many copies the playlist has, each with what's on now. Blocking.
-     */
-    @JvmStatic
-    fun newsNow(c: Context, max: Int): MutableList<Airing> {
-        val out: MutableList<Airing> = ArrayList()
-        if (!Xtream.ready(c)) return out
-        val l = seen(c) ?: return out
-        val groups: MutableMap<String, String> = HashMap()
-        for (i in 2 until l.categories.size) {
-            val g = l.categories[i]
-            if (g.id != null) groups[g.id!!] = g.name ?: ""
-        }
-        val now = System.currentTimeMillis()
-        val kids = LiveProfiles.kids(c)
-        val order: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c).filter { !kids || l.find(it.id) != null }.map { l.find(it.id) ?: it })
-        order.addAll(l.all())
-        val seen: MutableSet<Int> = HashSet()
-        val names: MutableSet<String> = HashSet()
-        for (ch in order) {
-            if (out.size >= max) break
-            if (ch.name == null || !seen.add(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
-            val group = if (ch.category == null) "" else groups.getOrDefault(ch.category.toString(), "")
-            if (!LiveNews.isNews(ch.name, group) || !names.add(LiveNews.key(ch.name))) continue
-            out.add(airing(c, ch, onNow(c, ch, now)))
-        }
-        return out
-    }
-
     /** Sports live now (read apart from the page: it searches the whole guide once for each sport). */
     @JvmStatic
     fun sportsNow(c: Context): MutableList<Airing> {

@@ -1312,7 +1312,7 @@ Sport fan	Fan de sport
 Fast	Rapide
 Trailers don't play by themselves	Les bandes-annonces ne se lancent pas seules
 No suggestions, automatic rows or At a glance	Pas de suggestions, de rangées automatiques ni En un coup d'œil
-No match ticker, News tab or Sport tab	Pas de bandeau des matchs ni d'onglets Actualités et Sport
+No match ticker or Sport tab	Pas de bandeau des matchs ni d'onglet Sport
 No titles above your apps	Pas de titres au-dessus de vos applis
 Trailers play by themselves, with sound in the open card	Les bandes-annonces se lancent seules, avec le son dans la carte ouverte
 Posters open up as you rest on them	Les affiches s'ouvrent quand vous vous y arrêtez
@@ -1548,10 +1548,6 @@ Imported %s icons	%s icônes importées
 No new icons. Folder: %s	Aucune nouvelle icône. Dossier : %s
 Folder for <package>.png files: %s	Dossier pour les fichiers <package>.png : %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Habille toute l'appli, TV en direct comprise : verre, noir, ou Noir sur blanc (une apparence claire)
-News tab	Onglet Actualités
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Une page Actualités dans la barre du haut : les titres du jour, et ce qui passe sur vos chaînes d'info
-News source	Source des actualités
-Where the News page's headlines come from	D'où viennent les titres de la page Actualités
 Page look	Style des pages
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Toutes les pages : Accueil, Ma liste, TV en direct, Sport, recherche, pages des titres et Réglages. Apple TV : cartes et lignes se soulèvent avec une ombre douce, sans contours ni lignes d'aide ; filtres dans une barre ; Réglages explique en bas la ligne sélectionnée. Classique : comme avant
 In My List: under every poster, not only the selected one	Dans Ma liste : sous chaque affiche, pas seulement celle sélectionnée
@@ -2077,9 +2073,6 @@ OK sets a reminder	OK ajoute un rappel
 Now playing	En cours de lecture
 Paused	En pause
 Add profile	Ajouter un profil
-Headlines from	Les titres de
-and your news channels	et de vos chaînes d'info
- couldn't be reached. Check the TV's internet connection.	 est injoignable. Vérifiez la connexion Internet de la TV.
 Muted	Muet
 Volume	Volume
 Open in	Ouvrir dans

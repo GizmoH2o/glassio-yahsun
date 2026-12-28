@@ -1313,7 +1313,7 @@ Sport fan	Спорт
 Fast	Быстрый
 Trailers don't play by themselves	Трейлеры не включаются сами
 No suggestions, automatic rows or At a glance	Без рекомендаций, автоматических рядов и «Кратко»
-No match ticker, News tab or Sport tab	Без строки матчей и вкладок «Новости» и «Спорт»
+No match ticker or Sport tab	Без строки матчей и вкладки «Спорт»
 No titles above your apps	Без тайтлов над приложениями
 Trailers play by themselves, with sound in the open card	Трейлеры включаются сами, в открытой карточке со звуком
 Posters open up as you rest on them	Постеры раскрываются, когда вы на них задерживаетесь
@@ -1549,10 +1549,6 @@ Imported %s icons	Импортировано значков: %s
 No new icons. Folder: %s	Новых значков нет. Папка: %s
 Folder for <package>.png files: %s	Папка для файлов <package>.png: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Оформляет всё приложение, включая ТВ-каналы: стекло, чёрное или «Чёрное на белом» (светлый вид)
-News tab	Вкладка «Новости»
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Страница новостей в верхней панели: заголовки дня и что идёт на ваших новостных каналах
-News source	Источник новостей
-Where the News page's headlines come from	Откуда берутся заголовки страницы новостей
 Page look	Вид страниц
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Все страницы: главная, «Мой список», ТВ-каналы, спорт, поиск, страницы титулов и настройки. Apple TV: карточки и строки приподнимаются с мягкой тенью, без рамок и подсказок; фильтры в одной панели; настройки поясняют выбранную строку внизу. Классика: как раньше
 In My List: under every poster, not only the selected one	В «Мой список»: под каждым постером, а не только под выбранным
@@ -2078,9 +2074,6 @@ OK sets a reminder	OK — напомнить
 Now playing	Сейчас играет
 Paused	Пауза
 Add profile	Добавить профиль
-Headlines from	Новости от
-and your news channels	и ваших новостных каналов
- couldn't be reached. Check the TV's internet connection.	 недоступен. Проверьте интернет на телевизоре.
 Muted	Без звука
 Volume	Громкость
 Open in	Открыть в

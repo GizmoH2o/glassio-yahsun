@@ -283,8 +283,6 @@ class Settings(private val ctx: Context) {
     var sportTab: Boolean get() = b("sportTab", true); set(v) = putB("sportTab", v)
     /** Following's cards: what's on now first, then the soonest (off: in the order they were followed). */
     var followSoonest: Boolean get() = b("followSoonest", true); set(v) = putB("followSoonest", v)
-    /** The News page in the top bar: BBC News headlines and your Live TV news channels. */
-    var newsTab: Boolean get() = b("newsTab", true); set(v) = putB("newsTab", v)
     var searchEverything: Boolean get() = b("searchEverything", true); set(v) = putB("searchEverything", v)
     /** Search, with nothing typed: mood and time filters across everything the app knows of. */
     var moodFilters: Boolean get() = b("moodFilters", true); set(v) = putB("moodFilters", v)
@@ -597,8 +595,6 @@ class Settings(private val ctx: Context) {
     var appleAsked: Boolean get() = b("appleAsked", false); set(v) = putB("appleAsked", v)
     /** An open poster card plays its trailer after this many seconds on it; 0: never. */
     var cardTrailerSec: Int get() = i("cardTrailerSec", 3); set(v) = putI("cardTrailerSec", v)
-    /** The News page's headlines: bbc | bbc-world | guardian | guardian-us (NewsFeed.SOURCES). */
-    var newsSource: String get() = s("newsSource", "bbc"); set(v) = putS("newsSource", v)
     /** An open poster: wide (the whole card its picture, as tall as the poster; its details under the row) | classic (picture, buttons and details in the card). */
     var cardShape: String get() = s("cardShape", "wide"); set(v) = putS("cardShape", v)
     /** The wide card's trailer plays with sound (else muted). */

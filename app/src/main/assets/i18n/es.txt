@@ -1312,7 +1312,7 @@ Sport fan	Aficionado al deporte
 Fast	Rápido
 Trailers don't play by themselves	Los tráileres no se reproducen solos
 No suggestions, automatic rows or At a glance	Sin sugerencias, filas automáticas ni De un vistazo
-No match ticker, News tab or Sport tab	Sin cinta de partidos ni pestañas Noticias y Deporte
+No match ticker or Sport tab	Sin cinta de partidos ni pestaña Deporte
 No titles above your apps	Sin títulos encima de tus apps
 Trailers play by themselves, with sound in the open card	Los tráileres se reproducen solos, con sonido en la tarjeta abierta
 Posters open up as you rest on them	Los pósteres se abren al detenerte en ellos
@@ -1548,10 +1548,6 @@ Imported %s icons	%s iconos importados
 No new icons. Folder: %s	No hay iconos nuevos. Carpeta: %s
 Folder for <package>.png files: %s	Carpeta para archivos <package>.png: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Da estilo a toda la app, TV en vivo incluida: cristal, negro o Negro sobre blanco (un aspecto claro)
-News tab	Pestaña Noticias
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Una página de noticias en la barra superior: los titulares del día y lo que dan en tus canales de noticias
-News source	Fuente de noticias
-Where the News page's headlines come from	De dónde vienen los titulares de la página de noticias
 Page look	Aspecto de las páginas
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Todas las páginas: Inicio, Mi lista, TV en vivo, Deporte, Buscar, páginas de títulos y Ajustes. Apple TV: tarjetas y filas se elevan con una sombra suave, sin contornos ni líneas de ayuda; filtros en una barra; Ajustes explica abajo la fila seleccionada. Clásico: como antes
 In My List: under every poster, not only the selected one	En Mi lista: bajo cada póster, no solo el seleccionado
@@ -2077,9 +2073,6 @@ OK sets a reminder	OK pone un recordatorio
 Now playing	Reproduciendo
 Paused	En pausa
 Add profile	Añadir perfil
-Headlines from	Titulares de
-and your news channels	y de tus canales de noticias
- couldn't be reached. Check the TV's internet connection.	 no responde. Revisa la conexión a Internet de la TV.
 Muted	Silenciado
 Volume	Volumen
 Open in	Abrir en

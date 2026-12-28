@@ -101,7 +101,7 @@ Glass, pure black or light. Live TV can follow your theme, or take the look of a
 | ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![The wide card](docs/screenshots/16-wide-card.jpg) |
 |---|---|
 | ![Rows](docs/screenshots/03-home-rows.jpg) | ![Episodes as stills](docs/screenshots/08-episodes.jpg) |
-| ![News](docs/screenshots/15-news.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
+| ![Home](docs/screenshots/01-home.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
 | ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
 | ![Player](docs/screenshots/21-player.jpg) | ![The show on now and the player's settings, beside the picture](docs/screenshots/22-player-settings.jpg) |
 | ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |

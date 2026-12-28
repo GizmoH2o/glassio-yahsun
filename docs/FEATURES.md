@@ -2,7 +2,7 @@
 
 # All features
 
-[One design, like Apple TV](#one-design-like-apple-tv) · [Sport, News and the wide cards](#sport-news-and-the-wide-cards) · [Phone remote](#phone-remote) · [Live TV](#live-tv) · [On demand](#on-demand) · [Search](#search) · [Live TV on the home screen](#live-tv-on-the-home-screen) · [Following](#following) · [Backup and restore](#backup-and-restore) · [My List and themes](#my-list-and-themes) · [System](#system) · [Home](#home) · [Glass](#glass) · [Apps & icons](#apps--icons) · [Top bar](#top-bar) · [Screensaver](#screensaver) · [Home Assistant](SETUP.md#home-assistant) · [Safety](#safety) · [Updates](#updates) · [Performance](#performance)
+[One design, like Apple TV](#one-design-like-apple-tv) · [Sport and the wide cards](#sport-and-the-wide-cards) · [Phone remote](#phone-remote) · [Live TV](#live-tv) · [On demand](#on-demand) · [Search](#search) · [Live TV on the home screen](#live-tv-on-the-home-screen) · [Following](#following) · [Backup and restore](#backup-and-restore) · [My List and themes](#my-list-and-themes) · [System](#system) · [Home](#home) · [Glass](#glass) · [Apps & icons](#apps--icons) · [Top bar](#top-bar) · [Screensaver](#screensaver) · [Home Assistant](SETUP.md#home-assistant) · [Safety](#safety) · [Updates](#updates) · [Performance](#performance)
 
 What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
@@ -18,11 +18,10 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 - **Episodes as stills** (Settings › Home › Posters and cards): seasons in a row and each episode as a picture, as on Apple TV, or the list.
 - **Settings over the channel**: •••, Info or the remote's blue button opens a panel at the right with this show and the player: captions, sound, source, picture and the sleep timer, changed with the picture still in view.
 
-## Sport, News and the wide cards
+## Sport and the wide cards
 
 - **Sport page** (in the top bar): the game that matters fills the screen in its teams' colours, the day's games in a row below, and a schedule of today and tomorrow by sport. Two days of the guide, live broadcasts only.
 - **Match pictures**: wherever a listing is a game, its teams' colours split on a slant with each crest on its half, the league at the top left, and LIVE with the score, the result or when it starts. No result on a replay or a catch-up.
-- **News page** (in the top bar): the top story, what's on your Live TV news channels, and rows of headlines to read on the TV, from BBC News (UK or World) or The Guardian (UK or US) (Settings › Home › Tabs and Control Center › News source).
 - **Wide cards** on Home (Settings › Home › Posters and cards › Open card): rest on a poster and it opens into a wide picture with the title's logo, its details under the row, and its trailer with sound.
 
 ## Phone remote

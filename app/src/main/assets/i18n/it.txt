@@ -1312,7 +1312,7 @@ Sport fan	Tifoso
 Fast	Veloce
 Trailers don't play by themselves	I trailer non partono da soli
 No suggestions, automatic rows or At a glance	Niente suggerimenti, file automatiche o A colpo d'occhio
-No match ticker, News tab or Sport tab	Niente partite in scorrimento né schede Notizie e Sport
+No match ticker or Sport tab	Niente partite in scorrimento né scheda Sport
 No titles above your apps	Nessun titolo sopra le app
 Trailers play by themselves, with sound in the open card	I trailer partono da soli, con l'audio nella scheda aperta
 Posters open up as you rest on them	Le locandine si aprono quando ti ci fermi
@@ -1548,10 +1548,6 @@ Imported %s icons	%s icone importate
 No new icons. Folder: %s	Nessuna icona nuova. Cartella: %s
 Folder for <package>.png files: %s	Cartella per i file <package>.png: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Dà lo stile a tutta l'app, TV in diretta compresa: vetro, nero o Nero su bianco (un aspetto chiaro)
-News tab	Scheda Notizie
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Una pagina Notizie nella barra in alto: i titoli del giorno e cosa c'è sui tuoi canali di notizie
-News source	Fonte delle notizie
-Where the News page's headlines come from	Da dove arrivano i titoli della pagina Notizie
 Page look	Stile delle pagine
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Ogni pagina: Home, La mia lista, TV in diretta, Sport, Cerca, pagine dei titoli e Impostazioni. Apple TV: schede e righe si sollevano con un'ombra morbida, senza contorni né righe di aiuto; filtri in una barra; Impostazioni spiega in basso la riga selezionata. Classico: come prima
 In My List: under every poster, not only the selected one	In La mia lista: sotto ogni locandina, non solo quella selezionata
@@ -2077,9 +2073,6 @@ OK sets a reminder	OK imposta un promemoria
 Now playing	In riproduzione
 Paused	In pausa
 Add profile	Aggiungi profilo
-Headlines from	Titoli da
-and your news channels	e dai tuoi canali di notizie
- couldn't be reached. Check the TV's internet connection.	 non è raggiungibile. Controlla la connessione Internet della TV.
 Muted	Muto
 Volume	Volume
 Open in	Apri in

@@ -1313,7 +1313,7 @@ Sport fan	Sportfan
 Fast	Schnell
 Trailers don't play by themselves	Trailer starten nicht von selbst
 No suggestions, automatic rows or At a glance	Keine Vorschläge, automatischen Reihen oder Auf einen Blick
-No match ticker, News tab or Sport tab	Kein Spielticker, keine Tabs für News und Sport
+No match ticker or Sport tab	Kein Spielticker, kein Tab für Sport
 No titles above your apps	Keine Titel über deinen Apps
 Trailers play by themselves, with sound in the open card	Trailer starten von selbst, mit Ton in der offenen Karte
 Posters open up as you rest on them	Poster öffnen sich, wenn du darauf verweilst
@@ -1549,10 +1549,6 @@ Imported %s icons	%s Symbole importiert
 No new icons. Folder: %s	Keine neuen Symbole. Ordner: %s
 Folder for <package>.png files: %s	Ordner für <package>.png-Dateien: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Gestaltet die ganze App, auch Live-TV: Glas, Schwarz oder Schwarz auf Weiß (ein heller Look)
-News tab	Tab Nachrichten
-A News page in the top bar: the day's headlines, and what's on your Live TV news channels	Eine Nachrichtenseite in der oberen Leiste: die Schlagzeilen des Tages und was auf deinen Nachrichtensendern läuft
-News source	Nachrichtenquelle
-Where the News page's headlines come from	Woher die Schlagzeilen der Nachrichtenseite kommen
 Page look	Seitenstil
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Jede Seite: Startseite, Meine Liste, Live-TV, Sport, Suche, Titelseiten und Einstellungen. Apple TV: Karten und Zeilen heben sich mit weichem Schatten, ohne Rahmen und Hinweiszeilen; Filter in einer Leiste; die Einstellungen erklären die gewählte Zeile unten. Klassisch: wie bisher
 In My List: under every poster, not only the selected one	In Meine Liste: unter jedem Poster, nicht nur unter dem gewählten
@@ -2078,9 +2074,6 @@ OK sets a reminder	OK setzt eine Erinnerung
 Now playing	Läuft gerade
 Paused	Pausiert
 Add profile	Profil hinzufügen
-Headlines from	Schlagzeilen von
-and your news channels	und deinen Nachrichtensendern
- couldn't be reached. Check the TV's internet connection.	 ist nicht erreichbar. Prüfe die Internetverbindung des TVs.
 Muted	Stumm
 Volume	Lautstärke
 Open in	Öffnen in

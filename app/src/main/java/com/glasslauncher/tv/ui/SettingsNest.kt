@@ -27,7 +27,6 @@ internal object SettingsNest {
         "At a glance" to listOf(Under("At a glance row", listOf("Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars", "Home Assistant readings"))),
         "Clock and weather" to listOf(Under("Show clock", listOf("Show date", "Clock position"))),
         "Apps and icons" to listOf(Under("Colour on focus", listOf("Selected icon plate"))),
-        "Tabs and Control Center" to listOf(Under("News tab", listOf("News source"))),
         "Sport page and tabs" to listOf(Under("Sport page", listOf("Sport tab"))),
         "On demand" to listOf(
             Under("On demand from your provider", listOf("Save progress to Stremio and Nuvio", "Play the next episode", "Preload the next episode", "OK to confirm a seek", "Pause screen", "Preview pictures", "Stream badges",

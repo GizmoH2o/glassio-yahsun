@@ -756,10 +756,6 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Sport tab", "The Sport page in the top bar while you follow a team or a show", { st.sportTab }, { st.sportTab = it }),
                 Toggle("On now first on Following", "Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.", { st.followSoonest }, { st.followSoonest = it }),
                 Toggle("My List tab", "", { st.menuLibrary }, { st.menuLibrary = it }),
-                Toggle("News tab", "A News page in the top bar: the day's headlines, and what's on your Live TV news channels", { st.newsTab }, { st.newsTab = it }),
-                Adjust("News source", "Where the News page's headlines come from",
-                    { com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).label },
-                    { st.newsSource = cycle(com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.key }, com.glasslauncher.tv.data.NewsFeed.source(st.newsSource).key, it) }, { com.glasslauncher.tv.data.NewsFeed.SOURCES.map { it.label } }),
                 Note("Control Center"),
                 Toggle("Weather in Control Center", "At its top. Off: the date (the weather's city is under Look › Clock and weather)", { st.menuWeather }, { st.menuWeather = it; app.weather.reload() }),
                 // Its tiles, one by one: All settings and Who's watching always show.

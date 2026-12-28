@@ -47,7 +47,7 @@ object SettingsPages {
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
             Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
-            Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "News tab", "Weather in Control Center")),
+            Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "Weather in Control Center")),
             Group("Search", listOf("Search everything", "Mood and time filters", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
         )),
         Page("Live TV", "M4 7h16v12H4zM8 3l4 4 4-4", Preview.PLAYER, listOf(
@@ -148,7 +148,7 @@ object SettingsPages {
         APPS to Src("Apps and icons"),
         MENU to Src("Tabs and Control Center", to(
             "Look" to listOf("Theme"),
-            "Tabs and Control Center" to listOf("Live TV tab and Following", "My List tab", "News tab", "News source", "Weather in Control Center"),
+            "Tabs and Control Center" to listOf("Live TV tab and Following", "My List tab", "Weather in Control Center"),
             "Sport page and tabs" to listOf("Following tab", "Sport page", "Sport tab", "On now first on Following"),
             "Search" to listOf("Search everything", "Mood and time filters"),
         )),
@@ -266,10 +266,10 @@ object Presets {
     val ALL = listOf(
         APPLE,
         Preset("Simple", "A calm Home: your lists, what's on and your apps",
-            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No match ticker, News tab or Sport tab", "No titles above your apps")) { s ->
+            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No match ticker or Sport tab", "No titles above your apps")) { s ->
             s.trailerMode = "off"; s.cardTrailerSec = 0
             s.homeForYou = false; s.homeAuto = false; s.widgetsRow = false; s.heroBecause = false
-            s.homeTicker = false; s.newsTab = false; s.sportTab = false; s.topShelf = false
+            s.homeTicker = false; s.sportTab = false; s.topShelf = false
         },
         Preset("Cinematic", "Big pictures that move, and trailers",
             listOf("Trailers play by themselves, with sound in the open card", "Posters open up as you rest on them", "The page takes the picture's colour", "Titles above your apps")) { s ->
