@@ -2,22 +2,21 @@
 
 # All features
 
-[One design, like Apple TV](#one-design-like-apple-tv) · [Sport, News and the wide cards](#sport-news-and-the-wide-cards) · [Phone remote](#phone-remote) · [Live TV](#live-tv) · [Live TV on the home screen](#live-tv-on-the-home-screen) · [Following](#following) · [Backup and restore](#backup-and-restore) · [My List and themes](#my-list-and-themes) · [System](#system) · [Home](#home) · [Glass](#glass) · [Apps & icons](#apps--icons) · [Top bar](#top-bar) · [Screensaver](#screensaver) · [Home Assistant](SETUP.md#home-assistant) · [Safety](#safety) · [Updates](#updates) · [Performance](#performance)
+[One design, like Apple TV](#one-design-like-apple-tv) · [Sport, News and the wide cards](#sport-news-and-the-wide-cards) · [Phone remote](#phone-remote) · [Live TV](#live-tv) · [On demand](#on-demand) · [Search](#search) · [Live TV on the home screen](#live-tv-on-the-home-screen) · [Following](#following) · [Backup and restore](#backup-and-restore) · [My List and themes](#my-list-and-themes) · [System](#system) · [Home](#home) · [Glass](#glass) · [Apps & icons](#apps--icons) · [Top bar](#top-bar) · [Screensaver](#screensaver) · [Home Assistant](SETUP.md#home-assistant) · [Safety](#safety) · [Updates](#updates) · [Performance](#performance)
 
 What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## One design, like Apple TV
 
 - **The theme styles every screen**, Live TV included: Frosted Glass, Still Glass, Dynamic Glass and Clear are glass everywhere, Black AMOLED is black, and Black on white is a full light mode.
-- **Page look** (Settings › Look › More look settings: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. My List shows six posters a row with the selected one's name under it; Settings shows a small Home, guide or player that follows what you choose.
+- **Page look** (Settings › Look › More look settings: Apple TV or Classic): every page selects the Apple TV way. Cards and rows lift with a soft shadow and a sheen instead of a white outline, filters sit together in one glass bar, and hint lines are gone. Settings shows a small Home, guide or player that follows what you choose.
 - **The top bar stays out of the way**: hidden in a page, it comes down when you go up to it, and Back goes up to it first.
 - **Top Shelf** (Settings › Home › Apps and icons): in your apps, the selected one shows its titles in a band at the top: what you're watching in it, what's on that service, or the song a music app is playing. The Apps folder shows titles from the apps in it.
 - **Control Center** (your profile's button at the top right): one column that fits the screen. The weather and who's watching, the song that's on, the volume, then tiles for the sleep timer, inputs, look, recent apps, Wi-Fi, Bluetooth, the TV's picture and sound, Today and all settings. A tile with choices opens its own page: the sleep timer as a ring that empties, the looks as small pictures of Home, the inputs as cards, the profiles as round avatars. Which tiles show: Settings › Home › Tabs and Control Center.
 - **Who's watching** as a screen of big round avatars, and **Now Playing** full screen for music (artwork, the song, its progress, ◀◀ · play / pause · ▶▶).
 - **Light and dark by themselves** (Settings › Look): Black on white by day and your own look at night, by sunrise and sunset where your weather city is, or by hours you set.
 - **Episodes as stills** (Settings › Home › Posters and cards): seasons in a row and each episode as a picture, as on Apple TV, or the list.
-- **Search's keyboard in one row** (Settings › Home › Search › Keyboard), as on Apple TV; Live TV's own search follows it.
-- **Settings over the channel**: captions, sound, source, picture and the sleep timer are tiles along the bottom of the picture, which goes on playing above them (the remote's blue button, or the player's captions button).
+- **Settings over the channel**: •••, Info or the remote's blue button opens a panel at the right with this show and the player: captions, sound, source, picture and the sleep timer, changed with the picture still in view.
 
 ## Sport, News and the wide cards
 
@@ -35,12 +34,37 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 - An IPTV player for Xtream Codes, M3U links and MAG portals, with a full guide, favorites, pause and rewind live TV, catch-up (Xtream, and M3U lists with `catchup` attributes), recordings, Multiview, profiles (with a Kids one), reminders and live scores. Its default design is Glassio's own: clear glass over graphite, a white focus, round corners. **Designs** (Settings › Live TV › Live TV design) change the whole look to match Apple TV, YouTube TV, NOW, Sky, Sling, Hulu, Netflix, Prime Video, Disney+, Max, Plex or Pluto TV: the colors, the focus, the corners, the guide's layout and the lettering. **Custom** takes each of those parts from any design. It runs in its own process, so video never weighs on the home screen.
 - **Live TV page** (the Live TV tab): the channel you're on fills the screen, with Watch, Start over, TV guide and Search; your channels are in one row below: *Recently watched*, *Favorites*, *Sports live now* or *Starting soon*.
-- **TV guide**: each channel's number before its name; Back goes straight back to the channel, full screen.
+- **Loading screen**: Live TV opens on the picture of what's on, its name filling up until the channel comes in. Changing channels shows what's on too, and a channel that won't start offers Try again and the next one. A switch each in Settings › Live TV.
+- **The channel list** leads with the show on now, with what you're watching still playing beside it. Right goes into a channel's later shows, and back through its catch-up.
+- **Two side menus**: hold OK for where to go, on the left; •••, Info or the blue button for this show and the player, on the right.
+- **Categories** on one screen: yours, the ones you pin, then a line each for countries, leagues, streaming and the rest. Parts of one category, such as "MLB" and "MLB (2)", are joined, with tabs. Hold OK to pin, move, hide or lock one. Settings › Live TV › Channels: *Categories by country*, *Fold categories*, *Join duplicate categories*.
+- **Hide a channel**: hold OK on it › Hide. Its number still opens it, and *Hidden channels* in Settings shows it again.
+- **A show's page**: its picture across the screen, the story, how long is left, and its other airings as cards.
+- **Recordings**: all, not watched, scheduled, series and problems, with the room left in hours. Record asks for this one, every episode, or new ones only, and a recording goes on from where you stopped.
+- **Multiview**: several channels at once, each with its picture, and a page to pick them with search.
+- **TV guide**: each channel's number before its name, the same categories as the channel list, and a small R on a repeat; Back goes straight back to the channel, full screen.
 - **LIVE, NEW and REPEAT** checked, not just taken from the guide: a match is LIVE at its real kick-off and a REPEAT hours later (ESPN's schedule), an episode is checked against the day it first aired (TMDB, with your key), and episodes shown before are found by their numbers. A switch each in Settings › Live TV › Guide.
 - **Country tags** beside channel names (US, UK, CA, ARABIC…; in the guide at the bottom right, under the catch-up mark) and **channels by voice** ("Play TLC USA on Glassio Yahsun"; inside Live TV "Watch TLC USA" — a name on its own searches), each with its own switch.
 - **Favorites by voice**: "Add TLC to favourites", "Remove TLC from favourites".
 - **Channel logos** from your provider, the TV guide or the public iptv-org database, or a **logo per channel** (hold OK › Logo); the home screen's Live TV cards show the same logos.
 - Live TV is ported from [Zero](https://github.com/GizmoH2o/zero-tv) (MIT, notice kept in `app/src/main/assets/licenses/Zero-MIT.txt`).
+
+## On demand
+
+- **Your IPTV provider's own films and series** play from More info and from the TV guide, beside Nuvio and Stremio. The button shows only when the provider has the title.
+- **The player**: one bar with the title's logo and stream badges, pictures from the film as you move along it, and OK to go there. Audio, subtitles, picture and version open at the side while the film plays on.
+- **Pause screen**: a few seconds after pausing, the story and the cast; ▼ shows what else each of them was in. After two minutes only the time is left, in the dark. Needs a [TMDB token](SETUP.md#tmdb-token-logos-full-size-art-synopsis-language-ratings-gallery).
+- **Series**: seasons and episodes on one screen, the next episode by itself (its beginning loaded ahead), and *Are you still watching?* after a few.
+- **Skip** intros, recaps, outros and end credits, with a button or by itself. The times are made by viewers, so not every title has them.
+- **Resume where you stopped**: your place is kept in the Nuvio and Stremio accounts you're signed in to, and shows in Continue Watching.
+- Every one of these has a switch in Settings › My List and catalogs › On demand.
+
+## Search
+
+- Films, series, live TV, episodes, people, apps and settings in one place, with the best match large at the top and a tab for each kind.
+- OK on the search line brings up Glassio's keys, with the results beside them as you type; or use your TV's keyboard (Settings › Home › Search › *Search keyboard*).
+- Say **"watch"** and a channel's name to open it, or a film or series to find it.
+- Before you type: recent searches, moods, what's trending, and genres. A person's page has their titles and a button that looks for them on TV.
 
 ## Live TV on the home screen
 
@@ -60,7 +84,9 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## My List and themes
 
-- **My List**: **My List** on the big picture saves the title. Six posters a row (five with the Classic page look), filters for Films, Series and each list; OK opens the title, hold OK opens its menu, which can take it out of each list it's in. It also shows your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code) and your **Trakt watchlist**; + can save to both.
+- **My List** opens on *Up next in your list*, over the title's picture: new episodes, what's on your channels, and what you've started. Films and series are on shelves below, with filters, a sort menu (order, watched, length, where it's saved) and **Surprise me**. To start on the shelves, turn off *Up next in My List*.
+- It joins your **Nuvio account library** (Nuvio Legacy, official Nuvio and the forks that sync with the account; sign in with a QR code), your **Stremio library** and your **Trakt watchlist**; + can save to each. Hold OK on a title for its menu, which can take it out of each list it's in.
+- **Where to watch**, on a title's page: a card for each place, with what's on now first, then later showings by day, your recordings and other apps. **Tell me** sets a reminder the first time your guide has it.
 - **Themes**: Frosted Glass, Clear Glass, Still Glass, Dynamic Glass, Black AMOLED, Black on white: for every screen, your apps' tiles and Control Center. *Colour on focus* and the **focus plate** (White, Dark, Glass or Black AMOLED behind the selected icon) work on your apps on Home and in the Apps folder.
 
 ## System
