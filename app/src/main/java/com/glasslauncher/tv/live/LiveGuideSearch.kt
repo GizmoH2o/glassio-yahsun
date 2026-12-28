@@ -77,6 +77,19 @@ internal class LiveGuideSearch(
 
     // MARK: - Searching
 
+    /** The phone remote's keyboard types here too. */
+    private val phone = com.glasslauncher.tv.data.PhonePad.Pad(header.orEmpty(), false, { query }, { setQuery(it.take(60)) }, {})
+
+    override fun onStart() {
+        super.onStart()
+        com.glasslauncher.tv.data.PhonePad.show(phone)
+    }
+
+    override fun onStop() {
+        com.glasslauncher.tv.data.PhonePad.hide(phone)
+        super.onStop()
+    }
+
     private fun setQuery(q: String?) {
         query = q ?: ""
         at = 0

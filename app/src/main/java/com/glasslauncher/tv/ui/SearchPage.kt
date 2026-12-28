@@ -404,6 +404,7 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
                 recent.isNotEmpty() -> recent.map { w -> Found("recent:$w", w, "", icon = SearchIcon.CLOCK) { word(w) } }
                 else -> rows.trending.take(8).map { line(it) }
             }
+            PhoneTypes("Search", secret = false, text = { query.value }, set = { query.value = it.take(60) }, done = done)
             SearchKeys(q, names, if (typed) "" else if (recent.isNotEmpty()) "Recent searches" else "Trending now", lines, if (!typed) "" else if (searching) "Searching…" else if (nothing) "Nothing found for “$words”" else "", s,
                 keyFocus, padReq, ::mark, onText = { query.value = it }, onName = { word(it) }, onDone = done)
         } else

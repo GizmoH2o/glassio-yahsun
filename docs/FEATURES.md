@@ -26,8 +26,12 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Phone remote
 
-- Scan the QR code on the TV: **Remote** (who's watching, what's on, a swipe pad, Back, Home, Play / Pause and the TV's volume), **Watch** (Keep watching, Live TV's recent channels, your most-used apps) and **Manage** (add-ons, backups, Home Assistant and more).
-- **Ask for a show**: type or dictate a title, an actor or a genre on the phone, and the TV's Search opens with it.
+- Scan the QR code on the TV. The touchpad, Back, Home, Play / Pause and the volume always stay in the same place; the top half follows the TV: the title you're on with Resume, More info and My List; a film's timeline to drag, Skip intro, episodes, audio and subtitles; the channel's show, Channel up and down, the last channel, the guide and Record.
+- The TV asks for words and the phone turns into its keyboard.
+- **Browse**: Continue watching, your channels and your apps, with what's playing at the bottom.
+- **Your TV**: who's watching, the sleep timer, picture and sound, inputs, more buttons, and the setting up that's easier on a phone (add-ons, sign-ins, backups, Home Assistant, screensaver photos).
+- Settings › Remote and devices › Phone remote follows the TV: off keeps the same buttons all the time.
+- **Find something to watch**: type or dictate a title, a person or a channel; play it on the TV, open its page on the phone, set a reminder for a show, or put the results on the TV.
 
 ## Live TV
 

@@ -38,6 +38,19 @@ internal class LiveNamePad private constructor(c: Context, private val title: St
 
     private val pad: Pad = Pad(c)
 
+    /** The phone remote's keyboard types here too. */
+    private val phone by lazy { com.glasslauncher.tv.data.PhonePad.Pad(title.orEmpty(), secret, { text }, { text = it.take(max); caps = false; pad.invalidate() }, { finish() }) }
+
+    override fun onStart() {
+        super.onStart()
+        com.glasslauncher.tv.data.PhonePad.show(phone)
+    }
+
+    override fun onStop() {
+        com.glasslauncher.tv.data.PhonePad.hide(phone)
+        super.onStop()
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         requestWindowFeature(Window.FEATURE_NO_TITLE)

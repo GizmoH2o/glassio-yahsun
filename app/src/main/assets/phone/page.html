@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1013"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Glassio</title><style>/*look*/</style></head><body>
+<div id="msg" role="status"></div>
+<div id="remote">
+<div id="pic"><img alt=""><img alt=""><i></i></div>
+<div id="head"><button onclick="go('tv')"><span id="dot"></span><span id="name" class="cut">TV</span><svg class="s" data-i="down"></svg></button><button class="face hide" id="me" aria-label="Who’s watching" onclick="go('tv')"></button><button class="round over" id="power" aria-label="Turn the TV off or on" onclick="k('power')"><svg data-i="power"></svg></button></div>
+<div id="stage"></div>
+<div id="off" class="hide"><button aria-label="Turn the TV on" onclick="k('power')"><svg data-i="power"></svg></button><h1>The TV is off</h1></div>
+<div id="gone" class="hide"><div class="wi"><svg data-i="wifi"></svg></div><h1 id="gonet"></h1><p>Your phone needs to be on the same Wi-Fi as the TV, and the TV needs to be on. The remote comes back by itself when it finds it.</p><button class="wide" onclick="poll(true)">Try again</button><p class="note">New TV or new Wi-Fi? On the TV, open Settings, Remote and devices, Phone remote, and scan the code again.</p></div>
+<div id="pad"><button class="n" data-k="up" aria-label="Up"><svg data-i="up"></svg></button><button class="l" data-k="left" aria-label="Left"><svg data-i="left"></svg></button><button class="o" data-k="ok" aria-label="OK"></button><button class="r" data-k="right" aria-label="Right"><svg data-i="right"></svg></button><button class="b" data-k="down" aria-label="Down"><svg data-i="down"></svg></button></div>
+<div id="keys"><button aria-label="Back" onclick="k('back')"><svg data-i="back"></svg></button><button aria-label="Home" onclick="k('home')"><svg data-i="home"></svg></button><button id="pp" aria-label="Play or pause" onclick="toggle()"><svg data-i="play"></svg></button><div role="group" aria-label="Volume"><button aria-label="Volume down" onclick="vol(-1)"><svg data-i="minus"></svg></button><span id="vol"></span><button aria-label="Volume up" onclick="vol(1)"><svg data-i="plus"></svg></button></div></div>
+<div id="dock"><button onclick="go('find')"><svg data-i="search"></svg>Find something to watch</button><button aria-label="Browse" onclick="go('browse')"><svg data-i="grid"></svg></button></div>
+</div>
+
+<div id="type" class="page hide" style="z-index:3;top:max(92px,calc(env(safe-area-inset-top) + 72px))">
+<div><h1>Type here, see it on the TV</h1><p id="typew" style="margin-top:6px"></p></div>
+<div class="box say"><input id="say" aria-label="What to type on the TV" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" oninput="typed()" onkeydown="if(event.key=='Enter')typeGo()"><button class="x" aria-label="Clear" onclick="typeClear()"><svg data-i="x"></svg></button><button class="go" aria-label="Done" onclick="typeGo()"><svg data-i="search"></svg></button></div>
+<div class="row"><button class="chip" onclick="k('back')"><svg data-i="back"></svg>Back</button><button class="chip" onclick="typeAway()"><svg data-i="grid"></svg>Use the touchpad</button></div>
+<p class="soft">Prefer to speak? Use the microphone on your phone’s keyboard.</p></div>
+
+<div id="find" class="page hide"><div class="bar"><div class="box"><svg data-i="search"></svg><input id="fq" type="search" placeholder="Title, person or channel" aria-label="Find something to watch" autocomplete="off" enterkeyhint="search" oninput="findSoon()" onkeydown="if(event.key=='Enter')this.blur()"></div><button class="round" aria-label="Close" onclick="back()"><svg data-i="x"></svg></button></div>
+<div class="tabs" id="ftabs"></div><div id="fout" class="group" style="gap:22px"></div>
+<div class="fix hide" id="fshow"><button class="wide" onclick="showThese()"><svg data-i="tv"></svg>Show these on the TV</button></div></div>
+
+<div id="title" class="page hide"></div>
+
+<div id="browse" class="page hide"><div class="bar"><h1>Browse</h1><button class="round" aria-label="Close" onclick="back()"><svg data-i="x"></svg></button></div>
+<div id="bout" class="group" style="gap:26px"></div><div class="fix m hide" id="mini"></div></div>
+
+<div id="tv" class="page hide"><div class="bar"><h1>Your TV</h1><button class="round" aria-label="Close" onclick="back()"><svg data-i="x"></svg></button></div>
+<div class="tile"><svg data-i="tv"></svg><div><b class="cut" id="tvn"></b><span>Connected</span></div></div>
+<div class="group" id="whobox"><h2>Who’s watching</h2><div class="who" id="who"></div></div>
+<div class="menu"><button onclick="sleepSheet()"><svg data-i="moon"></svg><span>Sleep timer</span><span class="v cut" id="slv"></span><svg data-i="right"></svg></button><button onclick="screenSheet()"><svg data-i="speaker"></svg><span>Picture and sound</span><span class="v"></span><svg data-i="right"></svg></button><button id="inb" onclick="inputSheet()"><svg data-i="tv"></svg><span>Input</span><span class="v"></span><svg data-i="right"></svg></button></div>
+<div class="group"><h2>More buttons</h2><div class="more" id="more"></div></div>
+<div class="group"><h2>Set up from here</h2><div class="menu" id="sets"></div></div></div>
+
+<div id="set-addons" class="page hide" data-t="Add-ons" data-ic="puzzle"><div id="addons" class="group"></div>
+<div class="form"><input id="au" placeholder="https://…/manifest.json or stremio://…" aria-label="Add-on address" autocapitalize="off"><button class="wide" onclick="if(v('au'))send('/api/addon/add',{url:v('au')},'au')">Add add-on</button></div></div>
+
+<div id="set-apps" class="page hide" data-t="Apps on Home" data-ic="grid"><p>Open one on the TV, move it on Home, or give it an icon: a picture’s link or one from this phone.</p><div id="apps" class="group"></div></div>
+
+<div id="set-live" class="page hide" data-t="Live TV" data-ic="guide">
+<div class="form"><h2>Sign in</h2><p>Xtream Codes: the server, your username and password. M3U: the playlist’s link, and its guide’s if it has one. The details stay on your TV.</p><select id="lk" aria-label="Kind" onchange="lkShow()"><option value="xtream">Xtream Codes</option><option value="m3u">M3U link</option><option value="mag">MAG portal</option></select><input id="ls" autocapitalize="off" placeholder="Server (http://example.com:8080)" aria-label="Server or link"><input id="lu" autocapitalize="off" placeholder="Username" aria-label="Username, guide link or MAC address" autocomplete="off"><input type="password" id="lp" placeholder="Password" aria-label="Password" autocomplete="off"><button class="wide" onclick="send('/api/live/signin',{kind:v('lk'),server:v('ls'),user:v('lu'),pass:v('lp')},'lp')">Sign in</button></div>
+<div class="form"><h2>Apply a design</h2><p>A Live TV design’s 8 digits, from another TV’s Share or a community design.</p><input id="dsg" placeholder="8 digits" aria-label="Design code" inputmode="numeric"><button class="wide soft" onclick="send('/api/design',{code:v('dsg')},'dsg')">Apply on the TV</button></div>
+<div class="form hide" id="calbox"><h2>In your phone’s calendar</h2><p>What you set and the matches you follow, the next 7 days. It updates itself while you’re home. iPhone: Subscribe. Android: open the link with ICSx⁵ (free). Google Calendar on its own can’t reach the TV.</p><a id="calsub" href="#"><span class="wide soft" style="display:flex;align-items:center;justify-content:center">Subscribe</span></a><input id="calurl" readonly aria-label="Calendar link"><button class="wide soft" onclick="copy('calurl')">Copy link</button></div></div>
+
+<div id="set-keys" class="page hide" data-t="Accounts and keys" data-ic="user">
+<div class="form"><h2>TMDB token</h2><p>For logos, synopses and ratings. Paste the <b>API Read Access Token</b> (the long one, starting eyJ…), not the short API Key: themoviedb.org → Settings → API.</p><p id="tks"></p><input id="tk" autocapitalize="off" autocomplete="off" aria-label="TMDB token"><button class="wide" onclick="send('/api/tmdb',{token:v('tk')},'tk')">Save token</button></div>
+<div class="form"><h2>Simkl</h2><p>Simkl needs an app id of your own: simkl.com → Settings → Developer → create an app, then paste its Client ID here. The sign-in code then shows on the TV.</p><input id="skid" autocapitalize="off" placeholder="Simkl Client ID" aria-label="Simkl Client ID"><button class="wide" onclick="send('/api/simkl/client',{id:v('skid')},'skid')">Save Client ID</button></div></div>
+
+<div id="set-ha" class="page hide" data-t="Home Assistant" data-ic="house">
+<div class="form"><h2>Readings on Home</h2><p>Its address and a <b>long-lived access token</b> (your Home Assistant profile → Security). Then choose the readings on the TV: Settings › Home › Home Assistant readings.</p><p id="hab"></p><input id="hu" autocapitalize="off" aria-label="Home Assistant address"><input type="password" id="ht" placeholder="Long-lived access token" aria-label="Access token" autocomplete="off"><button class="wide" onclick="send('/api/hastate',{url:v('hu'),token:v('ht')},'ht')">Save and check</button></div>
+<div class="form"><h2>Webhook</h2><p id="hak"></p><input id="ha" autocapitalize="off" aria-label="Webhook address"><button class="wide soft" onclick="send('/api/ha',{url:v('ha')},'ha')">Save webhook</button></div>
+<div class="form"><h2>Control the TV</h2><p>Paste into Home Assistant’s <b>configuration.yaml</b>, restart it, then use these in automations: <b>rest_command.glassio_tune</b> (channel: a number or a name), <b>glassio_notify</b> (title, message, and image if you like), <b>glassio_pause</b>, <b>glassio_play</b>. Keep it private: the address has the TV’s code. Needs Phone remote on.</p><textarea id="hay" rows="12" readonly aria-label="configuration.yaml"></textarea><button class="wide soft" onclick="copy('hay')">Copy</button></div></div>
+
+<div id="set-cals" class="page hide" data-t="Calendars on Home" data-ic="cal"><p>An iCal link: in Google Calendar on a computer, the calendar’s Settings → Secret address in iCal format. Its next events show in Home’s At a glance row.</p><div id="cals" class="group"></div><div class="form"><input id="cl" autocapitalize="off" placeholder="https://calendar.google.com/…/basic.ics" aria-label="iCal link"><button class="wide" onclick="send('/api/cal/add',{url:v('cl')},'cl')">Add calendar</button></div></div>
+
+<div id="set-aerial" class="page hide" data-t="Screensaver" data-ic="moon"><div class="form"><h2>Photos</h2><p>For the screensaver with Your photos, on the TV: Settings › Screensaver.</p><input type="file" id="phf" multiple accept="image/*" class="hide" onchange="photos()"><button class="wide" onclick="$('phf').click()">Send photos from this phone</button></div><div id="phl" class="group"></div><div id="aerial" class="group"></div><div class="form"><h2>Videos</h2><p>Links that play among the aerial videos.</p><input id="av" autocapitalize="off" placeholder="https://…/video.mp4" aria-label="Video link"><button class="wide" onclick="send('/api/aerial/add',{url:v('av')},'av')">Add video</button></div></div>
+
+<div id="set-backup" class="page hide" data-t="Back up and restore" data-ic="cloud">
+<div class="form"><h2>Back up</h2><p>Everything Glassio has on this TV (settings, sign-ins, app icons, Live TV) in one file, locked with a code you choose: at least 6 characters. Keep the code safe: without it the file can’t be opened.</p><input type="password" id="bc" placeholder="Code for the backup" aria-label="Code for the backup" autocomplete="new-password"><button class="wide" onclick="bk()">Download a backup</button></div>
+<div class="form"><h2>Restore</h2><p>Glassio’s settings on the TV are replaced, then it restarts.</p><input type="file" id="bkf" aria-label="Backup file" accept=".json,application/json"><input type="password" id="rc" placeholder="Code of that backup" aria-label="Code of that backup" autocomplete="off"><button class="wide soft" onclick="rs()">Restore on the TV</button></div>
+<div class="form"><h2>To WebDAV every week</h2><p>Nextcloud, Synology, Koofr, pCloud and others: the weekly backup goes to this folder too, locked with your backup code. Use an <b>app password</b> from your service’s security settings. The last 4 are kept.</p><p id="davs"></p><input id="du" autocapitalize="off" placeholder="https://cloud.example.com/remote.php/dav/files/you/Glassio" aria-label="Folder address"><input id="dn" autocapitalize="off" placeholder="Username" aria-label="Username" autocomplete="off"><input type="password" id="dp" placeholder="App password" aria-label="App password" autocomplete="new-password"><button class="wide" onclick="send('/api/dav',{url:v('du'),user:v('dn'),pass:$('dp').value},'dp')">Save</button><button class="wide soft" onclick="send('/api/dav/now',{})">Back up now</button></div></div>
+
+<div id="set-report" class="page hide" data-t="Report a problem" data-ic="info"><p>A text file to send with your report: the version, your TV, your settings and the recent log. Tokens, links, addresses and e-mails are taken out.</p><button class="wide" onclick="rep()">Download the report</button></div>
+
+<div id="veil" class="hide" onclick="if(event.target==this)back()"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>/*script*/</script></body></html>

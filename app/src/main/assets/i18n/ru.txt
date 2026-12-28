@@ -948,7 +948,7 @@ Sign in to your Stremio account (Settings › Accounts and system › Accounts) 
 How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	Как это работает: Nuvio Legacy пишет просмотр в журнал ТВ (титул, серия, позиция). Glassio читает журнал через отладочное соединение самого ТВ (ADB), поэтому один раз нужен ADB: Настройки › Аккаунты и система › Кнопка «Домой» и доступ к ТВ. Ничего не покидает ТВ.
 Needs the Home button service: Accounts and system › Home button and TV access	Нужна служба кнопки «Домой»: Аккаунты и система › Кнопка «Домой» и доступ к ТВ
 Buttons in other apps need the Home button service: Accounts and system › Home button and TV access.	В других приложениях кнопкам нужна служба кнопки «Домой»: Аккаунты и система › Кнопка «Домой» и доступ к ТВ.
-Open Settings › Remote and devices › Phone remote, scan the QR code, then pick %s	Откройте Настройки › Пульт и устройства › Пульт на телефоне, отсканируйте QR-код и выберите %s
+Open Settings › Remote and devices › Phone remote, scan the QR code, then Your TV › Apps on Home and pick %s	Откройте Настройки › Пульт и устройства › Пульт на телефоне, отсканируйте QR-код, затем Your TV › Apps on Home и выберите %s
 Clock and weather	Часы и погода
 More look settings	Другие настройки вида
 Rows on Home	Ряды на Главной
@@ -1571,8 +1571,8 @@ The screensaver's 4K and HDR videos. Turned off by itself if this TV can't play 
 Photos	Фото
 Photos from	Откуда фото
 Fetched online as they are shown	Загружаются из сети при показе
-None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then	На этом ТВ пока нет: отправьте через «Управление с телефона», «Фон». До тех пор показываются фото Bing
-%s on this TV. Send more with Manage from phone, Background	На этом ТВ: %s. Отправить ещё — «Управление с телефона», «Фон»
+None on this TV yet: send some from the phone page, Your TV › Screensaver. Bing's photos show until then	На этом ТВ пока нет: отправьте со страницы на телефоне, Your TV › Screensaver. До тех пор показываются фото Bing
+%s on this TV. Send more from the phone page, Your TV › Screensaver	На этом ТВ: %s. Отправить ещё — со страницы на телефоне, Your TV › Screensaver
 Bing's photos of the day	Фото дня Bing
 Museum paintings	Картины из музеев
 Your photos	Ваши фото
@@ -2275,3 +2275,5 @@ OK to confirm a seek	Подтверждать перемотку кнопкой 
 ◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ двигают метку, а видео идёт дальше; OK — перейти туда, «Назад» — отмена. Выкл.: переходит само, когда вы остановились
 Pause screen	Экран паузы
 Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Через несколько секунд паузы: сюжет и актёры, ▼ — посмотреть их. Через две минуты только время, в темноте, чтобы поберечь экран
+Phone remote follows the TV	Пульт на телефоне следует за ТВ
+The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time	Пульт меняется вместе с экраном: выбранное название, шкала фильма, кнопки канала, клавиатура, когда ТВ ждёт текст. Выключено: всегда одни и те же кнопки

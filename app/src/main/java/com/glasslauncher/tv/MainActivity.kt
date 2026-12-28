@@ -204,6 +204,7 @@ class MainActivity : ComponentActivity() {
         com.glasslauncher.tv.data.NuvioWatch.start(this)
         com.glasslauncher.tv.ui.MusicUi.resumedRev.intValue++
         resumed = true
+        com.glasslauncher.tv.ui.OnTv.front = true
         com.glasslauncher.tv.ui.Notice.front = true
         // Set here too: a pause and resume in the same frame (another start of Glassio while it's in front) left
         // the screen unchanged, nothing was composed again, and Glassio counted as "not in front" until the next
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
         com.glasslauncher.tv.ui.MiniLive.paused()
         com.glasslauncher.tv.ui.TrailerMemory.endAll()
         resumed = false
+        com.glasslauncher.tv.ui.OnTv.front = false
         (application as GlassApp).settings.let { com.glasslauncher.tv.ui.HomeGround.save(this, com.glasslauncher.tv.ui.themeFor(it.theme, it.dockStyle, it.highContrast)) }
         com.glasslauncher.tv.ui.Notice.front = false
         KeyHub.homeInFront = false

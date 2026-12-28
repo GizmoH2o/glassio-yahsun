@@ -201,6 +201,7 @@ fun GlassKeyboardEntry(
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     fun type(s: String) { if (text.length < 500) text += if (caps && s.length == 1 && s[0].isLetter()) s.uppercase() else s; if (caps && s.length == 1) caps = false }
     fun delete() { if (text.isNotEmpty()) text = text.dropLast(1) }
+    PhoneTypes(title, secret, text = { text }, set = { text = it.take(500) }, done = { onDone(text) })
     ModernSheet(620, Modifier.onPreviewKeyEvent { ev ->
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         val k = ev.nativeKeyEvent

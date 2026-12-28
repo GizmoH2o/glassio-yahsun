@@ -1058,7 +1058,7 @@ internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float
         if (!styled) value = null
     }
     if (art != null) androidx.compose.runtime.SideEffect { loaded = true }
-    Column(modifier.width((width * s).dp)) {
+    Column(modifier.width((width * s).dp).onTv(h)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }

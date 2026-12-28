@@ -324,6 +324,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         onScreen(Screen.Title)
     }
     val screenHere by androidx.compose.runtime.rememberUpdatedState(screen)
+    // What's on, for the phone remote.
+    androidx.compose.runtime.SideEffect {
+        if (OnTv.screen != screen) { OnTv.screen = screen; OnTv.card = null }
+        OnTv.page = titleStack.lastOrNull()
+    }
     val closeTitle: () -> Unit = {
         if (titleStack.size > 1) titleStack.removeAt(titleStack.lastIndex)
         // Back to Live TV: the page stays until that's over it (closed first, Home showed for a moment on the way).

@@ -1020,7 +1020,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 }, { st.saverMode = cycle(listOf("aerial", "photos", "slideshow", "system"), st.saverMode, it) }, { listOf("Apple aerial videos", "Photos", "Posters with logos", "TV screensaver") }))
                 if (st.saverMode == "photos") {
                     val n = com.glasslauncher.tv.ui.CustomBackground.files(ctx, false).size
-                    add(Adjust("Photos from", if (st.saverPhotoSource != "mine") "Fetched online as they are shown" else if (n == 0) "None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then" else "$n on this TV. Send more with Manage from phone, Background", {
+                    add(Adjust("Photos from", if (st.saverPhotoSource != "mine") "Fetched online as they are shown" else if (n == 0) "None on this TV yet: send some from the phone page, Your TV › Screensaver. Bing's photos show until then" else "$n on this TV. Send more from the phone page, Your TV › Screensaver", {
                         when (st.saverPhotoSource) { "bing" -> "Bing's photos of the day"; "art" -> "Museum paintings"; else -> "Your photos" }
                     }, { st.saverPhotoSource = cycle(listOf("mine", "bing", "art"), st.saverPhotoSource, it) }, { listOf("Your photos", "Bing's photos of the day", "Museum paintings") }))
                     add(Adjust("Each photo stays", "◀ ▶ on the screensaver step through them", { if (st.saverPhotoSec < 60) "${st.saverPhotoSec} s" else "${st.saverPhotoSec / 60} min" },
@@ -1061,6 +1061,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
                 Toggle("Phone remote", "The phone page stays on, at an address that doesn't change: keep it on your phone's home screen and use it as a remote any time (Manage from phone shows its code)",
                     { st.phoneRemote }, { st.phoneRemote = it; com.glasslauncher.tv.net.PhoneRemote.apply(app) }),
+                Toggle("Phone remote follows the TV", "The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time",
+                    { st.phoneFollow }, { st.phoneFollow = it }),
                 Toggle("Live TV on the phone page", "What's on your channels, the guide, reminders, recordings and your schedule, from the phone; Watch on TV tunes it",
                     { st.phoneLive }, { st.phoneLive = it }),
                 Toggle("Calendar on the phone page", "Add to calendar on a show, and a calendar your phone subscribes to: what you set and the matches you follow",
@@ -2124,7 +2126,7 @@ private fun appMenu(app: GlassApp, e: AppEntry, ctx: Context, scope: kotlinx.cor
             scope.launch(Dispatchers.IO) { toast(ctx, runCatching { app.icons.setFromUrl(e.pkg, u.trim()); "Icon updated" }.getOrElse { it.message ?: "Failed" }) }
         })
     }
-    opts += "Icon from my phone (Manage from phone)" to { toast(ctx, "Open Settings › Remote and devices › Phone remote, scan the QR code, then pick ${e.label}") }
+    opts += "Icon from my phone (Manage from phone)" to { toast(ctx, "Open Settings › Remote and devices › Phone remote, scan the QR code, then Your TV › Apps on Home and pick ${e.label}") }
     if (app.icons.has(e.pkg)) opts += "Reset to the original icon" to { app.icons.reset(e.pkg) }
     show(MenuDialog(e.label, opts, card = true, head = { AppHead(app, e) }))
 }

@@ -948,7 +948,7 @@ Sign in to your Stremio account (Settings › Accounts and system › Accounts) 
 How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	So funktioniert es: Nuvio Legacy schreibt, was du abspielst, ins Protokoll des TVs (Titel, Folge, wie weit). Glassio liest das über die eigene Debugging-Verbindung des TVs (ADB), daher einmal ADB nötig: Einstellungen › Konten und System › Home-Taste und TV-Zugriff. Nichts verlässt den TV.
 Needs the Home button service: Accounts and system › Home button and TV access	Braucht den Dienst für die Home-Taste: Konten und System › Home-Taste und TV-Zugriff
 Buttons in other apps need the Home button service: Accounts and system › Home button and TV access.	Tasten in anderen Apps brauchen den Dienst für die Home-Taste: Konten und System › Home-Taste und TV-Zugriff.
-Open Settings › Remote and devices › Phone remote, scan the QR code, then pick %s	Öffne Einstellungen › Tasten und Geräte › Handy-Fernbedienung, scanne den QR-Code und wähle %s
+Open Settings › Remote and devices › Phone remote, scan the QR code, then Your TV › Apps on Home and pick %s	Öffne Einstellungen › Tasten und Geräte › Handy-Fernbedienung, scanne den QR-Code, dann Your TV › Apps on Home und wähle %s
 Clock and weather	Uhr und Wetter
 More look settings	Mehr zum Aussehen
 Rows on Home	Reihen auf Start
@@ -1571,8 +1571,8 @@ The screensaver's 4K and HDR videos. Turned off by itself if this TV can't play 
 Photos	Fotos
 Photos from	Fotos von
 Fetched online as they are shown	Werden beim Anzeigen online geladen
-None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then	Noch keine auf diesem Fernseher: Schick welche über Vom Handy verwalten, Hintergrund. Bis dahin kommen die Fotos von Bing
-%s on this TV. Send more with Manage from phone, Background	%s auf diesem Fernseher. Mehr schickst du über Vom Handy verwalten, Hintergrund
+None on this TV yet: send some from the phone page, Your TV › Screensaver. Bing's photos show until then	Noch keine auf diesem Fernseher: Schick welche über die Handyseite, Your TV › Screensaver. Bis dahin kommen die Fotos von Bing
+%s on this TV. Send more from the phone page, Your TV › Screensaver	%s auf diesem Fernseher. Mehr schickst du über die Handyseite, Your TV › Screensaver
 Bing's photos of the day	Bing-Fotos des Tages
 Museum paintings	Museumsgemälde
 Your photos	Deine Fotos
@@ -2275,3 +2275,5 @@ OK to confirm a seek	Springen mit OK bestätigen
 ◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ bewegen sich auf der Leiste, während es weiterläuft; OK springt dorthin, Zurück bricht ab. Aus: springt von selbst, wenn du aufhörst
 Pause screen	Pausenbildschirm
 Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Nach einigen Sekunden Pause: Handlung und Besetzung, ▼ zum Durchsehen. Nach zwei Minuten nur noch die Uhrzeit, dunkel, um den Bildschirm zu schonen
+Phone remote follows the TV	Handy-Fernbedienung folgt dem Fernseher
+The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time	Die Fernbedienung ändert sich mit dem, was läuft: der ausgewählte Titel, die Zeitleiste des Films, die Tasten des Senders, eine Tastatur, wenn der Fernseher Text braucht. Aus: immer dieselben Tasten

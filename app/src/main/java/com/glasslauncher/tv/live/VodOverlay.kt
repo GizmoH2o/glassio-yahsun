@@ -346,6 +346,16 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     fun up(): Boolean = showing
 
+    /** Nothing of its own takes the arrows: from the phone they go straight back and on. */
+    fun free(): Boolean = !page.showing() && !beside && !rest.up && target < 0 && (!showing || lean)
+
+    /** Moved from the phone: the line shows where it is, for a moment. */
+    fun moved() {
+        if (showing && !lean || page.showing()) return
+        show(LINE)
+        lean = true
+    }
+
     /** The subtitles' look was changed. */
     fun captionsChanged() {
         captions.changed()

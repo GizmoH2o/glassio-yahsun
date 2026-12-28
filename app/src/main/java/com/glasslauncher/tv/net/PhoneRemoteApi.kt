@@ -20,43 +20,22 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
     private val main = Handler(Looper.getMainLooper())
 
     /** Run on the TV's main thread (the screens' state), and wait for it. */
-    private fun <T> onMain(f: () -> T): T {
+    internal fun <T> onMain(f: () -> T): T {
         if (Looper.myLooper() == Looper.getMainLooper()) return f()
         val box = java.util.concurrent.ArrayBlockingQueue<Result<T>>(1)
         main.post { box.put(runCatching(f)) }
         return box.poll(5, java.util.concurrent.TimeUnit.SECONDS)?.getOrThrow() ?: error("The TV is busy, try again")
     }
 
-    /** Remote: the profiles (which is on), what's playing or the last thing watched, the volume, the theme's look. */
-    fun remote(): JSONObject {
-        val profiles = JSONArray()
-        val now = app.profiles.current()
-        app.profiles.all().forEach { profiles.put(JSONObject().put("id", it.id).put("name", it.name).put("kids", it.kids).put("on", it.id == now.id)) }
-        val out = JSONObject().put("profiles", profiles)
-        val track = com.glasslauncher.tv.data.NowPlaying.track.value
-        if (track != null && track.title.isNotBlank()) {
-            out.put("now", JSONObject().put("kind", "music").put("title", track.title).put("sub", track.artist)
-                .put("app", appName(track.pkg)).put("art", track.art != null)
-                .put("pos", track.positionNow()).put("dur", track.duration).put("playing", track.playing))
-        } else app.cw.items.value.firstOrNull { !com.glasslauncher.tv.data.LiveCards.isLive(it) }?.let { h ->
-            out.put("now", JSONObject().put("kind", "watch").put("key", h.key).put("title", h.name).put("sub", h.sub)
-                .put("poster", h.poster).put("progress", h.progress.toDouble()))
-        }
-        val am = app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        out.put("volume", JSONObject().put("v", am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
-            .put("max", am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)))
-        out.put("look", com.glasslauncher.tv.ui.lookOf(app.settings.theme, app.settings.dockStyle).name.lowercase())
-        return out
-    }
-
     /** Keep watching: Glassio's titles and the other video apps', as you watched them. */
-    private fun kept() = com.glasslauncher.tv.data.AppLists.joined(app.cw.items.value, com.glasslauncher.tv.data.AppsWatching.items.value, app.cw.allFinished()).sortedByDescending { it.watchedAt }
+    internal fun kept() = com.glasslauncher.tv.data.AppLists.joined(app.cw.items.value, com.glasslauncher.tv.data.AppsWatching.items.value, app.cw.allFinished()).sortedByDescending { it.watchedAt }
 
     /** Watch: Keep watching (the current profile's) and the apps on Home, in their order. */
     fun watch(): JSONObject {
         val keep = JSONArray()
         kept().take(20).forEach { h ->
             keep.put(JSONObject().put("key", h.key).put("title", h.name).put("sub", h.sub).put("poster", h.poster.ifBlank { if (h.background.startsWith("file:")) "/api/keep/art?key=" + java.net.URLEncoder.encode(h.key, "UTF-8") else h.background })
+                .put("art", h.background.takeIf { it.startsWith("http") } ?: if (h.background.startsWith("file:")) "/api/keep/art?key=" + java.net.URLEncoder.encode(h.key, "UTF-8") else "")
                 .put("progress", h.progress.toDouble()).put("live", com.glasslauncher.tv.data.LiveCards.isLive(h)))
         }
         val apps = JSONArray()
@@ -74,9 +53,48 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         fun web(u: String?) = u?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: ""
         (listOfNotNull(page.last) + page.recent).distinctBy { it.channel }.take(13).forEach { a ->
             out.put(JSONObject().put("id", a.channel).put("num", a.number).put("name", a.channelName).put("title", a.title)
-                .put("art", web(a.art)).put("logo", web(a.logo)).put("start", a.start).put("end", a.end).put("live", a.live))
+                .put("art", web(a.art)).put("logo", logo(a.channel, a.logo)).put("start", a.start).put("end", a.end).put("live", a.live))
         }
         return out
+    }
+
+    /** The channels' logos the page was told of: fetched by the TV itself, as their addresses may carry the login. */
+    private val logos = java.util.Collections.synchronizedMap(HashMap<Int, String>())
+    private val logoBytes = object : android.util.LruCache<Int, ByteArray>(2 * 1024 * 1024) {
+        override fun sizeOf(key: Int, value: ByteArray) = value.size
+    }
+
+    /** Where the page finds a channel's logo; "" without one. */
+    fun logo(channel: Int, url: String?): String {
+        if (url.isNullOrBlank()) return ""
+        if (logos.put(channel, url) != url) logoBytes.remove(channel)
+        return "/api/live/logo?id=$channel"
+    }
+
+    fun logoOf(channel: Int): ByteArray? {
+        logoBytes.get(channel)?.let { return it }
+        val url = logos[channel] ?: return null
+        val got = runCatching {
+            if (url.startsWith("file:")) java.io.File(java.net.URI(url)).readBytes()
+            else {
+                val c = java.net.URL(url).openConnection()
+                c.connectTimeout = 5000; c.readTimeout = 8000
+                c.getInputStream().use { it.readNBytesUpTo(700 * 1024) }
+            }
+        }.getOrNull() ?: return null
+        logoBytes.put(channel, got)
+        return got
+    }
+
+    private fun java.io.InputStream.readNBytesUpTo(max: Int): ByteArray? {
+        val o = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = read(buf)
+            if (n < 0) return o.toByteArray()
+            o.write(buf, 0, n)
+            if (o.size() > max) return null
+        }
     }
 
     /** Another profile on: as Who's watching does on the TV. Leaving a kids profile needs its PIN: on the TV only. */
@@ -205,7 +223,7 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         return ByteArrayOutputStream().also { s.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
-    private fun appName(pkg: String) = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg }?.label ?: ""
+    internal fun appName(pkg: String) = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == pkg }?.label ?: ""
 
     /**
      * Glassio's home screen in front (it may be behind an app), for what opens on it: launched as Home, so it is the
@@ -217,7 +235,7 @@ internal class PhoneRemoteApi(private val app: GlassApp) {
         .putExtra(com.glasslauncher.tv.HomeKeyService.EXTRA_BY_KEY, false).putExtra(com.glasslauncher.tv.AskFor.EXTRA_PHONE, true)
         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    private fun bringHome() {
+    internal fun bringHome() {
         runCatching { app.startActivity(homeIntent()) }
     }
 }

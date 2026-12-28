@@ -148,7 +148,7 @@ internal class CcInput(val id: String, val label: String, val under: String, val
  * content:// links with a channel type). A device that answers on a port (HDMI-CEC) shows by its own name, the port
  * under it. On a box plugged into a TV: the devices beside it on HDMI ([Inputs]).
  */
-private fun tvInputs(ctx: Context): List<CcInput> = runCatching {
+internal fun tvInputs(ctx: Context): List<CcInput> = runCatching {
     val tim = ctx.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return@runCatching emptyList()
     val all = tim.tvInputList.filter { !it.isHidden(ctx) }
     val tvPkgs = all.filter { it.isPassthroughInput }.map { it.serviceInfo.packageName }.toSet()
@@ -177,7 +177,7 @@ private fun go(ctx: Context, i: Intent, what: String) {
 }
 
 /** The TV's own pages: [action], or its settings when it has no such page. */
-private fun tvPage(ctx: Context, action: String) {
+internal fun tvPage(ctx: Context, action: String) {
     for (a in listOf(action, android.provider.Settings.ACTION_SETTINGS)) if (runCatching { ctx.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
     toast(ctx, "This screen is not available on this device")
 }

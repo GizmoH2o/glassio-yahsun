@@ -734,6 +734,7 @@ internal class Live : Activity() {
 
     override fun onStart() {
         super.onStart()
+        phone.open()
         away = false
         if (LiveRowsService.changedAway) {      // a setting changed from Glassio's Settings meanwhile: made again with it
             LiveRowsService.changedAway = false
@@ -957,6 +958,7 @@ internal class Live : Activity() {
     private var away = false
 
     override fun onStop() {
+        phone.close()
         away = true
         view.opening.keep()
         view.opening.end()
@@ -3558,6 +3560,57 @@ internal class Live : Activity() {
     /** The channel watched before this one (the remote's last-channel key), or null. */
     fun previous(): Xtream.Channel? {
         return previous
+    }
+
+    // MARK: - The phone remote
+
+    private val phone by lazy { PhoneLink.Line(this) { what, with -> phone(what, with) } }
+
+    /** What the phone asks of Live TV, and how it is now. The buttons go as the remote's own do, with all they check. */
+    private fun phone(what: String, with: JSONObject): JSONObject {
+        when (what) {
+            "toggle" -> PhoneLink.press(this, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "up" -> PhoneLink.press(this, KeyEvent.KEYCODE_CHANNEL_UP)
+            "down" -> PhoneLink.press(this, KeyEvent.KEYCODE_CHANNEL_DOWN)
+            "last" -> PhoneLink.press(this, KeyEvent.KEYCODE_LAST_CHANNEL)
+            "record" -> PhoneLink.press(this, KeyEvent.KEYCODE_MEDIA_RECORD)
+            "guide" -> PhoneLink.press(this, KeyEvent.KEYCODE_GUIDE)
+            "live" -> backToLive()
+            "seek" -> skip(with.optLong("to") - position())
+            "by" -> if (!skip(with.optLong("ms")) && with.optLong("ms") < 0) PhoneLink.press(this, KeyEvent.KEYCODE_MEDIA_REWIND)
+            "side" -> return JSONObject().put("arrow", true)
+            "tracks" -> return JSONObject().put("audio", PhoneLink.tracks(trackNames(C.TRACK_TYPE_AUDIO), selectedTrack(C.TRACK_TYPE_AUDIO)))
+                .put("subs", PhoneLink.tracks(trackNames(C.TRACK_TYPE_TEXT), selectedTrack(C.TRACK_TYPE_TEXT))).put("size", LiveOverlay.SIZES[LiveOptions.ccSize(this)])
+            "track" -> selectTrack(if (with.optBoolean("audio")) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_TEXT, with.optInt("at", -1))
+            "size" -> {
+                LiveOptions.setCaptions(this, (LiveOptions.ccSize(this) + with.optInt("dir")).coerceIn(0, LiveOverlay.SIZES.size - 1), LiveOptions.ccColor(this), LiveOptions.ccStyle(this))
+                view.subtitles.captionsChanged()
+            }
+        }
+        return phoneNow()
+    }
+
+    private fun phoneNow(): JSONObject {
+        val out = JSONObject().put("mode", "live").put("full", view.mode == LiveView.WATCH && hasWindowFocus())
+        com.glasslauncher.tv.data.PhonePad.now()?.let { out.put("typing", com.glasslauncher.tv.data.PhonePad.json(it)) }
+        val ch = playing ?: return out
+        val cats = LiveCountry.savedCategories(this)
+        fun name(c: Xtream.Channel) = if (LiveOptions.countryTags(this)) LiveCountry.shownName(c, cats) else c.name.orEmpty()
+        out.put("id", ch.id).put("num", ch.num).put("channel", name(ch)).put("paused", paused())
+        previous?.let { out.put("last", name(it)) }
+        val p = view.playingShow()
+        val past = catchup != null
+        if (p != null && !locked(ch) && !ratedLocked(p)) {
+            out.put("title", p.title).put("start", p.start).put("end", p.end)
+            if (LiveOptions.infoPicture(this)) {
+                val known = LiveTmdb.of(this, p, null)
+                out.put("art", LiveNextChannels.pictureOf(this, p, known, null).takeIf { it.startsWith("http") } ?: known?.backdrop.orEmpty())
+            }
+            if (!past) view.guideShows.programs(ch)?.firstOrNull { it.start >= p.end }?.let { out.put("next", it.title).put("nextAt", it.start) }
+        }
+        out.put("past", past).put("behind", shifted()).put("canRecord", view.recordable() != null).put("recording", growing() != null || view.recordingNow())
+        if (past || shifted()) out.put("pos", position()).put("dur", length())
+        return out
     }
 
     // MARK: - Catch-up

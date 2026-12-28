@@ -112,6 +112,7 @@ internal class VodPlayer : Activity() {
     }
     private val autoplay get() = VodCatalog.prefs(this).getBoolean("vodAutoplay", true)
     private lateinit var still: VodStill
+    private val phone by lazy { PhoneLink.Line(this) { what, with -> phone(what, with) } }
     private enum class Card { NONE, NEXT, ASKING }
     private var card = Card.NONE
     /** "Watch the credits", or "Not now": not offered again, and with the second nothing follows. */
@@ -167,6 +168,7 @@ internal class VodPlayer : Activity() {
         registerReceiver(streamWanted, IntentFilter(LiveStreams.WANTED), null, null,
             if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
         familyLast = 0
+        phone.open()
         main.post(tick)
         if (!asking) open(play, leftAt)      // (a sheet still asking opens it)
     }
@@ -175,6 +177,7 @@ internal class VodPlayer : Activity() {
         super.onStop()
         if (!::play.isInitialized) return
         shown = false
+        phone.close()
         try {
             unregisterReceiver(streamWanted)
         } catch (ignored: IllegalArgumentException) {
@@ -1111,6 +1114,65 @@ internal class VodPlayer : Activity() {
             p.setPreferredAudioLanguage(clean)
         }
         pl.trackSelectionParameters = p.setTrackTypeDisabled(type, false).setOverrideForType(TrackSelectionOverride(t.first, t.second)).build()
+    }
+
+    // MARK: - The phone remote
+
+    private fun stretch(): VodSkip? = if (!ready || length() <= 0) null else VodSkips.at(skips, position(), length())
+
+    /** What the phone asks of it, and how it is now. */
+    private fun phone(what: String, with: JSONObject): JSONObject {
+        if (what != "now" && what != "tracks" && what != "episodes") still.pressed()
+        when (what) {
+            "toggle" -> togglePause()
+            "seek" -> { seek(with.optLong("to").coerceIn(0, maxOf(0L, length() - 1000))); view.moved() }
+            // The pad's sides: only while they'd move the film, else they're arrows (its buttons, a panel).
+            "by", "side" -> {
+                if (what == "side" && (panel != null || !view.free() || !hasWindowFocus())) return JSONObject().put("arrow", true)
+                if (ready) { seek((position() + with.optLong("ms")).coerceIn(0, maxOf(0L, length() - 1000))); view.moved() }
+            }
+            "skip" -> stretch()?.let { skip(it) }
+            "next" -> goNext(false)
+            "tracks" -> return JSONObject().put("audio", PhoneLink.tracks(LivePlayers.names(player, C.TRACK_TYPE_AUDIO), LivePlayers.selected(player, C.TRACK_TYPE_AUDIO)))
+                .put("subs", PhoneLink.tracks(LivePlayers.names(player, C.TRACK_TYPE_TEXT), LivePlayers.selected(player, C.TRACK_TYPE_TEXT)))
+                .put("size", LiveOverlay.SIZES[LiveOptions.ccSize(this)]).put("timing", timing(later))
+            "track" -> select(if (with.optBoolean("audio")) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_TEXT, with.optInt("at", -1))
+            "size" -> {
+                val n = LiveOverlay.SIZES.size
+                LiveOptions.setCaptions(this, (LiveOptions.ccSize(this) + with.optInt("dir")).coerceIn(0, n - 1), LiveOptions.ccColor(this), LiveOptions.ccStyle(this))
+                view.captionsChanged()
+            }
+            "timing" -> shift(with.optInt("dir"))
+            "episodes" -> {
+                val out = org.json.JSONArray()
+                for (e in episodes) {
+                    val fact = VodSeason.known(play.tmdb, e.season)?.get(e.number)
+                    out.put(JSONObject().put("season", e.season).put("number", e.number)
+                        .put("name", VodPlay.title(e.title).ifEmpty { fact?.name.orEmpty() }).put("minutes", fact?.minutes?.takeIf { it > 0 } ?: e.minutes)
+                        .put("on", e.season == play.season && e.number == play.episode))
+                }
+                return JSONObject().put("list", out)
+            }
+            "episode" -> episodes.firstOrNull { it.season == with.optInt("season") && it.number == with.optInt("number") }
+                ?.let { if (it.season != play.season || it.number != play.episode) go(it) }
+        }
+        return phoneNow()
+    }
+
+    private fun phoneNow(): JSONObject {
+        val out = JSONObject().put("mode", "watch").put("title", play.name).put("art", play.back).put("logo", play.logo).put("tv", play.tv)
+            .put("pos", position()).put("dur", length()).put("paused", paused()).put("loading", loading()).put("failed", failed)
+            .put("many", episodes.size > 1).put("next", card == Card.NEXT)
+        if (play.tv && play.episode > 0) out.put("sub", "S" + play.season + " E" + play.episode + (if (play.episodeTitle.isEmpty()) "" else " · " + VodPlay.title(play.episodeTitle)))
+        val length = length()
+        if (length > 0) {
+            val marks = org.json.JSONArray()
+            for (s in skips) marks.put(JSONObject().put("kind", s.kind.name.lowercase()).put("from", s.from).put("to", s.end(length)))
+            out.put("marks", marks)
+            stretch()?.let { out.put("skip", it.kind.name.lowercase()) }
+        }
+        com.glasslauncher.tv.data.PhonePad.now()?.let { out.put("typing", com.glasslauncher.tv.data.PhonePad.json(it)) }
+        return out
     }
 
     // MARK: - Keys

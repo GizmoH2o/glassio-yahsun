@@ -481,6 +481,8 @@ internal fun HomePage(
     }?.let { withArtwork(it, settings.artChoice, settings.artPick(it.key)) }
     val following = settings.homeFollow && inPart != Part.Hero && inPart != Part.Apps && pickedFull != null
     val hero = if (following) pickedFull else slide
+    // The phone remote's: the title selected in a row, else the big picture's.
+    androidx.compose.runtime.SideEffect { OnTv.home = selected.takeIf { inPart != Part.Hero && inPart != Part.Apps } ?: slide }
     // Prime Video's motion: this picture changes its way (HomeScreen reads it before its change starts).
     FollowMotion.url = if (following && primeMotion) hero?.background else null
     LaunchedEffect(hero?.background) { onBackdrop(hero?.background?.takeIf { it.isNotBlank() }) }
@@ -772,7 +774,7 @@ internal fun HomePage(
                 if (showAiring) section(Part.Airing, "Airing this week", "New episodes of shows in your library") {
                     CardRow(s, req(Part.Airing), above(Part.Airing), below(Part.Airing), airing.map { it.item.key + ":" + it.episode.season + ":" + it.episode.episode }) { i, mod ->
                         val a = airing[i]
-                        AiringCard(a, s, mod, onFocused = { selected = a.item }, onOpen = { openCard(a.item) },
+                        AiringCard(a, s, mod.onTv(a.item), onFocused = { selected = a.item }, onOpen = { openCard(a.item) },
                             onHold = { onDialog(titleMenu(app, ctx, a.item, scope, onDialog, toTitle, home = true)) })
                     }
                 }
@@ -781,7 +783,7 @@ internal fun HomePage(
                 if (watchItems.isNotEmpty()) section(Part.Watch, "Continue watching") {
                     CardRow(s, req(Part.Watch), above(Part.Watch), below(Part.Watch), watchItems.map { it.key }) { i, mod ->
                         val item = watchItems[i]
-                        WatchCard(item, newEps[item.key] ?: 0, s, mod, onFocused = { selected = if (LiveCards.isLive(item) || AppsWatching.isIt(item)) null else item },
+                        WatchCard(item, newEps[item.key] ?: 0, s, mod.onTv(item), onFocused = { selected = if (LiveCards.isLive(item) || AppsWatching.isIt(item)) null else item },
                             // Settings › Home › OK on Continue watching: resume in its app, else as the other cards.
                             onOpen = {
                                 if (LiveCards.isLive(item)) LiveCards.open(ctx, item)

@@ -251,8 +251,18 @@ internal class Multiview : Activity() {
     /** On the screen: nothing plays before or after that (a late answer or a retry would play unseen). */
     private var shown = false
 
+    /** The phone remote: that it's on, and its search. */
+    private val phone by lazy {
+        PhoneLink.Line(this) { _, _ ->
+            org.json.JSONObject().put("mode", "app").put("title", "Multiview").also { o ->
+                com.glasslauncher.tv.data.PhonePad.now()?.let { o.put("typing", com.glasslauncher.tv.data.PhonePad.json(it)) }
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        phone.open()
         shown = true
         familyLast = 0
         main.removeCallbacks(family)
@@ -272,6 +282,7 @@ internal class Multiview : Activity() {
     }
 
     override fun onStop() {
+        phone.close()
         shown = false
         try {
             unregisterReceiver(streamWanted)

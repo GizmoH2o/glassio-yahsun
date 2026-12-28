@@ -77,14 +77,14 @@ Films, series, channels, episodes, people and settings in one place, the best ma
 ### Your phone is the remote
 
 <p align="center">
-  <img src="docs/screenshots/40-phone-remote.jpg" width="19%" alt="Remote">
-  <img src="docs/screenshots/41-phone-watch.jpg" width="19%" alt="Watch">
-  <img src="docs/screenshots/42-phone-apps.jpg" width="19%" alt="Your apps">
-  <img src="docs/screenshots/43-phone-ask.jpg" width="19%" alt="Ask for a show">
-  <img src="docs/screenshots/44-phone-more.jpg" width="19%" alt="More buttons">
+  <img src="docs/screenshots/40-phone-remote.jpg" width="19%" alt="Browsing">
+  <img src="docs/screenshots/41-phone-watch.jpg" width="19%" alt="Watching">
+  <img src="docs/screenshots/42-phone-live.jpg" width="19%" alt="Live TV">
+  <img src="docs/screenshots/43-phone-find.jpg" width="19%" alt="Find something to watch">
+  <img src="docs/screenshots/44-phone-tv.jpg" width="19%" alt="Your TV">
 </p>
 
-Scan the code on the TV and it opens in the phone's browser, with nothing to install. Swipe, type, or ask for a show by voice.
+Scan the code on the TV and it opens in the phone's browser, with nothing to install. It follows the TV: the title you're on, a film's timeline, the channel's buttons, a keyboard when the TV asks for words.
 
 ### Made to look like yours
 

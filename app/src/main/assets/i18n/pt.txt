@@ -947,7 +947,7 @@ Sign in to your Stremio account (Settings › Accounts and system › Accounts) 
 How it works: Nuvio Legacy writes what you play to the TV's log (title, episode, how far). Glassio reads that log through the TV's own debugging connection (ADB), so this needs ADB once: Settings › Accounts and system › Home button and TV access. Nothing leaves the TV.	Como funciona: o Nuvio Legacy escreve o que você assiste no log da TV (título, episódio, até onde). O Glassio lê esse log pela conexão de depuração da própria TV (ADB), então precisa do ADB uma vez: Ajustes › Contas e sistema › Botão Início e acesso à TV. Nada sai da TV.
 Needs the Home button service: Accounts and system › Home button and TV access	Precisa do serviço do botão Início: Contas e sistema › Botão Início e acesso à TV
 Buttons in other apps need the Home button service: Accounts and system › Home button and TV access.	Em outros apps, os botões precisam do serviço do botão Início: Contas e sistema › Botão Início e acesso à TV.
-Open Settings › Remote and devices › Phone remote, scan the QR code, then pick %s	Abra Ajustes › Controle e aparelhos › Controle no celular, escaneie o QR code e escolha %s
+Open Settings › Remote and devices › Phone remote, scan the QR code, then Your TV › Apps on Home and pick %s	Abra Ajustes › Controle e aparelhos › Controle no celular, escaneie o QR code, depois Your TV › Apps on Home e escolha %s
 Clock and weather	Relógio e clima
 More look settings	Mais ajustes de aparência
 Rows on Home	Fileiras no Início
@@ -1570,8 +1570,8 @@ The screensaver's 4K and HDR videos. Turned off by itself if this TV can't play 
 Photos	Fotos
 Photos from	Fotos de
 Fetched online as they are shown	Baixadas na hora de mostrar
-None on this TV yet: send some with Manage from phone, Background. Bing's photos show until then	Nenhuma nesta TV ainda: envie algumas em Gerenciar pelo celular, Fundo. Até lá aparecem as do Bing
-%s on this TV. Send more with Manage from phone, Background	%s nesta TV. Envie mais em Gerenciar pelo celular, Fundo
+None on this TV yet: send some from the phone page, Your TV › Screensaver. Bing's photos show until then	Nenhuma nesta TV ainda: envie algumas pela página do celular, Your TV › Screensaver. Até lá aparecem as do Bing
+%s on this TV. Send more from the phone page, Your TV › Screensaver	%s nesta TV. Envie mais pela página do celular, Your TV › Screensaver
 Bing's photos of the day	Fotos do dia do Bing
 Museum paintings	Pinturas de museu
 Your photos	Suas fotos
@@ -2274,3 +2274,5 @@ OK to confirm a seek	Confirmar o salto com OK
 ◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ andam pela barra enquanto continua tocando; OK vai até lá, Voltar cancela. Desligado: vai sozinho quando você para
 Pause screen	Ecrã de pausa
 Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Em pausa há alguns segundos: a história e o elenco, ▼ para os percorrer. Passados dois minutos só as horas, no escuro, para poupar o ecrã
+Phone remote follows the TV	O controle no celular acompanha a TV
+The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time	O controle muda com o que está na tela: o título escolhido, a linha do tempo do filme, os botões do canal, um teclado quando a TV pede texto. Desligado: sempre os mesmos botões

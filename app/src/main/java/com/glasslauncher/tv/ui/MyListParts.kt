@@ -202,7 +202,7 @@ internal fun ListPoster(h: HeroItem, s: Float, titles: Boolean, modifier: Modifi
     var focused by remember { mutableStateOf(false) }
     val th = LocalTheme.current
     val app = LocalContext.current.applicationContext as GlassApp
-    Column(outer.width((ListSize.POSTER * s).dp).scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(outer.width((ListSize.POSTER * s).dp).onTv(h).scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier.fillMaxWidth().aspectRatio(2f / 3f).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .tvPress(onLong = onHold, onKey = backKey(), onClick = onClick).posterTilt(focused).restShadow(focused).cardFocus(s, focused, radius = ListSize.R_POSTER),

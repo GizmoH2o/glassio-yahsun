@@ -156,6 +156,16 @@ internal class LiveBoxPicker(
         words(query + k)
     }
 
+    /** The phone remote's keyboard, while its search is the group on. */
+    private val phone = com.glasslauncher.tv.data.PhonePad.Pad(title, false, { query }, { words(it.take(40)) }, {})
+
+    private fun phoneTypes() { if (searching() && isShowing) com.glasslauncher.tv.data.PhonePad.show(phone) else com.glasslauncher.tv.data.PhonePad.hide(phone) }
+
+    override fun onStop() {
+        com.glasslauncher.tv.data.PhonePad.hide(phone)
+        super.onStop()
+    }
+
     private fun words(q: String) {
         query = q
         fill()
@@ -244,6 +254,7 @@ internal class LiveBoxPicker(
     // MARK: - Moving
 
     private fun changed() {
+        phoneTypes()
         page.moved()
         page.removeCallbacks(askProvider)
         page.postDelayed(askProvider, 700)
