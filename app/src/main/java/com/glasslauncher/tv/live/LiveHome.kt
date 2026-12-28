@@ -392,6 +392,9 @@ object LiveHome {
         @JvmField var day = ""
         /** A finished recording's id, for Home's search; "" for anything else. */
         @JvmField var recording = ""
+        /** How far into a recording you are (0..1; -1: not started, or all watched), and what's left of it. */
+        @JvmField var part = -1f
+        @JvmField var leftMs = 0L
         /** The match it is, on the boards (LiveMatchCards), for a card in its teams' colours; null for none. */
         @JvmField var match: LiveMatchCards.Match? = null
         /** Its sport on the Sport page ("Football", LiveSport.of), "" elsewhere. */
@@ -1778,8 +1781,29 @@ object LiveHome {
     @JvmStatic
     fun airingsOf(c: Context, name: String, max: Int): MutableList<Airing> {
         val out: MutableList<Airing> = ArrayList()
-        for (a in findShows(c, name, 40, true)) if (out.size < max && LiveSearchRules.sameShow(a.title, name)) out.add(a)
+        for (a in findShows(c, name, max, true)) if (LiveSearchRules.sameTitle(a.title, name)) out.add(a)
         return out
+    }
+
+    /** At most this many showings of a title. */
+    const val SHOWINGS = 60
+
+    /** Whether a title not in the guide can be told of once it is (LiveTell): Live TV set up, with its full guide. */
+    @JvmStatic
+    fun canTell(c: Context): Boolean = Xtream.ready(c) && LiveOptions.fullGuide(c) && !LiveProfiles.kids(c)
+
+    @JvmStatic
+    fun tells(c: Context, name: String): Boolean = LiveTell.has(c, name)
+
+    /** Told of the first time it's on, or not any more. Background thread. */
+    @JvmStatic
+    fun setTell(c: Context, name: String, on: Boolean) = LiveTell.set(c.applicationContext, name, on)
+
+    /** "S2 E3 · Low Tide", as the guide (or the recording) says; "" without an episode. */
+    @JvmStatic
+    fun episodeWords(line: String): String {
+        val e = LiveEpisode.of(line) ?: return ""
+        return LiveShowRules.episode(e.season, e.episode, e.title)
     }
 
     /** The finished recordings of the title called `name` (its title page). */
@@ -1796,7 +1820,7 @@ object LiveHome {
         return findShows(c, words, max, false)
     }
 
-    /** `pick`: not searched for, but offered by Glassio: without the hidden channels. */
+    /** `pick`: a title by its whole name, offered by Glassio and not searched for: without the hidden channels. */
     private fun findShows(c: Context, words: String?, max: Int, pick: Boolean): MutableList<Airing> {
         val out: MutableList<Airing> = ArrayList()
         if (!Xtream.ready(c) || LiveProfiles.kids(c)) return out
@@ -1805,13 +1829,13 @@ object LiveHome {
         if (l == null || parts.size == 0 || parts[0].isEmpty()) return out
         val now = System.currentTimeMillis()
         val phrases: MutableList<Array<String>> = ArrayList()
-        phrases.add(parts)
+        phrases.add(if (pick) arrayOf(LiveSearchRules.bare(words!!)) else parts)
         // More than asked for: one show on many channels comes down to one. A known team under all its names ("Man Utd"
         // finds Manchester United too, and not "outdoor"), as Live TV's own search found them.
         val to = now + LiveOptions.daysAhead(c) * 24 * 3600_000L
         val names = if (pick) null else LiveNames.of(c, Xtream.fold(words).jtrim())
         val found = if (names != null && names.isKnown()) LiveNames.find(c, names, now, to, max * 40)
-            else XmltvStore.findAny(c, phrases, now, to, max * 40)
+            else XmltvStore.findAny(c, phrases, now, to, max * 40, pick)
         val byGuide: MutableMap<String, Xtream.Channel> = HashMap()
         val hide: Set<Int> = if (pick) LiveHide.away(c, l, false) else Collections.emptySet()
         for (ch in l.all()) {
@@ -1820,7 +1844,7 @@ object LiveHome {
             if (!byGuide.containsKey(key)) byGuide[key] = ch
         }
         val theirs: MutableList<XmltvStore.Found> = ArrayList()
-        for (f in found) if (byGuide.containsKey(f.epg)) theirs.add(f)
+        for (f in found) if (byGuide.containsKey(f.epg) && (!pick || LiveSearchRules.sameTitle(f.title, words!!))) theirs.add(f)
         val mine: MutableSet<String> = HashSet()
         val own: MutableList<Xtream.Channel> = ArrayList(LiveHide.favorites(c))
         own.addAll(Xtream.recent(c))
@@ -1835,6 +1859,7 @@ object LiveHome {
             p.end = f.end
             Xtream.mark(p)
             LiveTags.apply(c, p, f.tags, f.epg)
+            p.sub = f.sub
             val a = airing(c, byGuide[f.epg]!!, p)
             a.remind = marks.contains(LiveSchedule.REMIND + ":" + a.channel + ":" + a.start)
             a.record = marks.contains(LiveSchedule.RECORD + ":" + a.channel + ":" + a.start)
@@ -1894,7 +1919,14 @@ object LiveHome {
             if (LiveRecordings.RECORDING == r.state || r.file!!.isEmpty() || !LiveSearchRules.matches(r.title, words)) continue
             val a = Airing()
             a.title = r.title
-            a.channelName = if (r.ch == null || r.ch!!.name == null) "" else r.ch!!.name!!
+            r.ch?.let { kept ->      // its channel as everywhere else: the logo, the country on its tag
+                val of = airing(c, kept, null)
+                a.channelName = of.channelName
+                a.country = of.country
+                a.logo = of.logo
+            }
+            a.sub = LiveLibrary.episodeLine(r.about)
+            LiveRecordingPlaces.elsewhere(c, r.id)?.let { p -> if (!p.watched()) { a.part = p.at / p.length.toFloat(); a.leftMs = p.left() } }
             a.start = r.start
             a.end = r.end
             a.recording = r.id!!

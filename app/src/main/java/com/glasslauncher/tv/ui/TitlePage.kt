@@ -224,15 +224,29 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val withEntry = remember { RowEntry() }
     val scope = rememberCoroutineScope()
     val full = st.titleRich
-    val holdLive = liveHold()
-    val airings by produceState(emptyList<LiveHome.Airing>(), item.key, full) {
-        // This title itself, not an episode of another show that happens to share its name (The Assassin, a T J Hooker).
-        value = if (!full) emptyList() else withContext(Dispatchers.IO) {
-            runCatching { LiveHome.airingsOf(ctx, item.name, 8) }.getOrDefault(emptyList()).filter { it.title.trim().equals(item.name.trim(), ignoreCase = true) }
+    // Where to watch, read again back from Live TV or another app (a reminder set there, a recording watched).
+    val whereTest = WhereTest.value.takeIf { it != "off" }.orEmpty()
+    var whereFresh by remember { mutableIntStateOf(0) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        var away = false
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) away = true
+            else if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && away) { away = false; whereFresh++ }
         }
+        lifecycle.addObserver(o)
+        onDispose { lifecycle.removeObserver(o) }
     }
-    val recorded by produceState(emptyList<LiveHome.Airing>(), item.key, full) {
-        value = if (!full) emptyList() else withContext(Dispatchers.IO) { runCatching { LiveHome.recordingsOf(ctx, item.name, 8) }.getOrDefault(emptyList()) }
+    // Offered when it's nowhere, once the guide has been looked through (null: it can't be).
+    var tell by remember(item.key) { mutableStateOf<Boolean?>(null) }
+    val airings by produceState(emptyList<LiveHome.Airing>(), item.key, full, whereFresh, whereTest) {
+        value = if (!full) emptyList() else if (whereTest.isNotEmpty()) whereTestAirings(whereTest, item.name) else withContext(Dispatchers.IO) {
+            runCatching { LiveHome.airingsOf(ctx, item.name, LiveHome.SHOWINGS) }.getOrDefault(emptyList())
+        }
+        tell = if (!full || kids) null else if (whereTest.isNotEmpty()) false else withContext(Dispatchers.IO) { runCatching { if (LiveHome.canTell(ctx)) LiveHome.tells(ctx, item.name) else null }.getOrNull() }
+    }
+    val recorded by produceState(emptyList<LiveHome.Airing>(), item.key, full, whereFresh, whereTest) {
+        value = if (whereTest.isNotEmpty()) whereTestRecorded(whereTest) else if (!full) emptyList() else withContext(Dispatchers.IO) { runCatching { LiveHome.recordingsOf(ctx, item.name, 8) }.getOrDefault(emptyList()) }
     }
     val people by produceState(TitlePeople.NONE, item.key, full) {
         value = if (!full) TitlePeople.NONE else withContext(Dispatchers.IO) { app.recs.people(item) }
@@ -268,12 +282,29 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         }
     }
 
-    // Where to watch: what's on now, your recordings, its other apps, then what's on later.
     val nowTime = remember(airings) { System.currentTimeMillis() }
     val onNow = airings.filter { it.onNow(nowTime) }
     val later = airings.filterNot { it.onNow(nowTime) }
     val otherApps = if (full) links.drop(1) else emptyList()
-    val anywhere = onNow.size + recorded.size + otherApps.size + later.size
+    // Its cards. They change with the time (over, on now) only while the selection is elsewhere.
+    var marks by remember { mutableIntStateOf(0) }
+    var whereIn by remember { mutableStateOf(false) }
+    var whereAt by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(whereIn, airings) { while (!whereIn) { whereAt = System.currentTimeMillis(); delay(30_000) } }
+    val where = remember(airings, recorded, links, full, whereAt, marks, tell, st.titleTell, whereTest) {
+        whereCards(airings, recorded, if (whereTest == "one" || whereTest == "none") emptyList() else otherApps, whereAt, tell.takeIf { st.titleTell })
+    }
+    val anywhere = where.size
+    fun whereWatch(a: LiveHome.Airing) { if (whereTest.isEmpty()) runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } }
+    fun whereSet(a: LiveHome.Airing, remind: Boolean, changed: () -> Unit) {
+        if (whereTest.isNotEmpty()) { if (remind) a.remind = !a.remind else a.record = !a.record; changed() }
+        else scope.launch { val said = withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, remind) }; changed(); toast(ctx, said) }
+    }
+    fun whereRemind(a: LiveHome.Airing, changed: () -> Unit) = whereSet(a, true, changed)
+    fun whereHold(a: LiveHome.Airing, changed: () -> Unit, show: (DialogState) -> Unit) {
+        if (whereTest.isEmpty()) liveMenu(ctx, scope, a, set = { remind -> whereSet(a, remind, changed) }, show = show)
+        else show(MenuDialog(a.title, listOf((if (a.remind) "Cancel the reminder" else "Remind me") to { whereSet(a, true, changed) }, (if (a.record) "Cancel the recording" else "Record") to { whereSet(a, false, changed) }), sub = channelLine(a), card = true, shape = MenuArt.LOGO))
+    }
     // The sections under the first screen, as its bar names them; Down goes to the first.
     val primary = canPlay || links.isNotEmpty() || onDemand != null
     val sections = buildList {
@@ -714,34 +745,18 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             }
 
             if (rowsMade > 1 && anywhere > 0) {
-                Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Where to watch" }) {
+                Column(Modifier.onFocusChanged { whereIn = it.hasFocus; if (it.hasFocus) section = "Where to watch" }) {
                 Spacer(Modifier.height((12 * s).dp))
                 DsHeading("Where to watch", s, Modifier.padding(start = (EDGE * s).dp))
-                PrimeRow(
-                    state = watchEntry.state,
-                    contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
-                    horizontalArrangement = Arrangement.spacedBy((6 * s).dp),
-                ) {
-                    fun place(i: Int) = watchEntry.of(i).nav(up = above(watchEntry.req), down = below(watchEntry.req), left = edge(i == 0), right = edge(i == anywhere - 1))
-                    fun airing(a: LiveHome.Airing) {
-                        if (a.onNow(System.currentTimeMillis())) ctx.startActivity(LiveHome.open(ctx, a.channel, false))
-                        else scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, true) }) }
-                    }
-                    itemsIndexed(onNow, key = { _, a -> "now:${a.channel}:${a.start}" }) { i, a ->
-                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(i), titleTag = a.country, onLong = { holdLive(a) }) { airing(a) }
-                    }
-                    itemsIndexed(recorded, key = { _, a -> "rec:${a.recording}" }) { i, a ->
-                        TextCard(a.channelName.ifBlank { a.title }, "Your recording", s, place(onNow.size + i), titleTag = if (a.channelName.isBlank()) "" else a.country) { ctx.startActivity(LiveHome.openRecording(ctx, a.recording)) }
-                    }
-                    itemsIndexed(otherApps, key = { _, l -> "app:${l.service}" }) { i, l ->
-                        TextCard(l.service, "Streaming", s, place(onNow.size + recorded.size + i)) {
-                            runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }
-                        }
-                    }
-                    itemsIndexed(later, key = { _, a -> "later:${a.channel}:${a.start}" }) { i, a ->
-                        TextCard(a.channelName, LiveHome.whenLine(a), s, place(onNow.size + recorded.size + otherApps.size + i), titleTag = a.country, onLong = { holdLive(a) }) { airing(a) }
-                    }
-                }
+                WhereRow(where, shown.background, s, watchEntry, above(watchEntry.req), below(watchEntry.req), onHold = { whereHold(it, { marks++ }, onDialog) }) { c -> when (c) {
+                    is WhereCard.Now -> whereWatch(c.a)
+                    is WhereCard.Later -> if (c.a.onNow(System.currentTimeMillis())) whereWatch(c.a) else whereRemind(c.a) { marks++ }
+                    is WhereCard.Recorded -> if (whereTest.isEmpty()) ctx.startActivity(LiveHome.openRecording(ctx, c.a.recording))
+                    is WhereCard.App -> runCatching { ctx.startActivity(c.link.intent()) }.onFailure { toast(ctx, "${c.link.service} couldn't open it") }
+                    is WhereCard.All -> onDialog(ShowingsDialog(shown.name, airings, s, { whereWatch(it) }, { a, changed, show -> whereHold(a, { marks++; changed() }, show) },
+                        { a, changed -> whereRemind(a) { marks++; changed() } }))
+                    is WhereCard.Tell -> { tell = !c.on; if (whereTest.isEmpty()) scope.launch { withContext(Dispatchers.IO) { LiveHome.setTell(ctx, item.name, !c.on) }; whereFresh++ } }
+                } }
                 }
             }
 
@@ -1028,34 +1043,6 @@ private fun SectionBar(sections: List<String>, current: String, s: Float, modifi
     }
 }
 
-/** A plain card of text (where else it is: a channel, a recording, an app). */
-@Composable
-private fun TextCard(title: String, sub: String, s: Float, modifier: Modifier,
-    /** A Live TV channel's country, as its tag after the title's line or the sub line ("" none), as everywhere else. */
-    titleTag: String = "", subTag: String = "", onLong: (() -> Unit)? = null, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val th = LocalTheme.current
-    Column(
-        modifier.width((150 * s).dp)
-            .onFocusChanged { focused = it.isFocused }
-            .tvPress(onLong = onLong, onKey = backKey(), onClick = onClick)
-            .cardFocus(s, focused, apple = false)
-            .background(if (focused) th.sel else th.surface)
-            .padding(horizontal = (9 * s).dp, vertical = (7 * s).dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = if (focused) th.selInk else th.ink, fontSize = (9.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false))
-            if (titleTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(titleTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(sub.ifBlank { " " }, color = if (focused) th.selInk.copy(alpha = 0.7f) else Text2, fontSize = (8 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false))
-            if (subTag.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(subTag, s * 0.85f, onLight = onLightPlate(th, focused)) }
-        }
-    }
-}
-
 /** A small poster (More like this, Search): OK goes to its title page. */
 @Composable
 internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, onFocused: () -> Unit = {}, onClick: () -> Unit) {
@@ -1177,7 +1164,7 @@ private fun BigPlay(label: String, s: Float, modifier: Modifier, onClick: () -> 
 
 /** Scrolls only when the selection would be cut off, keeping [before] px clear before it and [after] px after it. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private class KeepInView(private val before: Float, private val after: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+internal class KeepInView(private val before: Float, private val after: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
         offset - before < 0f -> offset - before
         offset + size + after > containerSize -> minOf(offset + size + after - containerSize, offset - before)
@@ -1217,10 +1204,11 @@ private fun VideoCard(name: String, key: String, s: Float, loading: Boolean, mod
 internal fun airingOf(e: TitleDetails.Episode, airings: List<LiveHome.Airing>): LiveHome.Airing? {
     val name = e.name.trim().lowercase()
     return airings.firstOrNull { a ->
-        val words = (a.sub + " " + a.title).lowercase()
+        val sub = a.sub.ifBlank { a.episode }.lowercase()
+        val words = sub + " " + a.title.lowercase()
         val m = Regex("""s(\d{1,2})\s*[·.]?\s*e(\d{1,4})""").find(words)
         if (m != null) m.groupValues[1].toInt() == e.season && m.groupValues[2].toInt() == e.number
-        else name.length >= 4 && a.sub.lowercase().contains(name)
+        else name.length >= 4 && sub.contains(name)
     }
 }
 

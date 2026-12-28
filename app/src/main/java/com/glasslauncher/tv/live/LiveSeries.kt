@@ -224,7 +224,7 @@ internal object LiveSeries {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager? ?: return
         val i = Intent(c, ScheduleReceiver::class.java).setAction(ACTION)
         val pi = PendingIntent.getBroadcast(c, 0x5e41e5, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        if (all(c).isEmpty() && LiveFollow.all(c).isEmpty()) am.cancel(pi)       // nothing to look for
+        if (all(c).isEmpty() && LiveFollow.all(c).isEmpty() && LiveTell.all(c).isEmpty()) am.cancel(pi)       // nothing to look for
         else am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + EVERY, EVERY, pi)
     }
 

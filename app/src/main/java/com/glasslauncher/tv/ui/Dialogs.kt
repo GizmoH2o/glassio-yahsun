@@ -112,6 +112,7 @@ fun DialogHost(state: DialogState?, onDismiss: () -> Unit) {
             is ThumbDialog -> ThumbDialogView(state, onDismiss)
             is ReorderDialog -> ReorderDialogView(state, onDismiss)
             is KeyCaptureDialog -> KeyCaptureView(state, onDismiss)
+            is ShowingsDialog -> ShowingsView(state, onDismiss)
             is WhatsNew -> WhatsNewView(state, onDismiss)
         }
     }

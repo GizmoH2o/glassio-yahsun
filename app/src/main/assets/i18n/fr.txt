@@ -2224,3 +2224,26 @@ Fold categories	Replier les catégories
 Join duplicate categories	Réunir les catégories en double
 Resume recordings	Reprendre les enregistrements
 Problems in Recordings	Problèmes dans Enregistrements
+Tell me when it's on	Me prévenir quand ça passe
+A title that isn't on your channels offers a reminder for the first time it is	Un titre absent de vos chaînes propose un rappel pour sa première diffusion
+Tonight	Ce soir
+1 more showing	1 autre diffusion
+%s more showings	%s autres diffusions
+Recorded	Enregistré le
+Opens in its own app	S'ouvre dans sa propre appli
+Will record	Sera enregistré
+All showings	Toutes les diffusions
+%s in your guide	%s dans votre guide
+You'll be told when it's on	Vous serez prévenu quand ça passera
+A reminder is set the first time your guide has it	Un rappel est créé dès que votre guide l'affiche
+Not on your channels yet	Pas encore sur vos chaînes
+Get a reminder the first time your guide has it	Recevez un rappel dès que votre guide l'affiche
+Tell me	Me prévenir
+Don't tell me	Ne pas me prévenir
+OK to watch · Hold OK to start over, record and more	OK pour regarder · Maintenez OK pour revoir du début, enregistrer et plus
+OK to watch · Hold OK to record and more	OK pour regarder · Maintenez OK pour enregistrer et plus
+OK for a reminder · Hold OK to record and more	OK pour un rappel · Maintenez OK pour enregistrer et plus
+OK takes the reminder off · Hold OK to record and more	OK retire le rappel · Maintenez OK pour enregistrer et plus
+OK to go on watching	OK pour reprendre
+OK opens it in its app	OK l'ouvre dans son appli
+Every time and channel, by day	Tous les horaires et chaînes, par jour

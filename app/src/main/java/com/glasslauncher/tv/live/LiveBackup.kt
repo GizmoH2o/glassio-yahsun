@@ -108,7 +108,7 @@ internal object LiveBackup {
     private val SECRET: Set<String> = HashSet(listOf("pin", "salt"))
     /** The small files: History, reminders and recordings set for later, series, look, profiles, the start flags. */
     private val FILES = arrayOf("live-recent.json", LiveWatchTime.FILE, "live-schedule.json", "live-series.json", "live-theme.txt",
-        "live-remind.txt", "live-resume.json", "live-profiles.json", "live-follow.json", "live-channel-edits.json", "live-start-boot",
+        "live-remind.txt", "live-resume.json", "live-profiles.json", "live-follow.json", LiveTell.FILE, "live-channel-edits.json", "live-start-boot",
         "live-start-wake", "live-no-previews")
 
     /**

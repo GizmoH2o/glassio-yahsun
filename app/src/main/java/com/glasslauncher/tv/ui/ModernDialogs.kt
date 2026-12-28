@@ -102,7 +102,7 @@ fun DialogBackdrop(dim: Float = 0.62f) {
 fun ModernSheet(width: Int, modifier: Modifier = Modifier, center: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     SheetEnter { enter -> Column(
-        modifier.width(width.dp).then(enter)
+        modifier.width((width * textGrow()).coerceAtMost(900f).dp).then(enter)
             .clip(shape).background(sheetFill()).border(0.6.dp, SheetRim, shape)
             .padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
@@ -117,7 +117,10 @@ internal fun SheetEnter(content: @Composable (Modifier) -> Unit) {
     val still = LocalReduceMotion.current
     val follow = LocalFollowTvSpeed.current
     LaunchedEffect(Unit) { if (still) enter.snapTo(1f) else atOwnSpeed(follow) { enter.animateTo(1f, tween(240, easing = Motion.EaseOut)) } }
-    content(Modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k })
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * LocalTextScale.current)) {
+        content(Modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k })
+    }
 }
 
 /** The sheet's title, centred, and an optional quieter line under it. */

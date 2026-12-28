@@ -2225,3 +2225,26 @@ Fold categories	Kategorien einklappen
 Join duplicate categories	Doppelte Kategorien zusammenfassen
 Resume recordings	Aufnahmen fortsetzen
 Problems in Recordings	Probleme in Aufnahmen
+Tell me when it's on	Bescheid sagen, wenn es läuft
+A title that isn't on your channels offers a reminder for the first time it is	Ein Titel, der nicht auf deinen Sendern läuft, bietet eine Erinnerung für das erste Mal an
+Tonight	Heute Abend
+1 more showing	1 weitere Ausstrahlung
+%s more showings	%s weitere Ausstrahlungen
+Recorded	Aufgenommen am
+Opens in its own app	Öffnet sich in der eigenen App
+Will record	Wird aufgenommen
+All showings	Alle Ausstrahlungen
+%s in your guide	%s in deinem Programm
+You'll be told when it's on	Du bekommst Bescheid, wenn es läuft
+A reminder is set the first time your guide has it	Sobald es in deinem Programm steht, wird eine Erinnerung gesetzt
+Not on your channels yet	Noch nicht auf deinen Sendern
+Get a reminder the first time your guide has it	Erinnerung, sobald es in deinem Programm steht
+Tell me	Bescheid sagen
+Don't tell me	Nicht Bescheid sagen
+OK to watch · Hold OK to start over, record and more	OK zum Ansehen · OK halten für Neustart, Aufnahme und mehr
+OK to watch · Hold OK to record and more	OK zum Ansehen · OK halten für Aufnahme und mehr
+OK for a reminder · Hold OK to record and more	OK für eine Erinnerung · OK halten für Aufnahme und mehr
+OK takes the reminder off · Hold OK to record and more	OK entfernt die Erinnerung · OK halten für Aufnahme und mehr
+OK to go on watching	OK zum Weiterschauen
+OK opens it in its app	OK öffnet es in der App
+Every time and channel, by day	Alle Zeiten und Sender, nach Tag

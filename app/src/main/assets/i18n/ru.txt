@@ -2225,3 +2225,26 @@ Fold categories	Сворачивать категории
 Join duplicate categories	Объединять повторы категорий
 Resume recordings	Продолжать записи
 Problems in Recordings	Проблемы в «Записях»
+Tell me when it's on	Сообщить, когда покажут
+A title that isn't on your channels offers a reminder for the first time it is	Если названия нет на ваших каналах, предлагается напоминание о первом показе
+Tonight	Сегодня вечером
+1 more showing	Ещё 1 показ
+%s more showings	Ещё показов: %s
+Recorded	Записано
+Opens in its own app	Откроется в своём приложении
+Will record	Будет записано
+All showings	Все показы
+%s in your guide	В программе: %s
+You'll be told when it's on	Вы узнаете, когда покажут
+A reminder is set the first time your guide has it	Напоминание появится, как только показ будет в программе
+Not on your channels yet	Пока нет на ваших каналах
+Get a reminder the first time your guide has it	Напоминание, как только показ появится в программе
+Tell me	Сообщить
+Don't tell me	Не сообщать
+OK to watch · Hold OK to start over, record and more	OK — смотреть · Удерживайте OK: сначала, запись и другое
+OK to watch · Hold OK to record and more	OK — смотреть · Удерживайте OK: запись и другое
+OK for a reminder · Hold OK to record and more	OK — напоминание · Удерживайте OK: запись и другое
+OK takes the reminder off · Hold OK to record and more	OK — убрать напоминание · Удерживайте OK: запись и другое
+OK to go on watching	OK — смотреть дальше
+OK opens it in its app	OK — открыть в приложении
+Every time and channel, by day	Всё время и каналы, по дням

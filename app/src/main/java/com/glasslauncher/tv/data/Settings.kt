@@ -663,6 +663,8 @@ class Settings(private val ctx: Context) {
     /** Continue Watching: other video apps' switches ("pkg" on, "-pkg" off; AppsWatching.isOn). */
     var cwApps: List<String> get() = list("cwApps"); set(v) = putList("cwApps", v)
     /** Title pages: where to watch (Live TV and recordings too), and the cast with their other titles. */
+    /** A title's page offers to tell you once it is on your channels, when it is nowhere in the guide. */
+    var titleTell: Boolean get() = b("titleTell", true); set(v) = putB("titleTell", v)
     var titleRich: Boolean get() = b("titleRich", true); set(v) = putB("titleRich", v)
     /** After you leave the player, the carousel opens on what you just watched. */
     /** Continue Watching: off | first (at the start of the carousel) | mixed (among the catalogs) */

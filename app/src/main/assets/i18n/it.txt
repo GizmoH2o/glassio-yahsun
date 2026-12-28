@@ -2224,3 +2224,26 @@ Fold categories	Comprimi categorie
 Join duplicate categories	Unisci categorie duplicate
 Resume recordings	Riprendi le registrazioni
 Problems in Recordings	Problemi in Registrazioni
+Tell me when it's on	Avvisami quando va in onda
+A title that isn't on your channels offers a reminder for the first time it is	Un titolo che non è sui tuoi canali offre un promemoria per la prima volta che va in onda
+Tonight	Stasera
+1 more showing	1 altra messa in onda
+%s more showings	Altre %s messe in onda
+Recorded	Registrato il
+Opens in its own app	Si apre nella sua app
+Will record	Verrà registrato
+All showings	Tutte le messe in onda
+%s in your guide	%s nella tua guida
+You'll be told when it's on	Riceverai un avviso quando va in onda
+A reminder is set the first time your guide has it	Viene creato un promemoria appena è nella tua guida
+Not on your channels yet	Non ancora sui tuoi canali
+Get a reminder the first time your guide has it	Ricevi un promemoria appena è nella tua guida
+Tell me	Avvisami
+Don't tell me	Non avvisarmi
+OK to watch · Hold OK to start over, record and more	OK per guardare · Tieni premuto OK per ricominciare, registrare e altro
+OK to watch · Hold OK to record and more	OK per guardare · Tieni premuto OK per registrare e altro
+OK for a reminder · Hold OK to record and more	OK per un promemoria · Tieni premuto OK per registrare e altro
+OK takes the reminder off · Hold OK to record and more	OK toglie il promemoria · Tieni premuto OK per registrare e altro
+OK to go on watching	OK per continuare a guardare
+OK opens it in its app	OK lo apre nella sua app
+Every time and channel, by day	Tutti gli orari e i canali, per giorno

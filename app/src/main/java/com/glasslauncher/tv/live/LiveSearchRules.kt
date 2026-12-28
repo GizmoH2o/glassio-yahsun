@@ -45,7 +45,11 @@ internal object LiveSearchRules {
         return !want.isEmpty() && want == bare(title!!)
     }
 
-    private fun bare(title: String): String {
+    /** The title itself, marks aside: not an episode of another show that shares its name ("The Assassin - S02E05", a T J Hooker). */
+    fun sameTitle(title: String?, name: String): Boolean = plain(name).let { it.isNotEmpty() && it == plain(title!!) }
+
+    /** A title without its marks, year and episode numbers, folded. */
+    fun bare(title: String): String {
         // The year before folding, which takes its brackets: a name that ends in a number (Blade Runner 2049) keeps it.
         return plain(title.replace(YEAR_AT_END, "")).replace(EPISODE_AT_END, "").jtrim()
     }

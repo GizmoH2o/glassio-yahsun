@@ -44,6 +44,9 @@ fun accentArgb(key: String?): Int = (ACCENTS.firstOrNull { it.first == key }?.se
 /** Text sizes (Settings › Home › Text size): their names and how much larger than normal. */
 val TEXT_SIZES = listOf("small" to ("Small" to 0.9f), "normal" to ("Normal" to 1f), "large" to ("Large" to 1.12f), "larger" to ("Larger" to 1.25f))
 
+/** Settings › Home › Text size, for the windows of their own (a sheet's), which start again from the TV's own density. */
+internal val LocalTextScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+
 /**
  * Glassio's lettering, and the accent colour and text size picked in Settings › Home ([accent] a key of ACCENTS,
  * [textSize] of TEXT_SIZES): every sp of the screens inside grows or shrinks by it.
@@ -58,6 +61,7 @@ fun GlassType(accent: String = "red", textSize: String = "normal", reduceMotion:
         LocalReduceMotion provides reduceMotion,
         LocalFollowTvSpeed provides followTvSpeed,
         LocalHighContrast provides highContrast,
+        LocalTextScale provides scale,
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * scale),
         LocalTextStyle provides LocalTextStyle.current.copy(
             fontFamily = Inter,

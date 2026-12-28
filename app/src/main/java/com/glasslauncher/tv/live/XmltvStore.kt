@@ -284,10 +284,11 @@ internal object XmltvStore {
     /**
      * Every airing between `from` and `to` whose title has all the words of any one of `phrases` (already folded), in
      * one pass over the guide instead of one per phrase; each with its folded title (`key`) so the caller can tell which
-     * phrase it matched. At most `limit`, by start. Background thread.
+     * phrase it matched. At most `limit`, by start. `first`: only titles starting with it. Background thread.
      */
     @JvmStatic
-    fun findAny(c: Context, phrases: List<Array<String>>, from: Long, to: Long, limit: Int): MutableList<Found> {
+    @JvmOverloads
+    fun findAny(c: Context, phrases: List<Array<String>>, from: Long, to: Long, limit: Int, first: Boolean = false): MutableList<Found> {
         val out: MutableList<Found> = ArrayList()
         if (phrases.isEmpty()) return out
         val shift = LiveOptions.guideShift(c)
@@ -300,7 +301,7 @@ internal object XmltvStore {
             val words = phrases[i]
             for (j in words.indices) {
                 // instr, not LIKE: the words and the keys are folded already, and it's much quicker over a whole guide.
-                where.append(if (j == 0) "instr(key, ?) > 0" else " AND instr(key, ?) > 0")
+                where.append(if (j == 0) "instr(key, ?)" else " AND instr(key, ?)").append(if (first) " = 1" else " > 0")
                 args.add(words[j])
             }
             where.append(')')

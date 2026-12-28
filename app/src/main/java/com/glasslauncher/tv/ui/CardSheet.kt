@@ -170,7 +170,7 @@ internal fun CardSheet(d: MenuDialog, guard: Modifier, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = { if (page != Page.Main) page = Page.Main else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         SheetEnter { enter ->
             Column(
-                guard.width(SHEET_W.dp).then(enter).clip(shape).background(sheetFill()).border(0.6.dp, th.rim, shape)
+                guard.width((SHEET_W * textGrow()).dp).then(enter).clip(shape).background(sheetFill()).border(0.6.dp, th.rim, shape)
                     .then(if (still) Modifier else Modifier.animateContentSize(tween(200, easing = Motion.EaseOut))),
             ) {
                 key(page) {

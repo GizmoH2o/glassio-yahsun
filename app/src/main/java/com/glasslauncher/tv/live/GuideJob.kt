@@ -47,6 +47,7 @@ open class GuideJob : JobService() {
                     try {       // new airings of what's followed and the series, for their reminders
                         LiveSeries.sync(app)
                         LiveFollow.sync(app)
+                        LiveTell.sync(app)
                     } catch (e: RuntimeException) {
                         AppLog.w("guide: after fetching: " + e.message)
                     }

@@ -2224,3 +2224,26 @@ Fold categories	Recolher categorias
 Join duplicate categories	Juntar categorias repetidas
 Resume recordings	Continuar gravações de onde parou
 Problems in Recordings	Problemas em Gravações
+Tell me when it's on	Avisar quando passar
+A title that isn't on your channels offers a reminder for the first time it is	Um título que não está nos seus canais oferece um lembrete para a primeira vez que passar
+Tonight	Hoje à noite
+1 more showing	Mais 1 exibição
+%s more showings	Mais %s exibições
+Recorded	Gravado em
+Opens in its own app	Abre no próprio app
+Will record	Vai gravar
+All showings	Todas as exibições
+%s in your guide	%s no seu guia
+You'll be told when it's on	Você será avisado quando passar
+A reminder is set the first time your guide has it	Um lembrete é criado assim que estiver no seu guia
+Not on your channels yet	Ainda não está nos seus canais
+Get a reminder the first time your guide has it	Receba um lembrete assim que estiver no seu guia
+Tell me	Avisar
+Don't tell me	Não avisar
+OK to watch · Hold OK to start over, record and more	OK para assistir · Segure OK para ver do início, gravar e mais
+OK to watch · Hold OK to record and more	OK para assistir · Segure OK para gravar e mais
+OK for a reminder · Hold OK to record and more	OK para um lembrete · Segure OK para gravar e mais
+OK takes the reminder off · Hold OK to record and more	OK tira o lembrete · Segure OK para gravar e mais
+OK to go on watching	OK para continuar assistindo
+OK opens it in its app	OK abre no app
+Every time and channel, by day	Todos os horários e canais, por dia

@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 
 /**
  * Where each recording was left, by its id: it goes on from there, and the Recordings page says what's been watched.
- * Apart from the recordings' own file, which the recorder writes while it's at it. Live TV's process only.
+ * Apart from the recordings' own file, which the recorder writes while it's at it. Written by Live TV's process only.
  */
 internal object LiveRecordingPlaces {
     /** Under this, it wasn't really watched; over this share of it, all of it was. */
@@ -37,6 +37,11 @@ internal object LiveRecordingPlaces {
     private fun sp(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("live-recording-places", Context.MODE_PRIVATE)
 
     fun of(c: Context, id: String?): Place? = if (id == null || !LiveOptions.recordPlaces(c)) null else parse(sp(c).getString(id, null))
+
+    /** The same from the home screen's process: read again when Live TV wrote it since. */
+    @Suppress("DEPRECATION")
+    fun elsewhere(c: Context, id: String?): Place? = if (id == null || !LiveOptions.recordPlaces(c)) null
+        else parse(c.applicationContext.getSharedPreferences("live-recording-places", Context.MODE_MULTI_PROCESS).getString(id, null))
 
     fun left(c: Context, id: String?, position: Long, length: Long) {
         if (id == null || !LiveOptions.recordPlaces(c)) return

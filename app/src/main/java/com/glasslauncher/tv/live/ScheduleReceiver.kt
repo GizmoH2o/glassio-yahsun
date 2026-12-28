@@ -37,6 +37,7 @@ open class ScheduleReceiver : BroadcastReceiver() {
                     LiveSeries.sync(app)
                     LiveRecordings.fetchMissed(app)
                     LiveFollow.sync(app)       // what's followed, through the full guide
+                    LiveTell.sync(app)
                 } finally {
                     done.finish()
                 }

@@ -534,6 +534,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.cwOk == "card") "As other cards" else "Resume in its app" },
                     { st.cwOk = cycle(listOf("resume", "card"), st.cwOk, it) }, { listOf("Resume in its app", "As other cards") }),
                 Toggle("Rich title pages", "Title pages show where to watch, Live TV and your recordings included, and the cast with their other titles", { st.titleRich }, { st.titleRich = it }),
+                Toggle("  · Tell me when it's on", "A title that isn't on your channels offers a reminder for the first time it is", { st.titleTell }, { st.titleTell = it }),
                 Adjust("Recommendations", "Trending and popular titles from TMDB. Auto: with no Nuvio or Stremio account signed in",
                     { when (st.recsMode) { "always" -> "Always"; "off" -> "Off"; else -> "Auto" } },
                     { st.recsMode = cycle(listOf("auto", "always", "off"), st.recsMode, it); scope.launch(Dispatchers.IO) { runCatching { app.recs.refresh() } } }, { listOf("Auto", "Always", "Off") }),

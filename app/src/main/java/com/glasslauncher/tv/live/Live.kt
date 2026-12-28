@@ -1820,7 +1820,7 @@ internal class Live : Activity() {
         if (!followSynced) {        // what's followed, once as Live TV opens (then the alarm's every few hours)
             followSynced = true
             val app = applicationContext
-            io.execute { LiveFollow.sync(app) }
+            io.execute { LiveFollow.sync(app); LiveTell.sync(app) }
             io.execute {      // the subscription: asked again, and a word when it ends soon (once a day)
                 val a = Xtream.account(app)
                 if (a != null) main.post { view.notices.subscriptionEnding(a) }
