@@ -94,8 +94,37 @@ object Handoff {
     /** Live TV on [a]'s channel. */
     fun live(c: android.content.Context, a: LiveHome.Airing) {
         val g = Going(null, "", "", a, SystemClock.uptimeMillis())
-        cover(g, LIVE_MS) { c.startActivity(LiveHome.open(c, a.channel, false).putExtra(Live.EXTRA_SHOWN, shown), over(c)) }
+        val open: () -> Unit = { if (lost > 0) lost-- else c.startActivity(LiveHome.open(c, a.channel, false).putExtra(Live.EXTRA_SHOWN, shown), over(c)) }
+        cover(g, LIVE_MS) { open(); main.postDelayed({ again(c, g, open) }, AGAIN_MS) }
     }
+
+    /**
+     * The TV now and then never gets Live TV's process going (it hangs before any of its code runs, mostly just after an
+     * update) and gives it up after 10 s, not always trying again: asked for once more, behind the same picture.
+     */
+    private fun again(c: android.content.Context, g: Going, open: () -> Unit) {
+        if (now.value !== g || liveUp(c)) return
+        com.glasslauncher.tv.data.Glog.w("Live TV's process never came: asked again")
+        runCatching(open)
+        main.postDelayed({
+            if (now.value === g && !liveUp(c)) {
+                stop()
+                toast(c, "Live TV didn't open. Try again")
+                // Its empty window is on top of Glassio's.
+                runCatching { c.startActivity(android.content.Intent(c, com.glasslauncher.tv.MainActivity::class.java)) }
+            }
+        }, AGAIN_MS)
+    }
+
+    /** Live TV's process is running (one that never came isn't in the list). */
+    private fun liveUp(c: android.content.Context): Boolean = runCatching {
+        c.getSystemService(android.app.ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName == c.packageName + ":live" }
+    }.getOrDefault(true)
+
+    /** After the TV's own 10 s, and the moment it may take to try again itself. */
+    private const val AGAIN_MS = 12_000L
+    /** For a check from the computer: this many openings of Live TV are lost, as when its process never comes. */
+    @Volatile internal var lost = 0
 
     /** The app coming in fades over the cover, which stays as it is. */
     fun over(c: android.content.Context): android.os.Bundle? = android.app.ActivityOptions.makeCustomAnimation(c, R.anim.handoff_enter, R.anim.handoff_exit).toBundle()
@@ -128,8 +157,8 @@ object Handoff {
         // Nothing opened (a link refused): it goes by itself. An app on its way may take longer on a busy TV: Glassio is
         // paused by then, and the cover stays for it.
         left = false
-        main.postDelayed({ if (now.value === g && !left && start == null) now.value = null }, 6_000)
-        main.postDelayed({ if (now.value === g && start == null) now.value = null }, 25_000)
+        if (g.airing == null) main.postDelayed({ if (now.value === g && !left && start == null) now.value = null }, 6_000)
+        main.postDelayed({ if (now.value === g && start == null) now.value = null }, if (g.airing == null) 25_000 else 40_000)
     }
 
     /** Glassio paused with it up: what it opens is coming. */

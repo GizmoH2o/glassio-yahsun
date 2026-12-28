@@ -127,6 +127,9 @@ object Lang {
     /** A weather word: its own table entries, as "Clear" alone means something else. */
     fun weather(english: String): String = tr("weather:$english").removePrefix("weather:")
 
+    /** A word for several of them, where its table entry alone is one ("Series", also a card's kind). */
+    fun many(english: String): String = tr("many:$english").removePrefix("many:")
+
     /** For dates and day names. */
     fun locale(): Locale = when (code.value) {
         "pt" -> Locale("pt", "BR")

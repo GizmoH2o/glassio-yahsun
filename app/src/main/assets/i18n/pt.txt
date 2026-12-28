@@ -225,7 +225,8 @@ Choose	Escolher
 Couldn't reach Home Assistant	Não foi possível acessar o Home Assistant
 Home Assistant has nothing to show	O Home Assistant não tem nada para mostrar
  (Kids)	 (Crianças)
-On now	Ativo agora
+On now	No ar agora
+In use now	Ativo agora
 Rename or remove	Renomear ou remover
 Rename	Renomear
 Remove	Remover
@@ -2270,3 +2271,5 @@ Browse popular titles	Ver títulos populares
 Up next in My List	A seguir em Minha lista
 It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series	Abre com os episódios novos, o que passa nos seus canais e o que você começou, com a imagem do título atrás. Desativado: com seus filmes e séries
 With your other lists; Saved in, in its sort menu, shows it alone	Com suas outras listas; “Salvo em”, no menu de ordenação, mostra só ela
+Live TV didn't open. Try again	A TV ao vivo não abriu. Tente de novo
+many:Series	Séries

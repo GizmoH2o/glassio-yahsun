@@ -221,15 +221,19 @@ fun liftOf(focused: Boolean, grow: Float = 1.06f): Float {
 @Composable
 fun DsButton(
     label: String, s: Float, modifier: Modifier = Modifier, primary: Boolean = false, onKey: ((KeyEvent) -> Boolean)? = null,
-    onLong: (() -> Unit)? = null, leading: (@Composable (Color) -> Unit)? = null, onClick: () -> Unit,
+    onLong: (() -> Unit)? = null, leading: (@Composable (Color) -> Unit)? = null,
+    /** Selected or not as told, never taking the page's selection (the kick-off alert, which gets the buttons itself). */
+    lit: Boolean? = null, onClick: () -> Unit,
 ) {
-    var focused by remember { mutableStateOf(false) }
+    var has by remember { mutableStateOf(false) }
+    val focused = lit ?: has
     val k = liftOf(focused)
     val t = LocalTheme.current
     val fg = if (focused || primary) t.selInk else t.ink
     Row(
         modifier.graphicsLayer { scaleX = k; scaleY = k }
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { has = it.isFocused }
+            .then(if (lit != null) Modifier.focusProperties { canFocus = false } else Modifier)
             .tvPress(onLong = onLong, onKey = onKey, onClick = onClick)
             .clip(Ds.Pill)
             .background(if (focused) t.sel else if (primary) t.sel.copy(alpha = 0.88f) else if (t.light) t.surfaceHi else Ds.Glass)

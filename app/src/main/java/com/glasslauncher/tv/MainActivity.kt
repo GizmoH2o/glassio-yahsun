@@ -382,6 +382,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Test: the Up next card for this title's key, as if back from watching it.
+        com.glasslauncher.tv.ui.Handoff.lost = i?.getIntExtra("live_lost", 0) ?: 0     // Terminal helper
         i?.getStringExtra("upnext_test")?.let { com.glasslauncher.tv.ui.Handoff.returnedKey.value = it }
         // Test: as if offline (true) or back (false), for the No connection banner.
         if (i?.hasExtra("kids_test") == true) com.glasslauncher.tv.data.KidsTest.on.value = i.getBooleanExtra("kids_test", false)
@@ -511,10 +512,7 @@ class MainActivity : ComponentActivity() {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) (application as GlassApp).requestVoice.intValue++
             return true
         }
-        if (event.keyCode == KeyEvent.KEYCODE_BACK && com.glasslauncher.tv.ui.KickOff.now.value != null) {
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) com.glasslauncher.tv.ui.KickOff.close()
-            return true
-        }
+        if (com.glasslauncher.tv.ui.KickOff.key(event)) return true
         val mini = com.glasslauncher.tv.ui.MiniLive
         if (event.keyCode == KeyEvent.KEYCODE_BACK && mini.now.value != null) {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {

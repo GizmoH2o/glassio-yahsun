@@ -76,4 +76,12 @@ class LangTest {
             assertTrue("$lang is missing ${required - keys}", keys.containsAll(required))
         }
     }
+
+    @Test fun aWordForSeveralHasItsOwnEntry() {
+        Lang.set("de", listOf("Series\tSerie", "many:Series\tSerien"))
+        assertEquals("Serien", Lang.many("Series"))
+        assertEquals("Serie", Lang.tr("Series"))
+        Lang.set("en", emptyList())
+        assertEquals("Series", Lang.many("Series"))
+    }
 }

@@ -225,7 +225,8 @@ Choose	Выбрать
 Couldn't reach Home Assistant	Не удалось связаться с Home Assistant
 Home Assistant has nothing to show	Home Assistant нечего показать
  (Kids)	 (Дети)
-On now	Сейчас включён
+On now	Сейчас в эфире
+In use now	Сейчас включён
 Rename or remove	Переименовать или удалить
 Rename	Переименовать
 Remove	Удалить
@@ -850,11 +851,11 @@ Nothing planned yet	Пока ничего не запланировано
 OK for Today	OK — «Сегодня»
 Rain %d%	Дождь %d%
 %d match	%d матч
-%d matches	%d матчей
+%d matches	Матчей: %d
 %d new episode	%d новая серия
-%d new episodes	%d новых серий
+%d new episodes	Новых серий: %d
 %d recording	%d запись
-%d recordings	%d записей
+%d recordings	Записей: %d
 %d set for today	%d запланировано на сегодня
 Live TV on the phone page	Эфир на странице телефона
 What's on your channels, the guide, reminders, recordings and your schedule, from the phone; Watch on TV tunes it	Что идёт на ваших каналах, программа, напоминания, записи и ваш план — с телефона; «Смотреть на ТВ» переключает канал
@@ -2271,3 +2272,5 @@ Browse popular titles	Популярное
 Up next in My List	Далее в «Моём списке»
 It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series	Открывается новыми сериями, тем, что идёт на ваших каналах, и начатым, с картинкой названия на фоне. Выкл.: фильмами и сериалами
 With your other lists; Saved in, in its sort menu, shows it alone	Вместе с другими списками; «Сохранено в» в меню сортировки покажет только его
+Live TV didn't open. Try again	ТВ-каналы не открылись. Попробуйте ещё раз
+many:Series	Сериалы

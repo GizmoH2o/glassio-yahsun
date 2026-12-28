@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -190,6 +191,17 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
     /** The filter last on, but for Following. */
     var listTab by rememberSaveable { mutableStateOf("all") }
     var filter by remember { mutableStateOf(ListFilter()) }
+    /** The menu or Surprise me closing: until the selection is back on its button. */
+    var closing by remember { mutableStateOf(false) }
+    fun settle(to: FocusRequester) {
+        closing = true
+        scope.launch {
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }      // gone first: it doesn't let the selection out
+            focusFirst(to)
+            androidx.compose.runtime.withFrameNanos { }
+            closing = false
+        }
+    }
     var inBar by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var surprise by remember { mutableStateOf(false) }
@@ -218,7 +230,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
     val series = remember(shown) { shown.filterNot { MyList.isFilm(it) } }
     val both = remember(all) { all.any { MyList.isFilm(it) } && all.any { !MyList.isFilm(it) } }
     val following = st.menuLive && st.menuFollowing
-    val tabs = buildList { add("all" to "All"); if (both) { add("films" to "Films"); add("series" to "Series") }; if (following) add("following" to "Following") }
+    val tabs = buildList { add("all" to "All"); if (both) { add("films" to "Films"); add("series" to Lang.many("Series")) }; if (following) add("following" to "Following") }
     val on = tabs.firstOrNull { it.first == tab }?.first ?: "all"
     /** With only films or only series, All is all of them at once. */
     val shelves = on == "all" && both
@@ -282,6 +294,13 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
         home()?.let { focusFirst(it, 8) }
     }
 
+    // The selection gone from the page with no button pressed (its card remade as the lists came in, say): the remote did
+    // nothing till the page was left. Taken back, unless it's on a tab or the small window.
+    var stageHas by remember { mutableStateOf(false) }
+    var pageHas by remember { mutableStateOf(false) }
+    val away = active && there && on != "following" && !surprise && !menu && !closing && !MiniLive.selected.value && !(if (low) pageHas else stageHas)
+    LaunchedEffect(away) { if (away) { delay(700); if (!TabHandoff.holding(Screen.Library)) home()?.let { focusFirst(it, 8) } } }
+
     // MARK: the bar of tabs over it
     SideEffect { MyListHere.deep.value = stage && deep || surprise; MyListHere.dark.value = stage && !deep }
     DisposableEffect(Unit) { onDispose { MyListHere.deep.value = false; MyListHere.dark.value = false } }
@@ -302,12 +321,12 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
     val level by animateFloatAsState(if (low) 1f else 0f, tween(if (still) Motion.PLAIN_MS else 460, easing = Motion.EaseOut), label = "listLevel")
     val over by animateFloatAsState(if (surprise) 1f else 0f, tween(if (still) Motion.PLAIN_MS else 300, easing = Motion.EaseOut), label = "surprise")
     val dim by animateFloatAsState(if (menu) 1f else 0f, tween(180), label = "listDim")
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+    Box(Modifier.fillMaxSize().onFocusChanged { pageHas = it.hasFocus }.onPreviewKeyEvent { e ->
         if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) held = null
         false
     }) {
         SoftGround(picture) { colour = it }
-        if (stage) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - level * 1.6f).coerceIn(0f, 1f); if (!still) translationY = -level * 0.22f * size.height }) {
+        if (stage) Box(Modifier.fillMaxSize().onFocusChanged { stageHas = it.hasFocus }.graphicsLayer { alpha = (1f - level * 1.6f).coerceIn(0f, 1f); if (!still) translationY = -level * 0.22f * size.height }) {
             // Dark in every look, as Home's big picture is.
             CompositionLocalProvider(LocalTheme provides homeTheme()) {
                 Stage(next, selected, nextRow, now, s, toTabs, onDown = { goLow() }, onFocused = { i, u -> spot(nextRow, i, u.item); deep = false }, onHold = onHold) { u ->
@@ -349,7 +368,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                                 }
                             }
                             if (series.isNotEmpty()) {
-                                ShelfHeading("Series", s, true)
+                                ShelfHeading(Lang.many("Series"), s, true)
                                 val some = series.take(SHELF); val last = if (series.size > SHELF) some.size else some.lastIndex
                                 PrimeRow(state = seriesRow.state, contentPadding = PaddingValues(horizontal = (ListSize.EDGE * s).dp, vertical = (ListSize.LIFT * s).dp),
                                     horizontalArrangement = Arrangement.spacedBy((ListSize.GAP * s).dp), radius = ListSize.R_WIDE) {
@@ -386,7 +405,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                     }
                 }
                 val sorting = on != "following" && shown.isNotEmpty() || filter.on
-                if (tabs.size > 1) Segments(tabs, on, s, barReq, up, lastEdge = all.isEmpty()) { if (held == null) { if (tab != it) { tab = it; if (it != "following") listTab = it; lastRow = null; lastKey = null } } }
+                if (tabs.size > 1) Segments(tabs, on, s, barReq, up.focusProperties { canFocus = !menu && !surprise && !closing }, lastEdge = all.isEmpty()) { if (held == null && !menu && !surprise && !closing) { if (tab != it) { tab = it; if (it != "following") listTab = it; lastRow = null; lastKey = null } } }
                 if (all.isNotEmpty()) {
                     // (From Following: these are about the titles.)
                     val leave = Modifier.onFocusChanged { if (it.isFocused && on == "following") { tab = listTab; lastRow = null; lastKey = null } }
@@ -400,7 +419,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
             ListEmpty(rows.trending.filter { it.poster.isNotBlank() }.take(3), status, s, firstEmpty, toTabs, onBrowse, onSearch, if (following) ({ tab = "following"; inBar = true; scope.launch { focusFirst(barReq) } }) else null)
         }
         if (menu) {
-            val close = { menu = false; scope.launch { focusFirst(sortReq) }; Unit }
+            val close = { menu = false; settle(sortReq) }
             fun set(f: ListFilter) { filter = f; lastRow = null; lastKey = null }
             fun <T> choices(now: T, list: List<Pair<T, String>>, to: (T) -> ListFilter) = list.map { (k, l) -> SortRow(l, on = k == now) { set(to(k)) } }
             val watched = listOf(0 to "Any", 1 to "Not started", 2 to "Started")
@@ -416,7 +435,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                 s, sortAt.floatValue, under + BAR_TOP + BAR_H, close)
         }
         if (surprise) Box(Modifier.fillMaxSize().graphicsLayer { alpha = over }) {
-            SurpriseMe(app, remember { surpriseList(on, films, series, shown) }, started, s, active, { pick = it }, onTitle) { surprise = false; scope.launch { focusFirst(diceReq) } }
+            SurpriseMe(app, remember { surpriseList(on, films, series, shown) }, started, s, active, { pick = it }, onTitle) { surprise = false; settle(diceReq) }
         }
     }
 }
@@ -592,7 +611,7 @@ private fun plate(): Color = LocalTheme.current.let { if (it.light) Color.White.
 @Composable
 private fun plateEdge(): Color = LocalTheme.current.let { if (it.light) it.rim else Color.White.copy(alpha = 0.16f) }
 
-/** What the list shows, in one glass bar: moving onto one shows it. [first] is the way in, to the one on. */
+/** What the list shows, in one glass bar: moving onto one shows it (so the selection mustn't fall on one as a menu closes). [first] is the way in, to the one on. */
 @Composable
 private fun Segments(tabs: List<Pair<String, String>>, on: String, s: Float, first: FocusRequester, modifier: Modifier, lastEdge: Boolean, onPick: (String) -> Unit) {
     val th = LocalTheme.current

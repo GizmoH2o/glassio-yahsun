@@ -637,7 +637,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 val now = profs.current()
                 add(Note("Profiles: each person's own Home settings. Switch with the top bar's profile button (the round letter). The Nuvio, Stremio and Trakt accounts are the TV's: each profile picks which of them its Continue watching reads (Settings › Home › Continue Watching)."))
                 for (p in profs.all()) {
-                    add(Act(p.name + if (p.kids) " (Kids)" else "", if (p.id == now.id) "On now" else "", "Rename or remove") {
+                    add(Act(p.name + if (p.kids) " (Kids)" else "", if (p.id == now.id) "In use now" else "", "Rename or remove") {
                         dialog = MenuDialog(p.name, listOfNotNull(
                             "Rename" to {
                                 scope.launch { kotlinx.coroutines.delay(80); dialog = TextEntry("Rename", p.name, "A name") { profs.rename(p.id, it) } }

@@ -285,14 +285,15 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val nowTime = remember(airings) { System.currentTimeMillis() }
     val onNow = airings.filter { it.onNow(nowTime) }
     val later = airings.filterNot { it.onNow(nowTime) }
-    val otherApps = if (full) links.drop(1) else emptyList()
+    // The first is the big button when nothing else plays it.
+    val otherApps = if (canPlay || onDemand != null) links else links.drop(1)
     // Its cards. They change with the time (over, on now) only while the selection is elsewhere.
     var marks by remember { mutableIntStateOf(0) }
     var whereIn by remember { mutableStateOf(false) }
     var whereAt by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(whereIn, airings) { while (!whereIn) { whereAt = System.currentTimeMillis(); delay(30_000) } }
-    val where = remember(airings, recorded, links, full, whereAt, marks, tell, st.titleTell, whereTest) {
-        whereCards(airings, recorded, if (whereTest == "one" || whereTest == "none") emptyList() else otherApps, whereAt, tell.takeIf { st.titleTell })
+    val where = remember(airings, recorded, otherApps, full, whereAt, marks, tell, st.titleTell, whereTest) {
+        whereCards(airings, recorded, if (whereTest == "one" || whereTest == "none" || !full) emptyList() else otherApps, whereAt, tell.takeIf { st.titleTell })
     }
     val anywhere = where.size
     fun whereWatch(a: LiveHome.Airing) { if (whereTest.isEmpty()) Handoff.live(ctx, a) }
@@ -503,7 +504,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                             BigPlay(l.service, s, playMod) { openService(ctx, item, l) }
                         }
                         val moreActs = buildList<Pair<String, () -> Unit>> {
-                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add("Open in ${l.service}" to { openService(ctx, item, l); Unit }) }
+                            otherApps.forEach { l -> add("Open in ${l.service}" to { openService(ctx, item, l); Unit }) }
                             if (!kids && st.homeMine) add("Add to a collection" to { onDialog(collectionMenu(app, ctx, scope, item, onDialog)) })
                             if (!kids) add("Not interested" to {
                                 st.heroHidden = (st.heroHidden + item.key).distinct()
