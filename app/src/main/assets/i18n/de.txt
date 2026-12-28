@@ -2278,3 +2278,5 @@ Does nothing until “%s” is on	Macht nichts, solange „%s“ aus ist
 With it on	Eingeschaltet kommt dazu
 Built in	Integriert
 Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Bilder, Inhalte und Bewertungen kommen von TMDB über Glassios eigenes Token. Trag deins ein, um es stattdessen zu verwenden: das API Read Access Token (lang, beginnt mit eyJ…)
+OK to confirm a seek	Springen mit OK bestätigen
+◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ bewegen sich auf der Leiste, während es weiterläuft; OK springt dorthin, Zurück bricht ab. Aus: springt von selbst, wenn du aufhörst

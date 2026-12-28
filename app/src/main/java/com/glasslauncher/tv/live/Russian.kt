@@ -16,6 +16,7 @@ internal object Russian {
             "Audio and subtitles" -> "Звук и субтитры"
             "Ends at " -> "Закончится в "
             "OK plays from here" -> "OK: смотреть отсюда"
+            "Back cancels" -> "«Назад» — отмена"
             "Hold ◀ ▶ to go faster" -> "Удерживайте ◀ ▶, чтобы быстрее"
             "Back returns to " -> "Назад: вернуться к "
             "How they look" -> "Вид субтитров"

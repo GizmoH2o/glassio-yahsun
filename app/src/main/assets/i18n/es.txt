@@ -2277,3 +2277,5 @@ Does nothing until “%s” is on	No hace nada hasta que “%s” esté activado
 With it on	Al activarlo
 Built in	Incluido
 Pictures, stories and ratings come from TMDB with Glassio's own token. Add yours to use it instead: the API Read Access Token (long, starts eyJ…)	Las imágenes, sinopsis y notas vienen de TMDB con el token de Glassio. Añade el tuyo para usarlo en su lugar: el API Read Access Token (largo, empieza por eyJ…)
+OK to confirm a seek	Confirmar el salto con OK
+◀ ▶ move along the bar while it plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop	◀ ▶ se mueven por la barra mientras sigue la reproducción; OK salta ahí, Atrás cancela. Desactivado: salta solo cuando paras

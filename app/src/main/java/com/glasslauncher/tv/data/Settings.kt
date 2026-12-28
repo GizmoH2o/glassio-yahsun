@@ -653,6 +653,8 @@ class Settings(private val ctx: Context) {
     var vodAutoplay: Boolean get() = b("vodAutoplay", true); set(v) = putB("vodAutoplay", v)
     /** The next episode's beginning loaded as this one ends. */
     var vodPreload: Boolean get() = b("vodPreload", true); set(v) = putB("vodPreload", v)
+    /** ◀ ▶ only move along the bar, and OK goes there; off: it goes by itself when they stop. */
+    var vodSeekOk: Boolean get() = b("vodSeekOk", true); set(v) = putB("vodSeekOk", v)
     /** Pictures of what's there while going along a film: a second stream from the provider. */
     var vodPeeks: Boolean get() = b("vodPeeks", true); set(v) = putB("vodPeeks", v)
     /** What the file is (its resolution, codec, HDR, sound) on the player's bar. */

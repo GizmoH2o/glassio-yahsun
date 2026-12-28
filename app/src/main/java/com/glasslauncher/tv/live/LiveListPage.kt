@@ -405,13 +405,15 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         Marquee.line(c, Ui.tr("▲ ▼ movem, OK solta, Voltar deixa onde estava.", "▲ ▼ move it, OK puts it down, Back leaves it where it was."), x, y, room, meta, k, true)
         y += 66 * k * g
         laterTitle.color = LiveTheme.fg()
-        var n = 0
         val pinned = cats.row?.pinned == true
-        for (row in cats.rows) if (row.pinned == pinned && row.id.isNotEmpty()) {
-            n++
-            if (y > h - 20 * k) break
+        val all = cats.rows.filter { it.pinned == pinned && it.id.isNotEmpty() }
+        // As many as fit, the one on its way always among them.
+        val fit = ((h - 20 * k - y) / (60 * k * g)).toInt() + 1
+        val from = (all.indexOf(cats.row) - fit + 2).coerceIn(0, Math.max(0, all.size - fit))
+        for (n in from until Math.min(all.size, from + fit)) {
+            val row = all[n]
             meta.color = LiveTheme.fg2()
-            c.drawText(n.toString(), x, y, meta)
+            c.drawText((n + 1).toString(), x, y, meta)
             view.textAndTag(c, cats.name(row), cats.tag(row), x + 48 * k * g, y, laterTitle, room - 48 * k * g, false)
             y += 60 * k * g
         }

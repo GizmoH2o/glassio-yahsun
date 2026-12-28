@@ -8,6 +8,7 @@ internal object German {
             "Audio and subtitles" -> "Audio und Untertitel"
             "Ends at " -> "Endet um "
             "OK plays from here" -> "OK spielt ab hier"
+            "Back cancels" -> "Zurück bricht ab"
             "Hold ◀ ▶ to go faster" -> "◀ ▶ halten: schneller"
             "Back returns to " -> "Zurück geht wieder zu "
             "How they look" -> "Aussehen"

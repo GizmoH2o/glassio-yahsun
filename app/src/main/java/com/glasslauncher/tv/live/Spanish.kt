@@ -8,6 +8,7 @@ internal object Spanish {
             "Audio and subtitles" -> "Audio y subtítulos"
             "Ends at " -> "Termina a las "
             "OK plays from here" -> "OK reproduce desde aquí"
+            "Back cancels" -> "Atrás cancela"
             "Hold ◀ ▶ to go faster" -> "Mantén ◀ ▶ para ir más rápido"
             "Back returns to " -> "Atrás vuelve a "
             "How they look" -> "Aspecto"

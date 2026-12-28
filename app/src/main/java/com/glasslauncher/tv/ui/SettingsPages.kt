@@ -75,7 +75,7 @@ object SettingsPages {
             Group("Lists shown in My List", listOf("Up next in My List", "Trakt watchlist in My List", "Nuvio library", "Stremio library")),
             Group("What + saves to", listOf("Save to the Nuvio library too", "Save to the Stremio library too", "Save to the Trakt watchlist too")),
             One(SIGN_INS, "Open titles in"),
-            Group("On demand", listOf("On demand from your provider", "Play the next episode", "Preload the next episode", "Preview pictures", "Are you still watching?", "Skip intros", "Skip end credits")),
+            Group("On demand", listOf("On demand from your provider", "Play the next episode", "Preload the next episode", "OK to confirm a seek", "Preview pictures", "Are you still watching?", "Skip intros", "Skip end credits")),
             Group("Watch history", listOf("What you're watching", "The episodes you finished")),
         )),
         Page("Family", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17.5 14c2.3.5 3.5 2.5 3.5 6", Preview.NONE, listOf(

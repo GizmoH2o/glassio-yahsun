@@ -51,6 +51,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         const val SOON_MS = 700L
         const val NEAR_MS = 1600L
         const val LOOK_MS = 3500L
+        /** Waiting for OK this long (not while it's paused): it stays where it is. */
+        const val WAIT_MS = 12_000L
         const val WHITE = 0xFFF5F5F7.toInt()
         const val INK = 0xFF1C1C1E.toInt()
         const val SKIP = 0
@@ -120,6 +122,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
     private var run = 0
     private var runDir = 0
     private var presses = 0
+    /** It goes there with OK, not by itself. */
+    private var asks = false
     private var stepBy = 10_000L
     /** Only the line is up, for a skip: not the name and the buttons. */
     private var lean = false
@@ -246,6 +250,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         presses = 0
         lean = false
         removeCallbacks(go)
+        removeCallbacks(giveUp)
         live.peeks()?.want(emptyList())
     }
 
@@ -480,6 +485,11 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         if (page.showing() || !showing) if (page.key(e)) return true
         val once = down && e.repeatCount == 0
+        // Waiting for OK: the play button is one too.
+        if (target >= 0 && asks && (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_SPACE || code == KeyEvent.KEYCODE_HEADSETHOOK)) {
+            if (once) there()
+            return true
+        }
         when (code) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_HEADSETHOOK -> {
                 if (once) toggle()
@@ -516,11 +526,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         lastKey = SystemClock.uptimeMillis()
         if (ok && target >= 0) {
-            if (once) {
-                removeCallbacks(go)
-                go.run()
-                live.pause(false)
-            }
+            if (once) there()
             return true
         }
         if (lean && !ok && code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -552,6 +558,13 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         return true
     }
 
+    /** OK: goes where the bar is, and plays. */
+    private fun there() {
+        removeCallbacks(go)
+        go.run()
+        live.pause(false)
+    }
+
     private fun toButtons() {
         row = BUTTONS
         aim(true)
@@ -580,7 +593,10 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
     }
 
-    /** ◀ ▶: presses add up, and it goes there when they stop: soon after one, later along the film. */
+    /**
+     * ◀ ▶: presses add up along the bar. It goes there with OK, Back stays where it is (Settings › On demand › OK to
+     * confirm a seek); without that, when they stop: soon after one, later along the film.
+     */
     private fun step(dir: Int, repeat: Int) {
         if (!live.started()) return
         if (!showing || lean) {
@@ -598,6 +614,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         runDir = dir
         if (target < 0) {
             from = live.position()
+            asks = VodCatalog.prefs(context).getBoolean("vodSeekOk", true)
             presses = if (live.loading()) 1 else 0      // still on its way there: these are more of the same
         }
         presses++
@@ -608,13 +625,15 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         // (held down the pictures only follow: a slide begun anew at each repeat would lag behind)
         if (strip.value > 0.5f) slide.value = (slide.value + moved).coerceIn(-1.5f, 1.5f)
         removeCallbacks(go)
-        postDelayed(go, if (presses < 2) SOON_MS else if (Math.abs(target - from) <= 60_000) NEAR_MS else LOOK_MS)
+        removeCallbacks(giveUp)
+        if (asks) postDelayed(giveUp, WAIT_MS)
+        else postDelayed(go, if (presses < 2) SOON_MS else if (Math.abs(target - from) <= 60_000) NEAR_MS else LOOK_MS)
         if (looking()) ask() else live.peeks()?.warm()
         invalidate()
     }
 
     /** Along the film, not one skip: the pictures and what the buttons do. */
-    private fun looking(): Boolean = target >= 0 && presses > 1
+    private fun looking(): Boolean = target >= 0 && (presses > 1 || asks)
 
     /** The time `i` pictures from the one it's at; -1: before its beginning or past its end. */
     private fun time(i: Int): Long {
@@ -626,7 +645,21 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         live.peeks()?.want(intArrayOf(0, runDir, -runDir, 2 * runDir, -2 * runDir).map { time(it) }.filter { it >= 0 })
     }
 
+    /** No OK came: as Back. Paused, it waits on. */
+    private val giveUp: Runnable = object : Runnable {
+        override fun run() {
+            if (target < 0) return
+            if (live.paused()) {
+                postDelayed(this, WAIT_MS)
+                return
+            }
+            stop()
+            hideBar()
+        }
+    }
+
     private val go = Runnable {
+        removeCallbacks(giveUp)
         val to = target
         target = -1
         presses = 0
@@ -969,7 +1002,8 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         hint.textAlign = Paint.Align.CENTER
         c.drawText(Ui.tr("Segure ◀ ▶ para ir mais rápido", "Hold ◀ ▶ to go faster"), width / 2f, y, hint)
         hint.textAlign = Paint.Align.RIGHT
-        c.drawText(Ui.tr("Voltar retorna a ", "Back returns to ") + LiveView.clock(from), LiveTheme.right() * k, y, hint)
+        // (Waiting for OK it plays on where it is: there's no going back to where that began.)
+        c.drawText(if (asks) Ui.tr("Voltar cancela", "Back cancels") else Ui.tr("Voltar retorna a ", "Back returns to ") + LiveView.clock(from), LiveTheme.right() * k, y, hint)
         hint.textAlign = Paint.Align.LEFT
     }
 

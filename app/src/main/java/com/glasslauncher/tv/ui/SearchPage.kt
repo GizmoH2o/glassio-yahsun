@@ -1,5 +1,6 @@
 package com.glasslauncher.tv.ui
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -528,11 +529,21 @@ internal fun PageColumn(s: Float, atTop: Boolean, top: Float, gap: Float = 0f, i
     val room = with(androidx.compose.ui.platform.LocalDensity.current) { (34 * s).dp.toPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides remember(room) { AppleRowScroll(room) }) {
         val side = if (inset) (EDGE * s).dp else 0.dp
-        Column((if (inset) Modifier.toEdges(s) else Modifier).fillMaxSize().verticalScroll(state).padding(start = side, end = side, top = (top * s).dp, bottom = (40 * s).dp), verticalArrangement = Arrangement.spacedBy((gap * s).dp)) {
+        Column((if (inset) Modifier.toEdges(s) else Modifier).fillMaxSize().softTop(state, s).verticalScroll(state).padding(start = side, end = side, top = (top * s).dp, bottom = (40 * s).dp), verticalArrangement = Arrangement.spacedBy((gap * s).dp)) {
             CompositionLocalProvider(LocalBringIntoViewSpec provides rows) { content() }
         }
     }
 }
+
+/** Scrolled, what's above fades out under the search box, not cut through a heading. */
+private fun Modifier.softTop(state: androidx.compose.foundation.ScrollState, s: Float): Modifier = this
+    .graphicsLayer { compositingStrategy = if (state.canScrollBackward) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        val h = 26 * s * density
+        if (state.canScrollBackward) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black), 0f, h),
+            size = size.copy(height = h), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }
 
 /** Nothing typed: what was searched lately, the moods, the chart, the genres. */
 @Composable

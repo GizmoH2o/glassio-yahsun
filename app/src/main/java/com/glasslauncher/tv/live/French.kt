@@ -8,6 +8,7 @@ internal object French {
             "Audio and subtitles" -> "Audio et sous-titres"
             "Ends at " -> "Fin à "
             "OK plays from here" -> "OK : lire à partir d'ici"
+            "Back cancels" -> "Retour annule"
             "Hold ◀ ▶ to go faster" -> "Maintenir ◀ ▶ pour aller plus vite"
             "Back returns to " -> "Retour : revenir à "
             "How they look" -> "Apparence"

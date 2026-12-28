@@ -30,7 +30,7 @@ internal object SettingsNest {
         "Tabs and Control Center" to listOf(Under("News tab", listOf("News source"))),
         "Sport page and tabs" to listOf(Under("Sport page", listOf("Sport tab"))),
         "On demand" to listOf(
-            Under("On demand from your provider", listOf("Save progress to Stremio and Nuvio", "Play the next episode", "Preload the next episode", "Preview pictures", "Stream badges",
+            Under("On demand from your provider", listOf("Save progress to Stremio and Nuvio", "Play the next episode", "Preload the next episode", "OK to confirm a seek", "Preview pictures", "Stream badges",
                 "Skip intros", "Skip recaps", "Skip outros", "Skip end credits", "Anime skip times")),
             Under("Play the next episode", listOf("Are you still watching?")),
         ),
