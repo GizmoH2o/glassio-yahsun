@@ -28,4 +28,11 @@ class LiveOpeningTest {
     fun nothingNeededIsNotADivisionByZero() {
         assertEquals(0.4f, LiveOpening.filled(true, true, false, -5, -5, 0), 0.001f)
     }
+
+    @Test
+    fun aShowComesInOnceTheKeysStop() {
+        assertEquals(50_000, LiveOpening.settles(true, 50_000, 0))           // picked from the list or by number: at once
+        assertEquals(50_700, LiveOpening.settles(true, 50_010, 50_000))      // channel up: another may follow
+        assertEquals(50_700, LiveOpening.settles(false, 50_000, 0))          // the same one asked for again: not for a blink
+    }
 }

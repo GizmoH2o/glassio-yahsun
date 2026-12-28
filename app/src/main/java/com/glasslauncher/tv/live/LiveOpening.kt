@@ -18,7 +18,10 @@ import org.json.JSONObject
 /**
  * Going into Live TV, until the first picture: what's on fills the screen, its own lettering filling up as the channel
  * comes in. The picture arrives under it, the lettering shrinks where it stands and goes. What was on the last channels
- * is kept (`keep`), so it's there at once, before the list and the guide are read. Changing channels doesn't bring it.
+ * is kept (`keep`), so it's there at once, before the list and the guide are read.
+ *
+ * Changing channels has a lighter one (`change`): going quickly from one to the next shows only their numbers and names
+ * over the last picture, dimmed; stopping on one brings its show, smaller, in place of the black.
  */
 internal class LiveOpening(view: LiveView) : LivePart(view) {
     /** A show as it stands here: from the guide, or kept from last time. */
@@ -45,6 +48,25 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     /** No list on this TV yet: what's being read is said. */
     private var first = false
 
+    /** A change of channel: the lighter one. */
+    private var light = false
+    /** Another channel than the one that was playing (not that one asked for again). */
+    private var fresh = false
+    /** Come to with channel up or down: those either side are shown, also back on the first one. */
+    private var flipped = false
+    /** The channel's show comes in from then on (uptime); until then its number and name. */
+    private var settleAt = 0L
+    /** The last channel up or down key (uptime). */
+    private var flipAt = 0L
+    /** How far its show is in, over what was there, and its words in place of the numbers and names. */
+    private var ground = 0f
+    private var worded = 0f
+    /** The show left behind while its picture was still coming; null: the video's last picture is there. */
+    private class Left(@JvmField val b: Bitmap?, @JvmField val g: Int)
+    private var left: Left? = null
+    /** The last channel whose picture came. */
+    private var came: Xtream.Channel? = null
+
     private var backOf = ""
     private var back: Bitmap? = null
     private var backIn = 0f
@@ -62,6 +84,8 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private var buttons: List<Button> = emptyList()
     private var focus = 0
     private var pressed = false
+    /** When its buttons went, the picture having come (uptime): a press meant for them does nothing else. */
+    private var goneAt = 0L
     /** TestHook's: "slow", "fail", "first" or "hold" kept on screen. */
     private var test = ""
 
@@ -76,6 +100,9 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     private var soft = Paint()
     private var says = Paint()
     private var label = Paint()
+    private var nameOn = Paint()
+    private var nameOff = Paint()
+    private var showOff = Paint()
 
     /** On screen, until the picture and its words have settled. */
     fun on(): Boolean = phase != OFF
@@ -104,8 +131,48 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
 
     /** Back in Live TV, on what was playing. */
     fun again() {
+        if (!LiveOptions.openingScreen(context)) came = null      // as set: nothing of this going in
         begin(-1, null, true)
         if (phase == LOADING && test != "first") aim(System.currentTimeMillis())
+    }
+
+    /** Whether a change of channel has its own screen. */
+    fun changes(): Boolean = LiveOptions.changeScreen(context)
+
+    /** A channel is on its way and this will show it: no card for it. */
+    fun takes(): Boolean = phase == LOADING || changes() && came != null && view.tuningNow()
+
+    /** Channel up or down: more of them may follow. */
+    fun flip() {
+        flipAt = SystemClock.uptimeMillis()
+        if (!changes()) end()
+    }
+
+    private fun change(ch: Xtream.Channel) {
+        val up = SystemClock.uptimeMillis()
+        val was = if (phase == LOADING && (!light || ground > 0.5f)) Left(back, OpeningLook.ground(tint)) else left
+        val names = if (phase == LOADING && light) worded else 0f
+        clear()
+        phase = LOADING
+        light = true
+        since = up
+        left = was
+        worded = names
+        fresh = ch.id != came?.id
+        flipped = up - flipAt < SETTLE_MS
+        settleAt = settles(fresh, up, flipAt)
+        if (settleAt <= up) worded = 1f
+        framedAt = if (view.tuningNow()) 0 else up      // its picture was quicker
+        if (view.overlay.visible()) view.overlay.hide()
+    }
+
+    /** What's on `p`'s channel, next to the one playing: on the TV before it's gone to. */
+    fun ahead(p: Xtream.Program, known: LiveTmdb.Info?) {
+        if (!changes()) return
+        val url = known?.backdrop?.ifEmpty { p.icon } ?: p.icon
+        if (url.isNotEmpty()) VodArt.ahead(context, url)
+        val logo = known?.logo ?: ""
+        if (logo.isNotEmpty()) LiveLogos.get(context, logo, null)
     }
 
     /** Something else has the screen (a menu, the guide, a PIN): gone at once. */
@@ -138,6 +205,12 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         focus = 0
         pressed = false
         test = ""
+        light = false
+        fresh = false
+        flipped = false
+        ground = 0f
+        worded = 0f
+        left = null
     }
 
     /** A channel starts: with the picture already here, or another one picked, it's a change of channel. */
@@ -148,18 +221,30 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
 
     /** The first picture is on screen: the words make way once it plays. */
     fun arrived() {
+        came = live.playing()
         if (phase == LOADING) framedAt = SystemClock.uptimeMillis()
     }
 
     private fun here() {
         phase = HERE
         hereAt = SystemClock.uptimeMillis()
+        if (buttons.isNotEmpty()) goneAt = hereAt
         buttons = emptyList()
     }
 
     /** For a check from the computer: that state kept up ("off": as it goes by itself). */
     fun test(state: String) {
         if (state == "off") return end()
+        val ch = live.playing()
+        if (state.startsWith("c-") && ch != null) {      // the same, changing channels; "c-flip": its number and name
+            end()
+            came = null
+            change(ch)
+            came = live.previous() ?: ch
+            test = state.substring(2)
+            settleAt = if (test == "flip") Long.MAX_VALUE else SystemClock.uptimeMillis()
+            return invalidate()
+        }
         if (state == "first") begin(-1, null, false) else again()
         test = state
         if (state == "arrive") {
@@ -175,7 +260,10 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         val ch = live.playing() ?: return
         if (ch !== on) {
             // Another channel than the one opening: ▲ ▼ or a number, which has its own quick way.
-            if (on != null && on!!.id != ch.id && SystemClock.uptimeMillis() - since > ADOPT_MS) return end()
+            if (on != null && on!!.id != ch.id && (light || flipAt >= since || SystemClock.uptimeMillis() - since > ADOPT_MS)) {
+                if (!changes()) return end()
+                change(ch)
+            }
             if (on == null) since = SystemClock.uptimeMillis()
             on = ch
             first = false
@@ -293,6 +381,10 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             if (!down) pressed = false
             return true
         }
+        if (phase == HERE && down && SystemClock.uptimeMillis() - goneAt < MISSED_MS && (ok || e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            if (ok) pressed = true
+            return true
+        }
         if (phase != LOADING || buttons.isEmpty()) return false
         if (ok) {
             if (!down) return false      // pressed before they came
@@ -324,9 +416,13 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             test = ""
             live.retryNow()
         })
-        if (live.catchup() == null) view.zapTarget(1)?.let { n ->
+        val before = came
+        if (light && fresh && before != null) out.add(Button("chevron_left", Ui.tr("Voltar para ", "Back to ") + view.numberAndName(before, " ")) {
+            if (!changes()) end()
+            view.tune(before)
+        }) else if (live.catchup() == null) view.zapTarget(1)?.let { n ->
             out.add(Button("chevron_right", Ui.tr("Próximo: ", "Next: ") + view.numberAndName(n, " ")) {
-                end()
+                if (!changes()) end()
                 live.play(n)
             })
         }
@@ -348,6 +444,9 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         soft = Ui.text(Ui.medium, 32 * k, DIM)
         says = Ui.text(Ui.regular, 28 * k, DIM)
         label = Ui.text(Ui.semibold, 28 * k, WHITE)
+        nameOn = Ui.text(Ui.semibold, 44 * k, WHITE)
+        nameOff = Ui.text(Ui.medium, 30 * k, DIM)
+        showOff = Ui.text(Ui.medium, 26 * k, DIM)
         look.restyle()
     }
 
@@ -358,6 +457,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
 
     /** Draws it in place of the black over the video; true while it moves. */
     fun draw(c: Canvas): Boolean {
+        if (phase == OFF && came != null && changes() && view.tuningNow() && !view.busyOver()) live.playing()?.let { change(it) }
         if (phase == OFF) return false
         val menu = view.menus.open()
         if (view.mode != LiveView.WATCH || view.busyOver() || menu && phase == HERE) {
@@ -372,8 +472,16 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         if (phase == LOADING && framedAt > 0 && test.isEmpty() && (!view.isBuffering() || up - framedAt > STILL_MS)) here()
         if (phase == OFF) return false
         size()
-        findBack()
         val still = Spring.still
+        val settled = !light || up >= settleAt
+        if (light) {
+            if (!settled) shown = 0f
+            if (settled && phase == LOADING) ground = if (still) 1f else minOf(1f, ground + dt / 0.35f)
+            if (settled || phase == HERE) worded = if (still) 1f else minOf(1f, worded + dt / 0.36f)
+            else worded = if (still) 0f else maxOf(0f, worded - dt / 0.15f)
+            if (ground >= 1f) left = null
+        }
+        if (settled || up - since > FETCH_MS) findBack()
         var cover = 1f
         var words = 1f
         var small = 0f
@@ -381,17 +489,67 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             val t = up - hereAt
             cover = if (still) 0f else 1f - LiveView.pageEase(t / OpeningLook.FADE_MS)
             small = if (still) 1f else LiveView.pageEase(t / OpeningLook.FADE_MS)
-            words = if (!LiveOptions.tuneCard(context)) cover else 1f - Ui.clamp((t - STAY_MS) / 350f)
+            words = if (!LiveOptions.tuneCard(context) || light && !fresh) cover else 1f - Ui.clamp((t - if (light) STAY_LIGHT_MS else STAY_MS) / 350f)
             if (words <= 0.004f && cover <= 0.004f) {
                 end()
                 return false
             }
         }
-        if (cover > 0.004f) LiveTheme.overVideo { drawGround(c, cover, dt) }
+        if (cover > 0.004f) LiveTheme.overVideo {
+            if (light && ground < 1f) drawLeft(c, cover)
+            if (!light) drawGround(c, cover, dt) else if (ground > 0.004f) drawGround(c, cover * ground, dt)
+        }
         if (menu) return true      // its words would show through it
         if (phase == HERE) look.under(c, words * (1f - cover), w.toFloat(), h.toFloat())
-        LiveTheme.overVideo { drawWords(c, words, small, dt, up) }
+        LiveTheme.overVideo {
+            // One after the other: they stand in the same place.
+            if (light && worded < 0.4f) drawNames(c, words * (1f - worded / 0.4f))
+            if (!light) drawWords(c, words, small, dt, up) else if (settled || phase == HERE) drawWords(c, words * Ui.clamp((worded - 0.4f) / 0.6f), small, dt, up)
+        }
         return true
+    }
+
+    /** What was there before the channel stopped on: the show left behind, or the video's last picture; dimmed. */
+    private fun drawLeft(c: Canvas, cover: Float) {
+        val was = left
+        if (was != null) {
+            val save = c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * cover))
+            c.drawColor(was.g)
+            if (was.b != null) look.picture(c, was.b, was.g, w.toFloat(), h.toFloat(), 1f, true)
+            c.restoreToCount(save)
+        }
+        c.drawColor((Math.round(158 * cover) shl 24) or 0x081013)
+        look.under(c, cover, w.toFloat(), h.toFloat())
+    }
+
+    /** The channel gone to and those either side, as ▲ ▼ on the remote's channel key go. */
+    private fun drawNames(c: Canvas, alpha: Float) {
+        val ch = on ?: return
+        if (alpha <= 0.004f) return
+        val save = if (alpha < 1f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * alpha)) else c.save()
+        val ts = Ui.grown()
+        val beside = (fresh || flipped) && !past
+        val gap = 66 * k * ts
+        val mid = (1080 - OpeningLook.FOOT) * k - (if (beside) gap else 0f) - 26 * k * ts
+        val above = if (beside) view.zapTarget(1) else null
+        val below = if (beside) view.zapTarget(-1) else null
+        val wide = maxOf(110 * k * ts, nameOn.measureText(if (ch.num > 0) ch.num.toString() else "") + 26 * k)
+        if (above != null && above.id != ch.id) drawName(c, above, mid - gap, wide, nameOff, showOff)
+        drawName(c, ch, mid, wide, nameOn, soft)
+        if (below != null && below.id != ch.id && below.id != above?.id) drawName(c, below, mid + gap, wide, nameOff, showOff)
+        c.restoreToCount(save)
+    }
+
+    private fun drawName(c: Canvas, ch: Xtream.Channel, mid: Float, wide: Float, big: Paint, more: Paint) {
+        val x = OpeningLook.X * k
+        val base = mid + Ui.halfCap(big)
+        if (ch.num > 0) c.drawText(ch.num.toString(), x, base, big)
+        val at = x + if (ch.num > 0) wide + 26 * k else 0f
+        val name = view.ellipsize(view.nameOf(ch), big, 900 * k)
+        c.drawText(name, at, base, big)
+        val on = if (past) show?.title ?: "" else view.nowTitle(ch)
+        val then = at + big.measureText(name) + 26 * k
+        if (on.isNotEmpty() && on != ch.name) c.drawText(view.ellipsize(on, more, w - x - then), then, base, more)
     }
 
     private fun drawGround(c: Canvas, cover: Float, dt: Float) {
@@ -404,7 +562,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         val b = back ?: match(now)
         if (b != null) {
             backIn = if (Spring.still) 1f else minOf(1f, backIn + dt / 0.45f)
-            look.picture(c, b, g, wide, high, backIn)
+            look.picture(c, b, g, wide, high, backIn, light)
         } else if (head != null && !(coming() && !show?.back.isNullOrEmpty())) bigLogo(c, g)
         else if (g != 0xFF000000.toInt() && tint == 0) {      // nothing known yet: a glow, so it isn't a blank screen
             shade.shader = RadialGradient(1500 * k, 260 * k, 1300 * k, GLOW, GLOW and 0x00FFFFFF, Shader.TileMode.CLAMP)
@@ -469,14 +627,14 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         var y = bottom - (lineH + (waitH - lineH) * wait)
         if (wait < 0.98f) alphaed(c, 1f - wait) { if (steps) drawSteps(c, x, bottom - lineH) else if (lineH > 0) drawLine(c, x, bottom - lineH / 2) }
         if (wait > 0.02f) alphaed(c, wait) { drawTrouble(c, x, bottom - waitH, headline(status), slow || failed) }
-        y -= 28 * k
+        y -= (if (light) 20 else 28) * k
 
         look.fill(if (phase == HERE) 1f else live.openingFilled(if (on == null) 0 else up - since), phase == HERE, dt)
-        val scale = (1f - 0.25f * wait) * (1f - (1f - OpeningLook.SMALL) * small)
+        val scale = if (light) LIGHT * (1f - (1f - LIGHT_SMALL) * small) else (1f - 0.25f * wait) * (1f - (1f - OpeningLook.SMALL) * small)
         val b = show?.logo?.ifEmpty { null }?.let { LiveLogos.get(context, it, Runnable { view.postInvalidate() }) }?.takeIf { it.width > 0 && it.height > 0 }
         logoIn = if (b == null) 0f else if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
         y = look.lettering(c, b, LiveLogos.isDark(b), logoIn, name(), coming() && !show?.logo.isNullOrEmpty(), x, y, scale, k)
-        y -= 30 * k
+        y -= (if (light) 22 else 30) * k
         head?.let { drawHead(c, it, x, y - 20 * k * ts) }
         c.restoreToCount(save)
     }
@@ -586,8 +744,21 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         /** A first picture that still doesn't play after this long is shown as it is. */
         private const val STILL_MS = 4000L
         private const val SLOW_MS = 12_000L
+        /** After channel up or down, this long without another one: it's the one you stopped on. */
+        private const val SETTLE_MS = 700L
+        /** Its picture is read a little before. */
+        private const val FETCH_MS = 250L
+        /** Pressed this soon after its buttons went, it was meant for them. */
+        private const val MISSED_MS = 900L
+        private const val STAY_LIGHT_MS = 2200L
+        /** The lettering's size changing channels, and what's left of it over the video. */
+        private const val LIGHT = 0.62f
+        private const val LIGHT_SMALL = 0.68f
         /** Another channel this soon is still the one being opened (a card on Home), not a change of channel. */
         private const val ADOPT_MS = 1500L
+
+        /** When the show of a channel tuned at `now` comes in: at once, or once no more channel keys (the last at `flip`) follow. Pure. */
+        fun settles(fresh: Boolean, now: Long, flip: Long): Long = if (!fresh) now + SETTLE_MS else maxOf(now, flip + SETTLE_MS)
 
         /** Which show is on at `now`, of `times` (each one's start and end); -1: none. Pure. */
         fun showAt(times: LongArray, now: Long): Int {

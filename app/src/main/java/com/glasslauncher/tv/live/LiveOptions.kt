@@ -463,6 +463,11 @@ internal object LiveOptions {
         return sp(c).getBoolean("openingScreen", true)
     }
 
+    /** Changing channels: what's on the new one, its name filling up until the picture comes (off: black, with its name). */
+    fun changeScreen(c: Context): Boolean {
+        return sp(c).getBoolean("changeScreen", true)
+    }
+
     @JvmStatic
     fun tuneCard(c: Context): Boolean {
         return sp(c).getBoolean("tuneCard", true)

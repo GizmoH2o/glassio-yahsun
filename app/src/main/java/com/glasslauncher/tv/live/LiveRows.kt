@@ -159,6 +159,7 @@ internal abstract class LiveRows {
             REWIND_INTO_ROW -> Ui.tr("Voltar até a reprise", "Rewind into catch-up")
             SMALL_PIC_ROW -> Ui.tr("Imagem menor ao lado do menu", "Smaller picture beside the menu")
             OPENING_ROW -> Ui.tr("Tela de abertura", "Loading screen")
+            CHANGE_ROW -> Ui.tr("Tela ao trocar de canal", "Loading screen between channels")
             TUNE_CARD_ROW -> Ui.tr("Cartão do canal ao sintonizar", "Channel card after tuning")
             PAST_BUTTONS_ROW -> Ui.tr("Os mesmos botões nas reprises", "Same buttons on past shows")
             SPEED_ROW -> Ui.tr("Alcançar o ao vivo mais rápido", "Catch up faster")
@@ -339,6 +340,7 @@ internal abstract class LiveRows {
             REWIND_INTO_ROW -> return onOff(LiveOptions.rewindInto(c))
             SMALL_PIC_ROW -> return onOff(LiveOptions.smallPicture(c))
             OPENING_ROW -> return onOff(LiveOptions.openingScreen(c))
+            CHANGE_ROW -> return onOff(LiveOptions.changeScreen(c))
             TUNE_CARD_ROW -> return onOff(LiveOptions.tuneCard(c))
             PAST_BUTTONS_ROW -> return onOff(LiveOptions.pastButtons(c))
             SPEED_ROW -> return speedName(LiveOptions.catchUpSpeed(c))
@@ -661,6 +663,7 @@ internal abstract class LiveRows {
         if (id == REWIND_INTO_ROW) return Ui.tr("No começo do que a TV guardou, ◀ de novo continua na reprise do provedor, nos canais que a têm.", "At the start of what the TV kept, ◀ again goes on into the provider's catch-up, on channels that have it.")
         if (id == SMALL_PIC_ROW) return Ui.tr("Com ••• aberto, a imagem inteira ao lado, em vez de atrás dele.", "With ••• open, the whole picture beside it instead of behind it.")
         if (id == OPENING_ROW) return Ui.tr("Ao entrar na TV ao vivo: o que está passando, com o nome se enchendo até a imagem chegar.", "Going into Live TV: what's on, its name filling up until the picture comes.")
+        if (id == CHANGE_ROW) return Ui.tr("Ao trocar de canal: o que está passando no novo, com o nome se enchendo até a imagem chegar.", "Changing channels: what's on the new one, its name filling up until the picture comes.")
         if (id == TUNE_CARD_ROW) return Ui.tr("No canto, por um instante, quando a imagem chega.", "In the corner, for a moment, once the picture comes.")
         if (id == PAST_BUTTONS_ROW) return Ui.tr("Canais e Mais também numa reprise, numa gravação e atrás do ao vivo.", "Channels and More on a past show, a recording and behind live too.")
         if (id == SPEED_ROW) return Ui.tr("Atrás do ao vivo, 1,25× até alcançá-lo. Não funciona com a reprodução em túnel nem com Dolby enviado direto.", "Behind live, 1.25× until you're on. Not with Tunneled playback, nor with Dolby sent straight out.")
@@ -989,6 +992,7 @@ internal abstract class LiveRows {
             REWIND_INTO_ROW -> LiveOptions.rewindInto(c)
             SMALL_PIC_ROW -> LiveOptions.smallPicture(c)
             OPENING_ROW -> LiveOptions.openingScreen(c)
+            CHANGE_ROW -> LiveOptions.changeScreen(c)
             TUNE_CARD_ROW -> LiveOptions.tuneCard(c)
             PAST_BUTTONS_ROW -> LiveOptions.pastButtons(c)
             HIDE_ALL_ROW -> LiveOptions.hideEverywhere(c)
@@ -1068,7 +1072,7 @@ internal abstract class LiveRows {
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == OPENING_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_BAR_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1136,6 +1140,7 @@ internal abstract class LiveRows {
             REWIND_INTO_ROW -> { LiveOptions.setFlagOption(c, "rewindInto", !LiveOptions.rewindInto(c)); announce(); return }
             SMALL_PIC_ROW -> { LiveOptions.setFlagOption(c, "smallPicture", !LiveOptions.smallPicture(c)); announce(); return }
             OPENING_ROW -> { LiveOptions.setFlagOption(c, "openingScreen", !LiveOptions.openingScreen(c)); announce(); return }
+            CHANGE_ROW -> { LiveOptions.setFlagOption(c, "changeScreen", !LiveOptions.changeScreen(c)); announce(); return }
             TUNE_CARD_ROW -> { LiveOptions.setFlagOption(c, "tuneCard", !LiveOptions.tuneCard(c)); announce(); return }
             PAST_BUTTONS_ROW -> { LiveOptions.setFlagOption(c, "pastButtons", !LiveOptions.pastButtons(c)); announce(); return }
             SPEED_ROW -> { LiveOptions.setCatchUpSpeed(c, (LiveOptions.catchUpSpeed(c) + dir + 3) % 3); announce(); return }
@@ -1433,7 +1438,7 @@ internal abstract class LiveRows {
                 LiveOptions.forget(c, "format", "buffer", "liveReserve", "growReserve", "rewindAny", "bridgeDrops", "frameRate", "passthrough", "audioLanguage", "tunneling", "merge")
                 on.playbackChanged()
                 on.relist()
-                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "infoPicture", "settingsTray", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "openingScreen", "tuneCard", "pastButtons")
+                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "infoPicture", "settingsTray", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "openingScreen", "changeScreen", "tuneCard", "pastButtons")
                 LiveOptions.forget(c, "multiOkFull", "multiFreeze", "catchupBar", "catchupNext", "homeOnStart", "ccSize", "ccColor", "ccStyle")
                 LiveOptions.setStartOnBoot(c, false)
                 LiveOptions.setStartOnWake(c, false)
@@ -1665,6 +1670,7 @@ internal abstract class LiveRows {
         internal const val JOIN_ROW = 295
         internal const val HIDDEN_CHANNELS_ROW = 296
         internal const val OPENING_ROW = 297
+        internal const val CHANGE_ROW = 298
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1739,7 +1745,7 @@ internal abstract class LiveRows {
         }
 
         internal val SECTION_ROWS: Array<IntArray> = arrayOf(
-            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
+            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, CHANGE_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_BAR_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, OPENING_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, FOLD_ROW, JOIN_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, HIDDEN_CHANNELS_ROW, ORDER_ROW,

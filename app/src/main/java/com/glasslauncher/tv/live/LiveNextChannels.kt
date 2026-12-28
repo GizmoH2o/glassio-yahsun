@@ -46,11 +46,13 @@ internal class LiveNextChannels(view: LiveView) : LivePart(view) {
         val p = list.firstOrNull { it.start <= now && it.end > now } ?: return
         val again = Runnable { arrivedPicture(p) }
         val known = LiveTmdb.of(context, p, again)
+        view.opening.ahead(p, known)
         if (LiveOptions.infoPicture(context)) LiveLogos.get(context, pictureOf(context, p, known, again), redraw)
     }
 
     private fun arrivedPicture(p: Xtream.Program) {
         view.post {
+            view.opening.ahead(p, LiveTmdb.known(context, p.title))
             if (LiveOptions.infoPicture(context)) LiveLogos.get(context, pictureOf(context, p, LiveTmdb.known(context, p.title), null), redraw)
         }
     }

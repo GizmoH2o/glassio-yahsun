@@ -45,8 +45,8 @@ internal class OpeningLook {
             else minOf(maxOf(full, 0.92f), full + dt * 0.01f)
     }
 
-    /** The picture filling the screen, what's over cut off evenly, and the shades into `g`. */
-    fun picture(c: Canvas, b: Bitmap, g: Int, w: Float, h: Float, alpha: Float) {
+    /** The picture filling the screen, what's over cut off evenly, and the shades into `g`; `light`: more of it left clear. */
+    fun picture(c: Canvas, b: Bitmap, g: Int, w: Float, h: Float, alpha: Float, light: Boolean = false) {
         val z = maxOf(w / b.width, h / b.height)
         to.set((w - b.width * z) / 2, (h - b.height * z) / 2, (w + b.width * z) / 2, (h + b.height * z) / 2)
         image.colorFilter = null
@@ -54,6 +54,13 @@ internal class OpeningLook {
         c.drawBitmap(b, null, to, image)
         val rgb = g and 0x00FFFFFF
         fun a(v: Float) = (Math.round(255 * v) shl 24) or rgb
+        if (light) {
+            shade.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(a(0.2f), a(0.24f), a(0.66f), a(0.94f)), floatArrayOf(0f, 0.38f, 0.74f, 1f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, h, shade)
+            shade.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(a(0.88f), a(0.66f), a(0f)), floatArrayOf(0f, 0.3f, 0.62f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, h, shade)
+            return
+        }
         shade.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(a(0.18f), a(0.2f), a(0.9f), a(1f)), floatArrayOf(0f, 0.34f, 0.82f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, shade)
         shade.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(a(0.82f), a(0.5f), a(0f)), floatArrayOf(0f, 0.38f, 0.72f), Shader.TileMode.CLAMP)

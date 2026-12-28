@@ -718,7 +718,8 @@ internal class LiveView(a: Live) : View(a) {
     fun showBanner(c: Xtream.Channel?) {
         val past = live.catchup()
         LiveSpeech.say(this, LiveSpeech.join(spoken(c), if (past == null) "" else past.title))
-        if (opening.on()) {       // the channel and what's on are on it already
+        if (opening.on() || opening.takes()) {       // the channel and what's on are on it already
+            if (mode == WATCH && overlay.visible()) overlay.hide()
             menus.channelChanged()
             invalidate()
             return
@@ -1971,7 +1972,7 @@ internal class LiveView(a: Live) : View(a) {
     /** The next (or previous) channel in the category it was picked from, going round at the ends. */
     private fun zap(dir: Int) {
         val to = zapTarget(dir) ?: return
-        opening.end()
+        opening.flip()
         live.play(to)
     }
 
