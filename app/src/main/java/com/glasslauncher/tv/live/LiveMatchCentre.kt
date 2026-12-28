@@ -10,7 +10,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * A football match's Match Centre: score, timeline, stats, lineups and table, from ESPN's public match summary (the
+ * A football match's details: score, story, stats, teams and table, from ESPN's public match summary (the
  * scoreboard's event id is all it needs). Pure parsing, so it's tested on the computer; [load] reads it.
  */
 internal object LiveMatchCentre {
@@ -33,6 +33,10 @@ internal object LiveMatchCentre {
         @JvmField var number: String = ""
         @JvmField var name: String = ""
         @JvmField var position: String = ""
+        /** What goes under the shirt: the surname, or all of a one-name player's. */
+        @JvmField var short: String = ""
+        /** Its place in the formation, 1 (the goalkeeper) to 11; 0 not known. */
+        @JvmField var place = 0
     }
 
     class Lineup {
@@ -45,6 +49,16 @@ internal object LiveMatchCentre {
         @JvmField var who: String = ""
         @JvmField var kind = 0
         @JvmField var home = false
+        /** A goal's scorer in short, for under the score. */
+        @JvmField var last: String = ""
+        @JvmField var ownGoal = false
+        /** The minute and the stoppage time in it ("45'+2'" is 45 and 2); -1 when it isn't known. */
+        @JvmField var base = -1
+        @JvmField var extra = 0
+        /** When it was, by the clock on the wall; 0 not known. */
+        @JvmField var at = 0L
+        /** The score after a goal ("2 – 1"), "" when the goals don't add up to the match's. */
+        @JvmField var score: String = ""
     }
 
     class Row {
@@ -57,6 +71,7 @@ internal object LiveMatchCentre {
         @JvmField var difference: String = ""
         @JvmField var points: String = ""
         @JvmField var mine = false
+        @JvmField var logo: String = ""
     }
 
     class Data {
@@ -69,6 +84,14 @@ internal object LiveMatchCentre {
         @JvmField var league: String = ""
         @JvmField var homeScore = 0
         @JvmField var awayScore = 0
+        /** The names in short ("Man United"), the crests, the colours told apart, the kick-off. */
+        @JvmField var homeShort: String = ""
+        @JvmField var awayShort: String = ""
+        @JvmField var homeLogo: String = ""
+        @JvmField var awayLogo: String = ""
+        @JvmField var homeColor = 0
+        @JvmField var awayColor = 0
+        @JvmField var start = 0L
         @JvmField val stats: MutableList<Stat> = ArrayList()
         @JvmField val homeLine = Lineup()
         @JvmField val awayLine = Lineup()
@@ -91,6 +114,9 @@ internal object LiveMatchCentre {
         val comp = if (header == null) null else first(header.optJSONArray("competitions"))
         if (header != null && header.optJSONObject("league") != null) d.league = header.optJSONObject("league")!!.optString("name")
         if (comp != null) {
+            d.start = LiveScores.`when`(comp.optString("date"))
+            var homeAlt = 0
+            var awayAlt = 0
             val status = comp.optJSONObject("status")
             val type = status?.optJSONObject("type")
             if (type != null) {
@@ -105,20 +131,35 @@ internal object LiveMatchCentre {
                 i++
                 if (team == null) continue
                 val score = number(t!!.optString("score"))
+                val logo = team.optString("logo").ifEmpty { first(team.optJSONArray("logos"))?.optString("href") ?: "" }
+                val color = LiveMatchCards.colour(team.optString("color"))
+                val alt = LiveMatchCards.colour(team.optString("alternateColor"))
                 if ("home" == t.optString("homeAway")) {
                     d.home = team.optString("abbreviation")
                     d.homeName = team.optString("displayName")
                     d.homeScore = score
+                    d.homeShort = team.optString("shortDisplayName", d.homeName)
+                    d.homeLogo = logo
+                    d.homeColor = color
+                    homeAlt = alt
                 } else {
                     d.away = team.optString("abbreviation")
                     d.awayName = team.optString("displayName")
                     d.awayScore = score
+                    d.awayShort = team.optString("shortDisplayName", d.awayName)
+                    d.awayLogo = logo
+                    d.awayColor = color
+                    awayAlt = alt
                 }
             }
+            val two = LiveMatchCards.distinct(d.homeColor, homeAlt, d.awayColor, awayAlt)
+            d.homeColor = two[0]
+            d.awayColor = two[1]
         }
         stats(page.optJSONObject("boxscore"), d)
         lineups(page.optJSONArray("rosters"), d)
         events(page.optJSONArray("keyEvents"), d)
+        scores(d)
         table(page.optJSONObject("standings"), d)
         return d
     }
@@ -215,6 +256,8 @@ internal object LiveMatchCentre {
                 out.number = p.optString("jersey")
                 out.name = if (who == null) "" else who.optString("displayName")
                 out.position = if (where == null) "" else where.optString("abbreviation")
+                out.short = if (who == null) "" else who.optString("lastName").ifEmpty { out.name }
+                out.place = number(p.optString("formationPlace"))
                 line.starters.add(out)
             }
         }
@@ -225,13 +268,16 @@ internal object LiveMatchCentre {
         while (list != null && i < list.length()) {
             val e = list.optJSONObject(i)
             i++
-            if (e == null) continue
+            if (e == null || e.optBoolean("shootout")) continue
             val type = e.optJSONObject("type")
             val clock = e.optJSONObject("clock")
             val team = e.optJSONObject("team")
             val text = if (type == null) "" else type.optString("text").lowercase()
             val kind: Int
-            if (e.optBoolean("scoringPlay") || text.startsWith("goal") || text.startsWith("penalty - scored") || text.startsWith("own goal")) kind = GOAL
+            // (ESPN's own flag when it has one: a "Goal Disallowed" isn't one.)
+            val goal = if (e.has("scoringPlay")) e.optBoolean("scoringPlay")
+                else (text.startsWith("goal") || text.startsWith("penalty - scored") || text.startsWith("own goal")) && !text.contains("disallow")
+            if (goal) kind = GOAL
             else if (text.contains("yellow")) kind = YELLOW
             else if (text.contains("red card")) kind = RED
             else if (text.startsWith("substitution")) kind = CHANGE
@@ -243,9 +289,122 @@ internal object LiveMatchCentre {
             val people = e.optJSONArray("participants")
             val one = person(people, 0)
             val two = person(people, 1)
-            out.who = if (kind == CHANGE && !two.isEmpty()) "$one ↔ $two" else one
+            out.who = if (kind == CHANGE && !two.isEmpty()) one + Ui.tr(" no lugar de ", " for ") + two else one
+            out.ownGoal = kind == GOAL && (e.optBoolean("ownGoal") || text.startsWith("own goal"))
+            val whoPlays = people?.optJSONObject(0)?.optJSONObject("athlete")
+            out.last = whoPlays?.optString("lastName")?.ifEmpty { null } ?: surname(one)
+            LiveMoments.clock(out.minute)?.let { out.base = it[0]; out.extra = it[1] }
+            out.at = LiveScores.`when`(e.optString("wallclock"))
             d.events.add(out)
         }
+    }
+
+    /** The last word of a name, or all of a one-word one. Pure. */
+    @JvmStatic
+    fun surname(name: String): String {
+        val words = name.jtrim().jsplit(" ")
+        return words[words.size - 1]
+    }
+
+    /** Each goal's score as it stood, only when they add up to the match's (a goal missing would make them all wrong). */
+    private fun scores(d: Data) {
+        val goals = d.events.filter { it.kind == GOAL }
+        if (goals.count { it.home } != d.homeScore || goals.size - goals.count { it.home } != d.awayScore) return
+        var home = 0
+        var away = 0
+        for (g in goals) {
+            if (g.home) home++ else away++
+            g.score = "$home – $away"
+        }
+    }
+
+    /** A line of the story: an event, or half-time (`event` null) with the score then ("" not known). */
+    class Line(@JvmField val event: Event?, @JvmField val score: String)
+
+    /** The story, the latest first, half-time between its halves once the second has something in it or it's over. Pure. */
+    @JvmStatic
+    fun story(d: Data): List<Line> {
+        val out = ArrayList<Line>()
+        var home = 0
+        var away = 0
+        var halved = false
+        val sums = d.events.none { it.kind == GOAL && it.score.isEmpty() }
+        for (e in d.events) {
+            if (!halved && e.base > 45) {
+                out.add(Line(null, if (sums) "$home – $away" else ""))
+                halved = true
+            }
+            if (e.kind == GOAL) if (e.home) home++ else away++
+            out.add(Line(e, e.score))
+        }
+        out.reverse()
+        return out
+    }
+
+    /** A side's scorers for under its name: "Brandt 12, 84, Osei 63". Pure. */
+    @JvmStatic
+    fun scorers(d: Data, home: Boolean): String {
+        val by = LinkedHashMap<String, MutableList<String>>()
+        for (e in d.events) {
+            if (e.kind != GOAL || e.home != home || e.last.isEmpty()) continue
+            by.getOrPut(e.last + (if (e.ownGoal) " (OG)" else "")) { ArrayList() }.add(e.minute.replace("'", ""))
+        }
+        return by.entries.joinToString(", ") { it.key + " " + it.value.joinToString(", ") }
+    }
+
+    private val DIGITS = Regex("\\d+")
+
+    /** How far up the pitch a position is, from ESPN's letters ("CD-L", "AM", "F"). */
+    private fun depth(p: Player): Float {
+        val s = p.position.substringBefore('-')
+        return when {
+            p.place == 1 || s == "G" || s == "GK" -> 0f
+            s == "SW" || s == "CD" || s == "CB" -> 1f
+            s == "LB" || s == "RB" || s == "D" -> 1.2f
+            s == "LWB" || s == "RWB" || s == "WB" -> 1.4f
+            s == "DM" -> 2f
+            s == "AM" -> 4f
+            s.endsWith("M") -> 3f
+            s == "CF" || s == "LF" || s == "RF" || s == "LW" || s == "RW" || s == "SS" -> 5f
+            s == "F" || s == "ST" || s == "S" -> 5.5f
+            else -> 3f
+        }
+    }
+
+    /** How far to the left of the pitch it is, as its own side attacks: 0 the left touchline, 4 the right. */
+    private fun side(p: Player): Int {
+        val s = p.position.substringBefore('-')
+        return when {
+            s.length > 1 && s.startsWith("L") -> 0
+            p.position.endsWith("-L") -> 1
+            p.position.endsWith("-R") -> 3
+            s.length > 1 && s.startsWith("R") -> 4
+            else -> 2
+        }
+    }
+
+    /**
+     * A side's eleven in its rows, the goalkeeper first, each from its left to its right as it attacks: by its formation
+     * ("4-3-3"), or by position when that doesn't add up to the players there are. Pure.
+     */
+    @JvmStatic
+    fun rows(line: Lineup): List<List<Player>> {
+        if (line.starters.isEmpty()) return emptyList()
+        val all = line.starters.sortedBy { depth(it) }
+        val counts = DIGITS.findAll(line.formation).map { it.value.toInt() }.toList()
+        val out = ArrayList<List<Player>>()
+        if (counts.size in 2..5 && counts.all { it in 1..6 } && counts.sum() == all.size - 1) {
+            out.add(all.subList(0, 1))
+            var at = 1
+            for (n in counts) {
+                out.add(all.subList(at, at + n).sortedBy { side(it) })
+                at += n
+            }
+            return out
+        }
+        for (row in all.groupBy { if (depth(it) == 0f) 0 else if (depth(it) < 2f) 1 else if (depth(it) < 5f) 2 else 3 }.values)
+            for (part in row.sortedBy { side(it) }.chunked(5)) out.add(part)
+        return out
     }
 
     private fun person(people: JSONArray?, i: Int): String {
@@ -255,9 +414,17 @@ internal object LiveMatchCentre {
     }
 
     private fun table(standings: JSONObject?, d: Data) {
-        val group = if (standings == null) null else first(standings.optJSONArray("groups"))
-        val inner = group?.optJSONObject("standings")
-        val entries = inner?.optJSONArray("entries")
+        // The group either side is in (a cup has several), else the first.
+        val groups = standings?.optJSONArray("groups")
+        var entries: JSONArray? = null
+        for (g in 0 until (groups?.length() ?: 0)) {
+            val list = groups!!.optJSONObject(g)?.optJSONObject("standings")?.optJSONArray("entries") ?: continue
+            if (entries == null) entries = list
+            if ((0 until list.length()).any { val t = list.optJSONObject(it)?.optString("team"); t == d.homeName || t == d.awayName }) {
+                entries = list
+                break
+            }
+        }
         var i = 0
         while (entries != null && i < entries.length()) {
             val e = entries.optJSONObject(i)
@@ -281,19 +448,27 @@ internal object LiveMatchCentre {
             r.difference = get(stats, "pointDifferential")
             r.points = get(stats, "points")
             r.mine = r.team == d.homeName || r.team == d.awayName
+            val logos = e.opt("logo")
+            val id = e.optString("id")
+            r.logo = (logos as? String) ?: first(logos as? JSONArray ?: e.optJSONArray("logos"))?.optString("href")
+                ?: if (id.matches(DIGITS)) "https://a.espncdn.com/i/teamlogos/soccer/500/$id.png" else ""
             d.table.add(r)
         }
     }
 
     private fun get(stats: Map<String, String>, name: String): String = stats[name] ?: ""
 
-    /** The sections there's something to show in. Pure. */
+    /** Where a side is in the table ("" when it isn't in it). Pure. */
+    @JvmStatic
+    fun rank(d: Data, home: Boolean): String = d.table.firstOrNull { it.team == (if (home) d.homeName else d.awayName) }?.rank ?: ""
+
+    /** The sections there's something to show in: before kick-off, only the teams and the table. Pure. */
     @JvmStatic
     fun sections(d: Data): IntArray {
         val all = IntArray(4)
         var n = 0
-        if (!d.events.isEmpty()) all[n++] = TIMELINE
-        if (!d.stats.isEmpty()) all[n++] = STATS
+        if (d.state != "pre" && !d.events.isEmpty()) all[n++] = TIMELINE
+        if (d.state != "pre" && !d.stats.isEmpty()) all[n++] = STATS
         if (!d.homeLine.starters.isEmpty() || !d.awayLine.starters.isEmpty()) all[n++] = LINEUPS
         if (!d.table.isEmpty()) all[n++] = TABLE
         return all.copyOf(n)

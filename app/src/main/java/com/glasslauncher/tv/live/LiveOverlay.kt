@@ -199,7 +199,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return Arrays.copyOf(row, n)
         }
 
-        /** A past show's tabs: the skips first, Back to live at the far right; `centre`: a match Match Centre can read. Pure. */
+        /** A past show's tabs: the skips first, Back to live at the far right; `centre`: a match with details to read. Pure. */
         @JvmStatic
         fun tabs(moments: Boolean, centre: Boolean): IntArray {
             val row = IntArray(6)
@@ -563,8 +563,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** Back: an open card or the rail closes, back to the tabs; else it all goes. */
     fun back() {
         lastKey = SystemClock.uptimeMillis()
-        if (moments.open()) moments.close()
-        else if (centre.open()) centre.close()
+        if (centre.open()) centre.close()        // (over Moments, when it came from there)
+        else if (moments.open()) moments.close()
         else if (rail.open()) rail.close()
         else hide()
         view.invalidate()
@@ -590,6 +590,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val hold = if (brief) BRIEF_MS else if (peek != null && peekAhead > 0) PEEK_LATER_MS else LiveOptions.playerStays(live) * 1000L
         val paused = !brief && (live.catchup() != null || live.shifted()) && live.paused()
         if (showing && SystemClock.uptimeMillis() - lastKey > hold && !paused && !view.menus.beside() && !moments.open() && !centre.open() && !rail.open()) hide()
+        live.setMatch(if (centre.open() && view.watching()) LivePlayerMatch.window() else null)
         live.setSmall(view.menus.beside() && LiveOptions.smallPicture(live))
         if (brief && showing && view.tuningNow()) {     // its name is in the middle meanwhile
             if (LiveOptions.tuneCard(live)) lastKey = SystemClock.uptimeMillis()
@@ -809,18 +810,14 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (showing) view.postInvalidateDelayed(1000 - now % 1000)
             return false
         }
-        if (centre.open()) {        // the top of the picture stays clear
-            shade(c, bottomShade, 0f, 240 * k, w.toFloat(), h.toFloat())
-            centre.draw(c)
+        if (centre.open() && centre.whole()) {        // a page of its own (drawPage), over all of this
             c.restoreToCount(save)
             if (showing) view.postInvalidateDelayed(1000 - now % 1000)
             return false
         }
         if (moments.open()) {       // the picture stays clear above them
             shade(c, bottomShade, 0f, 480 * k, w.toFloat(), h.toFloat())
-            val length = if (past != null) live.length() else if (onNow != null) onNow.end - onNow.start else 0L
-            val at = if (past != null) live.position() else if (onNow != null) now - onNow.start - (if (behind) live.behind() else 0L) else 0L
-            moments.draw(c, if (length > 0) Ui.clamp(at / length.toFloat()) else 0f, length)
+            moments.draw(c)
             c.restoreToCount(save)
             if (showing) view.postInvalidateDelayed(1000 - now % 1000)
             return false
@@ -1745,8 +1742,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     fun key(code: Int): Boolean {
         lastKey = SystemClock.uptimeMillis()
         if (!armed()) return false     // shown by itself: the keys do what they do while watching
-        if (moments.open()) return moments.key(code)
         if (centre.open()) return centre.key(code)
+        if (moments.open()) return moments.key(code)
         if (rail.open()) {
             if (!joined() || code != KeyEvent.KEYCODE_DPAD_UP || !rail.top()) return rail.key(code)
             rail.close()        // from its first group, up to the progress line
@@ -1931,23 +1928,34 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         view.invalidate()
     }
 
-    /** Moments: asked for first when they'd spoil the match, then each goal and red card; OK goes to it. */
-    private fun openMoments() {
+    /** Whether what's on can go to a moment of its show: a past show, or a channel with catch-up. */
+    private fun goesBack(): Boolean = live.catchup() != null || live.playing() != null && live.playing()!!.archive > 0
+
+    /** How far into show `p` the picture is. */
+    private fun placeIn(p: Xtream.Program): Long =
+        if (live.catchup() != null) live.position()
+        else System.currentTimeMillis() - p.start - (if (live.shifted()) live.behind() else 0L)
+
+    /** Moments: each goal and red card, only those already watched while the rest would spoil the match; OK goes to it. */
+    private fun openMoments(guarded: Boolean = false) {
         val p = view.playingShow()
         val m = match
         if (m == null || p == null) return
-        val past = live.catchup() != null
-        val canGo = past || live.playing() != null && live.playing()!!.archive > 0
-        moments.show(m, matchHidden(p, past), Runnable {
-            revealed = showKey(p)
-            moments.unlock()
-        }, if (canGo) LongConsumer { at ->
-            hide()
-            view.goToMoment(p, Math.max(0L, at - 60_000))
-        } else null)
+        val back = goesBack()
+        moments.show(m, if (m.homeName.isEmpty() || m.awayName.isEmpty()) p.title else m.homeName + " v " + m.awayName,
+            guarded || matchHidden(p, live.catchup() != null), { placeIn(p) }, Runnable {
+                revealed = showKey(p)
+                moments.unlock()
+            }, if (back) LongConsumer { at ->
+                hide()
+                view.goToMoment(p, Math.max(0L, at - 60_000))
+            } else null, if (back) Runnable {
+                hide()
+                view.highlights.start(m, p)
+            } else null, if (!m.event.isEmpty() && LiveOptions.matchCentre(live)) Runnable { openCentre() } else null)
     }
 
-    /** Match Centre: asked for first when it would spoil the match, as Moments is. */
+    /** The match's details: asked for first when they'd spoil it. OK in its story plays from there. */
     private fun openCentre() {
         val p = view.playingShow()
         val m = match
@@ -1955,13 +1963,28 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         centre.show(m.event, matchHidden(p, live.catchup() != null), Runnable {
             revealed = showKey(p)
             centre.unlock()
-        })
+            if (moments.open()) moments.unlock()
+        }, if (goesBack()) LongConsumer { at ->
+            val to = at - p.start + LiveOptions.momentsShift(live) * 1000L - 60_000
+            if (at < p.end) {
+                hide()
+                view.goToMoment(p, Math.max(0L, to))
+            }
+        } else null)
     }
 
-    /** Match Centre on one real match by ESPN's event id, for looking at it on the TV (the test broadcast's). */
+    /** The match's page, over everything else of the player's, in the look's own colours; it fades out as it closes. */
+    fun drawPage(c: Canvas) {
+        if (centre.drawn() && view.watching()) centre.draw(c)
+    }
+
+    /** The match's page is open: the picture is in its window. */
+    fun paged(): Boolean = centre.open()
+
+    /** The match's details for one real match by ESPN's event id, for looking at it on the TV (the test broadcast's). */
     fun testCentre(event: String?, locked: Boolean) {
         show(true)
-        centre.show(event, locked, Runnable { centre.unlock() })
+        centre.show(event, locked, Runnable { centre.unlock() }, null)
     }
 
     /** A stand-in match, for looking at Moments on the TV without one on (the test broadcast's). */
@@ -1971,6 +1994,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         testMatch = if (count > 0) LiveMoments.sample(count, length) else null
         match = testMatch
         show(true)
-        if (testMatch != null) moments.show(testMatch!!, locked, Runnable { moments.unlock() }, null)
+        if (testMatch != null) openMoments(locked)
     }
 }

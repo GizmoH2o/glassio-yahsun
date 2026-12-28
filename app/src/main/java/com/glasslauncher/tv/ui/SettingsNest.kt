@@ -50,7 +50,7 @@ internal object SettingsNest {
         "Recordings" to listOf(under(LiveRows.BREAKS_ROW, LiveRows.BREAKS_AUTO_ROW)),
         "Live TV design" to listOf(under(LiveRows.COMMUNITY_ON_ROW, LiveRows.COMMUNITY_ROW)),
         "Alerts and scores" to listOf(Under("Quiet hours", listOf("Quiet from", "Quiet until")), under(LiveRows.SCORES_ROW, LiveRows.GOALS_ROW, LiveRows.CLOSE_GAMES_ROW, LiveRows.MATCH_NEWS_ROW, LiveRows.RED_CARD_ROW,
-            LiveRows.MATCH_CENTRE_ROW, LiveRows.MOMENTS_TIMING_ROW)),
+            LiveRows.MATCH_CENTRE_ROW, LiveRows.MOMENTS_TIMING_ROW, LiveRows.MOMENT_LENGTH_ROW)),
         "Locked channels and shows" to listOf(under(LiveRows.AGE_ROW, LiveRows.UNRATED_ROW, hides = false)),
     )
 

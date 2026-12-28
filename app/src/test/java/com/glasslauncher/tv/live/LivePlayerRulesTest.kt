@@ -1,6 +1,7 @@
 package com.glasslauncher.tv.live
 
 import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -84,6 +85,10 @@ class LivePlayerRulesTest {
         assertEquals(LiveMoments.RED, m.moments[1].kind)
         assertEquals("RMA", m.moments[1].who)
         assertEquals("RMA 1–1", m.moments[2].who)
+        assertTrue(m.moments[0].home)
+        assertFalse(m.moments[1].home)
+        assertEquals("A. Koita", m.moments[0].player)
+        assertEquals(1, m.moments[2].awayScore)
     }
 
     @Test fun `a match without events has no moments`() {
@@ -144,17 +149,67 @@ class LivePlayerRulesTest {
         assertEquals(0, LiveRail.window(2, 3, 5, 0))
     }
 
-    // Moments: a row of tiles, the focus stops at either end.
+    // Moments: the match on one line, the focus stops at either end.
 
-    @Test fun `the moments' focus moves along the tiles and stops at the ends`() {
+    @Test fun `the moments' focus moves along the line and stops at the ends`() {
         assertEquals(1, LivePlayerMoments.step(0, 1, 5))
         assertEquals(0, LivePlayerMoments.step(0, -1, 5))
         assertEquals(4, LivePlayerMoments.step(4, 1, 5))
     }
 
-    @Test fun `more moments than tiles slide along with the focus`() {
-        assertEquals(0, LiveRail.window(4, 8, LivePlayerMoments.TILES, 0))
-        assertEquals(1, LiveRail.window(5, 8, LivePlayerMoments.TILES, 0))
+    private fun moment(minute: Int, extra: Int = 0, at: Long = 0) = LiveMoments.Moment().apply { base = minute; this.extra = extra; this.at = at }
+
+    @Test fun `Moments opens on the last one gone by`() {
+        val list = listOf(moment(12, at = 100), moment(40, at = 200), moment(70, at = 300))
+        assertEquals(0, LivePlayerMoments.opensOn(list, 50))
+        assertEquals(1, LivePlayerMoments.opensOn(list, 250))
+        assertEquals(2, LivePlayerMoments.opensOn(list, 900))
+        assertEquals(0, LivePlayerMoments.opensOn(emptyList(), 900))
+    }
+
+    @Test fun `stoppage time stays in its half on the match's line`() {
+        assertEquals(1f / 3, LiveMoments.along(15, 0, 90), 0.001f)
+        assertEquals(1f, LiveMoments.along(45, 4, 90), 0.001f)
+        assertEquals(1f + 1f / 45, LiveMoments.along(46, 0, 90), 0.001f)
+        assertEquals(2f, LiveMoments.along(90, 6, 90), 0.001f)
+        assertEquals(1f + 60f / 75, LiveMoments.along(105, 0, 120), 0.001f)
+    }
+
+    @Test fun `the line is lit as far as the picture is, half-time standing still`() {
+        val m = LiveMoments.Match().apply { kickOff = 5 * 60_000L; secondHalf = 67 * 60_000L }
+        assertEquals(0f, LiveMoments.reached(m, 0), 0.001f)
+        assertEquals(1f / 3, LiveMoments.reached(m, 20 * 60_000L), 0.001f)
+        assertEquals(1f, LiveMoments.reached(m, 60 * 60_000L), 0.001f)
+        assertEquals(1.5f, LiveMoments.reached(m, (67 * 60 + 22 * 60 + 30) * 1000L), 0.001f)
+        assertEquals(2f, LiveMoments.reached(m, 200 * 60_000L), 0.001f)
+    }
+
+    @Test fun `marks too close move apart, both ways, and stay on the line`() {
+        assertArrayEquals(floatArrayOf(100f, 500f), LiveMoments.spread(floatArrayOf(100f, 500f), 80f, 0f, 1000f), 0.01f)
+        assertArrayEquals(floatArrayOf(460f, 540f), LiveMoments.spread(floatArrayOf(500f, 500f), 80f, 0f, 1000f), 0.01f)
+        assertArrayEquals(floatArrayOf(840f, 920f, 1000f), LiveMoments.spread(floatArrayOf(1000f, 1000f, 1000f), 80f, 0f, 1000f), 0.01f)
+        val many = LiveMoments.spread(FloatArray(20) { 0f }, 80f, 0f, 1000f)
+        assertEquals(0f, many.first(), 0.01f)
+        assertEquals(1000f, many.last(), 0.01f)
+        for (n in 1 until many.size) assertTrue(many[n] > many[n - 1])
+    }
+
+    @Test fun `only what's been watched shows while the rest would spoil it`() {
+        val m = LiveMoments.Match().apply { moments.addAll(listOf(moment(12, at = 600_000), moment(50, at = 3_600_000))) }
+        assertEquals(0, LiveMoments.seen(m, 620_000).size)
+        assertEquals(1, LiveMoments.seen(m, 660_000).size)
+        assertEquals(2, LiveMoments.seen(m, 9_000_000).size)
+    }
+
+    // Play all moments.
+
+    @Test fun `each moment plays a little before and a little after`() {
+        assertArrayEquals(longArrayOf(550_500, 640_500), LiveHighlights.clip(600_000, 90_000))
+        assertEquals(0L, LiveHighlights.clip(10_000, 90_000)[0])
+        assertEquals(LiveHighlights.PLAYING, LiveHighlights.after(500_000, 550_500, 640_500))      // it starts on its minute
+        assertEquals(LiveHighlights.DONE, LiveHighlights.after(641_000, 550_500, 640_500))
+        assertEquals(LiveHighlights.GONE, LiveHighlights.after(900_000, 550_500, 640_500))
+        assertEquals(LiveHighlights.GONE, LiveHighlights.after(100_000, 550_500, 640_500))
     }
 
     // The row of tabs: live, and its own for a past show.

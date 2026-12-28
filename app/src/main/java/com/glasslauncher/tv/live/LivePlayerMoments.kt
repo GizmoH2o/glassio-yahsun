@@ -3,79 +3,86 @@ package com.glasslauncher.tv.live
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.text.TextPaint
-import android.text.TextUtils
 import android.view.KeyEvent
 import java.util.function.LongConsumer
+import java.util.function.LongSupplier
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The player's Moments: across the bottom of the picture, the show's bar with a mark at each goal and red card, and a
- * row of tiles under it; ◀ ▶ move, OK goes to that moment, Back closes. While they'd spoil the match there are no marks,
- * only a card that asks first. The design's colors, corners and focus.
+ * The player's Moments: across the bottom of the picture the match on one line, kick-off to full-time, a crest at each
+ * goal and red card, and a card over the one in focus. ◀ ▶ move, OK plays from it, ▼ the buttons (Play all, Match
+ * details), Back closes. While they'd spoil the match, only those already watched show, till Show all moments. The
+ * design's colors, corners and focus.
  */
 internal class LivePlayerMoments(private val view: LiveView) {
     private val slide = Spring.enter()
-    private val grow = Spring.select(1f)
+    private val cardX = Spring.select()
     private val r = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val lift = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val fit = TextPaint()
     private lateinit var heading: Paint
-    private lateinit var hint: Paint
-    private lateinit var minute: Paint
+    private lateinit var small: Paint
     private lateinit var kind: Paint
     private lateinit var who: Paint
-    private lateinit var ask: Paint
-    private lateinit var say: Paint
+    private lateinit var score: Paint
     private lateinit var button: Paint
     private var k = 1f
     private var open = false
     private var locked = false
     private var match: LiveMoments.Match? = null
+    private var title = ""
     private var reveal: Runnable? = null
     private var go: LongConsumer? = null
+    private var all: Runnable? = null
+    private var details: Runnable? = null
+    private var at: LongSupplier = LongSupplier { 0L }
     private var focus = 0
-    private var first = 0
+    /** On the buttons under the line, and which. */
+    private var below = false
+    private var pressed = 0
+    private val redraw = Runnable { view.postInvalidate() }
 
     fun size(scale: Float) {
         k = scale
-        heading = Ui.text(Ui.displaySemibold, 52 * k, TEXT)
+        heading = Ui.text(Ui.displaySemibold, 46 * k, TEXT)
         heading.setShadowLayer(10 * k, 0f, 3 * k, 0xB3000000.toInt())
-        hint = Ui.text(Ui.medium, 24 * k, TEXT)
-        hint.textAlign = Paint.Align.RIGHT
-        hint.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
-        minute = Ui.text(Ui.semibold, 24 * k, SOFT)
-        kind = Ui.text(Ui.displaySemibold, 30 * k, TEXT)
-        who = Ui.text(Ui.medium, 24 * k, SOFT)
-        ask = Ui.text(Ui.displaySemibold, 34 * k, TEXT)
-        say = Ui.text(Ui.medium, 26 * k, SOFT)
-        button = Ui.text(Ui.semibold, 28 * k, TEXT)
+        small = Ui.text(Ui.medium, 25 * k, TEXT)
+        small.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
+        kind = Ui.numbers(Ui.medium, 25 * k, TEXT)
+        who = Ui.text(Ui.displaySemibold, 40 * k, TEXT)
+        score = Ui.numbers(Ui.displaySemibold, 72 * k, TEXT)
+        button = Ui.text(Ui.semibold, 26 * k, TEXT)
     }
 
     fun open(): Boolean = open
 
-    /** `locked`: asks first, and OK runs `reveal`. `go`: to a moment's place in the show; null where it can't. */
-    fun show(match: LiveMoments.Match, locked: Boolean, reveal: Runnable?, go: LongConsumer?) {
+    /**
+     * `locked`: only what's been watched, and Show all moments runs `reveal`. `go`: to a moment's place in the show, and
+     * `all`: every one in turn; null where it can't go back. `details`: the match's page, null without one. `at`: where
+     * in the show the picture is.
+     */
+    fun show(match: LiveMoments.Match, title: String, locked: Boolean, at: LongSupplier, reveal: Runnable?, go: LongConsumer?, all: Runnable?, details: Runnable?) {
         this.match = match
+        this.title = title
         this.locked = locked
+        this.at = at
         this.reveal = reveal
         this.go = go
-        focus = 0
-        first = 0
-        grow.snap(1f)
+        this.all = all
+        this.details = details
+        land()
         slide.snap(0f)
         slide.target = 1f
         open = true
-        LiveSpeech.say(view, if (locked) Ui.tr("Mostrar momentos", "Show moments") else label(0))
+        LiveSpeech.say(view, said())
         view.invalidate()
     }
 
-    /** The moments themselves, now they've been asked for. */
+    /** All of them, now they've been asked for. */
     fun unlock() {
         locked = false
-        LiveSpeech.say(view, label(0))
+        land()
+        LiveSpeech.say(view, said())
         view.invalidate()
     }
 
@@ -84,159 +91,237 @@ internal class LivePlayerMoments(private val view: LiveView) {
         slide.target = 0f
     }
 
-    fun step(dt: Float): Boolean = slide.step(dt) or grow.step(dt)
+    fun step(dt: Float): Boolean = slide.step(dt) or cardX.step(dt)
+
+    /** The ones that show. */
+    private fun shown(): List<LiveMoments.Moment> {
+        val m = match ?: return emptyList()
+        return if (locked) LiveMoments.seen(m, at.asLong) else m.moments
+    }
+
+    /** Opened: on the last one that's gone by, else the first; with none, on the buttons. */
+    private fun land() {
+        val list = shown()
+        focus = opensOn(list, at.asLong)
+        below = list.isEmpty()
+        pressed = 0
+        cardX.snap(cardLeft(list))
+    }
 
     private fun kindOf(m: LiveMoments.Moment): String =
         if (m.kind == LiveMoments.GOAL) Ui.tr("Gol", "Goal") else Ui.tr("Cartão vermelho", "Red card")
 
-    private fun label(i: Int): String {
-        val m = match!!.moments[i]
-        return m.minute.toString() + " min, " + kindOf(m) + ", " + m.who
+    private fun teamOf(m: LiveMoments.Moment): String = if (m.home) match!!.homeName else match!!.awayName
+
+    private fun said(): String {
+        if (below) return buttons().getOrNull(pressed)?.let { nameOf(it) } ?: ""
+        val m = shown().getOrNull(focus) ?: return ""
+        return minuteOf(m) + Ui.min() + ", " + kindOf(m) + ", " + m.player.ifEmpty { teamOf(m) } + ", " + m.homeScore + " – " + m.awayScore
     }
 
-    /** ◀ ▶ and OK; ▲ ▼ do nothing here; true for those, so they don't reach what's under it. */
+    private fun buttons(): IntArray {
+        val out = IntArray(2)
+        var n = 0
+        if (locked) out[n++] = SHOW
+        else if (all != null && !shown().isEmpty()) out[n++] = ALL
+        if (details != null) out[n++] = DETAILS
+        return out.copyOf(n)
+    }
+
+    private fun nameOf(b: Int): String = when (b) {
+        SHOW -> Ui.tr("Mostrar todos os momentos", "Show all moments")
+        ALL -> Ui.tr("Ver todos os momentos", "Play all moments")
+        else -> Ui.tr("Detalhes da partida", "Match details")
+    }
+
+    /** The arrows and OK; true for those, so they don't reach what's under it. */
     fun key(code: Int): Boolean {
+        val row = buttons()
+        val list = shown()
+        if (list.isEmpty()) below = true
         when (code) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (locked) return true
-                val moments = match!!.moments
-                val to = step(focus, if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, moments.size)
-                if (to == focus) return true
-                focus = to
-                first = LiveRail.window(focus, moments.size, TILES, first)
-                grow.snap(0f)
-                grow.target = 1f
-                LiveSpeech.say(view, label(focus))
-                view.invalidate()
-                return true
+                val dir = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
+                val was = if (below) pressed else focus
+                if (below) pressed = step(pressed, dir, row.size) else focus = step(focus, dir, list.size)
+                if ((if (below) pressed else focus) == was) return true
+                cardX.target = cardLeft(list)
             }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> return true
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (below || row.isEmpty()) return true
+                below = true
+                pressed = 0
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> {
+                if (!below || list.isEmpty()) return true
+                below = false
+            }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                if (locked) reveal!!.run()
-                else if (go != null) go!!.accept(match!!.moments[focus].at)
+                if (!below) list.getOrNull(focus)?.let { go?.accept(it.at) }
+                else when (row.getOrNull(pressed)) {
+                    SHOW -> reveal?.run()
+                    ALL -> all?.run()
+                    DETAILS -> details?.run()
+                }
                 return true
             }
             else -> return false
         }
+        LiveSpeech.say(view, said())
+        view.invalidate()
+        return true
     }
 
-    /** `played`: how far the show is, 0 to 1; `length`: how long it is, for the marks (0: no marks). */
-    fun draw(c: Canvas, played: Float, length: Long) {
+    // MARK: - Drawing (in the 1920 space until it's drawn)
+
+    private fun lineX(along: Float): Float {
+        val left = LiveTheme.edge()
+        val right = LiveTheme.right()
+        val half = (right - left - HALF_GAP) / 2
+        return if (along <= 1f) left + along * half else right - half + (along - 1) * half
+    }
+
+    private fun marks(list: List<LiveMoments.Moment>): FloatArray {
+        val end = LiveMoments.fullTime(match!!)
+        val own = FloatArray(list.size) { lineX(LiveMoments.along(list[it].base, list[it].extra, end)) }
+        return LiveMoments.spread(own, MARK + 6, LiveTheme.edge() + MARK / 2, LiveTheme.right() - MARK / 2)
+    }
+
+    /** The card over the mark in focus, kept on the screen. */
+    private fun cardLeft(list: List<LiveMoments.Moment>): Float {
+        if (focus !in list.indices) return LiveTheme.edge()
+        return max(LiveTheme.edge(), min(LiveTheme.right() - CARD_W, marks(list)[focus] - CARD_W / 2))
+    }
+
+    fun draw(c: Canvas) {
+        val m = match ?: return
+        val list = shown()
+        if (focus >= list.size) focus = max(0, list.size - 1)
         val a = Ui.clamp(slide.value)
         c.save()
         c.translate(0f, (1 - a) * (1 - a) * 60 * k)
-        c.drawText(Ui.tr("Momentos", "Moments"), X * k, HEAD_Y * k, heading)
-        val all = match!!.moments.size
-        var back = Ui.tr("Voltar", "Back")
-        if (!locked && all > TILES) back = (focus + 1).toString() + " / " + all + "   ·   " + back
-        c.drawText(back, R * k, HEAD_Y * k, hint)
-        drawBar(c, played, length)
-        if (locked) drawAsk(c)
-        else for (i in first until min(all, first + TILES)) if (i != focus) drawTile(c, i)
-        if (!locked) drawTile(c, focus)        // last: it's bigger than its place
+        val left = LiveTheme.edge()
+        val right = LiveTheme.right()
+        val rest = Ui.tr("O resto aparece depois que você assistir", "The rest shows once you’ve watched it")
+        val restW = if (locked) small.measureText(rest) + 40 * k else 0f
+        Marquee.line(c, title, left * k, HEAD_Y * k, (right - left) * k - restW, heading, k)
+        // The line: two halves, white as far as the picture is.
+        val on = LiveMoments.reached(m, at.asLong)
+        for (half in 0..1) {
+            val from = if (half == 0) left else lineX(1.0001f)
+            val to = if (half == 0) lineX(1f) else right
+            fill.color = 0x57F5F5F7
+            c.drawRoundRect(from * k, LINE_Y * k, to * k, (LINE_Y + 8) * k, 4 * k, 4 * k, fill)
+            val part = Ui.clamp(on - half)
+            if (part <= 0f) continue
+            fill.color = LiveTheme.text
+            c.drawRoundRect(from * k, LINE_Y * k, (from + (to - from) * part) * k, (LINE_Y + 8) * k, 4 * k, 4 * k, fill)
+        }
+        small.textAlign = Paint.Align.LEFT
+        c.drawText(Ui.tr("Início", "Kick-off"), left * k, LABEL_Y * k, small)
+        small.textAlign = Paint.Align.CENTER
+        c.drawText(Ui.tr("Intervalo", "Half-time"), (left + right) / 2 * k, LABEL_Y * k, small)
+        small.textAlign = Paint.Align.RIGHT
+        c.drawText(Ui.tr("Fim de jogo", "Full-time"), right * k, LABEL_Y * k, small)
+        if (locked) c.drawText(rest, right * k, HEAD_Y * k, small)
+        small.textAlign = Paint.Align.LEFT
+        val at = marks(list)
+        for (i in list.indices) if (i != focus) drawMark(c, m, list[i], at[i], false)
+        if (focus in list.indices) {
+            drawMark(c, m, list[focus], at[focus], true)
+            drawCard(c, list[focus])
+        }
+        drawButtons(c, list)
         c.restore()
     }
 
-    private fun drawBar(c: Canvas, played: Float, length: Long) {
-        val half = 5 * k
-        val left = X * k
-        val right = R * k
-        val y = BAR_Y * k
-        fill.color = (TEXT and 0x00FFFFFF) or 0x42000000
-        c.drawRoundRect(left, y - half, right, y + half, half, half, fill)
-        fill.color = LiveTheme.text
-        c.drawRoundRect(left, y - half, max(left + 2 * half, left + (right - left) * played), y + half, half, half, fill)
-        if (locked || length <= 0) return
-        fill.color = MARK
-        for (m in match!!.moments) {
-            if (m.at > length) continue
-            val x = left + (right - left) * m.at / length
-            c.drawRoundRect(x - 6 * k, y - 12 * k, x + 6 * k, y + 12 * k, 6 * k, 6 * k, fill)
-        }
-    }
-
-    /** A card as solid as the player's tabs, to read over any picture. */
-    private fun card(c: Canvas, round: Float) {
-        fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
-        c.drawRoundRect(r, round, round, fill)
-        fill.color = 0x1FFFFFFF
-        c.drawRoundRect(r, round, round, fill)
-        LiveTheme.rim(c, r, round, 1.5f * k)
-    }
-
-    private fun drawTile(c: Canvas, i: Int) {
-        val m = match!!.moments[i]
-        val on = i == focus
-        val width = (R - X - (TILES - 1) * GAP) / TILES
-        val left = (X + (i - first) * (width + GAP)) * k
-        val round = LiveTheme.panelRound(20 * k)
-        val save = c.save()
-        r.set(left, TOP * k, left + width * k, (TOP + TILE_H) * k)
+    private fun drawMark(c: Canvas, m: LiveMoments.Match, at: LiveMoments.Moment, x: Float, on: Boolean) {
+        val cx = x * k
+        val cy = MARK_Y * k
         if (on) {
-            // (Prime Video's motion: no growing; the outline, below.)
-            val scale = if (Prefs.primeMotion()) 1f else 1 + (LiveTheme.LIFT - 1) * Ui.clamp(grow.value)
-            c.scale(scale, scale, r.centerX(), r.centerY())
-            lift.color = LiveTheme.tile
-            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-        c.drawRoundRect(r, round, round, lift)
-        } else {
-            card(c, round)
+            fill.color = if (below) 0x57F5F5F7 else LiveTheme.tile
+            c.drawCircle(cx, cy, MARK / 2 * k, fill)
         }
-        val ink = if (on) LiveTheme.ink else TEXT
-        val soft = (ink and 0x00FFFFFF) or 0xE6000000.toInt()
-        val x = left + PAD * k
-        val room = (width - 2 * PAD) * k
-        minute.color = soft
-        kind.color = ink
-        who.color = soft
-        c.drawText(m.minute.toString() + Ui.min(), x, r.top + 48 * k, minute)
-        Marquee.line(c, kindOf(m), x, r.top + 92 * k, room, kind, k, on)
-        Marquee.line(c, m.who, x, r.top + 130 * k, room, who, k, on)
+        LiveCrest.draw(c, view.context, if (at.home) m.homeLogo else m.awayLogo, if (at.home) m.home else m.away, if (at.home) m.homeColor else m.awayColor,
+            cx, cy, 50 * k, if (on && !below) LiveTheme.tile else 0xFF10171B.toInt(), redraw)
+        if (at.kind == LiveMoments.RED) LivePlayerMatch.card(c, fill, true, cx + 24 * k, cy + 18 * k, 28 * k)
+    }
+
+    private fun drawCard(c: Canvas, m: LiveMoments.Moment) {
+        val on = !below
+        val left = cardX.value * k
+        r.set(left, CARD_Y * k, left + CARD_W * k, (CARD_Y + CARD_H) * k)
+        val round = LiveTheme.sheetRound(k, 28f)
+        if (on) {
+            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
+            fill.color = LiveTheme.tile
+        } else fill.color = LiveTheme.cardOverVideo()
+        c.drawRoundRect(r, round, round, fill)
         if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
-        c.restoreToCount(save)
+        else if (!on) LiveTheme.rim(c, r, round, 1.5f * k)
+        val ink = if (on) LiveTheme.ink else TEXT
+        score.color = ink
+        val nums = m.homeScore.toString() + " – " + m.awayScore
+        val wide = score.measureText(nums)
+        c.drawText(nums, r.right - 32 * k - wide, r.centerY() + Ui.halfCap(score), score)
+        val x = left + 32 * k
+        val room = r.right - 32 * k - wide - 24 * k - x
+        kind.color = if (on) LiveTheme.inkSoft() else 0xE6F5F5F7.toInt()
+        who.color = ink
+        Marquee.line(c, kindOf(m) + ", " + minuteOf(m) + Ui.min(), x, r.top + 60 * k, room, kind, k, on)
+        Marquee.line(c, m.player.ifEmpty { teamOf(m) }, x, r.top + 110 * k, room, who, k, on)
     }
 
-    /** Asked first, so opening Moments never spoils the match. */
-    private fun drawAsk(c: Canvas) {
-        r.set(X * k, 870 * k, R * k, 1020 * k)
-        card(c, LiveTheme.rowRound(k, 24f))
-        val top = r.top
-        val right = r.right
-        val mid = r.centerY()
-        val words = Ui.tr("Mostrar momentos", "Show moments")
-        val width = button.measureText(words) + 64 * k
-        val room = right - 38 * k - width - 32 * k - (X + 38) * k
-        Marquee.line(c, Ui.tr("Os momentos podem estragar a partida", "Moments can spoil the match"), (X + 38) * k, top + 66 * k, room, ask, k)
-        Marquee.line(c, Ui.tr("Gols e cartões ficam escondidos até você pedir. Você pode mudar isso nos Ajustes.",
-            "Goals and cards stay hidden until you say so. You can change this in Settings."), (X + 38) * k, top + 112 * k, room, say, k)
-        r.set(right - 38 * k - width, mid - 40 * k, right - 38 * k, mid + 40 * k)
-        lift.color = LiveTheme.tile
-        val round = LiveTheme.button(80 * k, LiveTheme.panelRound(16 * k))
-        SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-        c.drawRoundRect(r, round, round, lift)
-        button.color = LiveTheme.ink
-        c.drawText(words, r.left + 32 * k, mid + Ui.halfCap(button), button)
+    private fun drawButtons(c: Canvas, list: List<LiveMoments.Moment>) {
+        var x = LiveTheme.edge() * k
+        val high = 68 * k
+        val row = buttons()
+        for (i in row.indices) {
+            val words = nameOf(row[i])
+            val wide = button.measureText(words) + 60 * k
+            val on = below && i == min(pressed, row.size - 1)
+            r.set(x, BUTTON_Y * k, x + wide, BUTTON_Y * k + high)
+            val round = LiveTheme.button(high, LiveTheme.panelRound(16 * k))
+            fill.color = if (on) LiveTheme.tile else LiveTheme.cardOverVideo()
+            c.drawRoundRect(r, round, round, fill)
+            if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
+            button.color = if (on) LiveTheme.ink else TEXT
+            c.drawText(words, x + 30 * k, r.centerY() + Ui.halfCap(button), button)
+            x += wide + 14 * k
+        }
+        if (below || list.isEmpty()) return
+        val words = if (go != null) Ui.tr("OK assiste a partir de pouco antes", "OK plays from just before it") else Ui.tr("Este canal não deixa voltar", "This channel can't rewind")
+        val right = LiveTheme.right() * k
+        val room = right - x - 20 * k
+        val wide = min(room, small.measureText(words) + 1)
+        Marquee.line(c, words, right - wide, BUTTON_Y * k + high / 2 + Ui.halfCap(small), wide, small, k)
     }
-
 
     companion object {
-        /** Tiles on screen; more slide along with the focus. */
-        const val TILES = 5
-
-        private val X: Float get() = LiveTheme.edge()
-        private val R: Float get() = LiveTheme.right()
-        private const val HEAD_Y = 756f
-        private const val BAR_Y = 820f
-        private const val TOP = 864f
-        private const val TILE_H = 156f
-        private const val GAP = 20f
-        private const val PAD = 22f
+        private const val ALL = 1
+        private const val SHOW = 2
+        private const val DETAILS = 3
+        private const val HEAD_Y = 548f
+        private const val CARD_Y = 588f
+        private const val CARD_W = 560f
+        private const val CARD_H = 156f
+        private const val MARK = 76f
+        private const val MARK_Y = 794f
+        private const val LINE_Y = 846f
+        private const val LABEL_Y = 896f
+        private const val BUTTON_Y = 946f
+        private const val HALF_GAP = 48f
         private const val TEXT = 0xFFF5F5F7.toInt()
-        private const val SOFT = 0xE6F5F5F7.toInt()
-        private const val MARK = 0xFFFFB340.toInt()
 
-        /** The tile a press lands on. Pure. */
+        /** "63", or "45+2" in stoppage time. */
+        fun minuteOf(m: LiveMoments.Moment): String = m.base.toString() + (if (m.extra > 0) "+" + m.extra else "")
+
+        /** The place a press lands on. Pure. */
         @JvmStatic
         fun step(focus: Int, dir: Int, count: Int): Int = max(0, min(count - 1, focus + dir))
+
+        /** The one it opens on: the last that has gone by, else the first. Pure. */
+        @JvmStatic
+        fun opensOn(list: List<LiveMoments.Moment>, at: Long): Int = max(0, list.indexOfLast { it.at <= at })
     }
 }

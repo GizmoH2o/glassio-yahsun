@@ -876,6 +876,15 @@ internal object LiveOptions {
         sp(c).edit().putString("multiViews", json).apply()
     }
 
+    /** Play all moments: how many seconds of each (LiveHighlights). */
+    @JvmField val MOMENT_LENGTHS = intArrayOf(60, 90, 120, 180)
+
+    @JvmStatic
+    fun momentLength(c: Context): Int = sp(c).getInt("momentLength", 90)
+
+    @JvmStatic
+    fun setMomentLength(c: Context, seconds: Int) = sp(c).edit().putInt("momentLength", seconds).apply()
+
     /** The player's Match tab (LivePlayerMatch). */
     @JvmStatic
     fun matchCentre(c: Context): Boolean {

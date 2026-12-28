@@ -58,7 +58,7 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
 
     /** The subtitle, centered, as the settings' Captions say: above the overlay while it shows. */
     fun drawSubtitle(c: Canvas) {
-        if (view.mode != WATCH) return
+        if (view.mode != WATCH || view.overlay.paged()) return
         // A menu down one side: in the middle of what's left of the picture, over the show's name.
         val over = view.menus.beside()
         val beside = over || view.menus.places()
@@ -75,7 +75,7 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
             return
         }
         if (subtitleLayout == null) subtitleLayout = captions.layout(subtitle, k, if (beside) ROOM - 120 else WIDE)
-        captions.draw(c, subtitleLayout!!, cx, if (over) BESIDE * k else if (view.overlay.tall()) 500 * k else h - 64 * k, k)
+        captions.draw(c, subtitleLayout!!, cx, if (over) BESIDE * k else if (view.overlay.tall()) 500 * k else if (view.highlights.carded()) 780 * k else h - 64 * k, k)
     }
 
     /** A sample of the captions as set (the settings' Captions), centered on cx, its last line at `bottom`. */

@@ -121,7 +121,7 @@ class LiveMatchCentreTest {
     }
 
     @Test fun `a change names who came on and who went off`() {
-        assertEquals("Jake O'Brien ↔ Merlin Rohl", d.events[4].who)
+        assertEquals("Jake O'Brien for Merlin Rohl", d.events[4].who)
     }
 
     @Test fun `the table's rows, with the two sides marked`() {
@@ -158,5 +158,67 @@ class LiveMatchCentreTest {
 
     @Test fun `the table opens on the first of your two sides`() {
         assertEquals(1, LiveMatchCentre.firstMine(d.table))
+    }
+
+    private fun line(formation: String, vararg places: String) = LiveMatchCentre.Lineup().apply {
+        this.formation = formation
+        places.forEachIndexed { i, p -> starters.add(LiveMatchCentre.Player().apply { number = "$i"; position = p; if (p == "G") place = 1 }) }
+    }
+
+    private fun shape(l: LiveMatchCentre.Lineup) = LiveMatchCentre.rows(l).map { row -> row.map { it.position } }
+
+    @Test fun `a side stands in its formation's rows, left to right`() {
+        assertEquals(listOf(listOf("G"), listOf("LB", "CD-L", "CD-R", "RB"), listOf("LM", "RM"), listOf("AM-L", "AM", "AM-R"), listOf("F")),
+            shape(line("4-2-3-1", "G", "CD-L", "CD-R", "LB", "RB", "AM", "LM", "RM", "F", "AM-L", "AM-R")))
+        assertEquals(listOf(listOf("G"), listOf("CD-L", "CD", "CD-R"), listOf("LM", "CM-L", "CM-R", "RM"), listOf("CF-L", "CF-R"), listOf("F")),
+            shape(line("3-4-2-1", "G", "CD", "CD-L", "CD-R", "CM-L", "CM-R", "LM", "RM", "F", "CF-L", "CF-R")))
+    }
+
+    @Test fun `a formation that doesn't add up falls back on positions`() {
+        assertEquals(listOf(listOf("G"), listOf("LB", "RB"), listOf("CM"), listOf("F")), shape(line("4-4-2", "G", "RB", "LB", "CM", "F")))
+        assertEquals(emptyList<List<String>>(), shape(line("4-4-2")))
+        assertEquals(11, LiveMatchCentre.rows(line("", "", "", "", "", "", "", "", "", "", "", "")).flatten().size)
+    }
+
+    private fun event(minute: String, kind: Int, home: Boolean, who: String) = LiveMatchCentre.Event().apply {
+        this.minute = minute; this.kind = kind; this.home = home; this.who = who; last = LiveMatchCentre.surname(who)
+        LiveMoments.clock(minute)?.let { base = it[0]; extra = it[1] }
+    }
+
+    @Test fun `the story has the latest first and half-time with its score`() {
+        val d = LiveMatchCentre.Data()
+        d.events.addAll(listOf(event("12'", LiveMatchCentre.GOAL, true, "Jo Brandt").apply { score = "1 – 0" }, event("45'+2'", LiveMatchCentre.YELLOW, false, "A Varga"),
+            event("63'", LiveMatchCentre.GOAL, false, "Falk").apply { score = "1 – 1" }))
+        val story = LiveMatchCentre.story(d)
+        assertEquals(listOf("63'", null, "45'+2'", "12'"), story.map { it.event?.minute })
+        assertEquals("1 – 0", story[1].score)
+        assertEquals("Brandt 12", LiveMatchCentre.scorers(d, true))
+        // ▲ ▼ pass over half-time, and stop at the ends.
+        assertEquals(2, LivePlayerMatch.stepLine(story, 0, 1))
+        assertEquals(0, LivePlayerMatch.stepLine(story, 2, -1))
+        assertEquals(3, LivePlayerMatch.stepLine(story, 3, 1))
+    }
+
+    @Test fun `a scorer of two has both minutes after one name`() {
+        val d = LiveMatchCentre.Data()
+        d.events.addAll(listOf(event("12'", LiveMatchCentre.GOAL, true, "Brandt"), event("63'", LiveMatchCentre.GOAL, true, "Osei"), event("90'+4'", LiveMatchCentre.GOAL, true, "Brandt")))
+        assertEquals("Brandt 12, 90+4, Osei 63", LiveMatchCentre.scorers(d, true))
+        assertEquals("", LiveMatchCentre.scorers(d, false))
+    }
+
+    @Test fun `before kick-off there are only the teams and the table`() {
+        d.let {
+            val before = it
+            before.state = "pre"
+            assertEquals(listOf(LiveMatchCentre.LINEUPS, LiveMatchCentre.TABLE), LiveMatchCentre.sections(before).toList())
+        }
+    }
+
+    @Test fun `the story scrolls with what's in focus in the middle`() {
+        val lines = IntArray(20) { 100 }
+        assertEquals(0f, LivePlayerMatch.scroll(lines, 0, 800f), 0.01f)
+        assertEquals(650f, LivePlayerMatch.scroll(lines, 10, 800f), 0.01f)
+        assertEquals(1200f, LivePlayerMatch.scroll(lines, 19, 800f), 0.01f)
+        assertEquals(0f, LivePlayerMatch.scroll(IntArray(3) { 100 }, 2, 800f), 0.01f)
     }
 }

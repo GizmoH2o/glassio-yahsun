@@ -98,6 +98,7 @@ internal abstract class LiveRows {
             CHANNEL_MARK_ROW -> names(3) { channelMarkName(it) }
             LOGO_SOURCE_ROW -> names(3) { logoSourceName(it) }
             MOMENTS_TIMING_ROW -> LiveOptions.MOMENTS_SHIFT.map { momentsName(it) }
+            MOMENT_LENGTH_ROW -> LiveOptions.MOMENT_LENGTHS.map { lengthName(it) }
             AUDIO_LANG_ROW -> listOf(Ui.tr("Automático", "Automatic"), computeRowValue(id)).distinct()
             CC_SIZE_ROW -> names(LiveOptions.CC_SIZES.size) { ccName(id, it) }
             CC_COLOR_ROW -> names(LiveOptions.CC_COLORS.size) { ccName(id, it) }
@@ -190,7 +191,7 @@ internal abstract class LiveRows {
             PAST_DAYS_ROW -> Ui.tr("Dias passados no guia", "Past days to keep in the guide")
             GUIDE_START_ROW -> Ui.tr("Atualizar o guia ao abrir", "Update the guide on start")
             FULL_GUIDE_ROW -> Ui.tr("Guia completo (XMLTV)", "Full guide (XMLTV)")
-            MATCH_CENTRE_ROW -> Ui.tr("Central da partida", "Match Centre")
+            MATCH_CENTRE_ROW -> Ui.tr("Detalhes da partida", "Match details")
             SMART_ROW -> Ui.tr("Canais inteligentes", "Smart channels")
             SMART_FOLLOW_ROW -> Ui.tr("Ao vivo dos times que você segue", "Live from teams you follow")
             SMART_NEW_ROW -> Ui.tr("Episódios novos hoje", "New episodes tonight")
@@ -259,6 +260,7 @@ internal abstract class LiveRows {
             SCORES_ROW -> Ui.tr("Placar ao vivo", "Live scores")
             SPOILER_GUARD_ROW -> Ui.tr("Esconder placar nas reprises", "Hide scores on catch-up")
             MOMENTS_TIMING_ROW -> Ui.tr("Momentos: quando", "Moments timing")
+            MOMENT_LENGTH_ROW -> Ui.tr("Duração de cada momento", "Each moment lasts")
             UP_NEXT_ROW -> Ui.tr("Cartão A seguir", "Up next card")
             BREAKS_ROW -> Ui.tr("Achar os intervalos comerciais", "Find ad breaks")
             BREAKS_AUTO_ROW -> Ui.tr("Pular os intervalos sozinho", "Skip ad breaks by themselves")
@@ -461,6 +463,7 @@ internal abstract class LiveRows {
             SCORES_ROW -> return onOff(LiveOptions.scores(c))
             SPOILER_GUARD_ROW -> return onOff(LiveOptions.spoilerGuard(c))
             MOMENTS_TIMING_ROW -> return momentsName(LiveOptions.momentsShift(c))
+            MOMENT_LENGTH_ROW -> return lengthName(LiveOptions.momentLength(c))
             UP_NEXT_ROW -> return onOff(LiveOptions.upNextCard(c))
             BREAKS_ROW -> return onOff(LiveOptions.adBreaks(c))
             BREAKS_AUTO_ROW -> return if (LiveOptions.adBreaks(c)) onOff(LiveOptions.adBreaksAuto(c)) else "—"
@@ -724,8 +727,8 @@ internal abstract class LiveRows {
                     "How long a channel's saved guide lasts before it's fetched again.")
                 PAST_DAYS_ROW -> return Ui.tr("Programas que já passaram ficam no guia (canais com reprise: pelo menos a reprise).",
                     "Shows that are over stay in the guide (catch-up channels: at least their catch-up; channels without it: up to a day).")
-                MATCH_CENTRE_ROW -> return Ui.tr("Uma aba no player com linha do tempo, estatísticas, escalações e tabela dos jogos de futebol.",
-                    "A player tab with the timeline, stats, lineups and table of football matches.")
+                MATCH_CENTRE_ROW -> return Ui.tr("Um botão no player para os jogos de futebol: a história, as estatísticas, os times e a tabela, ao lado da imagem.",
+                    "A player button for football matches: the story, stats, teams and table, beside the picture.")
                 BREAKS_ROW -> return Ui.tr("Ouve as gravações para achar os intervalos; ao chegar num, OK pula. Pode errar alguns segundos.",
                     "Listens to recordings for their ad breaks; reaching one, OK skips it. It can be a few seconds out.")
                 BREAKS_AUTO_ROW -> return Ui.tr("Sem perguntar. Se ele errar, uma parte do programa pode ser pulada.",
@@ -894,6 +897,8 @@ internal abstract class LiveRows {
                     "When what you follow gets a reminder: only when it's on live, or for replays too.")
                 CHECK_ROW -> return Ui.tr("Vinte segundos olhando o canal que está passando, e o que mudar se ele estiver parando.", "Twenty seconds watching what's playing, and what to change if it keeps stopping.")
                 GUIDE_PAGE_ROW -> return Ui.tr("Quantos canais têm guia, se ele está na hora certa e o que está faltando.", "How many channels have a guide, whether it's on time, and what's missing.")
+                MOMENT_LENGTH_ROW -> return Ui.tr("Quanto de cada gol e cartão Ver todos os momentos mostra, um pouco antes e um pouco depois.",
+                    "How much of each goal and card Play all moments shows, a little before and a little after.")
                 MOMENTS_TIMING_ROW -> return Ui.tr("Os gols e cartões na barra ficam onde aconteceram. Se o seu sinal chega atrasado e eles aparecem antes do lance, mova-os para depois.",
                     "Goals and cards on the bar sit where they really happened. If your stream runs behind and they come before the action, move them later.")
                 SPOILER_GUARD_ROW -> return Ui.tr("Em um programa passado, o placar e os momentos do jogo ficam escondidos até você pedir.", "On a past show, the match's score and moments stay hidden until you ask.")
@@ -1067,7 +1072,7 @@ internal abstract class LiveRows {
             id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
-            id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
+            id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == MOMENT_LENGTH_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
             id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == GROUP_SORT_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
@@ -1352,6 +1357,11 @@ internal abstract class LiveRows {
             REMIND_WATCHING_ROW -> { LiveOptions.setRemindWatching(c, !LiveOptions.remindWatching(c)); announce(); return }
             SCORES_ROW -> { LiveOptions.setScores(c, !LiveOptions.scores(c)); announce(); return }
             SPOILER_GUARD_ROW -> { LiveOptions.setSpoilerGuard(c, !LiveOptions.spoilerGuard(c)); announce(); return }
+            MOMENT_LENGTH_ROW -> {
+                LiveOptions.setMomentLength(c, LiveOptions.step(LiveOptions.MOMENT_LENGTHS, LiveOptions.momentLength(c), dir))
+                announce()
+                return
+            }
             MOMENTS_TIMING_ROW -> {
                 LiveOptions.setMomentsShift(c, LiveOptions.step(LiveOptions.MOMENTS_SHIFT, LiveOptions.momentsShift(c), dir))
                 announce()
@@ -1614,6 +1624,7 @@ internal abstract class LiveRows {
         internal const val GUIDE_SEARCH_ROW = 223
         internal const val GUIDE_PANEL_ROW = 224
         internal const val MOMENTS_TIMING_ROW = 225
+        internal const val MOMENT_LENGTH_ROW = 302
         internal const val CATCHUP_NEXT_ROW = 227
         internal const val RECORD_OFF_ROW = 228
         internal const val LIMIT_ROW = 229
@@ -1749,7 +1760,7 @@ internal abstract class LiveRows {
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
             intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
-            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_QUIET_ROW,
+            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, MOMENT_LENGTH_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_QUIET_ROW,
                 RESET_ROW),
             intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, PLACES_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
             intArrayOf(HEAD_PARENTAL, PIN_ROW, LOCKED_ROW, LOCK_ADULT_ROW, AGE_ROW, UNRATED_ROW, HEAD_PROFILES, PROFILES_ROW, ASK_PROFILE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, RESET_ROW),
@@ -1830,6 +1841,9 @@ internal abstract class LiveRows {
 
         internal fun speedName(how: Int): String =
             if (how == LiveOptions.SPEED_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.SPEED_ALWAYS) Ui.tr("Sempre", "Always") else Ui.tr("Só o botão", "Button only")
+
+        /** "1 min", "1 min 30 s". */
+        internal fun lengthName(sec: Int): String = "${sec / 60}" + Ui.min() + (if (sec % 60 == 0) "" else " ${sec % 60} s")
 
         internal fun momentsName(sec: Int): String = if (sec == 0) Ui.tr("Exato", "Exact") else if (sec < 60) "+$sec s" else "+" + sec / 60 + Ui.min()
 

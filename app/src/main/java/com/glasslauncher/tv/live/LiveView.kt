@@ -341,6 +341,8 @@ internal class LiveView(a: Live) : View(a) {
     val settings: LiveSettings
     /** What's playing and its buttons, over the video while watching. */
     @JvmField val overlay: LiveOverlay
+    /** Play all moments, one after another. */
+    @JvmField val highlights = LiveHighlights(this)
     /** Every category, the hidden ones too (lineup.categories leaves those out). */
     private val allCategories: MutableList<Xtream.Category> = ArrayList()
 
@@ -870,6 +872,7 @@ internal class LiveView(a: Live) : View(a) {
         line.strokeJoin = Paint.Join.ROUND
         typed = Ui.numbers(Ui.semibold, 76 * k, WHITE)
         LiveTheme.overVideo { overlay.size(k, w, h) }
+        highlights.size(k)
         opening.restyle()
         styledWith = LiveTheme.loads
         subtitles.captionsChanged()
@@ -894,7 +897,7 @@ internal class LiveView(a: Live) : View(a) {
         moving = moving or (guidePage.fRow.step(dt) or guidePage.fA.step(dt) or guidePage.fB.step(dt) or guidePage.fCol.step(dt) or guidePage.gRowsTop.step(dt) or guidePage.gTimeOff.step(dt) or guidePage.info.step(dt))
         guideGroups.gRailOpen.target = if (guideGroups.gGroups && guideGroups.gRail) 1f else 0f
         guideGroups.gRailRow.target = guideGroups.gRailIdx.toFloat()
-        moving = moving or (settings.step(dt) or overlay.step(dt) or guideGroups.gPanel.step(dt) or guideGroups.step(dt) or guideGroups.gGroupRow.step(dt) or guideGroups.gGroupTop.step(dt)
+        moving = moving or (settings.step(dt) or overlay.step(dt) or highlights.step(dt) or guideGroups.gPanel.step(dt) or guideGroups.step(dt) or guideGroups.gGroupRow.step(dt) or guideGroups.gGroupTop.step(dt)
             or guideGroups.gRailOpen.step(dt) or guideGroups.gRailRow.step(dt))
         if (closingTo >= 0 && appear.value <= 0.01f) {    // the screen has gone: the next one is there already
             mode = closingTo
@@ -936,8 +939,11 @@ internal class LiveView(a: Live) : View(a) {
             if (mode == GUIDE) guidePage.drawGuide(c, up)
             else if (mode == LIST) listPage.drawList(c)
             else if (mode == SETTINGS) settings.draw(c, Ui.clamp(appear.value), w, h)
-            else LiveTheme.overVideo { overlay.draw(c, up) }
-            if (mode == WATCH) {
+            else {
+                LiveTheme.overVideo { overlay.draw(c, up); highlights.draw(c) }
+                overlay.drawPage(c)
+            }
+            if (mode == WATCH && !overlay.paged()) {
                 if (live.catchup() == null && !nextCard.any()) nextCard.hide()        // another channel, live
                 nextCard.draw(c, k, overlay.tall())
                 trouble.on(live.playing(), live.catchup() == null)
@@ -946,7 +952,7 @@ internal class LiveView(a: Live) : View(a) {
             subtitles.drawSubtitle(c)
             if (buffering && status.isEmpty() && mode != SETTINGS && !opening.loading()) {
                 // Over the video: its window's middle in the guide and the list, else the screen's.
-                val win = if (mode == LIST) LiveListPage.window() else null
+                val win = if (mode == LIST) LiveListPage.window() else if (mode == WATCH && overlay.paged()) LivePlayerMatch.window() else null
                 val cx = if (mode == GUIDE) (P_X + P_W / 2 + guidePage.gShift()) * k else if (win != null) (win[0] + win[2] / 2) * k else w / 2f
                 val cy = if (mode == GUIDE) (P_Y + P_H / 2) * k else if (mode == WATCH && overlay.tall()) 380 * k else if (win != null) (win[1] + win[3] / 2) * k else h / 2f   // above the overlay
                 Ui.spinner(c, cx, cy, (if (mode == GUIDE || win != null) 22 else 30) * k, (up - spinAt) / 1000f * 1.3f, spinner)
@@ -1299,7 +1305,7 @@ internal class LiveView(a: Live) : View(a) {
 
     private fun drawStatus(c: Canvas) {
         if (status.isEmpty()) return
-        val win = if (mode == LIST) LiveListPage.window() else null
+        val win = if (mode == LIST) LiveListPage.window() else if (mode == WATCH && overlay.paged()) LivePlayerMatch.window() else null
         val cx = if (win != null) (win[0] + win[2] / 2) * k else w / 2f
         val s = ellipsize(status, label, (if (win != null) win[2] - 100 else 900f) * k)
         val tw = label.measureText(s)
@@ -1365,6 +1371,10 @@ internal class LiveView(a: Live) : View(a) {
             }
             if (mode == WATCH && overlay.cardShowing()) {     // the Up next card goes first
                 overlay.closeCard()
+                return true
+            }
+            if (mode == WATCH && highlights.on() && !overlay.visible()) {     // the show goes on from here
+                highlights.stop()
                 return true
             }
             if (mode == WATCH && overlay.visible()) {    // the overlay goes first
@@ -1823,7 +1833,7 @@ internal class LiveView(a: Live) : View(a) {
         return out
     }
 
-    /** Match Centre on one real match (the test broadcast's). */
+    /** The details of one real match (the test broadcast's). */
     fun testMatchCentre(event: String?, locked: Boolean) {
         overlay.testCentre(event, locked)
     }
@@ -1851,6 +1861,7 @@ internal class LiveView(a: Live) : View(a) {
     private fun watchKey(code: Int) {
         if (lineup == null) return
         if (overlay.armed() && overlay.key(code)) return
+        if (highlights.key(code)) return
         if (overlay.cardShowing() && overlay.cardKey(code)) return     // the Up next card: ◀ ▶ and OK
         val peek = overlay.peeking()
         // The channel shown with ↑ ↓ (Sky's mini guide): ◀ ▶ its later shows; OK tunes it, or on a later show, remind

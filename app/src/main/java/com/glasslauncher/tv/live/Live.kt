@@ -1117,7 +1117,7 @@ internal class Live : Activity() {
                 openMultiview()
                 return
             }
-            if (i.hasExtra("matchevent")) {     // Match Centre on one real match
+            if (i.hasExtra("matchevent")) {     // the details of one real match
                 view.testMatchCentre(i.getStringExtra("matchevent"), i.getBooleanExtra("guarded", false))
                 return
             }
@@ -4510,6 +4510,15 @@ internal class Live : Activity() {
         layoutVideo(true)
     }
 
+    /** The picture on the match's page, the same way; null: it isn't open. */
+    private var match: FloatArray? = null
+
+    fun setMatch(box: FloatArray?) {
+        if (box == null && match == null || box != null && Arrays.equals(box, match)) return
+        match = box
+        layoutVideo(true)
+    }
+
     /** The guide's video window moved (another style's layout): the video goes there. */
     fun layoutChanged() {
         layoutVideo(false)
@@ -4542,7 +4551,7 @@ internal class Live : Activity() {
             return
         }
         // In the guide's window always all of it; full screen, as picked (Picture: fit, zoom or stretch).
-        val mode = if (preview || settingsWindow != null || beside != null || small) FIT else aspectMode()
+        val mode = if (preview || settingsWindow != null || beside != null || match != null || small) FIT else aspectMode()
         var vw = sw
         var vh = Math.round(sw / aspect)
         if (mode == STRETCH) {
@@ -4565,7 +4574,7 @@ internal class Live : Activity() {
         var s = 1f
         var tx = 0f
         var ty = 0f
-        val w = settingsWindow ?: beside
+        val w = settingsWindow ?: beside ?: if (preview) null else match
         if (w != null) {
             val k = sw / 1920f
             val bx = w[0] * k

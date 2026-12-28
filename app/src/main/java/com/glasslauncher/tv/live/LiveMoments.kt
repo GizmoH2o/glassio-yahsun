@@ -32,16 +32,34 @@ internal object LiveMoments {
         @JvmField var kind = 0
         @JvmField var at = 0L
         @JvmField var who = ""
+        /** The player, "" not known; whether it's the home side's; the score after it. */
+        @JvmField var player = ""
+        @JvmField var home = false
+        @JvmField var homeScore = 0
+        @JvmField var awayScore = 0
+        /** The minute and the stoppage time in it: "45'+2'" is 45 and 2 (`minute` has them together). */
+        @JvmField var base = 0
+        @JvmField var extra = 0
     }
 
     class Match {
         @JvmField var home = ""
         @JvmField var away = ""
-        /** ESPN's event id (Match Centre); "" for a stand-in. */
+        /** ESPN's event id (its details); "" for a stand-in. */
         @JvmField var event = ""
         @JvmField var homeScore = 0
         @JvmField var awayScore = 0
         @JvmField val moments: MutableList<Moment> = ArrayList()
+        /** The names in short, the crests, and the colours told apart. */
+        @JvmField var homeName = ""
+        @JvmField var awayName = ""
+        @JvmField var homeLogo = ""
+        @JvmField var awayLogo = ""
+        @JvmField var homeColor = 0
+        @JvmField var awayColor = 0
+        /** How far into the show the kick-off and the second half are (as the moments' own `at`). */
+        @JvmField var kickOff = 0L
+        @JvmField var secondHalf = 0L
 
         /** AEK 2–3 RMA */
         fun result(): String {
@@ -55,12 +73,22 @@ internal object LiveMoments {
         val m = Match()
         m.home = "HAR"
         m.away = "NOR"
+        m.homeName = "Harbour City"
+        m.awayName = "Northgate"
+        m.homeColor = 0xFFE9A856.toInt()
+        m.awayColor = 0xFF3B79AD.toInt()
+        m.secondHalf = length * 60 / 105
         for (i in 0 until count) {
             val at = Moment()
             at.minute = 90 * (i + 1) / (count + 1)
+            at.base = at.minute
             at.kind = if (i % 3 == 2) RED else GOAL
-            at.at = length * (i + 1) / (count + 1)
-            at.who = if (at.kind == RED) "NOR" else "HAR " + (i + 1) + "–0"
+            at.at = length * (at.minute + (if (at.minute > 45) 15 else 0)) / 105
+            at.home = at.kind == GOAL
+            if (at.home) m.homeScore++
+            at.homeScore = m.homeScore
+            at.player = arrayOf("Brandt", "Osei", "Quist")[i % 3]
+            at.who = if (at.kind == RED) "NOR" else "HAR " + m.homeScore + "–0"
             m.moments.add(at)
         }
         return m
@@ -157,6 +185,8 @@ internal object LiveMoments {
     fun place(m: Match, clocks: List<String>, t: Timeline?, scheduled: Long, showStart: Long, shift: Long) {
         val kickOff = if (t != null && t.kickOff > 0) t.kickOff else scheduled
         val secondHalf = t?.secondHalf ?: 0L
+        m.kickOff = kickOff - showStart + shift
+        m.secondHalf = (if (secondHalf > 0) secondHalf else kickOff + 45 * MINUTE + BREAK) - showStart + shift
         var goalAt = 0
         var redAt = 0
         for (i in m.moments.indices) {
@@ -175,6 +205,47 @@ internal object LiveMoments {
             if (time <= 0) time = estimate(kickOff, secondHalf, shown)
             at.at = Math.max(0L, time - showStart + shift)
         }
+    }
+
+    /** The last minute on the match's line: 90, or 120 once it went to extra time. Pure. */
+    @JvmStatic
+    fun fullTime(m: Match): Int = if (m.moments.any { it.base > 90 }) 120 else 90
+
+    /**
+     * Where a minute is on the match's line: 0 to 1 is the first half, 1 to 2 the rest. Stoppage time stays at the end of
+     * its half. Pure.
+     */
+    @JvmStatic
+    fun along(base: Int, extra: Int, end: Int): Float =
+        if (base <= 45) Math.min(45, base + extra) / 45f
+        else 1 + Math.min(end - 45, base - 45 + extra) / (end - 45f)
+
+    /** How far along that line `at`, a place in the show, is. Pure. */
+    @JvmStatic
+    fun reached(m: Match, at: Long): Float {
+        if (at >= m.secondHalf) return 1 + Math.min(1f, (at - m.secondHalf) / ((fullTime(m) - 45f) * MINUTE))
+        return Math.max(0f, Math.min(1f, (at - m.kickOff) / (45f * MINUTE)))
+    }
+
+    /** Those already seen by `at` in the show, a minute after they happened (the picture runs behind the news). Pure. */
+    @JvmStatic
+    fun seen(m: Match, at: Long): List<Moment> = m.moments.filter { it.at + MINUTE <= at }
+
+    /**
+     * The marks' places on a line from `left` to `right`, in order, kept `gap` apart where there's room, as near their own
+     * as can be: halfway between all pushed right and all pushed left. Pure.
+     */
+    @JvmStatic
+    fun spread(at: FloatArray, gap: Float, left: Float, right: Float): FloatArray {
+        val n = at.size
+        if (n == 0) return at
+        val apart = if (n > 1) Math.min(gap, (right - left) / (n - 1)) else gap
+        val up = at.copyOf()
+        val down = at.copyOf()
+        for (i in 1 until n) up[i] = Math.max(up[i], up[i - 1] + apart)
+        for (i in n - 2 downTo 0) down[i] = Math.min(down[i], down[i + 1] - apart)
+        // Never past either end: as far in as those beside it need.
+        return FloatArray(n) { Math.max(left + it * apart, Math.min(right - (n - 1 - it) * apart, (up[it] + down[it]) / 2)) }
     }
 
     /** Whether the match stays hidden: on a past show with the guard on, or a team kept spoiler-free, until asked. Pure. */
@@ -201,21 +272,38 @@ internal object LiveMoments {
         m.event = event.optString("id")
         var homeId = ""
         val names = HashMap<String, String>()
+        var homeAlt = 0
+        var awayAlt = 0
         for (i in 0 until teams.length()) {
             val t = teams.optJSONObject(i)
             val team = t?.optJSONObject("team") ?: continue
             val name = team.optString("abbreviation", team.optString("shortDisplayName"))
             names[team.optString("id")] = name
             val score = parseScore(t.optString("score"))
+            val short = team.optString("shortDisplayName").ifEmpty { team.optString("displayName", name) }
+            val logo = team.optString("logo")
+            val color = LiveMatchCards.colour(team.optString("color"))
+            val alt = LiveMatchCards.colour(team.optString("alternateColor"))
             if ("home" == t.optString("homeAway")) {
                 m.home = name
                 m.homeScore = score
                 homeId = team.optString("id")
+                m.homeName = short
+                m.homeLogo = logo
+                m.homeColor = color
+                homeAlt = alt
             } else {
                 m.away = name
                 m.awayScore = score
+                m.awayName = short
+                m.awayLogo = logo
+                m.awayColor = color
+                awayAlt = alt
             }
         }
+        val two = LiveMatchCards.distinct(m.homeColor, homeAlt, m.awayColor, awayAlt)
+        m.homeColor = two[0]
+        m.awayColor = two[1]
         val kickOff = LiveScores.`when`(event.optString("date"))
         val clocks = ArrayList<String>()
         var home = 0
@@ -237,6 +325,8 @@ internal object LiveMoments {
             val at = Moment()
             at.minute = minute
             at.kind = if (goal) GOAL else RED
+            at.home = id == homeId
+            clock(clock?.optString("displayValue"))?.let { at.base = it[0]; at.extra = it[1] }
             clocks.add(if (clock == null) "" else clock.optString("displayValue"))
             if (goal) {
                 if (id == homeId) home++ else away++
@@ -248,6 +338,9 @@ internal object LiveMoments {
             val person = people?.optJSONObject(0)
             val who = if (person == null) "" else person.optString("shortName")
             if (!who.isEmpty()) at.who += " · $who"
+            at.player = who
+            at.homeScore = home
+            at.awayScore = away
             m.moments.add(at)
         }
         place(m, clocks, if (keyEvents == null) null else timeline(keyEvents), kickOff, showStart, shift)
