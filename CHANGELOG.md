@@ -2,6 +2,63 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.4.0 — 2026-12-27
+
+For every TV. It brings what was tried in the betas 6.2.0 to 6.3.1 too: the first part is new since 6.3.1, and **If you come from 6.1.0** sums up the rest.
+
+**Live TV, redesigned**
+- **Loading screen**: Live TV opens on the picture of what's on, its name filling up until the channel comes in. A slow or failed channel offers Try again, the next channel and all channels. Switch: Settings › Live TV › When Live TV opens › **Loading screen**.
+- **Changing channels** shows what's on in place of a black screen. Going quickly through them shows their numbers, names and shows over the last picture. Switch: Settings › Live TV › Player › **Loading screen between channels**.
+- **The channel list** leads with the show on now, and what you're watching keeps playing beside it. Right goes into the channel's later shows.
+- **Two side menus**: hold OK for where to go, on the left; •••, Info or the blue button for this show and the player, on the right. Settings are changed there with the picture still in view.
+- **A show's page** fills the screen with its picture, its story and how long is left. Its other airings are cards below. Record asks: this one, every episode, or new ones only.
+- **Recordings**: all of them, not watched, scheduled, series and problems, with room told as hours left. A recording goes on from where you stopped: **Resume recordings**.
+- **Multiview** shows the picture in every box, and has a new page to pick a channel, with search.
+- Past shows have one player bar. Catch-up player bar is gone from Settings.
+
+**Categories and channels**
+- Categories are folded onto one screen: yours, your pinned ones, then a line each for countries, leagues, streaming and the rest. The guide has the same list.
+- "MLB", "MLB (2)" and "MLB Teams" are one category, with its parts as tabs.
+- Hold OK on a category to pin, move or hide it, or to ask for the PIN. Groups can be sorted, pinned and moved too.
+- Hide one channel: hold OK on it › Hide. Its number still opens it, and **Hidden channels** brings it back.
+- The switches are in Settings › Live TV › Channels: **Categories by country**, **Fold categories** and **Join duplicate categories**.
+
+**My List, redesigned**
+- It opens on Up next in your list, over the title's picture: new episodes, what's on your channels and what you've started. Films and series are on shelves below, with a sort menu and Surprise me.
+- Rather start on your films and series? Turn off **Up next in My List**.
+
+**Where to watch, on More info**
+- A card for each place: what's on now first, then later showings, your recordings and other apps, with every showing by day.
+- Not on your channels yet? **Tell me** sets a reminder the first time your guide has it.
+
+**On demand**
+- **Pause screen**: a few seconds after pausing, the story and the cast. ▼ shows what else each of them was in. After two minutes only the time is left, in the dark. It needs a TMDB token.
+- **OK to confirm a seek**: ◀ ▶ move along the bar while the film plays on, OK goes there and Back cancels.
+- The same loading screen as Live TV.
+- Both switches are in Settings › My List and catalogs › On demand.
+
+**Opening Live TV and other apps**
+- Live TV, Nuvio, Stremio and the rest open behind one full screen: the title's picture, with its logo filling up. Back stops it.
+
+**Settings**
+- A setting that needs another one stands under it, and says so when it does nothing.
+
+**Fixes**
+- Choosing a recent search or a suggested name no longer closes the app.
+- Home and Search show a channel's number as it is today, and the names and numbers you changed.
+- When Live TV doesn't start, it's asked for again, and Glassio says so if that fails too.
+- The goal and kick-off alert no longer makes the page under it lose its place.
+- On a title's page, the picture follows a change of theme.
+- A repeat is a small R after the episode, in place of a badge.
+- Not tried yet: the pause screen in a Kids profile, and past shows with a provider that has catch-up.
+
+**If you come from 6.1.0**
+- **On demand from your IPTV provider**: play the films and series in your provider's own library, with seasons and episodes, resume, the next episode by itself, skip intros and credits, and pictures from the film as you move along the bar.
+- **Search, redesigned**, with its own keys, the best match first, and results in tabs. Say "watch" and a channel's name to open it.
+- One menu design on every card, and one style of stream badge in Live TV and on demand.
+- Trailers that stopped after the first minute play to the end.
+- Nuvio and Stremio open the title you chose, also when they're already open on another one.
+
 ## 6.3.1 — 2026-12-26
 
 A beta: offered to TVs with **Beta updates** on (Settings › Accounts and system › Updates and about).
