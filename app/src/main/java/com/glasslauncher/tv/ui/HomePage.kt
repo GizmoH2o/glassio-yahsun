@@ -902,9 +902,7 @@ internal fun HomePage(
                                             liveMenu(ctx, scope, a, set = { remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { com.glasslauncher.tv.live.LiveHome.toggle(ctx, a, remind) }); liveRev++ } },
                                                 home = true, show = onDialog)
                                         }) {
-                                            if (a.onNow(System.currentTimeMillis())) Handoff.goLive(a.title.ifBlank { a.channelName }, (if (a.number > 0) "${a.number} " else "") + a.channelName, a.art) {
-                                                runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, a.channel, false)) }
-                                            }
+                                            if (a.onNow(System.currentTimeMillis())) Handoff.live(ctx, a)
                                             else scope.launch { toast(ctx, withContext(Dispatchers.IO) { com.glasslauncher.tv.live.LiveHome.toggle(ctx, a, true) }); liveRev++ }
                                         }
                                     }
@@ -1255,7 +1253,7 @@ private fun HeroText(
                     Modifier.focusRequester(svcFocus).focusProperties { this.down = down; this.up = up; left = moreFocus; right = saveFocus }
                         .onFocusChanged { onSvcBtn = it.isFocused }
                         .tvPress(onKey = back, onClick = {
-                            runCatching { ctx.startActivity(svc.intent()) }.onFailure { toast(ctx, "${svc.service} couldn't open it") }
+                            openService(ctx, item, svc)
                         }), info = true, iconPkg = svc.pkg)
             }
             Spacer(Modifier.width((8 * s).dp))

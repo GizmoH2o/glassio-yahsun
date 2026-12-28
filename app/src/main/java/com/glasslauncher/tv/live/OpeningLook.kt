@@ -77,13 +77,14 @@ internal class OpeningLook {
     /** The lettering with its lower left corner at (x, bottom): the logo, else (nothing yet while it's `coming`) `name` in at most two lines. Returns its top. */
     fun lettering(c: Canvas, logo: Bitmap?, dark: Boolean, logoIn: Float, name: String, coming: Boolean, x: Float, bottom: Float, scale: Float, k: Float): Float {
         if (logo != null && logo.width > 0 && logo.height > 0) {
-            val z = minOf(LOGO_W * k / logo.width, LOGO_H * k / logo.height) * scale
-            to.set(x, bottom - logo.height * z, x + logo.width * z, bottom)
+            val own = inked(logo)
+            val z = minOf(LOGO_W * k / own.width(), LOGO_H * k / own.height()) * scale
+            to.set(x, bottom - own.height() * z, x + own.width() * z, bottom)
             image.colorFilter = if (dark) white else null
             image.alpha = Math.round(255 * FAINT * logoIn)
-            if (full < 0.999f) c.drawBitmap(logo, null, to, image)
+            if (full < 0.999f) c.drawBitmap(logo, own, to, image)
             image.alpha = Math.round(255 * logoIn)
-            filling(c, to.left, to.top, to.right, to.bottom, k) { c.drawBitmap(logo, null, to, image) }
+            filling(c, to.left, to.top, to.right, to.bottom, k) { c.drawBitmap(logo, own, to, image) }
             image.colorFilter = null
             return to.top
         }
@@ -103,6 +104,27 @@ internal class OpeningLook {
         filling(c, 0f, 0f, wide, high + 12 * k, k) { t.draw(c) }
         c.restore()
         return bottom - high * scale
+    }
+
+    private var inkedOf: java.lang.ref.WeakReference<Bitmap>? = null
+    private val ink = android.graphics.Rect()
+
+    /** The logo without the empty edges some come with, which set it in from the words over and under it. */
+    private fun inked(b: Bitmap): android.graphics.Rect {
+        if (inkedOf?.get() === b) return ink
+        inkedOf = java.lang.ref.WeakReference(b)
+        ink.set(0, 0, b.width, b.height)
+        try {
+            val w = 96
+            val h = maxOf(1, w * b.height / b.width)
+            val small = Bitmap.createScaledBitmap(b, w, h, true)
+            val px = IntArray(w * h)
+            small.getPixels(px, 0, w, 0, 0, w, h)
+            val e = edges(px, w) ?: return ink
+            ink.set(e[0] * b.width / w, e[1] * b.height / h, (e[2] + 1) * b.width / w, (e[3] + 1) * b.height / h)
+        } catch (ignored: RuntimeException) {      // a picture whose pixels can't be read: as it is
+        }
+        return ink
     }
 
     private fun lines(name: String, k: Float): StaticLayout {
@@ -135,6 +157,15 @@ internal class OpeningLook {
     }
 
     companion object {
+        /** First and last column and row with something to see (left, top, right, bottom); null: nothing. Pure. */
+        fun edges(px: IntArray, w: Int): IntArray? {
+            val e = intArrayOf(w, px.size, -1, -1)
+            for (i in px.indices) if (px[i] ushr 24 > 40) {
+                e[0] = minOf(e[0], i % w); e[1] = minOf(e[1], i / w); e[2] = maxOf(e[2], i % w); e[3] = maxOf(e[3], i / w)
+            }
+            return if (e[2] < 0) null else e
+        }
+
         /** Where the words stand, from the left and from the bottom. */
         const val X = 96f
         const val FOOT = 88f

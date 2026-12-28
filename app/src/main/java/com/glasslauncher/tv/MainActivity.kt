@@ -189,6 +189,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.glasslauncher.tv.ui.Handoff.stop()      // covered by what it went to: not there on the way back
         com.glasslauncher.tv.ui.TrailerMemory.endAll()      // (one that was just coming in)
         (application as GlassApp).cw.inFront = false     // away (another app, Live TV): the accounts less often
     }
@@ -243,6 +244,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        com.glasslauncher.tv.ui.Handoff.leaving()
         com.glasslauncher.tv.ui.MiniLive.paused()
         com.glasslauncher.tv.ui.TrailerMemory.endAll()
         resumed = false
@@ -346,6 +348,10 @@ class MainActivity : ComponentActivity() {
         i?.getStringExtra("accent")?.let { if (com.glasslauncher.tv.ui.ACCENTS.any { a -> a.first == it }) app.settings.accent = it }
         i?.getStringExtra("text_size")?.let { if (com.glasslauncher.tv.ui.TEXT_SIZES.any { t -> t.first == it }) app.settings.textSize = it }
         i?.getStringExtra("where_test")?.let { com.glasslauncher.tv.ui.WhereTest.value = it }     // Terminal helper
+        i?.getStringExtra("handoff_test")?.split(":")?.let { (target, n) ->     // Terminal helper: the cover alone, "stremio:3"
+            val app = application as GlassApp
+            (app.cw.items.value.filterNot { com.glasslauncher.tv.data.LiveCards.isLive(it) } + app.catalogs.items.value).getOrNull(n.toInt())?.let { com.glasslauncher.tv.ui.Handoff.test(it, target, this) }
+        }
         i?.getStringExtra("list_test")?.let { com.glasslauncher.tv.ui.ListTest.now.value = it }     // Terminal helper
         i?.getStringExtra("ticker_test")?.let { com.glasslauncher.tv.ui.TickerTest.value = it }
         i?.getStringExtra("hero_hidden")?.let { if (it == "clear") app.settings.heroHidden = emptyList() }
@@ -469,6 +475,11 @@ class MainActivity : ComponentActivity() {
     @android.annotation.SuppressLint("RestrictedApi") // normal Activity override; lint misreads the androidx stub
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (com.glasslauncher.tv.ui.NavGate.blocks(event.keyCode)) return true
+        // On the way to Live TV or another app: Back stays here, the rest waits.
+        if (com.glasslauncher.tv.ui.Handoff.busy()) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && !event.isCanceled) com.glasslauncher.tv.ui.Handoff.stop()
+            return true
+        }
         // Live TV's More info still being read, Home covered: nothing under it takes a button; Back goes back to Live TV.
         if (com.glasslauncher.tv.ui.Handover.waiting()) {
             if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && !event.isCanceled) {

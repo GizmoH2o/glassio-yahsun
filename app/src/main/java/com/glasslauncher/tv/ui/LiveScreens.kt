@@ -260,7 +260,7 @@ fun LiveTvScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null
 
     val watch: (LiveHome.Airing?) -> Unit = { x ->
         if (x == null) open(ctx, LiveHome.open(ctx, -1, false))
-        else Handoff.goLive(x.title.ifBlank { x.channelName }, (if (x.number > 0) "${x.number} " else "") + x.channelName, x.art) { open(ctx, LiveHome.open(ctx, x.channel, false)) }
+        else Handoff.live(ctx, x)
     }
     val set: (LiveHome.Airing, Boolean) -> Unit = { x, remind -> scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(ctx, x, remind) }); rev++ } }
     val ok: (LiveHome.Airing) -> Unit = { x -> if (x.start > System.currentTimeMillis()) set(x, true) else watch(x) }
@@ -1114,7 +1114,7 @@ internal fun liveHold(): (LiveHome.Airing) -> Unit {
  * Hold OK on a channel or a show, on any page: watch it, start it over, a reminder, a recording, your favorites. [set]:
  * its reminder (true) or its recording set or cancelled. [home]: on Home, with the lines for the row and the page.
  */
-internal fun liveMenu(ctx: Context, scope: kotlinx.coroutines.CoroutineScope, x: LiveHome.Airing, watch: () -> Unit = { open(ctx, LiveHome.open(ctx, x.channel, false)) },
+internal fun liveMenu(ctx: Context, scope: kotlinx.coroutines.CoroutineScope, x: LiveHome.Airing, watch: () -> Unit = { Handoff.live(ctx, x) },
     set: (Boolean) -> Unit, favorites: () -> Unit = {}, home: Boolean = false, show: (DialogState) -> Unit) {
     val row = if (home) RowHere.name else ""
     scope.launch {
@@ -1241,7 +1241,7 @@ fun TodayScreen(app: GlassApp, active: Boolean, onTitle: (com.glasslauncher.tv.d
     val toggle: (LiveHome.Airing, Boolean) -> Unit = { a, remind ->
         scope.launch { toast(ctx, withContext(Dispatchers.IO) { LiveHome.toggle(app, a, remind) }); reload++ }
     }
-    val watch: (LiveHome.Airing) -> Unit = { open(ctx, LiveHome.open(ctx, it.channel, false)) }
+    val watch: (LiveHome.Airing) -> Unit = { Handoff.live(ctx, it) }
     val shown = rev
     val now = System.currentTimeMillis()
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
@@ -1384,7 +1384,7 @@ fun NewsScreen(app: GlassApp, downAsk: Int = 0, toTabs: FocusRequester? = null, 
     }
     // The channel the big card watches: BBC News when you have it (its headlines are BBC's), else your first news channel.
     val bbc = channels.firstOrNull { com.glasslauncher.tv.live.LiveNews.key(it.channelName) == "bbc news" } ?: channels.firstOrNull()
-    val watch: (LiveHome.Airing) -> Unit = { open(ctx, LiveHome.open(ctx, it.channel, false)) }
+    val watch: (LiveHome.Airing) -> Unit = { Handoff.live(ctx, it) }
     val ask = LocalAsk.current
     val askedBefore = remember { downAsk }
     LaunchedEffect(downAsk) { if (downAsk > askedBefore) runCatching { first.requestFocus() } }

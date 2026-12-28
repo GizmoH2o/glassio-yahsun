@@ -242,7 +242,7 @@ internal fun FollowingPage(app: GlassApp, first: FocusRequester, toTabs: FocusRe
 @Composable
 internal fun followActions(app: GlassApp, menu: (DialogState) -> Unit, channels: (SportDay.Game) -> Unit): SportActions {
     val ctx = LocalContext.current
-    return SportActions(watch = { a -> runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } }, toggle = { a, remind -> FollowStore.toggle(app, a, remind) },
+    return SportActions(watch = { a -> Handoff.live(ctx, a) }, toggle = { a, remind -> FollowStore.toggle(app, a, remind) },
         past = { x -> pastGame(ctx, x) }, channels = channels, menu = menu)
 }
 

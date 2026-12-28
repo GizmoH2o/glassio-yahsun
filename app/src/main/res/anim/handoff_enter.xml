@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Live TV or another app over Glassio's cover (ui/Handoff): not seen at first, while it draws its first picture; then it fades in. -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromAlpha="0" android:toAlpha="1" android:startOffset="260" android:duration="260" android:fillBefore="true" android:interpolator="@anim/ease_out" />

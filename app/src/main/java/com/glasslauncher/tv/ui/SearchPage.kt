@@ -249,8 +249,8 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         val seen = rev.intValue >= 0
         when (kind) {
             LiveKind.Channel -> LiveRow(a, a.channelName, listOfNotNull(a.number.takeIf { it > 0 }?.toString(), a.title.ifBlank { null }).joinToString(" · "), on?.let { "${it.second} min left" }.orEmpty(), on?.first ?: 0,
-                "Watch", SearchIcon.PLAY, s, modifier, { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
-            LiveKind.Now -> LiveRow(a, a.title, where, on?.let { "${it.second} min left" }.orEmpty(), on?.first ?: 0, "Watch", SearchIcon.PLAY, s, modifier, { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
+                "Watch", SearchIcon.PLAY, s, modifier, { hold(a) }) { keep(); Handoff.live(ctx, a) }
+            LiveKind.Now -> LiveRow(a, a.title, where, on?.let { "${it.second} min left" }.orEmpty(), on?.first ?: 0, "Watch", SearchIcon.PLAY, s, modifier, { hold(a) }) { keep(); Handoff.live(ctx, a) }
             LiveKind.Later -> LiveRow(a, a.title, where, dayTime(a.start), 0, if (seen && a.remind) "Reminder set" else "Remind me", if (a.remind) SearchIcon.CHECK else SearchIcon.BELL, s, modifier, { hold(a) }) { remind(a) }
             LiveKind.Missed -> LiveRow(a, a.title, where, dayTime(a.start), 0, "Watch", SearchIcon.AGAIN, s, modifier, null) { keep(); go(LiveHome.openCatchup(ctx, a)) }
             LiveKind.Recorded -> LiveRow(a, a.title, a.channelName, dayTime(a.start), 0, "Watch", SearchIcon.PLAY, s, modifier, null) { keep(); go(LiveHome.openRecording(ctx, a.recording)) }
@@ -262,9 +262,9 @@ fun SearchPage(app: GlassApp, s: Float, query: MutableState<String>, active: Boo
         val now = System.currentTimeMillis()
         val onNow = finder.shows.filter { it.onNow(now) }
         val meansCh = finder.channels.filter { meansChannel(words, it.number, it.channelName) }
-        fun live(a: LiveHome.Airing): Found = if (a.onNow(now)) Found("live:${a.key()}", a.title, Lang.tr("On now") + " · " + a.channelName, onNowLine(a.start, a.end, now)?.let { "${it.second} min left" }.orEmpty(), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
+        fun live(a: LiveHome.Airing): Found = if (a.onNow(now)) Found("live:${a.key()}", a.title, Lang.tr("On now") + " · " + a.channelName, onNowLine(a.start, a.end, now)?.let { "${it.second} min left" }.orEmpty(), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { keep(); Handoff.live(ctx, a) }
             else Found("live:${a.key()}", a.title, a.channelName, dayTime(a.start), a.art, a.logo, tag = a.country, onLong = { hold(a) }) { remind(a) }
-        fun channel(a: LiveHome.Airing) = Found("ch:${a.channel}", (if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title.ifBlank { "Channel" }, "", "", a.logo, tag = a.country, onLong = { hold(a) }) { keep(); go(LiveHome.open(ctx, a.channel, false)) }
+        fun channel(a: LiveHome.Airing) = Found("ch:${a.channel}", (if (a.number > 0) "${a.number}  " else "") + a.channelName, a.title.ifBlank { "Channel" }, "", "", a.logo, tag = a.country, onLong = { hold(a) }) { keep(); Handoff.live(ctx, a) }
         // A channel named first when its number or name was typed; then one of each kind, then the second ones.
         return mixed(listOf(
             meansCh.map(::channel), onNow.map(::live), episodes.map { (sr, e) -> episodeLine(sr, e, info[sr.key]?.background.orEmpty()) { openEpisode(sr, e) } },
@@ -570,7 +570,7 @@ private fun SearchStart(app: GlassApp, s: Float, atTop: Boolean, recent: List<St
             PrimeRow(Modifier.toEdges(s), chRow.state, edges(s), horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
                 itemsIndexed(channels, key = { _, a -> a.channel }) { i, a ->
                     WideCard(a.art, a.logo, 0, a.channelName, listOf(a.number.takeIf { it > 0 }?.toString().orEmpty(), a.title).filter { it.isNotBlank() }.joinToString(" · "), s,
-                        mark("recent:${a.channel}").then(chRow.at(i, channels.lastIndex)), a.country, onLong = { hold(a) }) { runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } }
+                        mark("recent:${a.channel}").then(chRow.at(i, channels.lastIndex)), a.country, onLong = { hold(a) }) { Handoff.live(ctx, a) }
                 }
             }
         }

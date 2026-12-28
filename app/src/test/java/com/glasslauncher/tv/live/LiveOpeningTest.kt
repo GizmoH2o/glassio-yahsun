@@ -35,4 +35,12 @@ class LiveOpeningTest {
         assertEquals(50_700, LiveOpening.settles(true, 50_010, 50_000))      // channel up: another may follow
         assertEquals(50_700, LiveOpening.settles(false, 50_000, 0))          // the same one asked for again: not for a blink
     }
+
+    @Test
+    fun `a logo is taken without its empty edges`() {
+        val on = 0xFF shl 24
+        val px = intArrayOf(0, 0, 0, 0,  0, 0, on, 0,  0, on, 0, 0)
+        org.junit.Assert.assertArrayEquals(intArrayOf(1, 1, 2, 2), OpeningLook.edges(px, 4))
+        org.junit.Assert.assertNull(OpeningLook.edges(IntArray(8), 4))
+    }
 }

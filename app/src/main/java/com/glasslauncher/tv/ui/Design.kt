@@ -202,15 +202,7 @@ fun NightDim() {
 @Composable
 fun ServiceIcon(pkg: String, s: Float) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val icon = remember(pkg) {
-        runCatching {
-            val d = ctx.packageManager.getApplicationIcon(pkg)
-            val b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
-            d.setBounds(0, 0, 96, 96)
-            d.draw(android.graphics.Canvas(b))
-            b.asImageBitmap()
-        }.getOrNull()
-    } ?: return
+    val icon = remember(pkg) { appIcon(ctx, pkg)?.asImageBitmap() } ?: return
     androidx.compose.foundation.Image(icon, null, Modifier.height((11 * s).dp).width((11 * s).dp).clip(RoundedCornerShape((2.5f * s).dp)))
 }
 
@@ -433,3 +425,12 @@ internal fun Modifier.stretchedShade(horizontal: Boolean, stops: List<Pair<Float
             filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
     }
 }
+
+/** An app's icon, small; null when it isn't on this TV. */
+internal fun appIcon(ctx: android.content.Context, pkg: String): android.graphics.Bitmap? = runCatching {
+    val d = ctx.packageManager.getApplicationIcon(pkg)
+    val b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+    d.setBounds(0, 0, 96, 96)
+    d.draw(android.graphics.Canvas(b))
+    b
+}.getOrNull()

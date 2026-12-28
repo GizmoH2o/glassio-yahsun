@@ -99,7 +99,7 @@ fun KickOffCard() {
             Row(horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 KickButton("Watch", s, Modifier.focusRequester(watch)) {
                     KickOff.close()
-                    runCatching { ctx.startActivity(LiveHome.open(ctx, m.channel, false)) }
+                    Handoff.live(ctx, LiveHome.Airing().also { it.channel = m.channel; it.channelName = m.where.substringAfter("·").trim(); it.title = m.headline.ifBlank { m.label }; it.country = m.country; it.live = m.live })
                 }
                 KickButton("Small window", s) {
                     KickOff.close()

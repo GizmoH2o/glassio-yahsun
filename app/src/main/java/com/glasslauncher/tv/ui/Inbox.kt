@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
 object Inbox {
     /** One line: its kind (STARTING NOW…), what, the line under it, a picture, its id (for seen), what OK does. */
     class Entry(val kind: String, val title: String, val sub: String, val picture: String, val id: String, val red: Boolean,
-                val title2: HeroItem? = null, val channel: Int = -1, val update: Boolean = false, val whatsNew: Boolean = false,
+                val title2: HeroItem? = null, val channel: Int = -1, val update: Boolean = false, val whatsNew: Boolean = false, val airing: com.glasslauncher.tv.live.LiveHome.Airing? = null,
                 /** The picture is a channel's logo: shown whole. */ val logo: Boolean = false)
 
     /** OK on the What's new line: Home shows the sheet. */
@@ -81,7 +81,7 @@ object Inbox {
                 val where = if (b.size > 1) "${a.channelName} +${b.size - 1} more" else a.channelName
                 out += Entry(if (on) "STARTING NOW" else if (a.remind) "REMINDER" else "COMING UP", a.title,
                     listOf(where, if (on) "OK to watch" else Dates.time(a.start)).filter { it.isNotBlank() }.joinToString(" · "),
-                    a.art.ifBlank { a.logo }, "live:${a.channel}:${a.start}", on, channel = a.channel, logo = a.art.isBlank())
+                    a.art.ifBlank { a.logo }, "live:${a.channel}:${a.start}", on, channel = a.channel, airing = a, logo = a.art.isBlank())
             }
         }
         for (a in app.shelf.airing.value) {
@@ -168,6 +168,7 @@ fun InboxPanel(app: GlassApp, s: Float, onTitle: (HeroItem) -> Unit, onClose: ()
                                 e.update -> app.updater.install()
                                 e.whatsNew -> { onClose(); Inbox.openWhatsNew.value = true }
                                 e.title2 != null -> { onClose(); onTitle(e.title2) }
+                                e.airing != null -> Handoff.live(ctx, e.airing)
                                 e.channel >= 0 -> runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, e.channel, false)) }
                             }
                         })

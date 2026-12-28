@@ -74,6 +74,8 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
     /** The colours found for pictures, by address: kept with the show. */
     private val tints = HashMap<String, Int>()
     private var logoIn = 0f
+    /** Shown by Glassio just before: nothing fades in again. */
+    private var taken = false
     private val look = OpeningLook()
     private var last = 0L
     /** How long it has been drawn (s): a stop while the app starts doesn't count. */
@@ -134,6 +136,31 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         if (!LiveOptions.openingScreen(context)) came = null      // as set: nothing of this going in
         begin(-1, null, true)
         if (phase == LOADING && test != "first") aim(System.currentTimeMillis())
+    }
+
+    /** Glassio already showed this going in (ui/Handoff): it goes on from there, the same picture and words. */
+    fun take(shown: String) {
+        if (!LiveOptions.openingScreen(context)) return
+        val o = try { JSONObject(shown) } catch (e: JSONException) { return }
+        clear()
+        phase = LOADING
+        since = SystemClock.uptimeMillis()
+        head = Head(o.optInt("id"), o.optInt("num"), o.optString("name"), o.optString("tag"), o.optString("badge"), o.optString("chLogo"))
+        if (o.optLong("z") > System.currentTimeMillis())
+            show = Show(o.optString("t"), o.optString("e"), o.optLong("s"), o.optLong("z"), o.optString("b"), o.optString("l"), o.optBoolean("v"))
+        tint = o.optInt("c")
+        look.full = o.optDouble("f", 0.0).toFloat()
+        taken = true
+        ready()      // both asked for now
+        invalidate()
+    }
+
+    /** Going on from Glassio's cover, its picture and lettering are here too (or there are none). */
+    fun ready(): Boolean {
+        val s = show
+        if (!taken || phase != LOADING || s == null) return true
+        findBack()
+        return (s.back.isEmpty() || back != null) && (s.logo.isEmpty() || LiveLogos.get(context, s.logo, null) != null || LiveLogos.failed(s.logo))
     }
 
     /** Whether a change of channel has its own screen. */
@@ -197,6 +224,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         backIn = 0f
         tint = 0
         logoIn = 0f
+        taken = false
         look.full = 0f
         last = 0
         shown = 0f
@@ -301,7 +329,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             view.post {
                 if (url != backOf || phase == OFF) return@post
                 back = b
-                backIn = 0f
+                backIn = if (taken) 1f else 0f
                 tint = t ?: 0
                 tints[url] = tint
                 invalidate()
@@ -632,7 +660,7 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
         look.fill(if (phase == HERE) 1f else live.openingFilled(if (on == null) 0 else up - since), phase == HERE, dt)
         val scale = if (light) LIGHT * (1f - (1f - LIGHT_SMALL) * small) else (1f - 0.25f * wait) * (1f - (1f - OpeningLook.SMALL) * small)
         val b = show?.logo?.ifEmpty { null }?.let { LiveLogos.get(context, it, Runnable { view.postInvalidate() }) }?.takeIf { it.width > 0 && it.height > 0 }
-        logoIn = if (b == null) 0f else if (still) 1f else minOf(1f, logoIn + dt / 0.3f)
+        logoIn = if (b == null) 0f else if (still || taken) 1f else minOf(1f, logoIn + dt / 0.3f)
         y = look.lettering(c, b, LiveLogos.isDark(b), logoIn, name(), coming() && !show?.logo.isNullOrEmpty(), x, y, scale, k)
         y -= (if (light) 22 else 30) * k
         head?.let { drawHead(c, it, x, y - 20 * k * ts) }

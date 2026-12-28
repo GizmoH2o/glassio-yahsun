@@ -1238,6 +1238,8 @@ object LiveHome {
         @JvmField var badge = ""
         /** How far into the show (0 to 1), -1: none. */
         @JvmField var progress = -1f
+        /** MATCH, CHANNEL: what's on, for the way in to Live TV. */
+        @JvmField var airing: Airing? = null
 
         companion object {
             /** MATCH (a followed match on now), CHANNEL (the channel last watched), RECORDING (a finished one), RESUME (a past show left partway). */
@@ -1279,6 +1281,7 @@ object LiveHome {
             k.logo = logoOf(c, mch)
             k.art = LiveArt.of(c, onNow(c, mch, now), null)
             k.progress = progress(m.start, m.end, now)
+            k.airing = airing(c, mch, onNow(c, mch, now))
             out.add(k)
         }
         val recent = LiveHide.shown(c, Xtream.recent(c))
@@ -1296,6 +1299,7 @@ object LiveHome {
             k.logo = logoOf(c, ch)
             k.art = LiveArt.of(c, p, null)
             if (p != null) k.progress = progress(p.start, p.end, now)
+            k.airing = airing(c, ch, p)
             out.add(k)
         }
         var resumes = 0

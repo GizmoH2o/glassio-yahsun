@@ -81,6 +81,14 @@ internal class Live : Activity() {
          * digit of a channel number (the remote's number keys).
          */
         const val EXTRA_CHANNEL = "com.glasslauncher.tv.live.extra.CHANNEL"
+        /** In by now, had its animation not said so. */
+        private const val SETTLED_MS = 2_500L
+        /** Its fade in is over by now, had it not said so. */
+        private const val FADED_MS = 900L
+        /** The longest its first frame waits for the picture Glassio's cover has. */
+        private const val HOLD_MS = 1_200L
+        /** What Glassio showed on the way in, for the opening screen to go on with (HandoffLook.Shown). */
+        const val EXTRA_SHOWN = "com.glasslauncher.tv.live.extra.SHOWN"
         const val EXTRA_GUIDE = "com.glasslauncher.tv.live.extra.GUIDE"
         const val EXTRA_DIGIT = "com.glasslauncher.tv.live.extra.DIGIT"
         const val EXTRA_SEARCH = "com.glasslauncher.tv.live.extra.SEARCH"
@@ -654,6 +662,7 @@ internal class Live : Activity() {
         nightDim!!.isFocusable = false
         root.addView(nightDim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        main.postDelayed({ settled() }, SETTLED_MS)
         channelPreview = LivePreview(this, root)
         TestHook.register(this, testHook)
         // Made again by the system (its process was stopped in standby): what was on last, not what it was first opened for.
@@ -676,6 +685,36 @@ internal class Live : Activity() {
         val channel = if (guarded || other || askRecording != null || askResume >= 0 || LiveHome.nextChannelPending(this)) -1
             else if (askChannel >= 0) askChannel else prefs().getInt("channel", -1)
         view.opening.begin(channel, if (askResume >= 0 && !guarded) resumeProgram else null, listed)
+        if (fresh && channel >= 0 && channel == askChannel) intent?.getStringExtra(EXTRA_SHOWN)?.let { view.opening.take(it); holdFirst() }
+    }
+
+    /** In: nothing under it is drawn any more (it opens see-through, for no empty window first: values-v31/themes). */
+    private fun settled() {
+        if (opaque || android.os.Build.VERSION.SDK_INT < 31 || isDestroyed) return
+        opaque = true
+        setTranslucent(false)
+    }
+    private var opaque = false
+
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        surface.visibility = android.view.View.VISIBLE
+        settled()
+    }
+
+    /** Glassio's cover stays until the opening screen can look the same: its first frame waits for the picture, not for long. */
+    private fun holdFirst() {
+        surface.visibility = android.view.View.INVISIBLE      // the video's black would darken the fade from one picture to the same one
+        view.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            private var until = 0L      // from the first one: a slow start isn't counted
+            override fun onPreDraw(): Boolean {
+                if (until == 0L) until = SystemClock.uptimeMillis() + HOLD_MS
+                if (!view.opening.ready() && SystemClock.uptimeMillis() < until) return false
+                view.viewTreeObserver.removeOnPreDrawListener(this)
+                main.postDelayed({ surface.visibility = android.view.View.VISIBLE }, FADED_MS)
+                return true
+            }
+        })
     }
 
     /** Whether what's on `ch` may be kept to open with: nothing about it asks for a PIN. */
@@ -2133,6 +2172,7 @@ internal class Live : Activity() {
         }
     }
 
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -2151,8 +2191,11 @@ internal class Live : Activity() {
                 if (playing == null) play(ch)
             }
         }
+        val channel = intent.getIntExtra(EXTRA_CHANNEL, -1)
         readIntent(intent)
         asked()
+        if (channel >= 0 && playing?.id == channel && view.mode == LiveView.WATCH && lockAge() <= 0 && !familyApplies() && !locked(playing!!) && view.opening.loading())
+            intent.getStringExtra(EXTRA_SHOWN)?.let { view.opening.take(it) }
     }
 
     // MARK: - Playing

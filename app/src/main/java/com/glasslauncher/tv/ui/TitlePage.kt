@@ -295,7 +295,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         whereCards(airings, recorded, if (whereTest == "one" || whereTest == "none") emptyList() else otherApps, whereAt, tell.takeIf { st.titleTell })
     }
     val anywhere = where.size
-    fun whereWatch(a: LiveHome.Airing) { if (whereTest.isEmpty()) runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) } }
+    fun whereWatch(a: LiveHome.Airing) { if (whereTest.isEmpty()) Handoff.live(ctx, a) }
     fun whereSet(a: LiveHome.Airing, remind: Boolean, changed: () -> Unit) {
         if (whereTest.isNotEmpty()) { if (remind) a.remind = !a.remind else a.record = !a.record; changed() }
         else scope.launch { val said = withContext(Dispatchers.IO) { LiveHome.toggle(ctx, a, remind) }; changed(); toast(ctx, said) }
@@ -500,10 +500,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         ) { com.glasslauncher.tv.data.VodCards.play(app, ctx, resume ?: item) }
                         else if (onDemand != null) BigPlay("On demand", s, playMod) { onDemand?.let { playOnDemand(it) } }
                         else links.firstOrNull()?.let { l ->
-                            BigPlay(l.service, s, playMod) { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") } }
+                            BigPlay(l.service, s, playMod) { openService(ctx, item, l) }
                         }
                         val moreActs = buildList<Pair<String, () -> Unit>> {
-                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add("Open in ${l.service}" to { runCatching { ctx.startActivity(l.intent()) }.onFailure { toast(ctx, "${l.service} couldn't open it") }; Unit }) }
+                            (if (!canPlay && onDemand != null) links else otherApps).forEach { l -> add("Open in ${l.service}" to { openService(ctx, item, l); Unit }) }
                             if (!kids && st.homeMine) add("Add to a collection" to { onDialog(collectionMenu(app, ctx, scope, item, onDialog)) })
                             if (!kids) add("Not interested" to {
                                 st.heroHidden = (st.heroHidden + item.key).distinct()
@@ -752,7 +752,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                     is WhereCard.Now -> whereWatch(c.a)
                     is WhereCard.Later -> if (c.a.onNow(System.currentTimeMillis())) whereWatch(c.a) else whereRemind(c.a) { marks++ }
                     is WhereCard.Recorded -> if (whereTest.isEmpty()) ctx.startActivity(LiveHome.openRecording(ctx, c.a.recording))
-                    is WhereCard.App -> runCatching { ctx.startActivity(c.link.intent()) }.onFailure { toast(ctx, "${c.link.service} couldn't open it") }
+                    is WhereCard.App -> openService(ctx, item, c.link)
                     is WhereCard.All -> onDialog(ShowingsDialog(shown.name, airings, s, { whereWatch(it) }, { a, changed, show -> whereHold(a, { marks++; changed() }, show) },
                         { a, changed -> whereRemind(a) { marks++; changed() } }))
                     is WhereCard.Tell -> { tell = !c.on; if (whereTest.isEmpty()) scope.launch { withContext(Dispatchers.IO) { LiveHome.setTell(ctx, item.name, !c.on) }; whereFresh++ } }

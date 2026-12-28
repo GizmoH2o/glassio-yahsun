@@ -313,7 +313,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                 Stage(next, selected, nextRow, now, s, toTabs, onDown = { goLow() }, onFocused = { i, u -> spot(nextRow, i, u.item); deep = false }, onHold = onHold) { u ->
                     val a = u.show
                     when {
-                        u.why == NextWhy.NOW && a != null && a.channel > 0 -> runCatching { ctx.startActivity(LiveHome.open(ctx, a.channel, false)) }
+                        u.why == NextWhy.NOW && a != null && a.channel > 0 -> Handoff.live(ctx, a)
                         u.why == NextWhy.RECORDED && a != null && a.recording.isNotEmpty() -> runCatching { ctx.startActivity(LiveHome.openRecording(ctx, a.recording)) }
                         else -> open(u.item)
                     }

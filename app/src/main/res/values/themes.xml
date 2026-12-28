@@ -23,6 +23,8 @@
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowAnimationStyle">@style/LiveMotion</item>
+        <!-- No empty window while its process starts: Glassio's cover (ui/Handoff) stays until its first picture. -->
+        <item name="android:windowDisablePreview">true</item>
     </style>
     <!-- Into Live TV and back, as Glassio's own pages move: it settles in over the home screen sinking back; Back, the reverse. -->
     <style name="LiveMotion">

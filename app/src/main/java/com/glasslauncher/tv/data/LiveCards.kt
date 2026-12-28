@@ -29,6 +29,7 @@ object LiveCards {
         runCatching { LiveHome.tidyWatchNext(ctx, hidden.keys) }.onFailure { Glog.w("live cards: the TV's list: ${it.message}") }
         val now = System.currentTimeMillis()
         val catchup = (ctx.applicationContext as? com.glasslauncher.tv.GlassApp)?.settings?.cwCatchup != false
+        airings = cards.mapNotNull { it.airing }.associateBy { it.channel }
         val list = cards.filter { k ->
             if (k.kind == LiveHome.HomeCard.RESUME && !catchup) return@filter false
             val at = hidden[k.key] ?: return@filter true
@@ -54,10 +55,15 @@ object LiveCards {
         if (list != _items.value) _items.value = list
     }
 
+    /** What's on the channels of the cards. */
+    @Volatile private var airings: Map<Int, LiveHome.Airing> = emptyMap()
+
     fun isLive(item: HeroItem) = item.platform == PLATFORM
 
     /** OK on a card: Live TV on its channel, or playing its recording, or its past show where you left it. */
     fun open(ctx: Context, item: HeroItem) {
+        val on = if (item.id.startsWith("ch:")) airings[item.id.removePrefix("ch:").toIntOrNull()] else null
+        if (on != null && ctx is android.app.Activity) return com.glasslauncher.tv.ui.Handoff.live(ctx, on)
         val i = when {
             item.id.startsWith("rec:") -> LiveHome.openRecording(ctx, item.id.removePrefix("rec:"))
             item.id.startsWith("res:") -> {

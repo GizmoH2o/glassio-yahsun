@@ -114,10 +114,6 @@ object NuvioLaunch {
     fun installedTargets(ctx: Context): List<Pair<String, String>> =
         TARGETS.entries.filter { installed(ctx, it.value) }.map { it.key to NAMES.getValue(it.key) }
 
-    /** Opens the title in one particular app ([target] as in [TARGETS]). */
-    fun openIn(ctx: Context, target: String, item: HeroItem): Boolean = runCatching { ctx.startActivity(intentFor(target, item.type, item.id, ctx)) }
-        .onFailure { Glog.w("Open in $target", it); com.glasslauncher.tv.ui.toast(ctx, "${NAMES[target]} can't open this title") }.isSuccess
-
     /**
      * Streaming apps by the names TMDB gives the platform (network) a title is on: name keyword → package.
      * They are opened at their home page (they don't take a TMDB or IMDb id).
@@ -143,12 +139,6 @@ object NuvioLaunch {
         if (p.isBlank()) return null
         return PLATFORMS.firstOrNull { p.contains(it.first) }?.second?.takeIf { installed(ctx, it) }
     }
-
-    fun openApp(ctx: Context, pkg: String): Boolean = runCatching {
-        val pm = ctx.packageManager
-        val i = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: error("no launch intent")
-        ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.isSuccess
 
     /**
      * How [target] is started. A running app is brought forward and opens the title at once, without restarting (no splash).
@@ -194,7 +184,7 @@ object NuvioLaunch {
         val id = item.id.trim()
         val uri = Uri.parse("stremio:///detail/series/" + Uri.encode(id, ":") + "/" + Uri.encode("$id:$season:$episode", ":"))
         try {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")), com.glasslauncher.tv.ui.Handoff.over(ctx))
         } catch (e: Exception) {
             Glog.w("Open episode in Stremio", e)
             openNow(ctx, s, http, item, target)
@@ -223,7 +213,7 @@ object NuvioLaunch {
         if (target != "stremio") { playNow(ctx, s, http, item); return }
         val uri = Uri.parse(resumeLink(item.type, item.id, HomeShelf.episodeOf(item.sub)) ?: run { playNow(ctx, s, http, item); return })
         try {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(STREMIO_PKG).addFlags(flagsFor("stremio")), com.glasslauncher.tv.ui.Handoff.over(ctx))
         } catch (e: Exception) {
             Glog.w("Resume in Stremio", e)
             playNow(ctx, s, http, item)
@@ -259,9 +249,10 @@ object NuvioLaunch {
     private fun openNow(ctx: Context, s: Settings, http: Http, item: HeroItem, target: String = resolve(ctx, s, item)) {
         val pkg = pkgOf(ctx, target)
         try {
-            ctx.startActivity(if (target == JELLYFIN) Jellyfin.intent(onJellyfin(ctx, item) ?: error("not on the server, or no Jellyfin app")) else intent(ctx, target, item.type, item.id))
+            ctx.startActivity(if (target == JELLYFIN) Jellyfin.intent(onJellyfin(ctx, item) ?: error("not on the server, or no Jellyfin app")) else intent(ctx, target, item.type, item.id), com.glasslauncher.tv.ui.Handoff.over(ctx))
         } catch (e: Exception) {
             Glog.w("Open ${item.type} ${item.id} in $pkg", e)
+            com.glasslauncher.tv.ui.Handoff.stop()
             com.glasslauncher.tv.ui.toast(ctx, "${NAMES[target]} is not installed or can't open this title")
             return
         }

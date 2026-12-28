@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,44 +36,117 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import coil3.compose.AsyncImage
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import coil3.request.allowHardware
+import coil3.toBitmap
+import com.glasslauncher.tv.GlassApp
+import com.glasslauncher.tv.R
+import com.glasslauncher.tv.data.HomeShelf
+import com.glasslauncher.tv.data.MyList
+import com.glasslauncher.tv.live.HandoffLook
+import com.glasslauncher.tv.live.Live
+import com.glasslauncher.tv.live.LiveHome
+import com.glasslauncher.tv.live.LiveLogos
+import com.glasslauncher.tv.live.NavSound
+import com.glasslauncher.tv.live.VodArt
 import com.glasslauncher.tv.data.HeroItem
 import com.glasslauncher.tv.data.NuvioLaunch
 
 /**
- * Pressing Play: the title's picture, its name, what plays and "Opening in Nuvio", for a moment before Nuvio opens over
- * it, so going to another app doesn't look like Glassio vanishing (as Netflix covers starting a title). It goes when
- * Glassio is back in front.
+ * Going from Glassio to Live TV or another app: the title's picture over the whole screen, its lettering filling up at
+ * the lower left, over it where it goes ("Opening in Nuvio", the channel) and under it what plays, as Live TV and on
+ * demand open (live/HandoffLook). Live TV goes on with the very same picture; another app fades in over it. Back stops it.
  */
 object Handoff {
-    /** The title, the app it goes to (NuvioLaunch's target), when. */
-    data class Going(val item: HeroItem, val target: String, val at: Long)
+    /** What it shows: [item] with an app ([app], [pkg]), or a channel's show ([airing]). */
+    data class Going(val item: HeroItem?, val app: String, val pkg: String, val airing: LiveHome.Airing?, val at: Long)
     val now = mutableStateOf<Going?>(null)
-    private const val SHOW_MS = 450L
+    /** An app's words are read before it covers them; Live TV has the same ones. */
+    private const val SHOW_MS = 480L
+    private const val LIVE_MS = 260L
     private val main = Handler(Looper.getMainLooper())
+    private var start: Runnable? = null
 
-    /** Shows it, then [start] (the app opening) a moment later. */
+    /** What Live TV goes on with (HandoffLook.Shown), as last drawn. */
+    @Volatile internal var shown: String? = null
+
     /** Glassio's context, for keeping what went to be watched (Android may close Glassio meanwhile). */
     @Volatile var ctx: android.content.Context? = null
 
-    fun go(item: HeroItem, target: String, start: () -> Unit) {
-        // A Kids profile after bedtime (Live TV's Family rules, the same for Glassio): nothing starts.
-        val c = ctx
-        val app = c?.applicationContext as? com.glasslauncher.tv.GlassApp
-        if (app != null && app.settings.kidsMode && runCatching { com.glasslauncher.tv.live.LiveHome.bedtimeNow(c) }.getOrDefault(false)) {
-            Notice.show(Lang.tr("It's past bedtime. A parent can switch profile to watch"))
-            return
-        }
-        val g = Going(item, target, SystemClock.uptimeMillis())
-        ctx?.let { com.glasslauncher.tv.live.NavSound.play(it) }
+    /** [item] in the app [target] (NuvioLaunch's): the cover, then [open] (the app opening) a moment later. */
+    fun go(item: HeroItem, target: String, open: () -> Unit) {
+        if (bedtime()) return
+        ctx?.let { NavSound.play(it) }
         last = item
-        now.value = g
         ctx?.getSharedPreferences("handoff", 0)?.edit()?.putString("key", item.key)?.putLong("at", System.currentTimeMillis())?.apply()
-        main.postDelayed({ start() }, SHOW_MS)
-        // Nothing opened (the app missing, a link refused): it goes by itself.
-        main.postDelayed({ if (now.value === g) now.value = null }, 6_000)
+        val pkg = ctx?.let { NuvioLaunch.pkgOf(it, target) } ?: NuvioLaunch.TARGETS[target].orEmpty()
+        cover(Going(filled(item), shortName(target), pkg, null, SystemClock.uptimeMillis()), SHOW_MS, open)
     }
 
-    /** Glassio in front again (MainActivity.onResume): the cover goes, though not during Play's own moment. */
+    /** The same for a streaming app's own link; [open] false: it couldn't. */
+    fun app(item: HeroItem, name: String, pkg: String, open: () -> Unit) {
+        if (!bedtime()) cover(Going(filled(item), name, pkg, null, SystemClock.uptimeMillis()), SHOW_MS, open)
+    }
+
+    /** Live TV on [a]'s channel. */
+    fun live(c: android.content.Context, a: LiveHome.Airing) {
+        val g = Going(null, "", "", a, SystemClock.uptimeMillis())
+        cover(g, LIVE_MS) { c.startActivity(LiveHome.open(c, a.channel, false).putExtra(Live.EXTRA_SHOWN, shown), over(c)) }
+    }
+
+    /** The app coming in fades over the cover, which stays as it is. */
+    fun over(c: android.content.Context): android.os.Bundle? = android.app.ActivityOptions.makeCustomAnimation(c, R.anim.handoff_enter, R.anim.handoff_exit).toBundle()
+
+    /** For a check from the computer: the cover for [item] on its way to [target], nothing opened. Back closes it. */
+    fun test(item: HeroItem, target: String, c: android.content.Context) = cover(Going(filled(item), shortName(target), NuvioLaunch.pkgOf(c, target), null, SystemClock.uptimeMillis()), 60_000) {}
+
+    /** The covers of titles in My List and Continue watching know their lettering from the shelf. */
+    private fun filled(item: HeroItem): HeroItem = (ctx?.applicationContext as? GlassApp)?.shelf?.filled(item) ?: item
+
+    /** A Kids profile after bedtime (Live TV's Family rules, the same for Glassio): nothing starts. */
+    private fun bedtime(): Boolean {
+        val c = ctx
+        val app = c?.applicationContext as? GlassApp ?: return false
+        if (!app.settings.kidsMode || !runCatching { LiveHome.bedtimeNow(c) }.getOrDefault(false)) return false
+        Notice.show(Lang.tr("It's past bedtime. A parent can switch profile to watch"))
+        return true
+    }
+
+    private fun cover(g: Going, wait: Long, open: () -> Unit) {
+        if (busy()) return      // OK twice: once
+        shown = null
+        now.value = g
+        val r = Runnable {
+            start = null
+            runCatching(open).onFailure { com.glasslauncher.tv.data.Glog.w("Handing off", it); now.value = null }
+        }
+        start = r
+        main.postDelayed(r, wait)
+        // Nothing opened (a link refused): it goes by itself. An app on its way may take longer on a busy TV: Glassio is
+        // paused by then, and the cover stays for it.
+        left = false
+        main.postDelayed({ if (now.value === g && !left && start == null) now.value = null }, 6_000)
+        main.postDelayed({ if (now.value === g && start == null) now.value = null }, 25_000)
+    }
+
+    /** Glassio paused with it up: what it opens is coming. */
+    private var left = false
+    fun leaving() { if (start == null) left = true }
+
+    /** It's up: nothing under it takes a button. */
+    fun busy(): Boolean = now.value != null
+
+    /** Back on it, or the app couldn't open: Glassio as it was. */
+    fun stop() {
+        start?.let { main.removeCallbacks(it) }
+        start = null
+        now.value = null
+    }
+
+    /** Glassio in front again (MainActivity.onResume): the cover goes, though not during its own moment. */
     fun back(c: android.content.Context) {
         ctx = c.applicationContext
         now.value?.let { g -> if (SystemClock.uptimeMillis() - g.at > SHOW_MS + 300) now.value = null }
@@ -85,7 +157,7 @@ object Handoff {
         if (away < 20_000) return
         p.edit().clear().apply()
         if (away < 6 * 3_600_000L) returnedKey.value = key
-        (c.applicationContext as? com.glasslauncher.tv.GlassApp)?.cw?.let { it.syncNuvioNow(); it.syncStremioNow(); it.syncTraktNow() }
+        (c.applicationContext as? GlassApp)?.cw?.let { it.syncNuvioNow(); it.syncStremioNow(); it.syncTraktNow() }
     }
 
     /** Episodes played one after another from the Up next card (reset after a long break): the third asks first. */
@@ -101,51 +173,103 @@ object Handoff {
     /** The Up next card is up (Home then takes no focus, so it can't pull the selection back to its big picture). */
     val cardOn = mutableStateOf(false)
 
-    /** Watch on Live TV from Glassio: the same cover (the show's picture, its name, "Opening Live TV"), then Live TV. */
-    fun goLive(name: String, sub: String, picture: String, start: () -> Unit) {
-        val item = HeroItem("live:" + name, "", "live", name, "", picture, "", "", "", "", emptyList(), "", sub = sub)
-        val g = Going(item, LIVE, SystemClock.uptimeMillis())
-        now.value = g
-        main.postDelayed({ start() }, SHOW_MS)
-        main.postDelayed({ if (now.value === g) now.value = null }, 6_000)
-    }
-    const val LIVE = "live"
-
     /** "Nuvio" for Nuvio Legacy / (official) / Arc, "Stremio". Pure. */
     fun shortName(target: String): String = (NuvioLaunch.NAMES[target] ?: "").substringBefore(' ')
+
+    /** "S1 E3 · Halden" and "25 min left", or a film's length and kind. */
+    internal fun words(h: HeroItem): Pair<String, String> {
+        val ep = HomeShelf.episodeOf(h.sub)
+        val m = MyList.hours(h.runtime)?.let { (a, b) -> a * 60 + b } ?: 0
+        val left = if (h.progress > 0f && h.progress < 1f && m > 0) HandoffLook.left((m * 60_000L * (1f - h.progress)).toLong()) else ""
+        val main = if (ep != null) "S${ep.first} E${ep.second}" + (if (h.episodeTitle.isNotBlank()) " · " + h.episodeTitle else "") else ""
+        val facts = listOf(listLength(h.runtime).takeIf { ep == null && MyList.isFilm(h) }.orEmpty().ifEmpty { h.year }, h.genres.firstOrNull()?.let { Lang.tr(it) }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+        return main to left.ifEmpty { if (ep != null) "" else facts }
+    }
+}
+
+/** A title in a streaming app, by its own link. */
+internal fun openService(ctx: android.content.Context, item: HeroItem, l: com.glasslauncher.tv.data.StreamLinks.Link) = Handoff.app(item, l.service, l.pkg) {
+    runCatching { ctx.startActivity(l.intent(), Handoff.over(ctx)) }.onFailure { Handoff.stop(); toast(ctx, "${l.service} couldn't open it") }
 }
 
 @Composable
 fun HandoffHost(s: Float) {
-    val g = Handoff.now.value ?: return
+    val g = Handoff.now.value
+    // Going back to Glassio, it fades; under another app it's gone unseen.
+    var held by remember { mutableStateOf<Handoff.Going?>(null) }
+    val a = remember { Animatable(0f) }
+    val still = LocalReduceMotion.current
+    LaunchedEffect(g) {
+        if (g != null) { held = g; a.animateTo(1f, tween(if (still) Motion.PLAIN_MS else 200, easing = Motion.EaseOut)) }
+        else if (held != null) { a.animateTo(0f, tween(if (still) Motion.PLAIN_MS else 240, easing = Motion.EaseOut)); held = null }
+    }
+    val shown = g ?: held ?: return
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = a.value }) { androidx.compose.runtime.key(shown) { HandoffCover(shown) } }
+}
+
+@Composable
+private fun HandoffCover(g: Handoff.Going) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val black = LocalTheme.current.bg == Color.Black
+    val accent = LocalAccent.current.toArgb()
+    val ts = LocalTextScale.current.coerceAtLeast(1f)
+    val still = LocalReduceMotion.current
+    val look = remember { HandoffLook(ctx) }
+    var known by remember { mutableIntStateOf(0) }      // TMDB answered: its picture and lettering
+    val main = remember { Handler(Looper.getMainLooper()) }
+    val live = remember(known) { g.airing?.let { HandoffLook.shown(ctx, it) { main.post { known++ } } } }
     val item = g.item
-    val a = remember(g) { Animatable(0f) }
-    val line = remember(g) { Animatable(0f) }
-    LaunchedEffect(g) { a.animateTo(1f, tween(220, easing = Motion.EaseOut)) }
-    LaunchedEffect(g) { line.animateTo(1f, tween(2_400, easing = LinearEasing)) }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = a.value }.background(Ds.Bg)) {
-        val pic = item.background.ifBlank { item.poster }
-        if (pic.isNotBlank()) AsyncImage(sized(pic, "w1280"), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.04f; scaleY = 1.04f })
-        Box(Modifier.fillMaxSize().background(Color(0x8C0B0B0D)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Ds.Bg)))
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((9 * s).dp)) {
-            Box(Modifier.width((300 * s).dp), contentAlignment = Alignment.Center) { Title(item, "logo", 1.0f, s) }
-            val what = if (g.target == Handoff.LIVE) item.sub else item.sub.takeIf { it.isNotBlank() }?.let { (if (item.upNext) Lang.tr("Play") else Lang.tr("Resume")) + " " + it } ?: Lang.tr("Play")
-            Text(what, color = Color(0xFFE0E0E4), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold)
-            val app = if (g.target == Handoff.LIVE) "Live TV" else Handoff.shortName(g.target)
-            if (app.isNotBlank()) Row(
-                Modifier.padding(top = (5 * s).dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
-                    .padding(start = (6 * s).dp, end = (10 * s).dp, top = (4.5f * s).dp, bottom = (4.5f * s).dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((5 * s).dp),
-            ) {
-                if (g.target == Handoff.LIVE) Box(Modifier.width((6 * s).dp).height((6 * s).dp).clip(RoundedCornerShape(50)).background(LocalAccent.current))
-                else ServiceIcon(NuvioLaunch.TARGETS[g.target] ?: "", s)
-                Text(Lang.tr("Opening in") + " " + app, color = Color.White, fontSize = (8 * s).sp, fontWeight = FontWeight.Bold)
-            }
-            Box(Modifier.width((110 * s).dp).height((1.6f * s).dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.2f))) {
-                Box(Modifier.fillMaxWidth(line.value).height((1.6f * s).dp).background(Color.White))
-            }
+    val name = live?.title ?: item?.name.orEmpty()
+    val pic = live?.back ?: item?.let { it.background.ifBlank { it.bestArt } }.orEmpty()
+    val lettering = live?.logo ?: item?.logo?.takeIf { it !in emptyLogos }.orEmpty()
+    val back by picture(pic, 1280, 720, 1.2f)
+    val logo by picture(lettering, 1000, 400, 0f)
+    val faint by picture(if (pic.isEmpty()) g.airing?.logo.orEmpty() else "", 1000, 400, 0f)
+    val dark = remember(logo) { logo?.let { LiveLogos.dark(it) } == true }
+    val ground = remember(back, faint) { if (black) 0xFF000000.toInt() else (back ?: faint)?.let { BackdropTint.of(it) } ?: 0xFF0B0B0D.toInt() }
+    // On the TV for Live TV, which reads them itself.
+    LaunchedEffect(live) { if (live != null) { if (live.back.isNotEmpty()) VodArt.ahead(ctx, live.back); if (live.logo.isNotEmpty()) LiveLogos.get(ctx, live.logo, null) } }
+    val words = remember(live) {
+        if (live != null) live.episode to (if (live.a.end > System.currentTimeMillis()) HandoffLook.left(live.a.end - System.currentTimeMillis()) else "") else item?.let { Handoff.words(it) } ?: ("" to "")
+    }
+    val head = remember(live) {
+        val a = g.airing
+        if (a != null) HandoffLook.Head((if (a.number > 0) "${a.number}  " else "") + a.channelName, a.country, a.badge, if (a.end > 0) HandoffLook.pillOf(a) else "")
+        else HandoffLook.Head(Lang.tr("Opening in") + " " + g.app, icon = appIcon(ctx, g.pkg))
+    }
+    var t by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val came = remember { LongArray(3) }      // when it began, the picture came, the lettering came
+    LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { t = it / 1_000_000 } }
+    val last = remember { LongArray(1) }
+    val named = remember { BooleanArray(1) }      // its name was shown: until the lettering is there to take its place
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val at = t
+        if (at == 0L) { drawRect(Color(ground)); return@Canvas }
+        if (came[0] == 0L) came[0] = at
+        if (back != null && came[1] == 0L) came[1] = at
+        if (logo != null && came[2] == 0L) came[2] = at
+        fun inn(from: Long, ms: Float) = if (from == 0L) 0f else if (still) 1f else ((at - from) / ms).coerceIn(0f, 1f)
+        val dt = if (last[0] == 0L) 0f else ((at - last[0]) / 1000f).coerceIn(0f, 0.1f)
+        last[0] = at
+        // Never quite full: the app's own opening is what ends it.
+        val reach = if (g.airing != null) 0.22f else 0.9f * (1f - Math.exp(-(at - came[0]) / 1100.0).toFloat())
+        drawIntoCanvas {
+            look.draw(it.nativeCanvas, size.width, size.height, ts, dt, reach, androidx.core.graphics.ColorUtils.blendARGB(if (black) 0xFF000000.toInt() else 0xFF0B0B0D.toInt(), ground, if (back == null) 1f else inn(came[1], 260f)), back, inn(came[1], 260f), faint, logo, dark, inn(came[2], 220f),
+                lettering.isNotEmpty() && logo == null && !named[0] && at - came[0] < 1500, name, head, words.first, words.second, accent)
+        }
+        if (logo == null && (lettering.isEmpty() || at - came[0] >= 1500)) named[0] = true
+        if (live != null) Handoff.shown = live.text(if (black) 0 else ground, look.full())
+    }
+}
+
+/** A picture for the cover; a logo is asked for exactly as Home's Title does, so it's there already. [wide]: at least that much wider than high. */
+@Composable
+private fun picture(url: String, w: Int, h: Int, wide: Float): androidx.compose.runtime.State<android.graphics.Bitmap?> {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, url) {
+        value = if (url.isBlank()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val r = runCatching { coil3.SingletonImageLoader.get(ctx).execute(coil3.request.ImageRequest.Builder(ctx).data(if (wide > 0f) sized(url, "w1280") else url).size(w, h).allowHardware(false).build()) }.getOrNull()
+            (r as? coil3.request.SuccessResult)?.image?.toBitmap()?.takeIf { it.width >= it.height * wide }
         }
     }
 }
