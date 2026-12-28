@@ -584,6 +584,9 @@ Reading…	Wird gelesen…
 Couldn't read the calendar: check its link in Settings › Home	Kalender nicht lesbar: Prüfe den Link unter Einstellungen › Start
 Nothing in the next 30 days	Nichts in den nächsten 30 Tagen
 FOLLOWING	FOLGE ICH
+ON YOUR CHANNELS	AUF DEINEN SENDERN
+FIRST EPISODE	ERSTE FOLGE
+  ·  JUST STARTED	  ·  GERADE BEGONNEN
   ·  KICK-OFF	  ·  ANPFIFF
 Watch	Ansehen
 Small window	Kleines Fenster

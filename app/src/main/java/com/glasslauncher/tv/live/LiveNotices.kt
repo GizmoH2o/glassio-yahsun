@@ -150,6 +150,9 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         invalidate()
     }
 
+    /** Whether a card's still up. */
+    fun goalUp(): Boolean = goalAt != 0L && SystemClock.uptimeMillis() - goalAt <= goalMs()
+
     private fun goalMs(): Long {
         return if (goalAct != null) GOAL_OFFER_MS else GOAL_MS
     }

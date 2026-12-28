@@ -584,6 +584,9 @@ Reading…	Чтение…
 Couldn't read the calendar: check its link in Settings › Home	Не удалось прочитать календарь: проверьте ссылку в Настройки › Главная
 Nothing in the next 30 days	Ничего в ближайшие 30 дней
 FOLLOWING	ОТСЛЕЖИВАЕМОЕ
+ON YOUR CHANNELS	НА ВАШИХ КАНАЛАХ
+FIRST EPISODE	ПЕРВАЯ СЕРИЯ
+  ·  JUST STARTED	  ·  ТОЛЬКО ЧТО НАЧАЛСЯ
   ·  KICK-OFF	  ·  НАЧАЛО МАТЧА
 Watch	Смотреть
 Small window	Маленькое окно

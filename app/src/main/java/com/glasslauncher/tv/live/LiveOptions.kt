@@ -776,6 +776,20 @@ internal object LiveOptions {
         sp(c).edit().putBoolean("closeGames", on).apply()
     }
 
+    /** A card when a live match starts on one of your channels, followed or not (LiveStarts). */
+    @JvmStatic
+    fun liveMatchAlerts(c: Context): Boolean = sp(c).getBoolean("liveMatchAlerts", false)
+
+    @JvmStatic
+    fun setLiveMatchAlerts(c: Context, on: Boolean) = sp(c).edit().putBoolean("liveMatchAlerts", on).apply()
+
+    /** A card when a show's first episode starts on one of your channels (LiveStarts). */
+    @JvmStatic
+    fun newShowAlerts(c: Context): Boolean = sp(c).getBoolean("newShowAlerts", false)
+
+    @JvmStatic
+    fun setNewShowAlerts(c: Context, on: Boolean) = sp(c).edit().putBoolean("newShowAlerts", on).apply()
+
     /** Goals and close games shown on the home screen too. */
     @JvmStatic
     fun alertsOnHome(c: Context): Boolean {

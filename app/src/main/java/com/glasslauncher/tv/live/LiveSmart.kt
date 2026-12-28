@@ -142,13 +142,7 @@ internal object LiveSmart {
         if (rule == FOLLOWING) {
             for (o in LiveHome.airings(c, LiveFollow.all(c), now, AHEAD, FOUND_MAX)) add(found, o[1] as Xtream.Program, o[0] as Xtream.Channel)
         } else if (rule == NEW) {
-            val own = ArrayList<Xtream.Channel>(LiveHide.favorites(c))
-            own.addAll(Xtream.recent(c))
-            val read = ArrayList<String>()
-            val hide = LiveHide.away(c)
-            for (ch in own) {
-                if (read.size >= NEW_CHANNELS || ch.epg == null || ch.epg!!.isEmpty() || read.contains(ch.epg) || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
-                read.add(ch.epg!!)
+            for (ch in own(c)) {
                 val list = XmltvStore.programs(c, ch.epg, now, now + AHEAD)
                 if (list != null) for (p in list) if (p.fresh && !p.doubt) add(found, p, ch)
             }
@@ -174,6 +168,22 @@ internal object LiveSmart {
             }
         }
         return lineUp(found, now)
+    }
+
+    /** Your channels: the favorites, then the lately watched, each guide once; none hidden or locked. */
+    @JvmStatic
+    fun own(c: Context): List<Xtream.Channel> {
+        val all = ArrayList<Xtream.Channel>(LiveHide.favorites(c))
+        all.addAll(Xtream.recent(c))
+        val read = ArrayList<String>()
+        val hide = LiveHide.away(c)
+        val out = ArrayList<Xtream.Channel>()
+        for (ch in all) {
+            if (read.size >= NEW_CHANNELS || ch.epg == null || ch.epg!!.isEmpty() || read.contains(ch.epg) || hide.contains(ch.id) || LiveOptions.isLockedAnyProcess(c, ch.category)) continue
+            read.add(ch.epg!!)
+            out.add(ch)
+        }
+        return out
     }
 
     private fun add(found: MutableList<Xtream.Program>, p: Xtream.Program, ch: Xtream.Channel) {

@@ -583,6 +583,9 @@ Reading…	Lecture…
 Couldn't read the calendar: check its link in Settings › Home	Impossible de lire le calendrier : vérifiez son lien dans Réglages › Accueil
 Nothing in the next 30 days	Rien dans les 30 prochains jours
 FOLLOWING	SUIVIS
+ON YOUR CHANNELS	SUR VOS CHAÎNES
+FIRST EPISODE	PREMIER ÉPISODE
+  ·  JUST STARTED	  ·  VIENT DE COMMENCER
   ·  KICK-OFF	  ·  COUP D'ENVOI
 Watch	Regarder
 Small window	Petite fenêtre

@@ -148,6 +148,13 @@ class MainActivity : ComponentActivity() {
                             ?.takeIf { com.glasslauncher.tv.ui.MiniLive.now.value == null && com.glasslauncher.tv.ui.KickOff.shouldTell(this@MainActivity, it) }
                     }
                     if (kick != null) com.glasslauncher.tv.ui.KickOff.now.value = kick
+                    else if (com.glasslauncher.tv.ui.KickOff.now.value == null && com.glasslauncher.tv.ui.MiniLive.now.value == null && !(application as GlassApp).settings.kidsMode) {
+                        // A live match or a new show just started on your channels (asked for in Live TV's settings › Alerts).
+                        val started = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { com.glasslauncher.tv.live.LiveHome.started(this@MainActivity) }.getOrNull()
+                        }
+                        if (started != null) com.glasslauncher.tv.ui.KickOff.now.value = started
+                    }
                     delay(60_000)
                 }
             }

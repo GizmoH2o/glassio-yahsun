@@ -269,6 +269,8 @@ internal abstract class LiveRows {
             MULTI_FREEZE_ROW -> Ui.tr("Reconectar imagens paradas", "Reconnect frozen pictures")
             MULTI_CHIP_ROW -> Ui.tr("Multivisão no chip de vídeo", "Multiview on the video chip")
             CLOSE_GAMES_ROW -> Ui.tr("Jogos apertados", "Close games")
+            LIVE_MATCHES_ROW -> Ui.tr("Jogos ao vivo nos seus canais", "Live matches on your channels")
+            NEW_SHOWS_ROW -> Ui.tr("Programas novos nos seus canais", "New shows on your channels")
             ALERTS_HOME_ROW -> Ui.tr("Avisos na tela inicial", "Alerts on the home screen")
             ALERTS_QUIET_ROW -> Ui.tr("Silêncio em jogos gravando", "Quiet for matches being recorded")
             GOALS_ROW -> Ui.tr("Avisos de gol", "Goal alerts")
@@ -475,6 +477,8 @@ internal abstract class LiveRows {
             MULTI_FREEZE_ROW -> return onOff(LiveOptions.multiFreeze(c))
             MULTI_CHIP_ROW -> return onOff(LiveOptions.multiviewHardware(c))
             CLOSE_GAMES_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.closeGames(c)) else "—"
+            LIVE_MATCHES_ROW -> return onOff(LiveOptions.liveMatchAlerts(c))
+            NEW_SHOWS_ROW -> return onOff(LiveOptions.newShowAlerts(c))
             ALERTS_HOME_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.alertsOnHome(c)) else "—"
             ALERTS_QUIET_ROW -> return onOff(LiveOptions.alertsQuietRecording(c))
             GOALS_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.goalAlerts(c)) else "—"
@@ -919,6 +923,10 @@ internal abstract class LiveRows {
                     "Every box uses the video chip, for smooth motion. Turn it off if Multiview stutters.")
                 CLOSE_GAMES_ROW -> return Ui.tr("Um aviso a partir dos 80 minutos, com no máximo um gol de diferença. OK vai ao jogo.",
                     "A card from the 80th minute with one goal in it at most. OK goes to the match.")
+                LIVE_MATCHES_ROW -> return Ui.tr("Um aviso quando um jogo começa ao vivo nos seus favoritos e canais recentes, na tela inicial do Glassio e na TV ao vivo.",
+                    "A card when a live match starts on your favorites and recent channels, on Glassio's home screen and in Live TV.")
+                NEW_SHOWS_ROW -> return Ui.tr("Um aviso quando o primeiro episódio de uma série ou temporada começa nos seus favoritos e canais recentes, na tela inicial do Glassio e na TV ao vivo.",
+                    "A card when the first episode of a series or season starts on your favorites and recent channels, on Glassio's home screen and in Live TV.")
                 ALERTS_HOME_ROW -> return Ui.tr("Gols e jogos apertados também aparecem na tela inicial do Glassio.",
                     "Goals and close games show on Glassio's home screen too.")
                 ALERTS_QUIET_ROW -> return Ui.tr("Sem avisos de um jogo que está sendo gravado, para não estragar.",
@@ -1010,6 +1018,8 @@ internal abstract class LiveRows {
             MULTI_CHIP_ROW -> LiveOptions.multiviewHardware(c)
             CLOSE_GAMES_ROW -> LiveOptions.closeGames(c)
             ALERTS_HOME_ROW -> LiveOptions.alertsOnHome(c)
+            LIVE_MATCHES_ROW -> LiveOptions.liveMatchAlerts(c)
+            NEW_SHOWS_ROW -> LiveOptions.newShowAlerts(c)
             ALERTS_QUIET_ROW -> LiveOptions.alertsQuietRecording(c)
             MATCH_CENTRE_ROW -> LiveOptions.matchCentre(c)
             SMART_ROW -> LiveOptions.smartChannels(c)
@@ -1067,7 +1077,7 @@ internal abstract class LiveRows {
     /** Whether setting `id` changes in place (◀ ▶), rather than opening something. */
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
-            id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
+            id == LIVE_MATCHES_ROW || id == NEW_SHOWS_ROW || id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
             id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
@@ -1173,6 +1183,8 @@ internal abstract class LiveRows {
             MULTI_FREEZE_ROW -> { LiveOptions.setMultiFreeze(c, !LiveOptions.multiFreeze(c)); announce(); return }
             MULTI_CHIP_ROW -> { LiveOptions.setMultiviewHardware(c, !LiveOptions.multiviewHardware(c)); announce(); return }
             CLOSE_GAMES_ROW -> { LiveOptions.setCloseGames(c, !LiveOptions.closeGames(c)); announce(); return }
+            LIVE_MATCHES_ROW -> { LiveOptions.setLiveMatchAlerts(c, !LiveOptions.liveMatchAlerts(c)); announce(); return }
+            NEW_SHOWS_ROW -> { LiveOptions.setNewShowAlerts(c, !LiveOptions.newShowAlerts(c)); announce(); return }
             ALERTS_HOME_ROW -> { LiveOptions.setAlertsOnHome(c, !LiveOptions.alertsOnHome(c)); announce(); return }
             ALERTS_QUIET_ROW -> { LiveOptions.setAlertsQuietRecording(c, !LiveOptions.alertsQuietRecording(c)); announce(); return }
             MATCH_CENTRE_ROW -> { LiveOptions.setMatchCentre(c, !LiveOptions.matchCentre(c)); announce(); return }
@@ -1671,6 +1683,8 @@ internal abstract class LiveRows {
         internal const val OPENING_ROW = 297
         internal const val CHANGE_ROW = 298
         internal const val GROUP_SORT_ROW = 299
+        internal const val LIVE_MATCHES_ROW = 300
+        internal const val NEW_SHOWS_ROW = 301
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1754,7 +1768,7 @@ internal abstract class LiveRows {
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
             intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
-            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, MATCH_STYLE_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW,
+            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, MATCH_STYLE_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW,
                 RESET_ROW),
             intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, PLACES_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
             intArrayOf(HEAD_PARENTAL, PIN_ROW, LOCKED_ROW, LOCK_ADULT_ROW, AGE_ROW, UNRATED_ROW, HEAD_PROFILES, PROFILES_ROW, ASK_PROFILE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, RESET_ROW),

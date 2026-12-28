@@ -583,6 +583,9 @@ Reading…	Leyendo…
 Couldn't read the calendar: check its link in Settings › Home	No se pudo leer el calendario: revisa su enlace en Ajustes › Inicio
 Nothing in the next 30 days	Nada en los próximos 30 días
 FOLLOWING	SIGUIENDO
+ON YOUR CHANNELS	EN TUS CANALES
+FIRST EPISODE	PRIMER EPISODIO
+  ·  JUST STARTED	  ·  ACABA DE EMPEZAR
   ·  KICK-OFF	  ·  INICIO DEL PARTIDO
 Watch	Ver
 Small window	Ventana pequeña

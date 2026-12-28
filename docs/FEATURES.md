@@ -74,6 +74,7 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 - **Continue Watching** starts with Live TV: a followed match on now (with the score), the channel you watched last (what's on, with a LIVE tag) and your newest recordings. OK opens them in Live TV; hold OK offers **Record this show** or takes the card out of the row.
 - **Watch on Home** (Live TV's menu): the channel keeps playing in a small glass window on the home screen while you browse. OK goes full screen, Up / Down change the channel, Back selects it and closes it.
 - A **kick-off alert** when a team you follow starts playing: Watch, Small window or Not now.
+- **Live matches** and **new shows on your channels**: a card when a live match, or a show's first episode, starts on your favorites and recent channels, on the home screen and in Live TV. Two switches in Live TV's settings › Alerts, both off to begin with.
 
 ## Following
 

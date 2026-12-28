@@ -848,7 +848,20 @@ internal class Live : Activity() {
     private val nightTick: Runnable = object : Runnable {
         override fun run() {
             applyNight()
+            tellStarts()
             main.postDelayed(this, 60_000)
+        }
+    }
+
+    /** A live match or a new show just started on your channels: a card, OK goes there (only over the picture, nothing else up). */
+    private fun tellStarts() {
+        if (!::view.isInitialized || view.mode != LiveView.WATCH || view.overlay.visible() || view.notices.goalUp()) return
+        if (!LiveOptions.liveMatchAlerts(this) && !LiveOptions.newShowAlerts(this)) return
+        val on = playing?.id ?: -1
+        val app = applicationContext
+        io.execute {
+            val s = LiveStarts.next(app, on) ?: return@execute
+            view.post { view.notices.card(if (s.match) LiveMatchDay.teams(s.p.title) else s.p.title, LiveStarts.line(s), find(s.ch.id)) }
         }
     }
 

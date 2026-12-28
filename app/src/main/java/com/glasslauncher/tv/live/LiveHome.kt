@@ -636,6 +636,23 @@ object LiveHome {
         return l
     }
 
+    /** What just started on your channels (Live matches, New shows on your channels), for the home screen's card; null for nothing. Blocking. */
+    @JvmStatic
+    fun started(c: Context): MatchDay? {
+        val s = LiveStarts.next(c, -1) ?: return null
+        val out = MatchDay()
+        out.label = if (s.match) "ON YOUR CHANNELS" else "FIRST EPISODE"
+        out.tag = "JUST STARTED"
+        out.headline = if (s.match) LiveMatchDay.teams(s.p.title) else s.p.title
+        out.where = (if (s.match) Ui.tr("AO VIVO", "LIVE") else Ui.tr("AGORA", "ON NOW")) + "  ·  " + (if (s.ch.num > 0) s.ch.num.toString() + "  " else "") + shownName(c, s.ch)
+        out.country = countryOf(c, s.ch)
+        out.live = s.match
+        out.channel = s.ch.id
+        out.start = s.p.start
+        out.key = s.key
+        return out
+    }
+
     /** A made-up goal on channel number `num`, for looking at the home screen's card (the test intent). Blocking. */
     @JvmStatic
     fun testAlert(c: Context, num: Int): MatchDay? {

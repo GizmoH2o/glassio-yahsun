@@ -127,7 +127,7 @@ fun KickOffCard() {
                 .padding(horizontal = (12 * s).dp, vertical = (10 * s).dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("LIVE", color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.6f * s).sp,
+                Text(if (m.live) "LIVE" else "NEW", color = Color.White, fontSize = (7 * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (0.6f * s).sp,
                     modifier = Modifier.background(LocalAccent.current, RoundedCornerShape((4 * s).dp)).padding(horizontal = (5 * s).dp, vertical = (1.5f * s).dp))
                 Spacer(Modifier.width((7 * s).dp))
                 Text(m.label.ifBlank { "FOLLOWING" } + "  ·  " + m.tag, color = AppleSecondary, fontSize = (8 * s).sp,
