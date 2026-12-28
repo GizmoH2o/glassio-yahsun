@@ -18,10 +18,12 @@ class BundleTest {
         assertEquals(emptyList<List<Int>>(), bundle(emptyList<Int>()) { _, _ -> true })
     }
 
-    @Test fun `one showing under two names is one line, told by its channel and start`() {
-        assertEquals(Inbox.showing(7, 1_800_000_000_000L), Inbox.showing(7, 1_800_000_020_000L))
-        org.junit.Assert.assertNotEquals(Inbox.showing(7, 1_800_000_000_000L), Inbox.showing(8, 1_800_000_000_000L))
-        assertEquals("", Inbox.showing(-1, 1_800_000_000_000L))
-        assertEquals("", Inbox.showing(7, 0L))
+    @Test fun `one showing is told by its channel, or a copy of it, and its start`() {
+        val at = 1_800_000_000_000L
+        assertEquals(true, Inbox.oneShowing(7, "Northern Sport", at, 7, "", at + 20_000))
+        assertEquals("another copy of the channel", true, Inbox.oneShowing(7, "Northern Sport", at, 9, "northern sport ", at))
+        assertEquals("the one after it", false, Inbox.oneShowing(7, "Northern Sport", at, 7, "Northern Sport", at + 3_600_000))
+        assertEquals("another channel", false, Inbox.oneShowing(7, "Northern Sport", at, 9, "Southern Sport", at))
+        assertEquals("no channel known", false, Inbox.oneShowing(-1, "", at, -1, "", at))
     }
 }

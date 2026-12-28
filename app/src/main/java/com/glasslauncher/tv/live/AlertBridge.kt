@@ -37,7 +37,7 @@ object AlertBridge {
     /** One line of the day's list, for the bell's page. */
     class Told(val id: String, val title: String, val line: String, val at: Long, val on: Boolean, val picture: String, val logo: String,
                val homeLogo: String, val awayLogo: String, val homeColor: Int, val awayColor: Int, val seen: Boolean,
-               /** The showing it's about, as Inbox.showing says it. */ val showing: String = "", val open: () -> Unit)
+               /** The channel it's on ("": none) and when what it's about starts. */ val channel: Int = -1, val name: String = "", val start: Long = 0, val open: () -> Unit)
 
     /** What was told (or kept for later) within a day, the latest first. Blocking. */
     fun told(app: GlassApp): List<Told> {
@@ -47,7 +47,7 @@ object AlertBridge {
             val m = LiveMatchCards.find(a.title, a.start)
             val show = if (a.picture.isEmpty() && m == null && a.channel >= 0) Xtream.Program().also { it.title = a.title } else null
             Told(a.kind + ":" + a.key, a.title, AlertWords.past(a), a.at, LiveAlertRules.stillOn(a, now),
-                a.picture.ifEmpty { if (show == null) "" else LiveArt.of(app, show, null) }, a.logo, m?.homeLogo ?: "", m?.awayLogo ?: "", m?.homeColor ?: 0, m?.awayColor ?: 0, a.seen, com.glasslauncher.tv.ui.Inbox.showing(a.channel, a.start)) { AlertActs.open(app, a) }
+                a.picture.ifEmpty { if (show == null) "" else LiveArt.of(app, show, null) }, a.logo, m?.homeLogo ?: "", m?.awayLogo ?: "", m?.homeColor ?: 0, m?.awayColor ?: 0, a.seen, a.channel, a.name, a.start) { AlertActs.open(app, a) }
         }
     }
 

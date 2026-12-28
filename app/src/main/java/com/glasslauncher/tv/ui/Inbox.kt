@@ -68,8 +68,12 @@ object Inbox {
     @Volatile internal var open = false
     private fun sp(c: Context) = c.getSharedPreferences("glass_inbox", Context.MODE_PRIVATE)
 
-    /** One showing: its channel and the minute it starts ("": not known). A reminder and a followed show call it different names. Pure. */
-    fun showing(channel: Int, start: Long): String = if (channel < 0 || start <= 0) "" else "$channel:${start / 60_000L}"
+    /**
+     * Whether two lines are one showing: the same channel, or another copy of it (the same name), starting together.
+     * What's told and what's followed may call the show itself different names. Pure.
+     */
+    fun oneShowing(channel: Int, name: String, start: Long, channel2: Int, name2: String, start2: Long): Boolean =
+        start > 0 && kotlin.math.abs(start - start2) < 60_000L && (channel >= 0 && channel == channel2 || name.isNotBlank() && name.trim().equals(name2.trim(), true))
 
     /** Reads it all again (off the main thread). */
     fun load(app: GlassApp): List<Entry> {
@@ -96,7 +100,7 @@ object Inbox {
         val episodes = HashSet<String>()
         for (t in told) {
             // A match or a show that's on has its line above, a match's with the score as it is now.
-            if (t.on && t.showing.isNotEmpty() && out.any { e -> e.airing?.let { showing(it.channel, it.start) } == t.showing }) continue
+            if (t.on && out.any { e -> e.airing?.let { oneShowing(it.channel, it.channelName, it.start, t.channel, t.name, t.start) } == true }) continue
             if (t.on && com.glasslauncher.tv.live.LiveMatchGroup.of(t.title, t.at)?.let { g -> followed.any { it.same(g, null) } } == true) continue
             episodes += t.title
             out += Entry(if (t.on) Part.ON else Part.EARLIER, t.title, t.line, t.at, t.picture.ifBlank { t.logo }, t.id, logo = t.picture.isBlank(), told = t)
