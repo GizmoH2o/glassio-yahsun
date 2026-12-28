@@ -42,11 +42,21 @@ The big picture follows what you select. Under it: new episodes this week, what 
 |---|---|
 | **Every title has its page**, with episodes, trailers, cast and where to watch | **My List** opens on what's next: new episodes, what's on your channels, and what you've started |
 
+### On demand, down to the pause
+
+![A film opening, its logo filling up](docs/screenshots/30-loading.jpg)
+
+Films and series from your IPTV provider's own library play here too, with resume, the next episode and skip intro. A title opens on its picture, with the logo filling up as it loads.
+
+| ![Paused: the story and the cast](docs/screenshots/31-pause.jpg) | ![The cast, with what else they were in](docs/screenshots/32-pause-cast.jpg) |
+|---|---|
+| **Pause** for the story and the cast | **Who's that?** The cast, and where you know them from |
+
 ### Live TV that feels like a streaming app
 
 ![Live TV](docs/screenshots/20-live-tv-page.jpg)
 
-Bring your own IPTV playlist: Xtream Codes, M3U or a MAG portal. You get a full guide, pause and rewind, catch-up, recordings, Multiview, reminders and a Kids profile. Your provider's own films and series play here too, with resume, the next episode and skip intro.
+Bring your own IPTV playlist: Xtream Codes, M3U or a MAG portal. You get a full guide, pause and rewind, catch-up, recordings, Multiview, reminders and a Kids profile.
 
 | ![TV guide](docs/screenshots/23-guide.jpg) | ![Looking through channels while watching](docs/screenshots/25-channels.jpg) |
 |---|---|
@@ -57,6 +67,12 @@ Bring your own IPTV playlist: Xtream Codes, M3U or a MAG portal. You get a full 
 ![Sport](docs/screenshots/14-sport.jpg)
 
 The game that matters fills the screen in its teams' colours, with the score and the channels showing it. Follow your teams and Glassio tells you at kick-off. Scores can stay hidden, so nothing is spoiled.
+
+### Search that finds everything
+
+![Search](docs/screenshots/06-search.jpg)
+
+Films, series, channels, episodes, people and settings in one place, the best match first. Say "watch" and a channel's name to open it.
 
 ### Your phone is the remote
 
@@ -84,14 +100,14 @@ Glass, pure black or light. Live TV can follow your theme, or take the look of a
 
 | ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![The wide card](docs/screenshots/16-wide-card.jpg) |
 |---|---|
-| ![Search](docs/screenshots/06-search.jpg) | ![Episodes as stills](docs/screenshots/08-episodes.jpg) |
+| ![Rows](docs/screenshots/03-home-rows.jpg) | ![Episodes as stills](docs/screenshots/08-episodes.jpg) |
 | ![News](docs/screenshots/15-news.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
 | ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
-| ![Player](docs/screenshots/21-player.jpg) | ![Settings over the channel](docs/screenshots/22-player-settings.jpg) |
+| ![Player](docs/screenshots/21-player.jpg) | ![The show on now and the player's settings, beside the picture](docs/screenshots/22-player-settings.jpg) |
+| ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |
 | ![Moments asks first, so it never spoils a match](docs/screenshots/26-moments.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
-| ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) | ![Rows](docs/screenshots/03-home-rows.jpg) |
 
-Live video doesn't show in screenshots, so the player's picture is black here. The Moments screen uses a made-up match, and the phone screens use sample data.
+Live video doesn't show in screenshots, so the player's picture is black here and on the pause screen. The Moments screen uses a made-up match, and the phone screens use sample data.
 
 </details>
 
