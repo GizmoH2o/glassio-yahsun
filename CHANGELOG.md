@@ -2,6 +2,13 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.4.2 — 2026-12-28
+
+**Fixed**
+- **The Home button** could keep opening Google TV instead of Glassio when Glassio had been stopped just after an update, or when Android switched its Home button service off again. Glassio now checks the service during its first minute and repairs it.
+
+Right after an update, give it about 15 seconds: until then Home can still open Google TV.
+
 ## 6.4.1 — 2026-12-28
 
 **Fixed**
