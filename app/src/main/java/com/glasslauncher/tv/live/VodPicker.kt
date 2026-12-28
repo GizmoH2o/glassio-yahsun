@@ -68,7 +68,7 @@ internal class VodPicker private constructor(
         page.requestFocus()
         setOnCancelListener { cancelled() }
         askFacts.run()
-        if (play.imdb.isNotEmpty()) VodSync.watched(a, play.imdb) { watched = it; page.changed() }
+        if (play.imdb.isNotEmpty()) VodSync.watched(a, play.imdb) { watched = it; page.marked() }
         if (!playing) VodArt.load(a, play) { _, logo, dark -> if (logo != null) page.post { page.logo(logo, dark) } }
         LiveSpeech.say(page, play.name + ". " + name(seasons[at]) + ". " + spoken())
     }
@@ -188,9 +188,17 @@ internal class VodPicker private constructor(
             invalidate()
         }
 
+        /** What was watched is known: the seasons over have a tick now, which moves those after them, and the plate with them. */
+        fun marked() {
+            over = null
+            if (k > 0f) pill(true)
+            changed()
+        }
+
         fun logo(b: Bitmap, dark: Boolean) {
             logo = b
             logoDark = dark
+            if (k > 0f) pill(true)      // (the heading is shorter with it)
             invalidate()
         }
 
@@ -217,7 +225,9 @@ internal class VodPicker private constructor(
 
         private fun wide(i: Int): Float = season.measureText(name(seasons[i])) / k + 2 * PILL_PAD + if (seen(i)) 38 else 0
 
-        private fun seen(i: Int): Boolean = episodes.all { it.season != seasons[i] || done(it) }
+        /** The seasons that are over; worked out again when what was watched is known. */
+        private var over: List<Boolean>? = null
+        private fun seen(i: Int): Boolean = (over ?: seasons.map { s -> episodes.all { it.season != s || done(it) } }.also { over = it })[i]
 
         private fun pill(snap: Boolean) {
             var x = 0f
@@ -305,18 +315,29 @@ internal class VodPicker private constructor(
             val round = LiveTheme.button(h, LiveTheme.panelRound(14 * k))
             fill.color = blend(REST, LiveTheme.tile, on)
             c.drawRoundRect(r, round, round, fill)
+            // The names around the plate, and in its own colour the part that's on it: gliding, it changes them as it passes.
+            clip.rewind()
+            clip.addRoundRect(r, round, round, Path.Direction.CW)
+            val around = c.save()
+            c.clipOutPath(clip)
+            drawNames(c, from, top + h / 2, QUIET)
+            c.restoreToCount(around)
+            c.clipPath(clip)
+            drawNames(c, from, top + h / 2, LiveTheme.onTile(-1, on))
+            c.restore()
+        }
+
+        private fun drawNames(c: Canvas, from: Float, y: Float, color: Int) {
+            season.color = color
             var x = from
             for (i in seasons.indices) {
                 val w = wide(i) * k
                 if (x + w > 0 && x < width) {
-                    val rest = if (i == at) -1 else QUIET
-                    season.color = if (i == at) LiveTheme.onTile(rest, on) else rest
-                    c.drawText(name(seasons[i]), x + PILL_PAD * k, top + h / 2 + Ui.halfCap(season), season)
-                    if (seen(i)) Symbols.draw(context, c, "check", x + w - (PILL_PAD + 10) * k, top + h / 2, 24 * k, season.color)
+                    c.drawText(name(seasons[i]), x + PILL_PAD * k, y + Ui.halfCap(season), season)
+                    if (seen(i)) Symbols.draw(context, c, "check", x + w - (PILL_PAD + 10) * k, y, 24 * k, color)
                 }
                 x += w
             }
-            c.restore()
         }
 
         private fun drawEpisodes(c: Canvas, now: Long): Boolean {
