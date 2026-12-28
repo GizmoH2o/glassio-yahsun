@@ -1194,6 +1194,7 @@ internal object Russian {
             "Open the TV guide" -> "Открыть телегид"
             " channel" -> " канал"
             "Arabic" -> "Арабские"
+            "Caribbean" -> "Карибы"
             " categories" -> " кат."
             " countries" -> " стран"
             "24/7 channels" -> "Каналы 24/7"

@@ -235,8 +235,9 @@ internal class LiveView(a: Live) : View(a) {
             return Math.max(0, Math.min(Math.max(0, size - rows), top))
         }
 
+        /** A channel's letters where there's no logo, its country aside ("CAR: TRINITY TV" is TR). */
         fun initials(name: String?): String {
-            val n = name?.replace(Regex("[^\\p{L}\\p{N} ]"), " ")?.jtrim() ?: ""
+            val n = LiveCountry.splitCached(name, false).name.replace(Regex("[^\\p{L}\\p{N} ]"), " ").jtrim()
             if (n.isEmpty()) return "TV"
             val words = n.jsplit("\\s+")
             var s = words[0].substring(0, Math.min(2, words[0].length))
@@ -526,7 +527,7 @@ internal class LiveView(a: Live) : View(a) {
 
     /** A country's heading over its categories (the channel list's, the guide's). */
     fun countryHeading(code: String): String = if (code.isEmpty()) Ui.tr("Outras", "Other")
-        else if (code == LiveCountry.ARABIC) Ui.tr("Árabe", "Arabic") else LiveListRules.country(code, Ui.locale())
+        else if (code == LiveCountry.ARABIC) Ui.tr("Árabe", "Arabic") else if (code == LiveCountry.CARIBBEAN) Ui.tr("Caribe", "Caribbean") else LiveListRules.country(code, Ui.locale())
 
     /** A category's name without its country, for under that heading. */
     fun plainCategory(name: String?): String = LiveCountry.splitCached(name ?: "", true).name.ifEmpty { name ?: "" }

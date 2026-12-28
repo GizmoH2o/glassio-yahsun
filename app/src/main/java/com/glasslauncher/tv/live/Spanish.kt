@@ -1182,6 +1182,7 @@ internal object Spanish {
             "Open the TV guide" -> "Abrir la guía de TV"
             " channel" -> " canal"
             "Arabic" -> "Árabe"
+            "Caribbean" -> "Caribe"
             " categories" -> " categorías"
             " countries" -> " países"
             "24/7 channels" -> "Canales 24/7"

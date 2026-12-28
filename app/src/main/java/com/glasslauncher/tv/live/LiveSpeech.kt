@@ -27,7 +27,7 @@ internal object LiveSpeech {
     /** "622, Sky Sports News, UK". Pure. */
     @JvmStatic
     fun channel(num: Int, name: String?, country: String?): String {
-        val cc = if (LiveCountry.ARABIC == country) "Arabic" else country
+        val cc = if (LiveCountry.ARABIC == country) "Arabic" else if (LiveCountry.CARIBBEAN == country) "Caribbean" else country
         return join(if (num > 0) num.toString() else "", name, cc)
     }
 

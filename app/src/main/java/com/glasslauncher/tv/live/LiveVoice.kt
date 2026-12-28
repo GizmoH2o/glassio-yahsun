@@ -50,7 +50,7 @@ internal object LiveVoice {
             arrayOf("uk", "UK"), arrayOf("u k", "UK"), arrayOf("britain", "UK"), arrayOf("great britain", "UK"), arrayOf("united kingdom", "UK"),
             arrayOf("england", "UK"), arrayOf("the uk", "UK"), arrayOf("gb", "UK"), arrayOf("canada", "CA"), arrayOf("canadian", "CA"),
             arrayOf("american", "US"), arrayOf("british", "UK"), arrayOf("jamaican", "JM"), arrayOf("australian", "AU"), arrayOf("irish", "IE"),
-            arrayOf("mexican", "MX"), arrayOf("uae", "AE"), arrayOf("emirates", "AE"), arrayOf("arabic", LiveCountry.ARABIC), arrayOf("arab", LiveCountry.ARABIC))
+            arrayOf("mexican", "MX"), arrayOf("uae", "AE"), arrayOf("emirates", "AE"), arrayOf("arabic", LiveCountry.ARABIC), arrayOf("arab", LiveCountry.ARABIC), arrayOf("caribbean", LiveCountry.CARIBBEAN))
         for (m in more) SPOKEN[m[0]] = m[1]
     }
 

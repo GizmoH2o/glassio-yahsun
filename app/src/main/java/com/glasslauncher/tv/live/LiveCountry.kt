@@ -101,6 +101,26 @@ internal object LiveCountry {
         return code(raw, plain)
     }
 
+    /** Not a country either: the Caribbean's channels together, as providers have them. The islands' own (JM, TT, BB…) keep theirs. */
+    const val CARIBBEAN = "CAR"
+    private const val CARIB = "CAR|CRB|CRBN|CARI|(?i:CARIB|CARIBE|CARIBBEAN|CARRIBEAN|CARIBEAN|CARRIBBEAN|CARA[IÏ]BES?|KARIBIK|WEST INDIES)"
+    /** "CAR: USA", "[CARIB] TVJ", "Caribbean | News"; a category also "CARIBBEAN SPORTS", or no more than the word. */
+    private val CARIB_PREFIX = Pattern.compile("^\\s*(?:[\\[(|]\\s*(?:$CARIB)\\s*[\\])|]\\s*$SEP?|(?:$CARIB)\\s*$SEP)\\s*(.+)$")
+    private val CARIB_SUFFIX = Pattern.compile("^(.+?)\\s*(?:[\\[(|]\\s*(?:$CARIB)\\s*[\\])|]?|$SEP\\s*(?:$CARIB))\\s*$")
+    private val CARIB_CATEGORY = Pattern.compile("^\\s*(?:$CARIB)(?:\\s+(.+))?$")
+    /** The channel USA behind a country ("US USA") or a provider's prefix ("LAT: USA", "4K: USA"); "TLC USA" is TLC's. */
+    private val USA_ITSELF = Pattern.compile("^\\s*([A-Z0-9]{2,4})\\s*([:|]\\s*|\\s)USA$")
+
+    private fun caribbean(s: String, category: Boolean): Split? {
+        for (p in arrayOf(CARIB_PREFIX, CARIB_SUFFIX)) {
+            val m = p.matcher(s)
+            if (m.matches()) return Split(CARIBBEAN, tidy(m.group(1)!!))
+        }
+        if (!category) return null
+        val m = CARIB_CATEGORY.matcher(s)
+        return if (m.matches()) Split(CARIBBEAN, tidy(m.group(1) ?: s)) else null
+    }
+
     private fun read(name: String?, category: Boolean): Split {
         if (name == null) return Split("", "")
         val s = name.jtrim()
@@ -111,7 +131,14 @@ internal object LiveCountry {
         }
         val flag = flag(s)
         if (flag != null) return Split(flag, stripFlag(s))
+        caribbean(s, category)?.let { return it }
         var m: Matcher
+        m = USA_ITSELF.matcher(s)
+        if (!category && m.matches()) {
+            val before = tag(m.group(1), false)
+            if (before != null) return Split(before, "USA")
+            if (m.group(2)!!.startsWith(":")) return Split("", s)
+        }
         m = BRACKET_PREFIX.matcher(s)
         if (m.matches() && tag(m.group(1), false) != null) return Split(tag(m.group(1), false)!!, tidy(m.group(2)!!))
         m = PUNCT_PREFIX.matcher(s)

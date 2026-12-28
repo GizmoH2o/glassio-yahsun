@@ -1180,6 +1180,7 @@ internal object French {
             "Open the TV guide" -> "Ouvrir le guide TV"
             " channel" -> " chaîne"
             "Arabic" -> "Arabe"
+            "Caribbean" -> "Caraïbes"
             " categories" -> " catégories"
             " countries" -> " pays"
             "24/7 channels" -> "Chaînes 24/7"
