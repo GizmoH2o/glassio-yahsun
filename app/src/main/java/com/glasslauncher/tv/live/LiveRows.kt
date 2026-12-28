@@ -83,7 +83,6 @@ internal abstract class LiveRows {
             REMIND_AUTO_ROW -> listOf(Ui.tr("Perguntar", "Ask"), Ui.tr("Mudar de canal sozinho", "Switch automatically"))
             HOME_ROW -> listOf(Ui.tr("Último canal", "Last channel"), Ui.tr("Início", "Home"))
             MATCH_ROW -> listOf(Ui.tr("Só ao vivo", "Live events only"), Ui.tr("Todas as exibições", "All airings"))
-            MATCH_STYLE_ROW -> listOf(Ui.tr("Todos os canais", "Every channel"), Ui.tr("Um aviso", "A card"))
             GUIDE_FOCUS_ROW -> listOf(Ui.tr("Suave", "Soft"), Ui.tr("Cheio", "Filled"))
             GUIDE_LOGOS_ROW -> listOf(Ui.tr("Grandes", "Large"), Ui.tr("Pequenos", "Small"))
             GUIDE_SIZE_ROW -> listOf(Ui.tr("Confortável", "Comfortable"), Ui.tr("Compacto", "Compact"))
@@ -256,7 +255,6 @@ internal abstract class LiveRows {
             SERIES_RECORD_ROW -> Ui.tr("Gravações de séries", "Series recordings")
             FOLLOW_ROW -> Ui.tr("Seguindo", "Following")
             MATCH_ROW -> Ui.tr("Alertas de jogos", "Match alerts")
-            MATCH_STYLE_ROW -> Ui.tr("Alerta de jogo mostra", "A match alert shows")
             REMIND_WATCHING_ROW -> Ui.tr("Lembrar no canal que estou vendo", "Remind me on the channel I'm watching")
             SCORES_ROW -> Ui.tr("Placar ao vivo", "Live scores")
             SPOILER_GUARD_ROW -> Ui.tr("Esconder placar nas reprises", "Hide scores on catch-up")
@@ -271,7 +269,6 @@ internal abstract class LiveRows {
             CLOSE_GAMES_ROW -> Ui.tr("Jogos apertados", "Close games")
             LIVE_MATCHES_ROW -> Ui.tr("Jogos ao vivo nos seus canais", "Live matches on your channels")
             NEW_SHOWS_ROW -> Ui.tr("Programas novos nos seus canais", "New shows on your channels")
-            ALERTS_HOME_ROW -> Ui.tr("Avisos na tela inicial", "Alerts on the home screen")
             ALERTS_QUIET_ROW -> Ui.tr("Silêncio em jogos gravando", "Quiet for matches being recorded")
             GOALS_ROW -> Ui.tr("Avisos de gol", "Goal alerts")
             MATCH_NEWS_ROW -> Ui.tr("Intervalo e fim de jogo", "Half-time and full-time")
@@ -460,7 +457,6 @@ internal abstract class LiveRows {
             WAKE_ROW -> return onOff(LiveOptions.startOnWake(c))
             HOME_ROW -> return if (LiveOptions.homeOnStart(c)) Ui.tr("Início", "Home") else Ui.tr("Último canal", "Last channel")
             MATCH_ROW -> return if (LiveOptions.followAll(c)) Ui.tr("Todas as exibições", "All airings") else Ui.tr("Só ao vivo", "Live events only")
-            MATCH_STYLE_ROW -> return if (LiveOptions.matchCard(c)) Ui.tr("Um aviso", "A card") else Ui.tr("Todos os canais", "Every channel")
             REMIND_WATCHING_ROW -> return onOff(LiveOptions.remindWatching(c))
             SCORES_ROW -> return onOff(LiveOptions.scores(c))
             SPOILER_GUARD_ROW -> return onOff(LiveOptions.spoilerGuard(c))
@@ -475,7 +471,6 @@ internal abstract class LiveRows {
             CLOSE_GAMES_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.closeGames(c)) else "—"
             LIVE_MATCHES_ROW -> return onOff(LiveOptions.liveMatchAlerts(c))
             NEW_SHOWS_ROW -> return onOff(LiveOptions.newShowAlerts(c))
-            ALERTS_HOME_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.alertsOnHome(c)) else "—"
             ALERTS_QUIET_ROW -> return onOff(LiveOptions.alertsQuietRecording(c))
             GOALS_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.goalAlerts(c)) else "—"
             MATCH_NEWS_ROW -> return if (LiveOptions.scores(c)) onOff(LiveOptions.matchNews(c)) else "—"
@@ -897,8 +892,6 @@ internal abstract class LiveRows {
                 else Ui.tr("OK para digitar o código de design de outra TV.", "OK to type a design code from another TV.")
                 MATCH_ROW -> return Ui.tr("Quando o que você segue tem lembrete: só quando passa ao vivo, ou também nas reprises.",
                     "When what you follow gets a reminder: only when it's on live, or for replays too.")
-                MATCH_STYLE_ROW -> return Ui.tr("Quando um time seguido começa: um painel com todos os canais que mostram o jogo, ou um aviso só.",
-                    "When a team you follow comes on: a panel with every channel showing the match, or one card.")
                 CHECK_ROW -> return Ui.tr("Vinte segundos olhando o canal que está passando, e o que mudar se ele estiver parando.", "Twenty seconds watching what's playing, and what to change if it keeps stopping.")
                 GUIDE_PAGE_ROW -> return Ui.tr("Quantos canais têm guia, se ele está na hora certa e o que está faltando.", "How many channels have a guide, whether it's on time, and what's missing.")
                 MOMENTS_TIMING_ROW -> return Ui.tr("Os gols e cartões na barra ficam onde aconteceram. Se o seu sinal chega atrasado e eles aparecem antes do lance, mova-os para depois.",
@@ -907,28 +900,26 @@ internal abstract class LiveRows {
                 UP_NEXT_ROW -> return Ui.tr("Nos dois últimos minutos de um programa, mostra o que vem a seguir e o que mais começa nos seus favoritos.", "In a show's last two minutes, shows what's next and what else starts on your favorites.")
                 SCORES_ROW -> return Ui.tr("O placar e o tempo de jogo dos times que você segue, na barra do canal e no painel do jogo. Para esconder o placar de um time, segure OK nele em Seguindo.",
                     "The score and match minute for the teams you follow, on the info bar and the match panel. To hide one team's score, hold OK on it in Following.")
-                MATCH_NEWS_ROW -> return Ui.tr("Uma linha no intervalo e no fim do jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A line at half-time and full-time of a team you follow, while Live TV is on.")
-                RED_CARD_ROW -> return Ui.tr("Uma linha quando há um cartão vermelho no jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A line when there's a red card in a match of a team you follow, while Live TV is on.")
+                MATCH_NEWS_ROW -> return Ui.tr("Um aviso no intervalo e no fim do jogo de um time que você segue.",
+                    "A card at half-time and full-time of a team you follow.")
+                RED_CARD_ROW -> return Ui.tr("Um aviso quando há um cartão vermelho no jogo de um time que você segue.",
+                    "A card when there's a red card in a match of a team you follow.")
                 MULTI_OK_ROW -> return Ui.tr("OK num quadro abre o canal em tela cheia e Voltar fecha; ou OK escolhe o canal e Voltar abre em tela cheia.",
                     "OK on a box opens it full screen and Back closes; or OK picks its channel and Back opens it full screen.")
                 MULTI_FREEZE_ROW -> return Ui.tr("Um quadro da Multivisão com a imagem parada por 12 segundos abre de novo sozinho.",
                     "A Multiview box whose picture stands still for 12 seconds opens again by itself.")
                 MULTI_CHIP_ROW -> return Ui.tr("Todos os quadros usam o chip de vídeo, em movimento fluido. Desligue se a Multivisão travar.",
                     "Every box uses the video chip, for smooth motion. Turn it off if Multiview stutters.")
-                CLOSE_GAMES_ROW -> return Ui.tr("Um aviso a partir dos 80 minutos, com no máximo um gol de diferença. OK vai ao jogo.",
-                    "A card from the 80th minute with one goal in it at most. OK goes to the match.")
-                LIVE_MATCHES_ROW -> return Ui.tr("Um aviso quando um jogo começa ao vivo nos seus favoritos e canais recentes, na tela inicial do Glassio e na TV ao vivo.",
-                    "A card when a live match starts on your favorites and recent channels, on Glassio's home screen and in Live TV.")
-                NEW_SHOWS_ROW -> return Ui.tr("Um aviso quando o primeiro episódio de uma série ou temporada começa nos seus favoritos e canais recentes, na tela inicial do Glassio e na TV ao vivo.",
-                    "A card when the first episode of a series or season starts on your favorites and recent channels, on Glassio's home screen and in Live TV.")
-                ALERTS_HOME_ROW -> return Ui.tr("Gols e jogos apertados também aparecem na tela inicial do Glassio.",
-                    "Goals and close games show on Glassio's home screen too.")
+                CLOSE_GAMES_ROW -> return Ui.tr("Um aviso a partir dos 80 minutos, com no máximo um gol de diferença. O botão Início vai ao jogo.",
+                    "A card from the 80th minute with one goal in it at most. Home goes to the match.")
+                LIVE_MATCHES_ROW -> return Ui.tr("Um aviso quando um jogo começa ao vivo nos seus favoritos e canais recentes, sobre o que estiver passando.",
+                    "A card when a live match starts on your favorites and recent channels, over whatever is on.")
+                NEW_SHOWS_ROW -> return Ui.tr("Um aviso quando o primeiro episódio de uma série ou temporada começa nos seus favoritos e canais recentes, sobre o que estiver passando.",
+                    "A card when the first episode of a series or season starts on your favorites and recent channels, over whatever is on.")
                 ALERTS_QUIET_ROW -> return Ui.tr("Sem avisos de um jogo que está sendo gravado, para não estragar.",
                     "No alerts for a match being recorded, so they don't spoil it.")
-                GOALS_ROW -> return Ui.tr("Um aviso quando sai um gol num jogo de um time que você segue, enquanto a TV ao vivo está aberta.",
-                    "A card when there's a goal in a followed team's match, while Live TV is open.")
+                GOALS_ROW -> return Ui.tr("Um aviso quando sai um gol num jogo de um time que você segue, sobre o que estiver passando.",
+                    "A card when there's a goal in a followed team's match, over whatever is on.")
                 REMIND_WATCHING_ROW -> return Ui.tr("Um lembrete do canal que já está passando na TV ao vivo: aparece mesmo assim, ou não.",
                     "A reminder for the channel already on in Live TV: shows anyway, or not at all.")
                 FOLLOW_ROW -> return Ui.tr("Times e programas seguidos: um lembrete a cada vez que passam, em qualquer canal (Buscar → Seguir).",
@@ -1013,7 +1004,6 @@ internal abstract class LiveRows {
             MULTI_FREEZE_ROW -> LiveOptions.multiFreeze(c)
             MULTI_CHIP_ROW -> LiveOptions.multiviewHardware(c)
             CLOSE_GAMES_ROW -> LiveOptions.closeGames(c)
-            ALERTS_HOME_ROW -> LiveOptions.alertsOnHome(c)
             LIVE_MATCHES_ROW -> LiveOptions.liveMatchAlerts(c)
             NEW_SHOWS_ROW -> LiveOptions.newShowAlerts(c)
             ALERTS_QUIET_ROW -> LiveOptions.alertsQuietRecording(c)
@@ -1074,10 +1064,10 @@ internal abstract class LiveRows {
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == LIVE_MATCHES_ROW || id == NEW_SHOWS_ROW || id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_HOME_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
+            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
-            id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == MATCH_STYLE_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
+            id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
             id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == GROUP_SORT_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
@@ -1181,7 +1171,6 @@ internal abstract class LiveRows {
             CLOSE_GAMES_ROW -> { LiveOptions.setCloseGames(c, !LiveOptions.closeGames(c)); announce(); return }
             LIVE_MATCHES_ROW -> { LiveOptions.setLiveMatchAlerts(c, !LiveOptions.liveMatchAlerts(c)); announce(); return }
             NEW_SHOWS_ROW -> { LiveOptions.setNewShowAlerts(c, !LiveOptions.newShowAlerts(c)); announce(); return }
-            ALERTS_HOME_ROW -> { LiveOptions.setAlertsOnHome(c, !LiveOptions.alertsOnHome(c)); announce(); return }
             ALERTS_QUIET_ROW -> { LiveOptions.setAlertsQuietRecording(c, !LiveOptions.alertsQuietRecording(c)); announce(); return }
             MATCH_CENTRE_ROW -> { LiveOptions.setMatchCentre(c, !LiveOptions.matchCentre(c)); announce(); return }
             SMART_ROW -> { LiveOptions.setSmartChannels(c, !LiveOptions.smartChannels(c)); on.relist(); announce(); return }
@@ -1355,7 +1344,6 @@ internal abstract class LiveRows {
             WAKE_ROW -> { LiveOptions.setStartOnWake(c, !LiveOptions.startOnWake(c)); announce(); return }
             HOME_ROW -> { LiveOptions.setHomeOnStart(c, !LiveOptions.homeOnStart(c)); announce(); return }
             MATCH_ROW -> { setMatchAlerts(c, !LiveOptions.followAll(c)); announce(); return }
-            MATCH_STYLE_ROW -> { LiveOptions.setMatchCard(c, !LiveOptions.matchCard(c)); announce(); return }
             GUIDE_FOCUS_ROW -> { guideLook(c, "guideSoft", !LiveOptions.guideSoft(c)); announce(); return }
             GUIDE_LOGOS_ROW -> { guideLook(c, "guideBigLogos", !LiveOptions.guideBigLogos(c)); announce(); return }
             GUIDE_GREY_ROW -> { guideLook(c, "guideGrey", !LiveOptions.guideGrey(c)); announce(); return }
@@ -1480,7 +1468,6 @@ internal abstract class LiveRows {
             REMINDERS_SECTION -> {
                 LiveOptions.setRemind(c, 1, false)
                 setMatchAlerts(c, false)
-                LiveOptions.setMatchCard(c, false)
                 LiveOptions.setRemindWatching(c, false)
                 LiveOptions.setScores(c, true)
                 LiveOptions.setGoalAlerts(c, true)
@@ -1563,7 +1550,6 @@ internal abstract class LiveRows {
         internal const val CODE_ROW = 55
         internal const val RESET_ROW = 56
         internal const val MATCH_ROW = 57
-        internal const val MATCH_STYLE_ROW = 58
         internal const val REMIND_WATCHING_ROW = 59
         internal const val GUIDE_SHIFT_ROW = 60
         internal const val GUIDE_SIZE_ROW = 61
@@ -1607,7 +1593,6 @@ internal abstract class LiveRows {
         internal const val SMART_ADD_ROW = 200
         internal const val MATCH_CENTRE_ROW = 201
         internal const val CLOSE_GAMES_ROW = 202
-        internal const val ALERTS_HOME_ROW = 203
         internal const val ALERTS_QUIET_ROW = 204
         internal const val MULTI_CHIP_ROW = 205
         internal const val PREVIEW_CHANNEL_ROW = 206
@@ -1764,7 +1749,7 @@ internal abstract class LiveRows {
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
             intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
                 CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
-            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, MATCH_STYLE_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_HOME_ROW, ALERTS_QUIET_ROW,
+            intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_QUIET_ROW,
                 RESET_ROW),
             intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, PLACES_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
             intArrayOf(HEAD_PARENTAL, PIN_ROW, LOCKED_ROW, LOCK_ADULT_ROW, AGE_ROW, UNRATED_ROW, HEAD_PROFILES, PROFILES_ROW, ASK_PROFILE_ROW, KIDS_LIMIT_ROW, KIDS_BEDTIME_ROW, KIDS_AGE_ROW, RESET_ROW),
@@ -1944,9 +1929,6 @@ internal abstract class LiveRows {
                     Ui.tr("Os do guia completo (XMLTV), quando ligado", "The full guide's (XMLTV), when it's on"),
                     Ui.tr("iptv-org: nítidos, pelo nome e país do canal; baixa uns 14 MB por semana",
                         "iptv-org: sharp, found by the channel's name and country; fetches about 14 MB a week"))
-                MATCH_STYLE_ROW -> arrayOf(Ui.tr("Um painel com cada canal que mostra o jogo agora, para escolher",
-                    "A panel with each channel showing the match now, to pick one"),
-                    Ui.tr("Um aviso com o canal do jogo, como os lembretes", "A card with the match's channel, as reminders are"))
                 HOME_ROW -> arrayOf(Ui.tr("Abre no que você assistia por último", "Opens on what you watched last"),
                     Ui.tr("Abre na página Início da TV ao vivo", "Opens on Live TV's Home page"))
                 else -> null

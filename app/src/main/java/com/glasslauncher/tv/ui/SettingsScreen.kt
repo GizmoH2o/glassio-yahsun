@@ -695,7 +695,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 },
                 Toggle("Fahrenheit", "", { st.weatherF }, { st.weatherF = it }),
                 Toggle("Hide the top bar", "As on Apple TV: the tabs, the clock and the buttons stay out of the way, and come down when you go up to them. Back from a page goes up to them first", { st.topAutoHide }, { st.topAutoHide = it }),
-                Toggle("Button names", "The round buttons at the top right say what they are (Inbox, Control Center) while selected", { st.topNames }, { st.topNames = it }),
+                Toggle("Button names", "The round buttons at the top right say what they are (Alerts, Control Center) while selected", { st.topNames }, { st.topNames = it }),
                 Adjust("Corner radius", "The Apps folder and its tiles (0 = square)", { "${st.cornerRadius}" }, { st.cornerRadius += it * 2 }),
                 Adjust("Glass blur", "0 turns blur off", { "${st.blurRadius}" }, { st.blurRadius += it * 4 }),
                 refractionRow(st),
@@ -1830,6 +1830,28 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Note("Skip times are made by the viewers of TheIntroDB, IntroDB and AniSkip: where they have none, no button shows."))
             }
         },
+        Category("Alerts") {
+            buildList {
+                add(Toggle("New episodes of my series", "A card the day one comes out, for the series in your library", { st.alertEpisodes }, { st.alertEpisodes = it }))
+                add(Toggle("Recordings and subscription", "A card when a recording goes wrong or your IPTV subscription is about to end. Off: only on the Alerts page", { st.alertTrouble }, { st.alertTrouble = it }))
+                add(Head("How they come"))
+                add(Adjust("While something plays", "Over a film, a channel or another app. The rest waits on the Alerts page, behind the bell",
+                    { if (st.alertOver == "mine") "Only my reminders" else "A small card" }, { st.alertOver = if (st.alertOver == "mine") "card" else "mine" }, { listOf("A small card", "Only my reminders") }))
+                add(Toggle("Hide scores in alerts", "Only when a match starts: no goals, close games or results", { st.alertNoScores }, { st.alertNoScores = it }))
+                add(Toggle("Quiet hours", "No cards then, except reminders you set yourself. They wait on the Alerts page", { st.alertQuiet }, { st.alertQuiet = it }))
+                fun hm(m: Int) = Dates.time(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }.timeInMillis)
+                add(Adjust("Quiet from", "", { hm(st.alertQuietFrom) }, { st.alertQuietFrom += it * 30 }))
+                add(Adjust("Quiet until", "", { hm(st.alertQuietUntil) }, { st.alertQuietUntil += it * 30 }))
+                add(Toggle("Sound", "A soft chime as an alert comes (its own sound, not the navigation sounds)", { st.alertChime }, { st.alertChime = it }))
+                val teams = remember { com.glasslauncher.tv.live.AlertBridge.teams(ctx) }
+                val off = com.glasslauncher.tv.live.AlertBridge.muted(app)
+                if (teams.isNotEmpty() || off > 0) add(Head("Teams and shows"))
+                val much = listOf("Everything", "Only when it starts", "Nothing")
+                for (t in teams) add(Adjust(t, "What you're told about what you follow", { much[com.glasslauncher.tv.live.AlertBridge.team(app, t)] },
+                    { com.glasslauncher.tv.live.AlertBridge.setTeam(app, t, (com.glasslauncher.tv.live.AlertBridge.team(app, t) + it).mod(3)) }, { much }))
+                if (off > 0) add(Act("Shows you turned off", "OK: alerts about them again", off.toString()) { st.alertOff = st.alertOff.filter { it.startsWith("match:") }.toSet() })
+            }
+        },
         Category("Look & motion") {
             buildList {
                 add(Adjust("Language", "Glassio and Live TV. Auto follows the TV's language",
@@ -1872,8 +1894,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { LiveLook.on.value ?: com.glasslauncher.tv.live.LiveHome.matchesGlassio(ctx).also { LiveLook.on.value = it } },
                     { com.glasslauncher.tv.live.LiveHome.setMatchGlassio(ctx, it); LiveLook.on.value = it }))
                 add(Toggle("Opening", "Glassio's name for a moment as it starts, then Welcome back when there's more than one profile", { st.openingAnim }, { st.openingAnim = it }))
-                add(Toggle("What's new as a pop-up", "After an update. Off: a line in the Inbox for a week, the bell showing a dot", { st.whatsNewPopup }, { st.whatsNewPopup = it }))
-                add(Toggle("Alert chime", "A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)", { st.alertChime }, { st.alertChime = it }))
+                add(Toggle("What's new as a pop-up", "After an update. Off: a line on the Alerts page for a week, the bell showing a dot", { st.whatsNewPopup }, { st.whatsNewPopup = it }))
                 add(Toggle("Poster tilt", "The selected poster leans toward where you came from and settles, as on Apple TV", { st.posterTilt }, { st.posterTilt = it }))
                 add(Toggle("Scroll long text", "A title or channel too long for its place scrolls across it when it's selected, in Live TV too. Off: it ends in …", { st.scrollText }, { st.scrollText = it; ScrollText.on.value = it; com.glasslauncher.tv.live.LiveHome.setScrollText(ctx, it) }))
                 add(Toggle("Bounce at a row's end", "The card nudges and springs back when there's nothing further, as on Apple TV", { st.rowBounce }, { st.rowBounce = it }))

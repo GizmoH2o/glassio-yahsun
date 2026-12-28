@@ -962,7 +962,6 @@ Sound and captions	Ton und Untertitel
 Guide health	Zustand der Programmübersicht
 When Live TV opens	Wann Live-TV öffnet
 Sport and alerts	Sport und Hinweise
-Goals and scores	Tore und Ergebnisse
 Reminders	Erinnerungen
 Sport page and tabs	Sportseite und Tabs
 My List and catalogs	Listen und Kataloge
@@ -1062,7 +1061,6 @@ Live scores	Live-Ergebnisse
 Goal alerts	Tor-Hinweise
 Red cards	Rote Karten
 Half-time and full-time	Halbzeit und Abpfiff
-Alerts on the home screen	Hinweise auf dem Startbildschirm
 Reminders set	Geplante Erinnerungen
 Series reminders	Serien-Erinnerungen
 When the show starts	Wenn die Sendung beginnt
@@ -1120,7 +1118,6 @@ Films	Filme
 In My List	In meiner Liste
 Opening in	Wird geöffnet in
 CONTINUE	WEITERSCHAUEN
-Inbox	Eingang
 Nothing new. Matches and shows you follow, new episodes and updates show here.	Nichts Neues. Spiele und Sendungen, denen du folgst, neue Folgen und Updates erscheinen hier.
 STARTING NOW	BEGINNT JETZT
 COMING UP	DEMNÄCHST
@@ -1144,7 +1141,6 @@ How far it goes, catch-up, and its sources	Wie weit es reicht, Catch-up und Quel
 Look	Aussehen
 Live TV's design, morning and night looks, text size	Design von Live-TV, Morgen- und Nachtlook, Textgröße
 Alerts	Hinweise
-Reminders, followed shows and teams, match alerts	Erinnerungen, gefolgte Sendungen und Teams, Spielhinweise
 Before and after, where they go, recorded shows	Vorlauf und Nachlauf, Speicherort, Aufnahmen
 Family	Familie
 PIN, locked channels, ages, profiles, time limits	PIN, gesperrte Sender, Alter, Profile, Zeitlimits
@@ -1205,7 +1201,6 @@ Finished	Fertig
 Remove from Watch history	Aus dem Verlauf entfernen
 It's past bedtime. A parent can switch profile to watch	Schlafenszeit. Ein Elternteil kann das Profil wechseln
 Did you mean	Meintest du
-Alert chime	Hinweiston
 What's new as a pop-up	Neuigkeiten als Fenster
 WHAT'S NEW	NEU
 OK to see what's new	OK für die Neuigkeiten
@@ -1877,8 +1872,6 @@ Dark from	Dunkel ab
 Live TV follows the theme	Live-TV folgt dem Design
 Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	Live-TV jederzeit im Glassio-Design: der Look des Designs (Glas, Schwarz oder Hell), weiße Auswahl, runde Ecken, dieselbe Schrift. Aus: das bisherige Design
 Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Kurz der Name Glassio beim Start, dann Willkommen zurück, wenn es mehr als ein Profil gibt
-After an update. Off: a line in the Inbox for a week, the bell showing a dot	Nach einem Update. Aus: eine Woche lang eine Zeile im Eingang, die Glocke zeigt einen Punkt
-A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)	Ein sanfter Ton, wenn eine Erinnerung oder ein Spielhinweis erscheint (ein eigener, nicht die Navigationstöne)
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Das Mikrofon der Fernbedienung öffnet die Suche und hört zu, überall in Glassio und aus Live-TV („watch“ und ein Sender schaltet weiterhin um)
 Dialog style	Dialogstil
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Fenster, Textfelder und Hinweise, hier und in Live-TV. Modern: Glasflächen, Glassios eigene Tastatur. Klassisch: wie bisher
@@ -2117,7 +2110,6 @@ Weather in Control Center	Wetter im Kontrollzentrum
 Cameras in Control Center	Kameras im Kontrollzentrum
 Music in Control Center	Musik im Kontrollzentrum
 Your matches, new episodes, recordings and what's set for today, with the weather: in Control Center, and at the front of At a glance in the morning	Deine Spiele, neue Folgen, Aufnahmen und was für heute geplant ist, mit dem Wetter: im Kontrollzentrum und morgens vorn in Auf einen Blick
-The round buttons at the top right say what they are (Inbox, Control Center) while selected	Die runden Tasten oben rechts sagen, was sie sind (Eingang, Kontrollzentrum), wenn sie gewählt sind
 Your IPTV channels with a full guide, and the teams and shows you follow	Deine IPTV-Sender mit vollem Guide und die Teams und Sendungen, denen du folgst
 The teams and shows you follow, in the top bar. Off, it's in Control Center.	Die Teams und Sendungen, denen du folgst, in der oberen Leiste. Aus: im Kontrollzentrum.
 At its top. Off: the date (the weather's city is under Look › Clock and weather)	Oben darin. Aus: das Datum (die Stadt steht unter Aussehen › Uhr und Wetter)
@@ -2280,3 +2272,32 @@ Pause screen	Pausenbildschirm
 Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Nach einigen Sekunden Pause: Handlung und Besetzung, ▼ zum Durchsehen. Nach zwei Minuten nur noch die Uhrzeit, dunkel, um den Bildschirm zu schonen
 Phone remote follows the TV	Handy-Fernbedienung folgt dem Fernseher
 The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time	Die Fernbedienung ändert sich mit dem, was läuft: der ausgewählte Titel, die Zeitleiste des Films, die Tasten des Senders, eine Tastatur, wenn der Fernseher Text braucht. Aus: immer dieselben Tasten
+Alerts and scores	Hinweise und Ergebnisse
+Still on	Läuft noch
+Earlier	Früher
+Nothing yet today. Matches and shows starting, goals, new episodes and anything that needs you show here.	Heute noch nichts. Hier stehen beginnende Spiele und Sendungen, Tore, neue Folgen und alles, was dich braucht.
+Reminder	Erinnerung
+The round buttons at the top right say what they are (Alerts, Control Center) while selected	Die runden Tasten oben rechts sagen, was sie sind (Hinweise, Kontrollzentrum), wenn sie gewählt sind
+After an update. Off: a line on the Alerts page for a week, the bell showing a dot	Nach einem Update. Aus: eine Woche lang eine Zeile auf der Seite Hinweise, die Glocke zeigt einen Punkt
+New episodes of my series	Neue Folgen meiner Serien
+A card the day one comes out, for the series in your library	Eine Karte am Erscheinungstag, für die Serien in deiner Mediathek
+Recordings and subscription	Aufnahmen und Abo
+A card when a recording goes wrong or your IPTV subscription is about to end. Off: only on the Alerts page	Eine Karte, wenn eine Aufnahme schiefgeht oder dein IPTV-Abo bald endet. Aus: nur auf der Seite Hinweise
+Tell me about	Hinweise zu
+How they come	Wie sie kommen
+While something plays	Während etwas läuft
+Over a film, a channel or another app. The rest waits on the Alerts page, behind the bell	Über einem Film, einem Sender oder einer anderen App. Der Rest wartet auf der Seite Hinweise, hinter der Glocke
+A small card	Eine kleine Karte
+Only my reminders	Nur meine Erinnerungen
+Hide scores in alerts	Ergebnisse in Hinweisen verbergen
+Only when a match starts: no goals, close games or results	Nur wenn ein Spiel beginnt: keine Tore, knappen Spiele oder Ergebnisse
+Quiet hours	Ruhezeiten
+No cards then, except reminders you set yourself. They wait on the Alerts page	Dann keine Karten, außer selbst gesetzten Erinnerungen. Sie warten auf der Seite Hinweise
+Quiet from	Ruhe ab
+Quiet until	Ruhe bis
+A soft chime as an alert comes (its own sound, not the navigation sounds)	Ein sanfter Ton, wenn ein Hinweis kommt (ein eigener, nicht die Navigationstöne)
+Only when it starts	Nur wenn es beginnt
+What you're told about what you follow	Was du über das erfährst, dem du folgst
+Shows you turned off	Sendungen, die du abgestellt hast
+OK: alerts about them again	OK: wieder Hinweise dazu
+Live matches on your channels	Live-Spiele auf deinen Sendern

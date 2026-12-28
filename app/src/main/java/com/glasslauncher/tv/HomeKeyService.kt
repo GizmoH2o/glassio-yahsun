@@ -25,11 +25,15 @@ class HomeKeyService : AccessibilityService() {
         const val EXTRA_BY_KEY = "com.glasslauncher.tv.extra.HOME_BY_KEY"
         /** The running service (the doorbell pop-up is drawn by it). */
         @Volatile var instance: HomeKeyService? = null
+        /** The app in front, as last seen. */
+        @Volatile var frontPkg = ""
     }
 
     private var lastLaunch = 0L
     private var homeDownAt = 0L
     private var longDone = false
+    /** Home went down with an alert's card up: it opens it. */
+    private var alertHome = false
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var camera: CameraOverlay? = null
     private var multi: MultiCamOverlay? = null
@@ -42,6 +46,9 @@ class HomeKeyService : AccessibilityService() {
         if (cams.isEmpty()) { com.glasslauncher.tv.ui.toast(this, "Add a camera first: Glassio settings → Cameras"); return }
         multi = MultiCamOverlay(this, cams, bottom, app.settings.multiSec, app.settings.multiScale).also { it.show() }
     }
+
+    /** A camera has the top right corner. */
+    val cameraUp: Boolean get() = camera?.showing == true
 
     fun closeMulti() { multi?.close(); multi = null }
     val multiShowing get() = multi?.showing == true
@@ -154,14 +161,26 @@ class HomeKeyService : AccessibilityService() {
         camera?.takeIf { it.showing }?.let { c ->
             if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) { c.close(); camera = null }; return true }
         }
+        // An alert's card: Back closes it, and once opened the arrows and OK are its own (Home, below, opens it).
+        if (event.keyCode != KeyEvent.KEYCODE_HOME && com.glasslauncher.tv.live.AlertBridge.key(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)) return true
+        // An alert's small picture: Back closes it.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && com.glasslauncher.tv.live.AlertBridge.pictureBack(event.action == KeyEvent.ACTION_DOWN, event.repeatCount)) return true
         // Glassio's own buttons (shuffle, "press the button you want"): every remote button reaches this service first.
         (application as? GlassApp)?.let { if (KeyHub.handle(it, event.keyCode, event.action == KeyEvent.ACTION_DOWN)) return true }
-        if (event.keyCode != KeyEvent.KEYCODE_HOME || !enabled()) return false
+        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
+        val alert = com.glasslauncher.tv.live.AlertBridge.takesHome()
+        // (Home left to the TV: only for the card, from the press down to its release.)
+        if (!enabled()) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) alertHome = alert
+            if (!alertHome) return false
+            if (event.action == KeyEvent.ACTION_UP) { alertHome = false; com.glasslauncher.tv.live.AlertBridge.home() }
+            return true
+        }
         if (!sp.getBoolean("keys", false)) sp.edit().putBoolean("keys", true).apply()
         val recents = (application as? GlassApp)?.settings?.homeLong.let { it != null && it != "off" }
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
-                homeDownAt = System.currentTimeMillis(); longDone = false
+                homeDownAt = System.currentTimeMillis(); longDone = false; alertHome = alert
                 if (recents) handler.postDelayed(longPress, 600)
             } else if (recents && !longDone && (event.flags and KeyEvent.FLAG_LONG_PRESS != 0 || System.currentTimeMillis() - homeDownAt > 500)) {
                 handler.removeCallbacks(longPress); longPress.run()
@@ -169,8 +188,9 @@ class HomeKeyService : AccessibilityService() {
             KeyEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPress)
                 // Back from an input Glassio switched to: the TV comes back to this box first.
-                if (!longDone) { com.glasslauncher.tv.data.Inputs.comeBack(this); showGlass(byKey = true) }
-                longDone = false
+                if (!longDone && alertHome) com.glasslauncher.tv.live.AlertBridge.home()
+                else if (!longDone) { com.glasslauncher.tv.data.Inputs.comeBack(this); showGlass(byKey = true) }
+                longDone = false; alertHome = false
             }
         }
         return true
@@ -210,6 +230,7 @@ class HomeKeyService : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         // The window on screen, for Nuvio's playback sent to Home Assistant.
         event.packageName?.toString()?.let { p ->
+            if (p != "android" && p != "com.android.systemui") frontPkg = p
             com.glasslauncher.tv.data.NuvioWatch.onWindow(p, event.className?.toString().orEmpty())
             // Recent apps without ADB: the app now on screen.
             (application as? GlassApp)?.let { a -> com.glasslauncher.tv.data.AppHistory.onFront(this, p) { k -> a.apps.apps.value.any { it.pkg == k } } }

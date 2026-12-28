@@ -116,23 +116,11 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.runtime.SideEffect { KeyHub.homeInFront = resumed && screen == Screen.Home }
                 }
             } }
-            // Watch on Home and the kick-off alert: over everything, last.
+            // Watch on Home: over everything, last.
             com.glasslauncher.tv.ui.NoticeHost()
             com.glasslauncher.tv.ui.OfflineBanner(application as GlassApp)
             com.glasslauncher.tv.ui.NightDim()
             com.glasslauncher.tv.ui.MiniLiveWindow()
-            com.glasslauncher.tv.ui.KickOffCard()
-        }
-        // Goals and close games of followed teams, while the home screen is in front (not over the small window, not in Kids mode).
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                val alerts = com.glasslauncher.tv.live.LiveHome.watchAlerts(this@MainActivity) { a ->
-                    runOnUiThread {
-                        if (com.glasslauncher.tv.ui.MiniLive.now.value == null && !(application as GlassApp).settings.kidsMode) com.glasslauncher.tv.ui.KickOff.now.value = a
-                    }
-                }
-                try { kotlinx.coroutines.awaitCancellation() } finally { com.glasslauncher.tv.live.LiveHome.stopScores(this@MainActivity, alerts) }
-            }
         }
         // Live TV's cards in Continue Watching: read again every minute while the home screen is in front.
         lifecycleScope.launch {
@@ -141,19 +129,6 @@ class MainActivity : ComponentActivity() {
                     withContext(kotlinx.coroutines.Dispatchers.IO) {
                         com.glasslauncher.tv.data.AppsWatching.refresh(this@MainActivity)
                         com.glasslauncher.tv.data.LiveCards.refresh(this@MainActivity)
-                    }
-                    // A team you follow just kicked off (and nothing's in the small window): the alert.
-                    val kick = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching { com.glasslauncher.tv.live.LiveHome.matchDay(this@MainActivity) }.getOrNull()
-                            ?.takeIf { com.glasslauncher.tv.ui.MiniLive.now.value == null && com.glasslauncher.tv.ui.KickOff.shouldTell(this@MainActivity, it) }
-                    }
-                    if (kick != null) com.glasslauncher.tv.ui.KickOff.now.value = kick
-                    else if (com.glasslauncher.tv.ui.KickOff.now.value == null && com.glasslauncher.tv.ui.MiniLive.now.value == null && !(application as GlassApp).settings.kidsMode) {
-                        // A live match or a new show just started on your channels (asked for in Live TV's settings › Alerts).
-                        val started = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            runCatching { com.glasslauncher.tv.live.LiveHome.started(this@MainActivity) }.getOrNull()
-                        }
-                        if (started != null) com.glasslauncher.tv.ui.KickOff.now.value = started
                     }
                     delay(60_000)
                 }
@@ -320,9 +295,6 @@ class MainActivity : ComponentActivity() {
         // Test only: the widgets' calendars and Home Assistant set back to none.
         if (i?.getStringExtra("widgets_reset") == "all") { app.settings.calLinks = emptyList(); app.settings.haUrl = ""; app.settings.haToken = ""; app.settings.haEntities = emptyList() }
         if (i?.hasExtra("page_glass") == true) com.glasslauncher.tv.ui.PageGlass.on.value = i.getBooleanExtra("page_glass", true)
-        i?.getIntExtra("test_goal", -1)?.takeIf { it >= 0 }?.let { num ->      // the alert card, on the TV (am start --ei test_goal 622)
-            Thread { com.glasslauncher.tv.live.LiveHome.testAlert(this, num)?.let { a -> runOnUiThread { com.glasslauncher.tv.ui.KickOff.now.value = a } } }.start()
-        }
         i?.getIntExtra("open_settings", -1)?.takeIf { it >= 0 }?.let {
             com.glasslauncher.tv.ui.SettingsAsk.back = i.getStringExtra("open_settings_back").orEmpty()
             app.requestSettings.intValue = it; app.requestSettingsRev.intValue++
@@ -521,7 +493,7 @@ class MainActivity : ComponentActivity() {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) (application as GlassApp).requestVoice.intValue++
             return true
         }
-        if (com.glasslauncher.tv.ui.KickOff.key(event)) return true
+        if (alertKey(event)) return true
         val mini = com.glasslauncher.tv.ui.MiniLive
         if (event.keyCode == KeyEvent.KEYCODE_BACK && mini.now.value != null) {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
@@ -531,6 +503,9 @@ class MainActivity : ComponentActivity() {
         }
         return super.dispatchKeyEvent(event)
     }
+
+    /** An alert's card (AlertCentre) has the remote: a button that came by the shell, which passes the Home button service by. */
+    private fun alertKey(e: KeyEvent): Boolean = com.glasslauncher.tv.live.AlertBridge.key(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.repeatCount)
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_MENU && (application as GlassApp).settings.kidsMode) return true     // Kids mode: not to Settings

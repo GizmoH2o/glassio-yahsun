@@ -962,7 +962,6 @@ Sound and captions	Звук и субтитры
 Guide health	Состояние программы
 When Live TV opens	Когда открывать ТВ
 Sport and alerts	Спорт и оповещения
-Goals and scores	Голы и счёт
 Reminders	Напоминания
 Sport page and tabs	Страница спорта и вкладки
 My List and catalogs	Списки и каталоги
@@ -1062,7 +1061,6 @@ Live scores	Счёт в прямом эфире
 Goal alerts	Уведомления о голах
 Red cards	Красные карточки
 Half-time and full-time	Перерыв и конец матча
-Alerts on the home screen	Оповещения на главном экране
 Reminders set	Запланированные напоминания
 Series reminders	Напоминания о сериалах
 When the show starts	Когда передача начинается
@@ -1120,7 +1118,6 @@ Films	Фильмы
 In My List	В моём списке
 Opening in	Открывается в
 CONTINUE	ПРОДОЛЖИТЬ
-Inbox	Входящие
 Nothing new. Matches and shows you follow, new episodes and updates show here.	Ничего нового. Здесь появляются матчи и передачи, на которые вы подписаны, новые серии и обновления.
 STARTING NOW	НАЧИНАЕТСЯ
 COMING UP	СКОРО
@@ -1144,7 +1141,6 @@ How far it goes, catch-up, and its sources	Глубина, архив и ист�
 Look	Вид
 Live TV's design, morning and night looks, text size	Дизайн, утренний и ночной вид, размер текста
 Alerts	Оповещения
-Reminders, followed shows and teams, match alerts	Напоминания, подписки на передачи и команды, матчи
 Before and after, where they go, recorded shows	До и после, куда сохранять, записи
 Family	Семья
 PIN, locked channels, ages, profiles, time limits	PIN, заблокированные каналы, возраст, профили, лимиты
@@ -1205,7 +1201,6 @@ Finished	Досмотрено
 Remove from Watch history	Удалить из истории
 It's past bedtime. A parent can switch profile to watch	Пора спать. Взрослый может сменить профиль
 Did you mean	Возможно, вы имели в виду
-Alert chime	Звук оповещения
 What's new as a pop-up	Новое во всплывающем окне
 WHAT'S NEW	ЧТО НОВОГО
 OK to see what's new	OK — посмотреть новое
@@ -1877,8 +1872,6 @@ Dark from	Тёмная с
 Live TV follows the theme	ТВ-каналы следуют теме
 Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	ТВ-каналы всегда в оформлении Glassio: вид темы (стекло, чёрная или светлая), белый выбор, скруглённые углы, тот же шрифт. Выкл: прежнее оформление
 Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Имя Glassio на мгновение при запуске, затем приветствие, если профилей больше одного
-After an update. Off: a line in the Inbox for a week, the bell showing a dot	После обновления. Выкл: строка во «Входящих» на неделю и точка на колокольчике
-A soft chime as a reminder or a match alert comes up (its own sound, not the navigation sounds)	Мягкий сигнал, когда приходит напоминание или уведомление о матче (свой, не звуки навигации)
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Микрофон пульта открывает поиск и слушает, отовсюду в Glassio и из ТВ-каналов («watch» и название канала по-прежнему включает его)
 Dialog style	Стиль окон
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Окна, поля ввода и сообщения, здесь и в ТВ-каналах. Современный: стеклянные листы и клавиатура Glassio. Классика: как раньше
@@ -2117,7 +2110,6 @@ Weather in Control Center	Погода в пункте управления
 Cameras in Control Center	Камеры в пункте управления
 Music in Control Center	Музыка в пункте управления
 Your matches, new episodes, recordings and what's set for today, with the weather: in Control Center, and at the front of At a glance in the morning	Ваши матчи, новые серии, записи и планы на сегодня, с погодой: в пункте управления, а утром — в начале ряда с краткой сводкой
-The round buttons at the top right say what they are (Inbox, Control Center) while selected	Круглые кнопки справа вверху подписаны (Входящие, Пункт управления), когда выбраны
 Your IPTV channels with a full guide, and the teams and shows you follow	Ваши каналы IPTV с полной программой, а также команды и шоу, за которыми вы следите
 The teams and shows you follow, in the top bar. Off, it's in Control Center.	Команды и шоу, за которыми вы следите, в верхней панели. Выкл.: в пункте управления.
 At its top. Off: the date (the weather's city is under Look › Clock and weather)	Вверху. Выкл.: дата (город — в разделе Вид › Часы и погода)
@@ -2280,3 +2272,32 @@ Pause screen	Экран паузы
 Paused a few seconds: the story and the cast, ▼ to look through them. After two minutes only the time, dark, to spare the screen	Через несколько секунд паузы: сюжет и актёры, ▼ — посмотреть их. Через две минуты только время, в темноте, чтобы поберечь экран
 Phone remote follows the TV	Пульт на телефоне следует за ТВ
 The remote changes with what's on: the title you're on, the film's timeline, the channel's buttons, a keyboard when the TV asks for words. Off: the same buttons all the time	Пульт меняется вместе с экраном: выбранное название, шкала фильма, кнопки канала, клавиатура, когда ТВ ждёт текст. Выключено: всегда одни и те же кнопки
+Alerts and scores	Оповещения и счёт
+Still on	Ещё идёт
+Earlier	Ранее
+Nothing yet today. Matches and shows starting, goals, new episodes and anything that needs you show here.	Сегодня пока ничего. Здесь появятся начинающиеся матчи и передачи, голы, новые серии и всё, что требует внимания.
+Reminder	Напоминание
+The round buttons at the top right say what they are (Alerts, Control Center) while selected	Круглые кнопки справа вверху подписаны (Оповещения, Пункт управления), когда выбраны
+After an update. Off: a line on the Alerts page for a week, the bell showing a dot	После обновления. Выкл.: строка на странице «Оповещения» в течение недели, на колокольчике точка
+New episodes of my series	Новые серии моих сериалов
+A card the day one comes out, for the series in your library	Карточка в день выхода, для сериалов из вашей библиотеки
+Recordings and subscription	Записи и подписка
+A card when a recording goes wrong or your IPTV subscription is about to end. Off: only on the Alerts page	Карточка, если запись не удалась или подписка IPTV заканчивается. Выкл.: только на странице «Оповещения»
+Tell me about	О чём сообщать
+How they come	Как они приходят
+While something plays	Пока что-то идёт
+Over a film, a channel or another app. The rest waits on the Alerts page, behind the bell	Поверх фильма, канала или другого приложения. Остальное ждёт на странице «Оповещения», за колокольчиком
+A small card	Маленькая карточка
+Only my reminders	Только мои напоминания
+Hide scores in alerts	Скрывать счёт в оповещениях
+Only when a match starts: no goals, close games or results	Только о начале матча: без голов, напряжённых концовок и результатов
+Quiet hours	Тихие часы
+No cards then, except reminders you set yourself. They wait on the Alerts page	Без карточек, кроме ваших напоминаний. Они ждут на странице «Оповещения»
+Quiet from	Тихо с
+Quiet until	Тихо до
+A soft chime as an alert comes (its own sound, not the navigation sounds)	Мягкий сигнал при оповещении (свой, не звуки навигации)
+Only when it starts	Только о начале
+What you're told about what you follow	О чём сообщать из того, за чем вы следите
+Shows you turned off	Отключённые вами передачи
+OK: alerts about them again	OK: снова сообщать о них
+Live matches on your channels	Прямые матчи на ваших каналах

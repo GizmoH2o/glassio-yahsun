@@ -48,6 +48,13 @@ internal object LiveOptions {
         return c.applicationContext.getSharedPreferences("live-options", Context.MODE_PRIVATE)
     }
 
+    /** The settings as they are now, for another process than Live TV's (which changes them): the next ones read are fresh. */
+    @Suppress("DEPRECATION")
+    @JvmStatic
+    fun reread(c: Context) {
+        c.applicationContext.getSharedPreferences("live-options", Context.MODE_MULTI_PROCESS)
+    }
+
     /** "auto" (what the provider prefers), "ts" (MPEG-TS) or "m3u8" (HLS). */
     @JvmStatic
     fun format(c: Context): String {
@@ -803,17 +810,6 @@ internal object LiveOptions {
     @JvmStatic
     fun setNewShowAlerts(c: Context, on: Boolean) = sp(c).edit().putBoolean("newShowAlerts", on).apply()
 
-    /** Goals and close games shown on the home screen too. */
-    @JvmStatic
-    fun alertsOnHome(c: Context): Boolean {
-        return sp(c).getBoolean("alertsOnHome", true)
-    }
-
-    @JvmStatic
-    fun setAlertsOnHome(c: Context, on: Boolean) {
-        sp(c).edit().putBoolean("alertsOnHome", on).apply()
-    }
-
     /** No alerts for a match being recorded: they'd spoil it. */
     @JvmStatic
     fun alertsQuietRecording(c: Context): Boolean {
@@ -1512,18 +1508,7 @@ internal object LiveOptions {
         setFlag(c, "live-follow-all", all)
     }
 
-    /** Match alerts as the small card (else the panel of every channel showing the match). Read by ReminderActivity. */
-    @JvmStatic
-    fun matchCard(c: Context): Boolean {
-        return flag(c, "live-match-card").exists()
-    }
-
-    @JvmStatic
-    fun setMatchCard(c: Context, card: Boolean) {
-        setFlag(c, "live-match-card", card)
-    }
-
-    /** A reminder for the channel already on in Live TV still shows (by default it doesn't). Read by ReminderActivity. */
+    /** A reminder for the channel already on in Live TV still shows (by default it doesn't). */
     @JvmStatic
     fun remindWatching(c: Context): Boolean {
         return flag(c, "live-remind-watching").exists()

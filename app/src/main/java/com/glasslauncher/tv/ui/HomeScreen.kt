@@ -1056,7 +1056,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (MusicUi.fullOpen.value) NowPlayingScreen(s) { MusicUi.fullOpen.value = false }
             // A locked app's code window, over everything.
             AppLockHost(app, s, settings.menuStyle)
-            // The inbox: it slides in at the right, the page dimmed.
+            // The Alerts page, over Home.
             InboxWatch(app)
             Presence(if (inboxOpen && screen == Screen.Home) true else null, if (motionOff) Motion.PLAIN_MS else 280, if (motionOff) Motion.PLAIN_MS else 200, Modifier.fillMaxSize(),
                 transform = { k, _ -> alpha = k; if (!motionOff) translationX = (1f - k) * 40 * this.density }) {
@@ -1914,9 +1914,9 @@ internal fun fittingParts(parts: List<String>, fits: (String) -> Boolean): Strin
 /** Settings › Clock & glass › Button names, for the top bar's buttons. */
 internal val LocalTopNames = androidx.compose.runtime.compositionLocalOf { true }
 
-/** The inbox (Inbox): a bell, with a red dot while there's something not seen. */
+/** The Alerts page (Inbox): a bell, with a red dot while there's something not seen. */
 @Composable
-private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) = TopCircle(s, "Inbox", onClick, onFocus, req) { focused ->
+private fun BellButton(s: Float, onClick: () -> Unit, req: FocusRequester, onFocus: (Boolean) -> Unit) = TopCircle(s, "Alerts", onClick, onFocus, req) { focused ->
     val c = if (focused) Color.Black else Color.White
     Box {
         androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {

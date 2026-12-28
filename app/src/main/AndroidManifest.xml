@@ -241,16 +241,21 @@
             android:authorities="${applicationId}.live.search"
             android:exported="true"
             android:readPermission="android.permission.GLOBAL_SEARCH"/>
-        <!-- Live TV's reminders: a card over whatever is on (the window around it is see-through). -->
+        <!-- Alerts with the Home button service off: the card in a see-through window. (On: drawn by the service.) -->
         <activity
-            android:name=".live.ReminderActivity"
+            android:name=".live.AlertActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:launchMode="singleTask"
-            android:taskAffinity="${applicationId}.reminder"
+            android:taskAffinity="${applicationId}.alert"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"/>
+        <!-- Alerts from Glassio's other processes; from outside, only the TV's own shell (DUMP). -->
+        <receiver
+            android:name=".live.AlertReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP"/>
         <!-- The TV turned off while something records: the black screen, in the recorder's process. -->
         <activity
             android:name=".live.RecordOffActivity"

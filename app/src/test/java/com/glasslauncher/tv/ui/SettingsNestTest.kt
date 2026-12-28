@@ -62,7 +62,7 @@ class SettingsNestTest {
                     // (One that's marked goes with the setting over it.)
                     val marked = screen.contains("\"  · $n\"")
                     assertTrue(n, marked || screen.contains("\"$n\""))
-                    assertTrue("$place: $n", marked || SettingsPages.sources(place).any { SettingsPages.places(it, listOf(n)).single() == place })
+                    assertTrue("$place: $n", marked || SettingsPages.sources(place).filter { it != SettingsPages.LIVE }.any { SettingsPages.places(it, listOf(n)).single() == place })
                 }
             }
         }

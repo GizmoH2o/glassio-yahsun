@@ -197,6 +197,12 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     lateinit var profiles: com.glasslauncher.tv.data.HomeProfiles; private set
     lateinit var sync: com.glasslauncher.tv.data.Sync; private set
 
+    companion object {
+        @Volatile private var self: GlassApp? = null
+        /** The home screen's process: its app; null in the others. */
+        fun of(): GlassApp? = self
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The safety net's own process needs nothing of Glassio's; and the home screen's crashes are looked at before anything can crash.
@@ -228,6 +234,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         com.glasslauncher.tv.live.LiveHome.init(this)
         // Live TV (:live) and its recordings (:rec) run in their own processes: none of the home screen's work there.
         if (getProcessName() != packageName) return
+        self = this
         settings = Settings(this)
         settings.writeDialogFile()
         settings.migrateThemeEverywhere()
@@ -327,6 +334,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         ensureHomeService()
         if (homeProcess) watchHomeService()
         if (homeProcess) followTheDay()
+        if (homeProcess) com.glasslauncher.tv.live.AlertBridge.start(this)
         if (homeProcess) compileAfterUpdate()
         HomeRescue.started(this)
         com.glasslauncher.tv.ui.TrailerGuard.started(this)

@@ -157,9 +157,6 @@ internal object LiveRecordings {
         }
     }
 
-    const val PROBLEM = "com.glasslauncher.tv.live.action.RECORDING_PROBLEM"
-    const val EXTRA_HEAD = "head"
-    const val EXTRA_LINE = "line"
 
     /**
      * A recording that failed, was cut short or was missed: a notice (the home screen shows it, Glassio's settings list
@@ -169,8 +166,7 @@ internal object LiveRecordings {
     fun tell(c: Context, r: Rec, head: String) {
         val what = (if (r.title.isEmpty()) r.ch!!.name else r.title) + " (" + r.ch!!.name + ")"
         HomeMode.notice(c, head + ": " + what + ", " + r.why + ".")
-        c.sendBroadcast(Intent(PROBLEM).setPackage(c.packageName)
-            .putExtra(EXTRA_HEAD, head).putExtra(EXTRA_LINE, what + ": " + r.why))
+        AlertActs.recording(c, r, head)
     }
 
     /** Every recording, the latest first. */

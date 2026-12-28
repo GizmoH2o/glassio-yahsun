@@ -8,7 +8,7 @@ import java.io.IOException
 /**
  * What just started on your own channels (favorites and lately watched): a live match, or a show's first episode (Live
  * TV settings › Alerts › Live matches on your channels, New shows on your channels; both off until asked for). What you
- * follow has its reminder, and is left out. Told once each, by the home screen or Live TV, whichever is in front.
+ * follow has its reminder, and is left out. Told once each (AlertWatch).
  */
 internal object LiveStarts {
     /** How long after its start a show is still worth telling of. */
@@ -18,9 +18,6 @@ internal object LiveStarts {
     private const val DAY = 24 * 3600_000L
 
     class Start(@JvmField val ch: Xtream.Channel, @JvmField val p: Xtream.Program, @JvmField val match: Boolean) {
-        /** How many others started with it. */
-        @JvmField var more = 0
-
         val key: String get() = Xtream.fold(p.title) + "|" + p.start
     }
 
@@ -40,39 +37,33 @@ internal object LiveStarts {
         all.filter { (if (it.match) matches else shows) && now >= it.p.start && now - it.p.start < LATE && it.p.end > now && it.key !in told }
             .distinctBy { it.key }.sortedBy { if (it.match) 0 else 1 }
 
-    /** Blocking: what to tell of now, marked told; null for nothing. `playing`: the channel on now (-1: none). */
+    /** Blocking: what to tell of now, marked told. */
     @JvmStatic
-    fun next(c: Context, playing: Int): Start? {
+    fun due(c: Context): List<Start> {
         val matches = LiveOptions.liveMatchAlerts(c)
         val shows = LiveOptions.newShowAlerts(c)
-        if (!matches && !shows || LiveProfiles.kids(c)) return null
-        var out: Start? = null
+        if (!matches && !shows || LiveProfiles.kids(c)) return emptyList()
+        var out: List<Start> = emptyList()
         val now = System.currentTimeMillis()
         val mine = mine(c, now)
-        if (mine.isEmpty()) return null
+        if (mine.isEmpty()) return emptyList()
         LiveLock.run(c) {
             val told = told(c, now)
             val due = pick(mine, now, told, matches, shows)
             if (due.isEmpty()) return@run
             save(c, told + due.map { it.key })
-            // Already watching one of them, or it has its own reminder, or is being recorded (it would be spoiled).
+            // It has its own reminder, or is being recorded (it would be spoiled).
             val known = LiveSchedule.onNow(c) + LiveSchedule.all(c)
-            val left = due.filter { s ->
-                s.ch.id != playing && known.none { it.start == s.p.start && Xtream.fold(it.title) == Xtream.fold(s.p.title) } &&
+            out = due.filter { s ->
+                known.none { it.start == s.p.start && Xtream.fold(it.title) == Xtream.fold(s.p.title) } &&
                     !(s.match && recording(c, s.p.title))
             }
-            out = left.firstOrNull()?.also { it.more = left.size - 1 }
         }
         return out
     }
 
     private fun recording(c: Context, title: String): Boolean = LiveOptions.alertsQuietRecording(c) &&
         LiveRecordings.all(c).any { LiveRecordings.RECORDING == it.state && Xtream.fold(it.title) == Xtream.fold(title) }
-
-    /** The card's line over the channel: "Just started", with how many others. */
-    @JvmStatic
-    fun line(s: Start): String = (if (s.match) Ui.tr("Começou agora", "Just started") else Ui.tr("Estreia agora", "First episode, just started")) +
-        (if (s.more > 0) "  ·  " + Ui.tr("e mais ", "and ") + s.more + Ui.tr("", " more") else "")
 
     /** Your channels' matches and first episodes, from the guide (read now and then). */
     private fun mine(c: Context, now: Long): List<Start> = synchronized(this) {

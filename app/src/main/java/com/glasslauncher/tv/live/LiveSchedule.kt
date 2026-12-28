@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Reminders and recordings set for later (the guide: hold OK on a show), each with an alarm: a minute before a
- * reminded show starts, ReminderActivity pops up over whatever is on; as a recorded one starts, RecordService records
+ * reminded show starts, its alert (AlertCentre) comes up over whatever is on; as a recorded one starts, RecordService records
  * it. Kept in a small file (Live TV sets them, the main process fires them), the alarms set again after a restart.
  */
 internal object LiveSchedule {
@@ -351,7 +351,7 @@ internal object LiveSchedule {
         // A reminder the minutes picked before (at least half a minute: Watch then catches the start); a recording
         // half a minute early (the stream takes a moment to start), plus the minutes picked (Start recordings).
         val early = if (it.kind!! == REMIND) Math.max(30_000L, (if (it.lead >= 0) it.lead else LiveOptions.remindLead(c)) * 60_000L)
-            else if (it.kind!! == SWITCH) ReminderActivity.COUNTDOWN_MS else 30_000 + LiveOptions.recordEarly(c) * 60_000L
+            else if (it.kind!! == SWITCH) AlertCard.COUNTDOWN else 30_000 + LiveOptions.recordEarly(c) * 60_000L
         val at = if (it.at > now) it.at else Math.max(now + 1000, it.start - early)
         val pi = pending(c, it)
         try {

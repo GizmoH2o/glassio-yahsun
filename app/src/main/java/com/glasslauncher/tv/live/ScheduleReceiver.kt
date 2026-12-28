@@ -12,11 +12,7 @@ open class ScheduleReceiver : BroadcastReceiver() {
         if (LivePlaylists.OTHERS == action) {      // something's set on a playlist put aside
             val id = if (intent.data == null) "" else intent.data!!.schemeSpecificPart
             val it = LivePlaylists.tell(c, id) ?: return
-            try {
-                c.startActivity(ReminderActivity.intent(c, it).putExtra(ReminderActivity.EXTRA_PLAYLIST, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (e: RuntimeException) {
-                AppLog.w("live: couldn't tell of another playlist: " + e.message)
-            }
+            AlertActs.remind(c, it, id)
             return
         }
         if (Intent.ACTION_BOOT_COMPLETED == action || Intent.ACTION_MY_PACKAGE_REPLACED == action
@@ -56,11 +52,6 @@ open class ScheduleReceiver : BroadcastReceiver() {
             return
         }
         LiveSchedule.remove(c, key)     // it's happening now
-        try {
-            // Over whatever is on: Glassio, the TV's home app, may open an activity from the background.
-            c.startActivity(ReminderActivity.intent(c, it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: RuntimeException) {
-            AppLog.w("live: couldn't show a reminder: " + e.message)
-        }
+        AlertActs.remind(c, it, "")
     }
 }

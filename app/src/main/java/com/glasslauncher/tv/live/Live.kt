@@ -135,6 +135,8 @@ internal class Live : Activity() {
         private var freezesWatched = false
 
         const val WATCHING_FILE = "live-watching.txt"
+        /** The show on it, a catch-up's too (AlertWatch: nothing told of a match being watched). */
+        const val SHOW_FILE = "live-watching-show.txt"
 
         /** Whether Live TV is on screen on the channel `id` (or one of its sources). */
         @JvmStatic
@@ -747,8 +749,6 @@ internal class Live : Activity() {
         LiveScores.get(this).watch(scores)
         registerReceiver(streamWanted, IntentFilter(LiveStreams.WANTED), null, null,
             if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
-        registerReceiver(recordingProblem, IntentFilter(LiveRecordings.PROBLEM), null, null,
-            if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0)
         // A design put on from the phone page while Live TV was away; or a look read again by its service meanwhile, the
         // texts still in the old one's colours (white on the light look's white).
         if (LiveTheme.changedElsewhere(this) || view.styledWith != 0 && view.styledWith != LiveTheme.loads) {
@@ -794,45 +794,14 @@ internal class Live : Activity() {
         }
     }
 
-    /** A recording that failed or was cut short (the recorder's process tells): a card over what's on. */
-    private val recordingProblem: BroadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) {
-            val head = i.getStringExtra(LiveRecordings.EXTRA_HEAD)
-            val line = i.getStringExtra(LiveRecordings.EXTRA_LINE)
-            if (head != null && line != null) view.notices.card(head, line)
-        }
-    }
-
-    /** Live scores: the info bar redrawn as they change; a goal, a card (Goal alerts). */
+    /** Live scores: the info bar redrawn as they change. */
     private val scores: LiveScores.Listener = object : LiveScores.Listener {
         override fun changed() {
             view.guideShows.scoresChanged()
         }
 
-        override fun goal(s: LiveScores.Score, forHome: Boolean) {
-            alert(s, (if (s.goals()) Ui.tr("GOL!  ", "GOAL!  ") else Ui.tr("PONTOS!  ", "SCORE!  ")) + (if (forHome) s.home else s.away))
-        }
-
-        override fun news(s: LiveScores.Score, line: String) {
-            if (!LiveAlerts.watching(applicationContext, s, watchingTitle())) view.notices.flash(line)     // watching it: seen already
-        }
-
-        override fun close(s: LiveScores.Score) {
-            alert(s, Ui.tr("Jogo apertado", "Close game"))
-        }
-
-        /** A card, offering the match when it's on another channel (found off this thread: it reads the guide). */
-        private fun alert(s: LiveScores.Score, head: String) {
-            val app = applicationContext
-            if (LiveAlerts.watching(app, s, watchingTitle())) return      // the match is what's on: no card
-            io.execute {
-                val at = LiveAlerts.channelFor(app, s)
-                view.post {
-                    val ch = if (at == null) null else find(at.id)
-                    view.notices.card(head, s.line(), if (ch != null && LiveAlerts.offer(ch.id, if (playing == null) -1 else playing!!.id)) ch else null)
-                }
-            }
-        }
+        /** Told from the home screen's process, wherever you are (AlertWatch). */
+        override fun goal(s: LiveScores.Score, forHome: Boolean) {}
     }
 
     /** What's on the screen: a catch-up show playing, else what's on now on the channel playing. */
@@ -846,20 +815,8 @@ internal class Live : Activity() {
     private val nightTick: Runnable = object : Runnable {
         override fun run() {
             applyNight()
-            tellStarts()
+            sayShow()
             main.postDelayed(this, 60_000)
-        }
-    }
-
-    /** A live match or a new show just started on your channels: a card, OK goes there (only over the picture, nothing else up). */
-    private fun tellStarts() {
-        if (!::view.isInitialized || view.mode != LiveView.WATCH || view.overlay.visible() || view.notices.goalUp()) return
-        if (!LiveOptions.liveMatchAlerts(this) && !LiveOptions.newShowAlerts(this)) return
-        val on = playing?.id ?: -1
-        val app = applicationContext
-        io.execute {
-            val s = LiveStarts.next(app, on) ?: return@execute
-            view.post { view.notices.card(if (s.match) LiveMatchDay.teams(s.p.title) else s.p.title, LiveStarts.line(s), find(s.ch.id)) }
         }
     }
 
@@ -950,13 +907,30 @@ internal class Live : Activity() {
         if (catchup != null) startCatchup(resumeAt) else play(playing!!)
     }
 
-    /** The channel on screen now, for a reminder from another process (ReminderActivity): none while away. */
+    private val showSaid = Runnable { sayShow() }
+
+    /** The show on the screen, for the same. */
+    private fun sayShow() {
+        if (playing == null || !::view.isInitialized) return
+        val title = if (recordingFile == null) watchingTitle() ?: "" else ""
+        io.execute {
+            try {
+                Xtream.write(File(filesDir, SHOW_FILE), title)
+            } catch (ignored: IOException) {
+            }
+        }
+    }
+
+    /** The channel on screen now, for alerts from another process (AlertWatch): none while away. */
     private fun sayWatching(ch: Xtream.Channel?) {
         val f = File(filesDir, WATCHING_FILE)
+        main.removeCallbacks(showSaid)
         if (ch == null) {
             f.delete()
+            File(filesDir, SHOW_FILE).delete()
             return
         }
+        main.postDelayed(showSaid, 2_000)      // (its guide may still be on the way: said again each minute)
         val s = StringBuilder().append(ch.id)
         if (ch.sources != null) for (src in ch.sources) s.append(' ').append(src.id)
         try {
@@ -985,10 +959,6 @@ internal class Live : Activity() {
         if (player != null && (shift != null || player!!.playbackState != Player.STATE_IDLE)) streamClosedAt = SystemClock.uptimeMillis()
         if (channelPreview != null) channelPreview!!.close()
         LiveScores.get(this).unwatch(scores)
-        try {
-            unregisterReceiver(recordingProblem)
-        } catch (ignored: IllegalArgumentException) {
-        }
         try {
             unregisterReceiver(synced)
         } catch (ignored: IllegalArgumentException) {
@@ -1145,31 +1115,6 @@ internal class Live : Activity() {
             if (i.hasExtra("multi")) {          // Multiview, with that channel number in its second box
                 multiSecond = i.getIntExtra("multi", -1)
                 openMultiview()
-                return
-            }
-            if (i.hasExtra("alertfor")) {       // a close-game card for that followed match, as it would come
-                val s = LiveScores.get(this@Live).forTerm(Xtream.fold(i.getStringExtra("alertfor")))
-                if (s != null) scores.close(s)
-                return
-            }
-            if (i.hasExtra("goalcard")) {       // a goal card offering that channel number
-                var to: Xtream.Channel? = null
-                val num = i.getIntExtra("goalcard", -1)
-                if (lineup != null) for (ch in lineup!!.all()) if (ch.num == num) to = ch
-                view.notices.card("GOAL!  HAR", "HAR 1–0 NOR  ·  63'", to)
-                return
-            }
-            if (i.hasExtra("alerthome")) {      // a goal alert for a made-up score of home v away (term: the team followed)
-                val s = LiveScores.Score()
-                s.homeName = i.getStringExtra("alerthome")!!
-                s.awayName = i.getStringExtra("alertaway").toString()
-                s.home = "HOM"
-                s.away = "AWY"
-                s.homeScore = 1
-                s.state = "in"
-                s.clock = "63'"
-                s.term = Xtream.fold(i.getStringExtra("alertterm").toString())
-                scores.goal(s, true)
                 return
             }
             if (i.hasExtra("matchevent")) {     // Match Centre on one real match
@@ -1348,7 +1293,7 @@ internal class Live : Activity() {
                         val on = view.playingShow()
                         if (on != null) it.title = on.title
                     }
-                    startActivity(ReminderActivity.intent(this@Live, it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    AlertActs.remind(this@Live, it, "")
                     break
                 }
                 return
@@ -1875,7 +1820,7 @@ internal class Live : Activity() {
             io.execute { LiveFollow.sync(app); LiveTell.sync(app) }
             io.execute {      // the subscription: asked again, and a word when it ends soon (once a day)
                 val a = Xtream.account(app)
-                if (a != null) main.post { view.notices.subscriptionEnding(a) }
+                if (a != null) AlertActs.subscription(app, a)
             }
         }
         val again = lineup != null
@@ -2141,9 +2086,11 @@ internal class Live : Activity() {
             askSettingsRow = -1
         }
         if (askRecording != null) {      // the home screen's Continue Watching: a recording
-            val r = LiveRecordings.find(this, askRecording)
+            val asked = askRecording
+            val r = LiveRecordings.find(this, asked)
             askRecording = null
-            if (r != null && !r.file!!.isEmpty() && File(r.file).exists()) {
+            if (asked!!.isEmpty()) view.openRecordings()       // its page (an alert's See recordings)
+            else if (r != null && !r.file!!.isEmpty() && File(r.file).exists()) {
                 view.toVideo()
                 playRecording(r)
             }

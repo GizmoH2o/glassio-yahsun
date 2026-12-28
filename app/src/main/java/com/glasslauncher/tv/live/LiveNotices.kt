@@ -93,26 +93,6 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
     // MARK: - Subscription
 
     /** The subscription ends within a week: a card says so (once a day). */
-    fun subscriptionEnding(a: Xtream.Account) {
-        val now = System.currentTimeMillis()
-        val left = a.expires - now
-        if (a.expires <= 0 || left > 7 * 24 * 3600_000L) return
-        val p = context.getSharedPreferences("live-ui", android.content.Context.MODE_PRIVATE)
-        val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date(now))
-        if (today == p.getString("subscriptionWarned", "")) return
-        p.edit().putString("subscriptionWarned", today).apply()
-        val days = Math.max(0L, left / (24 * 3600_000L))
-        val `when` = java.text.SimpleDateFormat("EEE d MMM", Ui.locale()).format(java.util.Date(a.expires))
-        LiveSheet.menu(context)
-            .setTitle(if (left <= 0) Ui.tr("Sua assinatura de IPTV acabou", "Your IPTV subscription has ended")
-            else Ui.tr("Sua assinatura de IPTV acaba em ", "Your IPTV subscription ends in ") + (if (days <= 0) Ui.tr("menos de um dia", "under a day")
-            else days.toString() + (if (days == 1L) Ui.tr(" dia", " day") else Ui.tr(" dias", " days"))))
-            .setMessage(`when` + "  ·  " + Ui.tr("Renove com o seu provedor para continuar assistindo.", "Renew with your provider to keep watching."))
-            .setIcons("check")
-            .setItems(arrayOf<String?>("OK"), android.content.DialogInterface.OnClickListener { _, _ -> })
-            .show()
-    }
-
     private var goalTeam: String? = ""
     private var goalLine: String? = ""
     var goalAt: Long = 0
@@ -124,12 +104,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
     /** OK went to the card: its release isn't anything else's press. */
     var goalPressed = false
 
-    /** A goal in a followed team's match (Goal alerts): a card at the top right for a few seconds. */
-    fun goal(team: String?, line: String?) {
-        card(Ui.tr("GOL!  ", "GOAL!  ") + team, line)
-    }
-
-    /** A card at the top right for a few seconds: a goal, a recording that failed. */
+    /** A card at the top right for a few seconds, about what is playing (what is told from elsewhere: AlertCentre). */
     fun card(head: String?, line: String?) {
         card(head, line, null)
     }
@@ -149,9 +124,6 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         LiveSpeech.say(view, head + ", " + line + (if (goalOffer == null) "" else ", " + goalOffer))
         invalidate()
     }
-
-    /** Whether a card's still up. */
-    fun goalUp(): Boolean = goalAt != 0L && SystemClock.uptimeMillis() - goalAt <= goalMs()
 
     private fun goalMs(): Long {
         return if (goalAct != null) GOAL_OFFER_MS else GOAL_MS

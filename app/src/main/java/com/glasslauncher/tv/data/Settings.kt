@@ -418,7 +418,7 @@ class Settings(private val ctx: Context) {
 
     // ---- Clock / dock look
     var topAutoHide: Boolean get() = b("topAutoHide", true); set(v) = putB("topAutoHide", v)
-    /** The top bar's round buttons say what they are (Inbox, Menu…) under them while selected. */
+    /** The top bar's round buttons say what they are (Alerts, Menu…) under them while selected. */
     var topNames: Boolean get() = b("topNames", true); set(v) = putB("topNames", v)
     var topHideSec: Int get() = i("topHideSec", 2); set(v) = putI("topHideSec", v.coerceIn(2, 30))
     var cornerRadius: Int get() = i("cornerRadius", 18); set(v) = putI("cornerRadius", v.coerceIn(0, 40))
@@ -528,12 +528,26 @@ class Settings(private val ctx: Context) {
     /** A small bounce at a row's end (tvOS's). */
     /** tvOS's lean on the selected poster (it tilts toward where you came from and settles). */
     /** The big picture shifts a little against each move left or right (depth, as on Apple TV). */
-    /** A soft chime as a reminder or a match alert comes up. */
-    /** What's new after an update: a pop-up (true), else a line in the Inbox for a week. */
+    /** What's new after an update: a pop-up (true), else a line on the Alerts page for a week. */
     var whatsNewPopup: Boolean get() = b("whatsNewPopup", false); set(v) = putB("whatsNewPopup", v)
-    /** When Glassio was last updated (ms), for the Inbox's What's new line. */
+    /** When Glassio was last updated (ms), for the Alerts page's What's new line. */
     var whatsNewAt: Long get() = sp.getLong("whatsNewAt", 0L); set(v) { sp.edit().putLong("whatsNewAt", v).apply() }
+    /** A soft chime as an alert comes up. */
     var alertChime: Boolean get() = b("alertChime", true); set(v) = putB("alertChime", v)
+    /** New episodes of the series in your library, the day they're out; recordings gone wrong and the subscription ending. */
+    var alertEpisodes: Boolean get() = b("alertEpisodes", true); set(v) = putB("alertEpisodes", v)
+    var alertTrouble: Boolean get() = b("alertTrouble", true); set(v) = putB("alertTrouble", v)
+    /** Over what's playing: the small "card", or only what you set yourself ("mine"; the rest waits behind the bell). */
+    var alertOver: String get() = s("alertOver", "card"); set(v) = putS("alertOver", v)
+    /** No cards between these times (minutes of the day); your own reminders still come. */
+    var alertQuiet: Boolean get() = b("alertQuiet", false); set(v) = putB("alertQuiet", v)
+    var alertQuietFrom: Int get() = i("alertQuietFrom", 22 * 60); set(v) = putI("alertQuietFrom", v.mod(1440))
+    var alertQuietUntil: Int get() = i("alertQuietUntil", 8 * 60); set(v) = putI("alertQuietUntil", v.mod(1440))
+    /** Nothing that gives a score away: a match's start only. */
+    var alertNoScores: Boolean get() = b("alertNoScores", false); set(v) = putB("alertNoScores", v)
+    /** What's not to be told of (AlertMutes), and how much of each followed team (its name to 1 starts only, 2 nothing). */
+    var alertOff: Set<String> get() = s("alertOff", "").split('\n').filter { it.isNotEmpty() }.toSet(); set(v) = putS("alertOff", v.joinToString("\n"))
+    var alertTeams: String get() = s("alertTeams", "{}"); set(v) = putS("alertTeams", v)
     var posterTilt: Boolean get() = b("posterTilt", false); set(v) = putB("posterTilt", v)
     /** A line too long for its room scrolls across it once selected, in Glassio and Live TV; off: it ends in "…". */
     var scrollText: Boolean get() = b("scrollText", true); set(v) = putB("scrollText", v)

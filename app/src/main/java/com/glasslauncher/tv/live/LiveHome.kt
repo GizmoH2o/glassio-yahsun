@@ -592,87 +592,6 @@ object LiveHome {
         @JvmField var tag = "KICK-OFF"
     }
 
-    /** What the home screen's alert card is told: a goal or a close game, ready to show. */
-    fun interface Alerts {
-        fun told(alert: MatchDay)
-    }
-
-    /**
-     * Goals and close games of followed teams while the home screen is in front (Goal alerts, Close games, On the home
-     * screen); `alerts` runs on another thread, and only for a match with a channel to go to. Hand the result to stopScores.
-     */
-    @JvmStatic
-    fun watchAlerts(c: Context, alerts: Alerts): Any {
-        val app = c.applicationContext
-        val l: LiveScores.Listener = object : LiveScores.Listener {
-            override fun changed() {
-            }
-
-            override fun goal(s: LiveScores.Score, forHome: Boolean) {
-                tell(s, if (forHome) s.home else s.away, if (s.goals()) "GOAL" else "SCORE")
-            }
-
-            override fun close(s: LiveScores.Score) {
-                tell(s, "FOLLOWING", "CLOSE GAME")
-            }
-
-            private fun tell(s: LiveScores.Score, label: String, tag: String) {
-                Thread({
-                    val ch = LiveAlerts.channelFor(app, s) ?: return@Thread
-                    val out = MatchDay()
-                    out.label = label
-                    out.tag = tag
-                    out.headline = s.line()
-                    out.where = Ui.tr("AO VIVO", "LIVE") + "  ·  " + (if (ch.num > 0) ch.num.toString() + "  " else "") + shownName(app, ch)
-                    out.country = countryOf(app, ch)
-                    out.live = true
-                    out.channel = ch.id
-                    out.key = s.event + ":" + s.homeScore + ":" + s.awayScore
-                    alerts.told(out)
-                }, "live-alert").start()
-            }
-        }
-        if (LiveOptions.scores(app) && LiveOptions.alertsOnHome(app)) LiveScores.get(app).watch(l)
-        return l
-    }
-
-    /** What just started on your channels (Live matches, New shows on your channels), for the home screen's card; null for nothing. Blocking. */
-    @JvmStatic
-    fun started(c: Context): MatchDay? {
-        val s = LiveStarts.next(c, -1) ?: return null
-        val out = MatchDay()
-        out.label = if (s.match) "ON YOUR CHANNELS" else "FIRST EPISODE"
-        out.tag = "JUST STARTED"
-        out.headline = if (s.match) LiveMatchDay.teams(s.p.title) else s.p.title
-        out.where = (if (s.match) Ui.tr("AO VIVO", "LIVE") else Ui.tr("AGORA", "ON NOW")) + "  ·  " + (if (s.ch.num > 0) s.ch.num.toString() + "  " else "") + shownName(c, s.ch)
-        out.country = countryOf(c, s.ch)
-        out.live = s.match
-        out.channel = s.ch.id
-        out.start = s.p.start
-        out.key = s.key
-        return out
-    }
-
-    /** A made-up goal on channel number `num`, for looking at the home screen's card (the test intent). Blocking. */
-    @JvmStatic
-    fun testAlert(c: Context, num: Int): MatchDay? {
-        val l = Xtream.saved(c) ?: return null
-        for (ch in l.all()) {
-            if (ch.num != num) continue
-            val out = MatchDay()
-            out.label = "HAR"
-            out.tag = "GOAL"
-            out.headline = "HAR 1–0 NOR  ·  63'"
-            out.where = Ui.tr("AO VIVO", "LIVE") + "  ·  " + ch.num + "  " + shownName(c, ch)
-            out.country = countryOf(c, ch)
-            out.live = true
-            out.channel = ch.id
-            out.key = "test"
-            return out
-        }
-        return null
-    }
-
     /**
      * The soonest followed match starting within 18 hours, from the follow reminders (nothing asked online); null
      * when there's none. From half an hour before, its live score is asked for (Live scores on).
@@ -1490,7 +1409,7 @@ object LiveHome {
     }
 
     /** `ch`'s name as the home screen shows it: without its country when the tags show it. */
-    private fun shownName(c: Context, ch: Xtream.Channel): String {
+    internal fun shownName(c: Context, ch: Xtream.Channel): String {
         val n = ch.name ?: ""
         if (!LiveOptions.countryTags(c)) return n
         val plain = LiveCountry.splitCached(n, false).name
@@ -1498,7 +1417,7 @@ object LiveHome {
     }
 
     /** `ch`'s country tag for the home screen ("" with the tags off or none known). */
-    private fun countryOf(c: Context, ch: Xtream.Channel): String {
+    internal fun countryOf(c: Context, ch: Xtream.Channel): String {
         return if (LiveOptions.countryTags(c)) LiveCountry.of(ch, LiveCountry.savedCategories(c)) else ""
     }
 

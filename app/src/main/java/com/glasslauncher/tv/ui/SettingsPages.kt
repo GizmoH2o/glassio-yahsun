@@ -24,7 +24,7 @@ object SettingsPages {
     const val MENU = "Menu & themes"; const val MY_LIST = "My List"; const val CATALOG = "Catalogs"; const val CONTINUE = "Continue Watching"
     const val HISTORY = "Watch history"; const val SIGN_INS = "Nuvio, Stremio & Home Assistant"; const val SAVER = "Screensaver"
     const val DEVICE = "System"; const val CAMERAS = "Cameras"; const val MUSIC = "Music"; const val BUTTONS = "Remote mapping"
-    const val HUE = "Hue lights"; const val SPEED = "Performance"; const val ABOUT = "About"; const val LIVE = "Live TV"; const val VOD = "On demand"
+    const val HUE = "Hue lights"; const val SPEED = "Performance"; const val ABOUT = "About"; const val LIVE = "Live TV"; const val VOD = "On demand"; const val ALERTS = "Alerts"
 
     // Groups other screens open by name.
     const val PHONE = "Phone remote"
@@ -66,7 +66,7 @@ object SettingsPages {
             One(LIVE, "Match alerts", LiveRows.MATCH_ROW),
             One(LIVE, "Hide scores on catch-up", LiveRows.SPOILER_GUARD_ROW),
             One(LIVE, "Remind me before", LiveRows.REMIND_LEAD_ROW),
-            Group("Goals and scores", listOf("Live scores", "Goal alerts", "Red cards", "Half-time and full-time", "Alerts on the home screen"), listOf(LIVE, LOOK)),
+            Group("Alerts and scores", listOf("Live matches on your channels", "Goal alerts", "New episodes of my series", "While something plays", "Quiet hours", "Sound"), listOf(LIVE, ALERTS), mapOf(LIVE to "Tell me about")),
             Group("Reminders", listOf("Reminders set", "Series reminders", "When the show starts", "Reminder snooze")),
             Group("Sport page and tabs", listOf("Sport page", "Sport tab", "Following tab", "On now first on Following")),
         )),
@@ -135,7 +135,6 @@ object SettingsPages {
             "Clock and weather" to listOf("Now playing in the top bar"),
             "Buttons" to listOf("Remote guide", "Live TV's buttons", "Hold Back for Home"),
             "Live TV design" to listOf("Live TV follows the theme"),
-            "Goals and scores" to listOf("Alert chime"),
             "Posters and cards" to listOf("People's pages"),
             "Search" to listOf("Search keyboard", "Browse by genre", "Glassio's listening screen", "Search from Live TV", "Mic opens Glassio's search"),
             "Player" to listOf("Keep the channel playing"),
@@ -179,7 +178,7 @@ object SettingsPages {
             HOME_BUTTON to listOf("Open Glassio when the TV starts", "Replace Google TV's home", "Home button opens Glassio", "Back from standby: Glassio", "Turn on the accessibility service",
                 "Turn it on with ADB", "Choose default home app", "TV access (ADB):"),
         )),
-        VOD to Src("On demand"), CAMERAS to Src("Cameras"), MUSIC to Src("Music"), BUTTONS to Src("Buttons"), HUE to Src("Hue lights"), SPEED to Src("Performance"), ABOUT to Src("Updates and about"),
+        ALERTS to Src("Alerts and scores"), VOD to Src("On demand"), CAMERAS to Src("Cameras"), MUSIC to Src("Music"), BUTTONS to Src("Buttons"), HUE to Src("Hue lights"), SPEED to Src("Performance"), ABOUT to Src("Updates and about"),
     )
 
     val SOURCES: Set<String> = PLACES.keys
@@ -218,7 +217,7 @@ object SettingsPages {
         LiveRows.LOCKED_ROW, LiveRows.LOCK_ADULT_ROW, LiveRows.AGE_ROW, LiveRows.UNRATED_ROW -> "Locked channels and shows"
         LiveRows.PROFILES_ROW, LiveRows.ASK_PROFILE_ROW -> "Profiles"
         LiveRows.EXPORT_ROW, LiveRows.IMPORT_ROW -> BACKUP
-        else -> when (section) { 0 -> "Player"; 1 -> "Channels"; 2 -> "Guide"; 3 -> "Live TV design"; 4 -> "Goals and scores"; 5 -> "Recordings"; 6 -> "Kids limits"; else -> "Playlists" }
+        else -> when (section) { 0 -> "Player"; 1 -> "Channels"; 2 -> "Guide"; 3 -> "Live TV design"; 4 -> "Alerts and scores"; 5 -> "Recordings"; 6 -> "Kids limits"; else -> "Playlists" }
     }
 
     /** What Live TV's Reset of [section] puts back (LiveRows.reset). */

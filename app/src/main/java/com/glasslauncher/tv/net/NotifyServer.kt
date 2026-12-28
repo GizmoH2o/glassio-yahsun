@@ -93,7 +93,7 @@ object NotifyServer {
         val chosen = st.doorbellCamera.takeIf { it.isNotBlank() }?.let { u -> saved.firstOrNull { it.url == u } }
         val picture = media?.optJSONObject("image")?.optString("uri").orEmpty().ifBlank { j.optString("image") }.trim()
         if (chosen == null && byName == null && !uri.contains("://") && st.haAlertPictures && HaPicture.where(st.haBase, picture) != null) {
-            com.glasslauncher.tv.CameraActivity.notice(app, j.optString("title").take(80), j.optString("message").take(300),
+            com.glasslauncher.tv.live.AlertBridge.words(app, j.optString("title").take(80), j.optString("message").take(300),
                 j.optInt("duration", 0).takeIf { it > 0 } ?: st.doorbellSec, picture)
             return
         }

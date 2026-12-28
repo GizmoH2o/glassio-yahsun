@@ -310,7 +310,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
     private fun press(keys: List<String>) {
         val run = ArrayList<String>()
         fun flush() { if (run.isNotEmpty()) shell("input keyevent " + run.joinToString(" ")); run.clear() }
-        for (k in keys) when (k) {
+        for (k in keys) if (com.glasslauncher.tv.live.AlertBridge.phone(k)) flush() else when (k) {
             "home" -> { flush(); remoteApi.home() }
             "hold" -> { flush(); shell("input keyevent --longpress KEYCODE_DPAD_CENTER") }
             "guide" -> { flush(); remoteApi.guide() }
@@ -385,7 +385,7 @@ class PhoneServer(private val app: GlassApp, private val token: String) {
                     require(title.isNotEmpty() || message.isNotEmpty()) { "Send a title or a message" }
                     // Its picture (a link, or a place on Home Assistant: /api/image_proxy/…), Settings › Pictures in alerts.
                     val image = j.optString("image").trim().takeIf { app.settings.haAlertPictures && HaPicture.where(app.settings.haBase, it) != null }.orEmpty()
-                    com.glasslauncher.tv.CameraActivity.notice(app, title, message, j.optInt("seconds", 8), image)
+                    com.glasslauncher.tv.live.AlertBridge.words(app, title, message, j.optInt("seconds", 8), image)
                     "Shown on the TV"
                 }
             }
