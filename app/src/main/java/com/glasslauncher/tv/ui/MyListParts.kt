@@ -247,8 +247,13 @@ internal fun PosterFace(h: HeroItem, s: Float, styled: Boolean, w: Int = 360) {
             modifier = Modifier.padding((9 * s).dp))
         val a = art
         if (a != null) Image(a, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else AsyncImage(remember(h.poster, h.background, w) { ImageRequest.Builder(ctx).data(sharpPoster(h.poster).ifBlank { h.background }).size(w, w * 3 / 2).build() }, h.name,
-            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), onSuccess = { loaded = true }, onError = { loaded = true })
+        else {
+            // One that can't be had: the same smaller, then the title's wide picture.
+            val from = remember(h.poster, h.background) { listOf(sharpPoster(h.poster), h.poster, h.background).filter { it.isNotBlank() }.distinct() }
+            var at by remember(from) { mutableIntStateOf(0) }
+            AsyncImage(remember(from, at, w) { ImageRequest.Builder(ctx).data(from.getOrNull(at)).size(w, w * 3 / 2).build() }, h.name,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), onSuccess = { loaded = true }, onError = { if (at < from.lastIndex) at++ else loaded = true })
+        }
     }
 }
 

@@ -148,6 +148,11 @@ const val DOCK_COLUMNS = 6
 val PHONE_CATEGORY = SettingsPages.at(SettingsPages.PHONE)
 val CATALOGS_CATEGORY = SettingsPages.at(SettingsPages.CATALOGS)
 private val darkLogos = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+/** How much of a logo's picture is empty at its left, 0 to 1. */
+private val logoEdges = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+private fun logoEdge(px: IntArray, w: Int): Float =
+    ((0 until w).firstOrNull { x -> (x until px.size step w).any { px[it] ushr 24 > 60 } } ?: 0) / w.toFloat()
 
 val NUVIO_CATEGORY = SettingsPages.at(SettingsPages.ACCOUNTS)
 val BACKUP_CATEGORY = SettingsPages.at(SettingsPages.BACKUP)
@@ -1600,8 +1605,9 @@ private fun SetupRow(step: SetupStep, s: Float, modifier: Modifier, onFocus: (Bo
  * fixed height made wide logos tiny and tall ones huge, so every logo gets the same visual *area*,
  * then is capped in width and height.
  */
+/** [flush]: the logo starts where words under it do, whatever empty edge its picture has. */
 @Composable
-internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight: Boolean = false) {
+internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight: Boolean = false, flush: Boolean = false) {
     if (mode == "hidden") return
     // On a light page ([onLight], the title page in Black on white): the name and the logo in near-black, as a white
     // logo would vanish there (a dark logo stays as it is).
@@ -1654,6 +1660,7 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
                 val small = android.graphics.Bitmap.createScaledBitmap((st.result.image as coil3.BitmapImage).bitmap, 48, 24, false)
                 val px = IntArray(48 * 24)
                 small.getPixels(px, 0, 48, 0, 0, 48, 24)
+                logoEdges[item.logo] = logoEdge(px, 48)
                 darkLogos[item.logo] = logoIsDark(px)
                 dark = darkLogos[item.logo] == true
                 // An empty picture (a logo service's stand-in for one it hasn't got): the name instead.
@@ -1665,7 +1672,8 @@ internal fun Title(item: HeroItem, mode: String, scale: Float, s: Float, onLight
             if (retryAt < 2) retryAt++ else failed = true
             com.glasslauncher.tv.data.Glog.w("Logo ${item.logo} failed", e.result.throwable)
         },
-        modifier = Modifier.size(if (slow && ratio == null) 0.dp else w.dp, if (slow && ratio == null) 0.dp else h.dp).alpha(if (ratio == null) 0f else 1f),
+        modifier = Modifier.size(if (slow && ratio == null) 0.dp else w.dp, if (slow && ratio == null) 0.dp else h.dp)
+            .graphicsLayer { if (flush && ratio != null) translationX = -(logoEdges[item.logo] ?: 0f) * size.width }.alpha(if (ratio == null) 0f else 1f),
     )
 }
 

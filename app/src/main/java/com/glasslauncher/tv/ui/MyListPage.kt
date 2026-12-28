@@ -187,6 +187,8 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
     var deep by rememberSaveable { mutableStateOf(false) }
     val low = deep || !stage
     var tab by rememberSaveable { mutableStateOf("all") }
+    /** The filter last on, but for Following. */
+    var listTab by rememberSaveable { mutableStateOf("all") }
     var filter by remember { mutableStateOf(ListFilter()) }
     var inBar by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -222,6 +224,15 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
     val shelves = on == "all" && both
     val grid = when (on) { "films" -> films; "series" -> series; else -> shown }
     val because = becauseYouWatched()
+    // In another order, or others of them: from the start.
+    val asked = "$sort $filter"
+    var was by remember { mutableStateOf(asked) }
+    LaunchedEffect(asked) {
+        if (was == asked) return@LaunchedEffect
+        was = asked
+        for (r in listOf(filmRow, seriesRow)) { r.at = 0; r.state.scrollToItem(0) }
+        gridAt.at = 0
+    }
 
     fun content(): FocusRequester = when {
         shown.isEmpty() || !shelves && grid.isEmpty() -> emptyReq
@@ -252,7 +263,9 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
 
     // Its first card once there is one, unless a tab has the focus (it stays there, as on Apple TV).
     val there = all.isNotEmpty() || empty
-    LaunchedEffect(there) { if (there && on != "following") repeat(15) { if (TabHandoff.holding(Screen.Library) || home()?.let { focusFirst(it, 2) } == true) return@LaunchedEffect } }
+    // The popular posters over an empty list: Search reads them, or this.
+    LaunchedEffect(empty) { if (empty && app.recs.rows.value.trending.isEmpty()) withContext(Dispatchers.IO) { runCatching { app.recs.refresh() } } }
+    LaunchedEffect(there, empty) { if (there && on != "following") repeat(15) { if (TabHandoff.holding(Screen.Library) || home()?.let { focusFirst(it, 2) } == true) return@LaunchedEffect } }
     LaunchedEffect(downAsk) { if (downAsk > 0) { if (on == "following" && all.isEmpty()) followDown++ else home()?.let { focusFirst(it, 5) } } }
     var wasActive by remember { mutableStateOf(active) }
     LaunchedEffect(active) {
@@ -320,7 +333,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                         Text("Nothing in your list fits this", color = LocalTheme.current.ink, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height((16 * s).dp))
                         DsButton("Show everything", s * 1.2f, Modifier.focusRequester(emptyReq).onFocusChanged { if (it.isFocused) { inBar = false; lastKey = null } }
-                            .nav(up = barReq, down = FocusRequester.Cancel, left = FocusRequester.Cancel, right = FocusRequester.Cancel), onKey = backKey()) { filter = ListFilter(); tab = "all"; inBar = true; scope.launch { focusFirst(barReq) } }
+                            .nav(up = barReq, down = FocusRequester.Cancel, left = FocusRequester.Cancel, right = FocusRequester.Cancel), onKey = backKey()) { filter = ListFilter(); tab = "all"; listTab = "all"; inBar = true; scope.launch { focusFirst(barReq) } }
                     }
                     shelves -> {
                         val order = listOfNotNull(filmRow.takeIf { films.isNotEmpty() }, seriesRow.takeIf { series.isNotEmpty() }, becauseRow.takeIf { because != null })
@@ -332,7 +345,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                                 ShelfHeading("Films", s, true)
                                 val some = films.take(SHELF); val last = if (films.size > SHELF) some.size else some.lastIndex
                                 PosterShelf(some, filmRow, last, s, st.libraryTitles, up(filmRow), down(filmRow), { i, h -> tail(true); spot(filmRow, i, h) }, onHold, open) { m ->
-                                    if (films.size > SHELF) SeeAllCard(films.size, false, s, m, { tail(true); spot(filmRow, last, null) }) { tab = "films"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) } }
+                                    if (films.size > SHELF) SeeAllCard(films.size, false, s, m, { tail(true); spot(filmRow, last, null) }) { tab = "films"; listTab = "films"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) } }
                                 }
                             }
                             if (series.isNotEmpty()) {
@@ -346,7 +359,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                                     }
                                     if (series.size > SHELF) item(key = "all") {
                                         SeeAllCard(series.size, true, s, seriesRow.of(last, last).nav(up = up(seriesRow), down = down(seriesRow), right = FocusRequester.Cancel), { tail(false); spot(seriesRow, last, null) }) {
-                                            tab = "series"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) }
+                                            tab = "series"; listTab = "series"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) }
                                         }
                                     }
                                 }
@@ -357,7 +370,7 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                             }
                         }
                     }
-                    else -> androidx.compose.runtime.key(on) {
+                    else -> androidx.compose.runtime.key(on, asked) {
                         PosterGrid(grid, gridAt, status, s, under, st.libraryTitles, barReq, { i, h -> spot(gridAt, i, h) }, onHold, open)
                     }
                 }
@@ -373,10 +386,10 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                     }
                 }
                 val sorting = on != "following" && shown.isNotEmpty() || filter.on
-                if (tabs.size > 1) Segments(tabs, on, s, barReq, up, lastEdge = all.isEmpty()) { if (held == null) { if (tab != it) { tab = it; lastRow = null; lastKey = null } } }
+                if (tabs.size > 1) Segments(tabs, on, s, barReq, up, lastEdge = all.isEmpty()) { if (held == null) { if (tab != it) { tab = it; if (it != "following") listTab = it; lastRow = null; lastKey = null } } }
                 if (all.isNotEmpty()) {
                     // (From Following: these are about the titles.)
-                    val leave = Modifier.onFocusChanged { if (it.isFocused && on == "following") { tab = "all"; lastRow = null; lastKey = null } }
+                    val leave = Modifier.onFocusChanged { if (it.isFocused && on == "following") { tab = listTab; lastRow = null; lastKey = null } }
                     RoundButton(ListIcon.SORT, menu, filter.on || sort != "added", s, up.then(leave).focusRequester(sortReq).then(if (tabs.size > 1) Modifier else Modifier.focusRequester(barReq)).nav(left = edge(tabs.size <= 1))) { menu = true }
                     RoundButton(ListIcon.DICE, false, false, s, up.then(leave).focusRequester(diceReq).nav(right = FocusRequester.Cancel)) { if (sorting && surpriseList(on, films, series, shown).isNotEmpty()) { pick = ""; surprise = true } }
                 }
@@ -445,7 +458,7 @@ private fun Stage(next: List<NextUp>, selected: NextUp?, row: ListEntry, now: Lo
     Box(Modifier.fillMaxSize()) {
         Crossfade(art, animationSpec = tween(if (still) 0 else 420), label = "listStage") { a -> if (a.isNotEmpty()) Art(a, 1920, 1080) }
         // Dark at the left, where the words are, at the top, for the tabs, and at the foot, where the row is.
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.66f), 0.4f to Color.Black.copy(alpha = 0.36f), 0.7f to Color.Transparent)))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.76f), 0.4f to Color.Black.copy(alpha = 0.52f), 0.74f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.44f to Color.Transparent, 0.8f to Color.Black.copy(alpha = 0.66f), 1f to Color.Black.copy(alpha = 0.86f))))
         Column(Modifier.align(Alignment.BottomStart).padding(bottom = (17 * s).dp)) {
             Box(Modifier.padding(start = (ListSize.EDGE * s).dp).height((250 * s).dp), contentAlignment = Alignment.BottomStart) {
@@ -472,7 +485,7 @@ private fun StageWords(u: NextUp, now: Long, s: Float) {
     val th = LocalTheme.current
     val h = u.item
     Column {
-        if (h.logo.isNotBlank() && h.logo !in emptyLogos) Title(h, "logo", 1.2f, s)
+        if (h.logo.isNotBlank() && h.logo !in emptyLogos) Title(h, "logo", 1.2f, s, flush = true)
         else RawText(h.name, color = Color.White, fontSize = ((if (h.name.length > 22) 40 else 52) * s).sp, lineHeight = ((if (h.name.length > 22) 43 else 55) * s).sp, fontWeight = FontWeight.Bold, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = (520 * s).dp))
         val facts = nextFacts(u, now)
@@ -561,7 +574,7 @@ private fun PosterGrid(list: List<HeroItem>, at: ListEntry, status: String, s: F
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
         LazyVerticalGrid(GridCells.Fixed(COLS), Modifier.fillMaxSize().barFade(under, s) { state.canScrollBackward }, state,
             contentPadding = PaddingValues(start = (ListSize.EDGE * s).dp, end = (ListSize.EDGE * s).dp, top = ((under + UNDER + 5f) * s).dp, bottom = (30 * s).dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy((17 * s).dp)) {
+            horizontalArrangement = Arrangement.spacedBy((15.6f * s).dp), verticalArrangement = Arrangement.spacedBy((17 * s).dp)) {
             if (status.isNotBlank()) item(span = { GridItemSpan(maxLineSpan) }, key = "status") { StatusLine(status, s, Modifier) }
             itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
                 ListPoster(h, s, titles, at.of(i, list.lastIndex).nav(up = if (i < COLS) bar else null, left = edge(i % COLS == 0), right = edge(i % COLS == COLS - 1 || i == list.lastIndex), down = if (i / COLS == list.lastIndex / COLS) FocusRequester.Cancel else null),
