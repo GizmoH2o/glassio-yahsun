@@ -25,6 +25,7 @@ import java.util.Locale
 internal object CrashLog {
     private const val MAX_BYTES = 64 * 1024L
     private const val FREEZE_MS = 8_000L
+    private const val LOOK_MS = 2_000L
     private val ADDRESS = Regex("(?i)\\b(?:https?|rtmp|rtsp)://\\S+")
 
     /** Records crashes in this process, then lets them go on as before. */
@@ -43,6 +44,13 @@ internal object CrashLog {
         }
     }
 
+    /**
+     * Whether the whole app was paused while the watcher slept [slept] ms: Android stops an app that's out of sight,
+     * every thread of it, and the screen's hadn't a chance to answer. The watcher overslept too, which it doesn't when
+     * only the screen's thread is stuck. Pure.
+     */
+    fun paused(slept: Long): Boolean = slept > LOOK_MS * 2
+
     /** Watches the screen's thread (Live TV's): stuck for FREEZE_MS, every thread's stack is recorded, once a freeze. */
     @JvmStatic
     fun watchFreezes(c: Context) {
@@ -53,10 +61,15 @@ internal object CrashLog {
             var reported = false
             while (true) {
                 main.post { answered[0] = SystemClock.uptimeMillis() }
+                val before = SystemClock.uptimeMillis()
                 try {
-                    Thread.sleep(2_000)
+                    Thread.sleep(LOOK_MS)
                 } catch (e: InterruptedException) {
                     return@Thread
+                }
+                if (paused(SystemClock.uptimeMillis() - before)) {
+                    answered[0] = SystemClock.uptimeMillis()        // counted from here again
+                    continue
                 }
                 val late = SystemClock.uptimeMillis() - answered[0]
                 if (late < FREEZE_MS) {
