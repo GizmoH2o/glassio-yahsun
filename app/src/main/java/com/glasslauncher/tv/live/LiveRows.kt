@@ -76,7 +76,7 @@ internal abstract class LiveRows {
             TAGS_ROW -> names(3) { tagsName(it) }
             SNOOZE_ROW -> LiveOptions.SNOOZE.map { snoozeName(it) }
             FORMAT_ROW -> listOf(Ui.tr("Automático", "Automatic"), "MPEG-TS", "HLS")
-            BUFFER_ROW -> listOf(Ui.tr("Normal", "Normal"), Ui.tr("Grande", "Large"), Ui.tr("Extra grande", "Extra large"))
+            BUFFER_ROW -> LiveOptions.BUFFERS.map { bufferName(it) }
             CHANNEL_SORT_ROW -> listOf(Ui.tr("Ordem do provedor", "Provider's order"), Ui.tr("Por número", "By number"), Ui.tr("Por nome (A–Z)", "By name (A–Z)"))
             CATEGORY_SORT_ROW -> listOf(Ui.tr("Ordem do provedor", "Provider's order"), Ui.tr("Por nome (A–Z)", "By name (A–Z)"))
             GROUP_SORT_ROW -> names(4) { groupSortName(it) }
@@ -365,11 +365,7 @@ internal abstract class LiveRows {
                 val f = LiveOptions.format(c)
                 return if (f == LiveOptions.TS) "MPEG-TS" else if (f == LiveOptions.HLS) "HLS" else Ui.tr("Automático", "Automatic")
             }
-            BUFFER_ROW -> {
-                val b = LiveOptions.buffer(c)
-                return if (b == LiveOptions.LARGE) Ui.tr("Grande", "Large") else if (b == LiveOptions.EXTRA) Ui.tr("Extra grande", "Extra large")
-                else Ui.tr("Normal", "Normal")
-            }
+            BUFFER_ROW -> return bufferName(LiveOptions.buffer(c))
             FRAME_RATE_ROW -> return onOff(LiveOptions.frameRate(c))
             REWIND_ANY_ROW -> return onOff(LiveOptions.rewindAny(c))
             PASSTHROUGH_ROW -> return onOff(LiveOptions.passthrough(c))
@@ -696,8 +692,8 @@ internal abstract class LiveRows {
         when (id) {
                 FORMAT_ROW -> return Ui.tr("Automático usa o que o provedor prefere. Se canais não abrem, tente o outro.",
                     "Automatic uses what your provider prefers. If channels don't start, try the other one.")
-                BUFFER_ROW -> return Ui.tr("Maior: mais estável numa conexão lenta, demora um pouco mais para começar.",
-                    "Larger: steadier on a slow connection, a little slower to start.")
+                BUFFER_ROW -> return Ui.tr("Pequeno: os canais abrem mais rápido ao trocar, mas podem parar mais. Maior: mais estável numa conexão lenta, demora um pouco mais para começar.",
+                    "Small: channels open faster as you zap, but may stop more. Larger: steadier on a slow connection, a little slower to start.")
                 REWIND_ANY_ROW -> return Ui.tr("Os últimos 15 minutos do canal ficam na TV: ◀ volta em qualquer canal, mesmo sem reprise. Começa um instante depois.",
                     "The channel's last 15 minutes are kept on the TV: ◀ goes back on any channel, even without catch-up. Starts a moment later.")
                 FRAME_RATE_ROW -> return Ui.tr("A tela muda para a taxa do vídeo (50 Hz, 24 Hz…), a do canal, ou a contada enquanto toca.",
@@ -1429,7 +1425,7 @@ internal abstract class LiveRows {
             val at = Arrays.asList(*FORMATS).indexOf(LiveOptions.format(c))
             LiveOptions.setFormat(c, FORMATS[(Math.max(0, at) + dir + FORMATS.size) % FORMATS.size])
         } else {
-            LiveOptions.setBuffer(c, (LiveOptions.buffer(c) + dir + 3) % 3)
+            LiveOptions.setBuffer(c, LiveOptions.nextBuffer(LiveOptions.buffer(c), dir))
         }
         on.playbackChanged()
         announce()
@@ -1895,13 +1891,23 @@ internal abstract class LiveRows {
             else Ui.tr("Contorno", "Outline")
         }
 
+        /** A buffer's name, the same wherever it's picked. */
+        @JvmStatic
+        fun bufferName(b: Int): String = when (b) {
+            LiveOptions.SMALL -> Ui.tr("Pequeno", "Small")
+            LiveOptions.LARGE -> Ui.tr("Grande", "Large")
+            LiveOptions.EXTRA -> Ui.tr("Extra grande", "Extra large")
+            else -> Ui.tr("Normal", "Normal")
+        }
+
         /** What each choice of a words setting does (null when the names say it all). */
         internal fun details(id: Int): Array<String?>? {
             return when (id) {
                 FORMAT_ROW -> arrayOf(Ui.tr("O que o seu provedor prefere", "What your provider prefers"),
                     Ui.tr("Estável, funciona com quase todos", "Steady, works with most providers"),
                     Ui.tr("Ajusta-se à internet; alguns canais demoram mais", "Adapts to your internet; some channels start slower"))
-                BUFFER_ROW -> arrayOf(Ui.tr("Começa mais rápido", "Starts fastest"),
+                BUFFER_ROW -> arrayOf(Ui.tr("O mais rápido ao trocar de canal; pode parar mais", "Fastest zapping; may stop more often"),
+                    Ui.tr("Bom para quase todos", "Right for most"),
                     Ui.tr("Mais estável numa internet lenta", "Steadier on slow internet"),
                     Ui.tr("O mais estável; alguns segundos a mais para começar", "Steadiest; a few seconds slower to start"))
                 CHANNEL_SORT_ROW -> arrayOf(Ui.tr("Como o provedor lista", "As your provider lists them"),

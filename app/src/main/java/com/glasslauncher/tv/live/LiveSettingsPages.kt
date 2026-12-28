@@ -171,7 +171,7 @@ internal class LiveSettingsPages(
         c.restore()
         var at = r.top + 110 * k + layout.height + 34 * k
         if (!a.good) {
-            at = change(c, Ui.tr("Buffer", "Buffer"), bufferName(if (applied) oldBuffer else LiveOptions.buffer(live)), bufferName(a.buffer), x, r.right - 40 * k, at)
+            at = change(c, Ui.tr("Buffer", "Buffer"), LiveRows.bufferName(if (applied) oldBuffer else LiveOptions.buffer(live)), LiveRows.bufferName(a.buffer), x, r.right - 40 * k, at)
             if (a.format!! != oldOrNow()) at = change(c, Ui.tr("Formato", "Stream format"), formatName(oldOrNow()), formatName(a.format), x, r.right - 40 * k, at)
         }
         val by = r.bottom - 184 * k
@@ -349,10 +349,6 @@ internal class LiveSettingsPages(
             if (categories.contains(ch.category)) return true
             if (ch.sources != null) for (s in ch.sources) if (categories.contains(s.category)) return true
             return false
-        }
-
-        private fun bufferName(b: Int): String {
-            return if (b == LiveOptions.EXTRA) Ui.tr("Extra grande", "Extra large") else if (b == LiveOptions.LARGE) Ui.tr("Grande", "Large") else Ui.tr("Normal", "Normal")
         }
 
         private fun formatName(f: String?): String {

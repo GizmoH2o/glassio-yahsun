@@ -289,11 +289,11 @@ internal class LiveMenus(view: LiveView) : LivePart(view) {
 
     private fun sleepPage(): Page = page(Ui.tr("Timer para dormir", "Sleep timer"), sleepTimer.choices(SLEEP))
 
-    private val bufferNames get() = listOf(Ui.tr("Normal", "Normal"), Ui.tr("Grande", "Large"), Ui.tr("Extra grande", "Extra large"))
-    private val buffers = listOf(LiveOptions.NORMAL, LiveOptions.LARGE, LiveOptions.EXTRA)
+    private val bufferNames get() = LiveOptions.BUFFERS.map { LiveRows.bufferName(it) }
+    private val buffers = LiveOptions.BUFFERS.toList()
 
     private fun bufferPage(): Page = page(Ui.tr("Buffer", "Buffer"), choices(bufferNames, buffers.indexOf(LiveOptions.buffer(context)), BUFFER,
-        listOf(Ui.tr("Começa mais rápido", "Starts fastest"), Ui.tr("Para internet lenta", "For slow internet"), Ui.tr("O mais estável", "The steadiest"))) {
+        listOf(Ui.tr("O mais rápido ao trocar de canal; pode parar mais", "Fastest zapping; may stop more often"), Ui.tr("Bom para quase todos", "Right for most"), Ui.tr("Para internet lenta", "For slow internet"), Ui.tr("O mais estável", "The steadiest"))) {
         if (buffers[it] != LiveOptions.buffer(context)) {        // the stream starts again with it
             LiveOptions.setBuffer(context, buffers[it])
             live.playbackChanged()

@@ -228,8 +228,6 @@ internal class Live : Activity() {
 
         /** Running out for this long counts. */
         private const val WAIT_MS = 1000L
-        /** Live through the TV's buffer: in hand before a tuned channel first plays (LiveOptions.Unstuck.startMs). */
-        private const val START_RESERVE_MS = 5_000L
         private val SOUND = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
         private const val LONG_WAIT_MS = 4000L
 
@@ -725,7 +723,7 @@ internal class Live : Activity() {
 
     /** How far the channel has come, for the opening's lettering. */
     fun openingFilled(waited: Long): Float = LiveOpening.filled(lineup != null, playing != null && player != null, player?.playbackState == Player.STATE_READY,
-        waited, player?.totalBufferedDuration ?: 0, START_RESERVE_MS)
+        waited, player?.totalBufferedDuration ?: 0, LiveOptions.startReserve(LiveOptions.buffer(this)).coerceAtLeast(500))
 
     fun loadingList(): Boolean = loading
 
@@ -4286,7 +4284,7 @@ internal class Live : Activity() {
         view.tuning()
         // A few seconds in hand before the first go (live, through the TV's buffer): see LiveOptions.Unstuck.startMs.
         // (Kept playing: there already.)
-        if (loadGuard != null) loadGuard!!.startMs = if (kept == null) START_RESERVE_MS else 0
+        if (loadGuard != null) loadGuard!!.startMs = if (kept == null) LiveOptions.startReserve(LiveOptions.buffer(this)) else 0
         // At the newest as it comes in (the player waits for the first of it); kept playing: a few seconds back, at once.
         if (kept != null && kept.start > 0) playShift(kept) else playShift(if (kept == null) 0 else kept.time)
         val s = shift

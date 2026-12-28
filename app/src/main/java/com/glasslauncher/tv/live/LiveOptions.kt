@@ -31,6 +31,7 @@ internal object LiveOptions {
     const val AUTO = "auto"
     const val TS = "ts"
     const val HLS = "m3u8"
+    const val SMALL = -1
     const val NORMAL = 0
     const val LARGE = 1
     const val EXTRA = 2
@@ -58,7 +59,10 @@ internal object LiveOptions {
         sp(c).edit().putString("format", f).apply()
     }
 
-    /** NORMAL, LARGE or EXTRA: how much video is loaded before it plays and after it stalls. */
+    /** The buffers, from the quickest to start to the steadiest. */
+    @JvmField val BUFFERS = intArrayOf(SMALL, NORMAL, LARGE, EXTRA)
+
+    /** SMALL, NORMAL, LARGE or EXTRA: how much video is loaded before it plays and after it stalls. */
     @JvmStatic
     fun buffer(c: Context): Int {
         return sp(c).getInt("buffer", NORMAL)
@@ -69,17 +73,26 @@ internal object LiveOptions {
         sp(c).edit().putInt("buffer", b).apply()
     }
 
+    /** The one `by` steps on from `buffer`, going round. Pure. */
+    @JvmStatic
+    fun nextBuffer(buffer: Int, by: Int): Int = BUFFERS[Math.floorMod(BUFFERS.indexOf(buffer) + by, BUFFERS.size)]
+
     /**
-     * The player's buffer for `buffer`: Media3's defaults (start after 2.5 s loaded, 5 s after a stall), or more
-     * before starting and after a stall, for connections that stall: slower to start, steadier after.
+     * In hand (ms) before a channel just tuned first plays through the TV's own buffer. SMALL: nothing more than the
+     * player's own half a second, for going through the channels fast; a late lot from the provider may stop it once. Pure.
      */
+    @JvmStatic
+    fun startReserve(buffer: Int): Long = if (buffer == SMALL) 0 else 5_000L
+
     /**
-     * The buffer {min, max, to start, after a stall} (ms). Recordings (local files) get the same: media3 1.11's own for
+     * The buffer {min, max, to start, after a stall} (ms): SMALL shows the picture sooner, LARGE and EXTRA have more before
+     * starting and after a stall, for connections that stall. As much is loaded ahead with every one. Recordings (local files) get the same: media3 1.11's own for
      * local files loads again only under 1 s buffered, and this TV's video decoder stops with a few seconds still queued,
      * so a recording stopped for good at 49 s (2.7 s buffered, never loading again). Pure.
      */
     @JvmStatic
     fun bufferMs(buffer: Int): IntArray {
+        if (buffer == SMALL) return intArrayOf(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_000)
         if (buffer == LARGE) return intArrayOf(30_000, 60_000, 5_000, 10_000)
         if (buffer == EXTRA) return intArrayOf(50_000, 120_000, 10_000, 20_000)
         return intArrayOf(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
