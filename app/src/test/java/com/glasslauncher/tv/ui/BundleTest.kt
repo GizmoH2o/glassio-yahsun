@@ -17,4 +17,11 @@ class BundleTest {
     @Test fun `nothing, nothing`() {
         assertEquals(emptyList<List<Int>>(), bundle(emptyList<Int>()) { _, _ -> true })
     }
+
+    @Test fun `one showing under two names is one line, told by its channel and start`() {
+        assertEquals(Inbox.showing(7, 1_800_000_000_000L), Inbox.showing(7, 1_800_000_020_000L))
+        org.junit.Assert.assertNotEquals(Inbox.showing(7, 1_800_000_000_000L), Inbox.showing(8, 1_800_000_000_000L))
+        assertEquals("", Inbox.showing(-1, 1_800_000_000_000L))
+        assertEquals("", Inbox.showing(7, 0L))
+    }
 }
