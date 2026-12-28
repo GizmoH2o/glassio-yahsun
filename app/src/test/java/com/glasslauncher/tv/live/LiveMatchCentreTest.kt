@@ -121,7 +121,7 @@ class LiveMatchCentreTest {
     }
 
     @Test fun `a change names who came on and who went off`() {
-        assertEquals("Jake O'Brien for Merlin Rohl", d.events[4].who)
+        assertEquals("O'Brien for Rohl", d.events[4].who)
     }
 
     @Test fun `the table's rows, with the two sides marked`() {
@@ -212,6 +212,15 @@ class LiveMatchCentreTest {
             before.state = "pre"
             assertEquals(listOf(LiveMatchCentre.LINEUPS, LiveMatchCentre.TABLE), LiveMatchCentre.sections(before).toList())
         }
+    }
+
+    @Test fun `the table opens with both sides in view when they fit`() {
+        fun table(vararg mine: Int) = List(20) { LiveMatchCentre.Row().apply { this.mine = it in mine } }
+        assertEquals(6, LiveMatchCentre.opensAt(table(7, 15), 10))      // 8th and 16th
+        assertEquals(3, LiveMatchCentre.opensAt(table(5, 7), 10))
+        assertEquals(0, LiveMatchCentre.opensAt(table(0, 19), 10))
+        assertEquals(10, LiveMatchCentre.opensAt(table(18, 19), 10))
+        assertEquals(0, LiveMatchCentre.opensAt(table(), 10))
     }
 
     @Test fun `the story scrolls with what's in focus in the middle`() {

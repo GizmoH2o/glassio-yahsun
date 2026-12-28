@@ -58,6 +58,7 @@ internal class LiveHighlights(private val view: LiveView) {
     /** Over: what's playing goes on from where it is. */
     fun stop() {
         if (!on) return
+        AppLog.w("live: moments over at " + view.live.position() / 1000 + " s")
         on = false
         slide.target = 0f
         view.removeCallbacks(tick)
@@ -67,6 +68,7 @@ internal class LiveHighlights(private val view: LiveView) {
     private fun play(i: Int, jump: Boolean = true) {
         val m = match!!.moments[i]
         val clip = clip(m.at, LiveOptions.momentLength(view.context) * 1000L)
+        AppLog.w("live: moment " + (i + 1) + " of " + match!!.moments.size + ", " + clip[0] / 1000 + " to " + clip[1] / 1000 + " s, from " + view.live.position() / 1000 + " s")
         at = i
         from = clip[0]
         to = clip[1]
@@ -186,7 +188,7 @@ internal class LiveHighlights(private val view: LiveView) {
             fill.color = TEXT
             if (part > 0f) c.drawRoundRect(px, r.top + 134 * k, px + each * part, r.top + 142 * k, 4 * k, 4 * k, fill)
         }
-        Marquee.line(c, Ui.tr("▶ o próximo", "▶ the next one") + "     " + Ui.tr("Voltar segue daqui", "Back plays on from here"), left + 32 * k, r.top + 186 * k, right - left - 32 * k, small, k)
+        Marquee.line(c, (if (at + 1 < n) Ui.tr("▶ o próximo", "▶ the next one") + "     " else "") + Ui.tr("Voltar segue daqui", "Back plays on from here"), left + 32 * k, r.top + 186 * k, right - left - 32 * k, small, k)
         c.restoreToCount(save)
     }
 

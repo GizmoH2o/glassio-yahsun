@@ -1035,6 +1035,18 @@ internal class Live : Activity() {
                 LiveRecordings.tell(this@Live, r, Ui.tr("Gravação perdida", "Recording missed"))
                 return
             }
+            if (i.hasExtra("playfile")) {     // that file, an hour long, as a recording of the channel on
+                val r = LiveRecordings.Rec()
+                r.id = "test"
+                r.title = Ui.tr("Teste", "Test")
+                r.file = i.getStringExtra("playfile")
+                r.state = LiveRecordings.DONE
+                r.ch = playing ?: return
+                r.end = System.currentTimeMillis()
+                r.start = r.end - 3600_000L
+                playRecording(r, i.getLongExtra("from", 0))
+                return
+            }
             if (i.hasExtra("library")) {     // the Recordings page with made-up ones
                 TestHook.library = if (i.getBooleanExtra("library", false)) TestHook.library(view.lineup!!.all().take(400).filter { !it.logo.isNullOrEmpty() }.take(5), System.currentTimeMillis()) else null
                 if (TestHook.library != null) view.openRecordings()

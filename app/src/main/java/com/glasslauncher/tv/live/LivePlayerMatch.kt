@@ -142,7 +142,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
 
     /** Where a section opens: the table on the match's own sides, the story on the latest. */
     private fun land() {
-        first = if (current() == LiveMatchCentre.TABLE) LiveMatchCentre.top(max(0, LiveMatchCentre.firstMine(data!!.table) - 2), ROWS, data!!.table.size) else 0
+        first = if (current() == LiveMatchCentre.TABLE) LiveMatchCentre.opensAt(data!!.table, ROWS) else 0
         focus = if (story.firstOrNull()?.event == null && story.size > 1) 1 else 0
     }
 
@@ -491,7 +491,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         val heads = arrayOf(Ui.tr("J", "P"), Ui.tr("SG", "GD"), Ui.tr("Pts", "Pts"))
         for (i in heads.indices) c.drawText(heads[i], cols[i] - soft.measureText(heads[i]), (TOP + 32) * k, soft)
         val top = (TOP + HEAD) * k
-        c.clipRect(left, top, right, (TOP + BODY + 4) * k)
+        c.clipRect(left, top, right, top + ROWS * ROW * k)
         for (i in d.table.indices) {
             val y = top + (i * ROW - roll.value) * k
             if (y + ROW * k < top || y > (TOP + BODY) * k) continue
@@ -508,7 +508,13 @@ internal class LivePlayerMatch(private val view: LiveView) {
             LiveCrest.draw(c, view.context, t.logo, "", 0, left + 90 * k, cy, 42 * k, LiveTheme.bg, redraw)
             val p = if (t.mine) name else number
             p.color = LiveTheme.fg()
-            Marquee.line(c, t.team, left + 126 * k, cy + Ui.halfCap(p), cols[0] - 50 * k - left - 126 * k, p, k, t.mine)
+            // A long name a little smaller before it's cut.
+            val size = p.textSize
+            val room = cols[0] - 46 * k - left - 120 * k
+            val wide = p.measureText(t.team)
+            if (wide > room) p.textSize = size * max(0.8f, (room - 1) / wide)
+            Marquee.line(c, t.team, left + 120 * k, cy + Ui.halfCap(p), room, p, k, t.mine)
+            p.textSize = size
             number.color = LiveTheme.fg()
             c.drawText(t.played, cols[0] - number.measureText(t.played), cy + Ui.halfCap(number), number)
             c.drawText(t.difference, cols[1] - number.measureText(t.difference), cy + Ui.halfCap(number), number)

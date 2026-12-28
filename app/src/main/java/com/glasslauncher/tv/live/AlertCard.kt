@@ -77,6 +77,13 @@ internal class AlertCard(c: Context, private val alerts: List<LiveAlert>, /** In
     private var picked = 0
     private var top = 0
     private val redraw = Runnable { postInvalidate() }
+    /** (Over the init that starts it: under it, it's still null there, and the card stays for good.) */
+    private val timeUp = Runnable {
+        if (a.changes && !opened) {
+            leave()
+            AlertActs.watch(app, a, a.channel)
+        } else leave()
+    }
 
     init {
         appear.target = 1f
@@ -188,13 +195,6 @@ internal class AlertCard(c: Context, private val alerts: List<LiveAlert>, /** In
     }
 
     // ---- Coming and going
-
-    private val timeUp = Runnable {
-        if (a.changes && !opened) {
-            leave()
-            AlertActs.watch(app, a, a.channel)
-        } else leave()
-    }
 
     /** It goes by itself after a while with nothing pressed; one that changes channel, as its show starts. */
     private fun rest() {

@@ -94,6 +94,8 @@ internal object LiveMatchCentre {
         @JvmField var start = 0L
         @JvmField val stats: MutableList<Stat> = ArrayList()
         @JvmField val homeLine = Lineup()
+        /** Everyone in the two squads: the surname by the name (a one-name player's is all of it). */
+        @JvmField val shorts = HashMap<String, String>()
         @JvmField val awayLine = Lineup()
         @JvmField val events: MutableList<Event> = ArrayList()
         @JvmField val table: MutableList<Row> = ArrayList()
@@ -249,8 +251,9 @@ internal object LiveMatchCentre {
             while (list != null && j < list.length()) {
                 val p = list.optJSONObject(j)
                 j++
+                val who = p?.optJSONObject("athlete")
+                if (who != null) d.shorts[who.optString("displayName")] = who.optString("lastName").ifEmpty { who.optString("displayName") }
                 if (p == null || !p.optBoolean("starter")) continue
-                val who = p.optJSONObject("athlete")
                 val where = p.optJSONObject("position")
                 val out = Player()
                 out.number = p.optString("jersey")
@@ -289,15 +292,16 @@ internal object LiveMatchCentre {
             val people = e.optJSONArray("participants")
             val one = person(people, 0)
             val two = person(people, 1)
-            out.who = if (kind == CHANGE && !two.isEmpty()) one + Ui.tr(" no lugar de ", " for ") + two else one
+            out.who = if (kind == CHANGE && !two.isEmpty()) short(d, one) + Ui.tr(" no lugar de ", " for ") + short(d, two) else one
             out.ownGoal = kind == GOAL && (e.optBoolean("ownGoal") || text.startsWith("own goal"))
-            val whoPlays = people?.optJSONObject(0)?.optJSONObject("athlete")
-            out.last = whoPlays?.optString("lastName")?.ifEmpty { null } ?: surname(one)
+            out.last = short(d, one)
             LiveMoments.clock(out.minute)?.let { out.base = it[0]; out.extra = it[1] }
             out.at = LiveScores.`when`(e.optString("wallclock"))
             d.events.add(out)
         }
     }
+
+    private fun short(d: Data, name: String): String = d.shorts[name] ?: surname(name)
 
     /** The last word of a name, or all of a one-word one. Pure. */
     @JvmStatic
@@ -483,6 +487,14 @@ internal object LiveMatchCentre {
     fun firstMine(table: List<Row>): Int {
         for (i in table.indices) if (table[i].mine) return i
         return 0
+    }
+
+    /** The table's first row as it opens: a little over the first of the two sides, with the second in it too when both fit. Pure. */
+    @JvmStatic
+    fun opensAt(table: List<Row>, room: Int): Int {
+        val one = firstMine(table)
+        val last = table.indexOfLast { it.mine }
+        return top(max(0, min(one, max(one - 2, last - room + 1))), room, table.size)
     }
 
     private val IO: ExecutorService = Executors.newSingleThreadExecutor()

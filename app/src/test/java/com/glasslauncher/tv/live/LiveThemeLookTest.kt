@@ -72,12 +72,27 @@ class LiveThemeLookTest {
     }
 
     @Test fun `text on the page reads on each look`() {
-        LiveTheme.look = LiveTheme.LOOK_LIGHT
-        assertEquals(0xFF111114.toInt(), LiveTheme.fg())
-        assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
-        LiveTheme.look = LiveTheme.LOOK_GLASS
-        assertEquals(0xFFF5F5F7.toInt(), LiveTheme.fg())
-        assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
+        try {
+            LiveTheme.test(LiveTheme.CINEMA)
+            LiveTheme.look = LiveTheme.LOOK_LIGHT
+            assertEquals(0xFF111114.toInt(), LiveTheme.fg())
+            assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
+            LiveTheme.look = LiveTheme.LOOK_GLASS
+            assertEquals(0xFFF5F5F7.toInt(), LiveTheme.fg())
+            assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
+            // The other designs have a dark page whatever Home's look is: light words on it, always.
+            LiveTheme.look = LiveTheme.LOOK_LIGHT
+            for (d in 0 until LiveTheme.STYLES) {
+                if (d == LiveTheme.CINEMA) continue
+                LiveTheme.test(d)
+                if (LiveTheme.lightPage()) continue
+                assertEquals("words of $d", 0xFFF5F5F7.toInt(), LiveTheme.fg())
+                assertEquals("quiet words of $d", 0xFFB3B3B8.toInt(), LiveTheme.fg2())
+            }
+        } finally {
+            LiveTheme.look = LiveTheme.LOOK_GLASS
+            LiveTheme.test(-1)
+        }
     }
 
     @Test fun `every design has the Apple TV look's layout, in its own colors`() {

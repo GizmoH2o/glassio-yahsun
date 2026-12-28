@@ -139,13 +139,13 @@ internal object LiveTheme {
     /** Text on the page, the guide or a panel: near-black on the light look, else near-white. */
     @JvmStatic
     fun fg(): Int {
-        return if (look == LOOK_LIGHT && !highContrast) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
+        return if (lightPage()) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
     }
 
     /** Quieter text on the page. */
     @JvmStatic
     fun fg2(): Int {
-        return if (look == LOOK_LIGHT && !highContrast) 0xFF5A5A60.toInt() else 0xFFB3B3B8.toInt()
+        return if (lightPage()) 0xFF5A5A60.toInt() else 0xFFB3B3B8.toInt()
     }
 
     /**
