@@ -302,8 +302,8 @@ internal fun rememberPoster(item: HeroItem, shape: PosterShape = PosterShape.TAL
     }.value
 }
 
-/** The place on a chart's poster at [i]: the first ten have one. Pure. */
-internal fun chartPlace(i: Int): Int = if (i in 0..9) i + 1 else 0
+/** The place on a chart's poster at [i]: the first twenty have one (what a chart holds). Pure. */
+internal fun chartPlace(i: Int): Int = if (i in 0..19) i + 1 else 0
 
 /** Its place in a chart, big at the top left ([w]: the card's width; 0: none, or turned off in Settings); [grown]: how much bigger, on a card that opens wide. */
 @Composable

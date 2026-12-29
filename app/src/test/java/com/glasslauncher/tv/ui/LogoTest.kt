@@ -26,4 +26,6 @@ class LogoTest {
         org.junit.Assert.assertTrue(logoIsEmpty(IntArray(1152)))
         org.junit.Assert.assertFalse(logoIsEmpty(IntArray(1152) { if (it % 10 == 0) 0xFFFFFFFF.toInt() else 0 }))
     }
+
+    @Test fun `a chart is numbered to its end, twenty`() = org.junit.Assert.assertEquals(listOf(1, 10, 11, 20, 0), listOf(0, 9, 10, 19, 20).map(::chartPlace))
 }
