@@ -122,7 +122,7 @@ internal const val EDGE = 40f
 private const val ROW_GAP = 14f
 // 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
 internal const val AIRING_W = 160f
-private const val WATCH_W = 196f
+private const val WATCH_W = 168f
 private const val POSTER_W = 100f
 /** A wide poster (Settings › Home › Posters on Home: Horizontal). */
 private const val HOME_WIDE = 215f
@@ -1494,9 +1494,9 @@ private fun sourceTag(source: String): Pair<String, Color>? = when (source) {
 }
 
 /**
- * Continue watching: a wide poster over its picture, with the episode (or how long is left of a film) and the progress
- * (NEW EPISODE and +N when newer episodes are out); under it the episode's title, or the film's year and length. A
- * channel: its name, and its country.
+ * Continue watching: the picture with its logo and progress (NEW EPISODE and +N when newer episodes are out), and
+ * under it what it is: the title and how much is left, then the episode (S2 · E5 and its title), the channel with its
+ * country, or the film's year and length.
  */
 @Composable
 private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, onFocused: () -> Unit, onOpen: () -> Unit, onHold: () -> Unit) {
@@ -1513,35 +1513,16 @@ private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, 
     }
 }
 
-/** How much is left of something [progress] in, in whole per cent: never 0. Pure. */
-internal fun percentLeft(progress: Float): Int = (100 - Math.round(progress.coerceIn(0f, 1f) * 100)).coerceIn(1, 100)
-
-/** On a Continue watching card: the episode, else how long is left of the film. Pure but for the words. */
-internal fun watchNote(item: HeroItem): String {
-    if (item.sub.isNotBlank() || item.progress < 0f) return item.sub
-    val (h, m) = com.glasslauncher.tv.data.MyList.hours(item.runtime) ?: return Lang.tr("${percentLeft(item.progress)}% left")
-    return com.glasslauncher.tv.live.LiveHome.left(((h * 60 + m) * 60_000L * (1f - item.progress.coerceIn(0f, 1f))).toLong().coerceAtLeast(60_000L))
-}
-
 /** What a Continue watching card is, under its picture. */
 @Composable
 private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     val live = LiveCards.isLive(item)
     val dim = Color.White.copy(alpha = 0.6f)
-    if (!live && !AppsWatching.isIt(item)) {
-        // (Its name, its episode and what's left are on the card.)
-        val line = item.episodeTitle.takeIf { item.sub.isNotBlank() }?.let { episodeTitleShown(it) } ?: listOf(item.year, item.runtime).filter { it.isNotBlank() }.joinToString("  ·  ")
-        Row {
-            RawText(line.ifBlank { " " }, color = Color.White.copy(alpha = if (focused) 1f else 0.85f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (item.sub.isNotBlank() && item.progress >= 0f) Text("${percentLeft(item.progress)}% left", color = dim, fontSize = (8 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = (6 * s).dp))
-        }
-        return
-    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         RawText(item.name, color = Color.White.copy(alpha = if (focused) 1f else 0.85f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (!live && item.progress >= 0f) {
-            val left = percentLeft(item.progress)
+            val left = (100 - Math.round(item.progress.coerceIn(0f, 1f) * 100)).coerceIn(1, 100)
             Spacer(Modifier.width((6 * s).dp))
             Text("$left% left", color = dim, fontSize = (7 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
@@ -1549,7 +1530,7 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     Spacer(Modifier.height((2.5f * s).dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         val other = AppsWatching.isIt(item)
-        val series = other && com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) != null
+        val series = !live && item.sub.isNotBlank() && (!other || com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) != null)
         if (series) {
             // The episode as a chip (S2 · E5), then its title.
             RawText(item.sub, color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -1561,8 +1542,9 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
                     modifier = Modifier.weight(1f, fill = false))
             }
         } else {
-            // Live TV: the channel (its number and name), then its country; another app's video: what it says of it.
-            val line = if (live) item.sub else item.sub.ifBlank { item.source }
+            // Live TV: the channel (its number and name), then its country; a film: its year and length.
+            val line = if (live) item.sub else if (other) item.sub.ifBlank { item.source } else listOf(if (item.type.equals("movie", true)) "Movie" else "Series", item.year, item.runtime)
+                .filter { it.isNotBlank() }.joinToString("  ·  ")
             Text(line, color = dim, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             if (item.country.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(item.country, s * 0.85f) }
@@ -1575,8 +1557,6 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
 private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
     val live = LiveCards.isLive(item)
-    val title = !live && !AppsWatching.isIt(item)
-    val art = rememberPoster(item, PosterShape.OVER_BARE, PosterArt.cornerOf(WATCH_W), on = title)
     Box(
         modifier.width((WATCH_W * s).dp).height((WATCH_W * 9 / 16 * s).dp)
             .cardFocus(s, focused, 6f, 1.05f)
@@ -1595,8 +1575,7 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
             val pic = still.ifBlank { item.background.ifBlank { item.poster } }
             if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 640, 360) }, item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        if (title) PosterOver(art, item, WATCH_W, s)
-        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
         // Top left, one badge: LIVE with the channel's resolution in it (Live TV › Settings › Channels › Resolution badges),
         // or the app it came from. (LIVE at one corner and FHD at the other was two badges for one card.)
         val liveTag = live && item.type != LiveCards.TYPE_RECORDING && item.type != LiveCards.TYPE_RESUME
@@ -1612,26 +1591,27 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         }
         // A recording or a resumed show from Live TV (no LIVE badge): its resolution at the right, as on Live TV's own cards.
         if (live && !liveTag && item.badge.isNotEmpty()) ResBadge(item.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
-        // Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.
-        if (live && !logoOnly || !live && !title && appleLook() && !focused) CardLogo(item, 82f, 26f, s, Alignment.BottomStart, Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp, end = (8 * s).dp)) {
-            RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The title: its logo, else its name.
+        // (Above the label at the bottom, when there's one: a long name ran under it.)
+        val under = if (newer > 0 || item.upNext) 17 else 12
+        if (!logoOnly) {
+            if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp).size(width = (82 * s).dp, height = (26 * s).dp))
+            // (Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.)
+            else if (!AppsWatching.isIt(item) || appleLook() && !focused) RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp, end = (8 * s).dp))
         }
-        // What's next to watch in it; how many newer episodes are out, in the one label over it.
-        if (title) PosterNote(WATCH_W, s) {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((2 * s).dp)) {
-                @Composable fun label(text: String, ink: Color, ground: Color) = Text(text, color = ink, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Black, maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape((2 * s).dp)).background(ground).padding(horizontal = (4 * s).dp))
-                if (newer > 0) label(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", Color.White, RED) else if (item.upNext) label("UP NEXT", Color.Black, Color.White)
-                val note = watchNote(item)
-                if (note.isNotBlank()) RawText(note, color = Color.White, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        // How many newer episodes are out, in the one label (it was "+2" at the top as well).
+        if (newer > 0) Text(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (4 * s).dp))
+        else if (item.upNext) Text("UP NEXT", color = Color.Black, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(Color.White).padding(horizontal = (4 * s).dp))
         if (item.progress >= 0f) {
-            val red = RED
-            if (title) PartBar(item.progress, s * 0.8f, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = (9 * s).dp).padding(bottom = (3.5f * s).dp))
-            else Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
+            val p = item.progress.coerceIn(0f, 1f)
+            val accent = RED
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
                 drawRect(Color.White.copy(alpha = 0.25f))
-                drawRect(red, size = Size(size.width * item.progress.coerceIn(0f, 1f), size.height))
+                drawRect(accent, size = Size(size.width * p, size.height))
             }
         }
     }
