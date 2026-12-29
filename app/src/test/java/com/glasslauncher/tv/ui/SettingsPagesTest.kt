@@ -100,4 +100,6 @@ class SettingsPagesTest {
         assertEquals("Locked channels and shows", SettingsPages.livePlace(com.glasslauncher.tv.live.LiveRows.RESET_ROW, 6))
         assertEquals("Guide", SettingsPages.livePlace(com.glasslauncher.tv.live.LiveRows.RESET_ROW, 2))
     }
+
+    @Test fun `how long before a card opens, as it is said`() = org.junit.Assert.assertEquals(listOf("At once", "0.15 s", "0.3 s", "1 s", "1.5 s", "5 s"), listOf(0, 150, 300, 1_000, 1_500, 5_000).map(::cardWait))
 }

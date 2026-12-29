@@ -96,6 +96,11 @@ private fun <T> cycle(list: List<T>, cur: T, d: Int): T {
     val i = list.indexOf(cur).let { if (it < 0) 0 else it }
     return list[(i + d).mod(list.size)]
 }
+
+/** Settings › Home › Card opens after: how long on a poster, in ms, and as it's said ("At once", "0.3 s", "2 s"). */
+internal val CARD_WAITS = listOf(0, 150, 300, 500, 650, 800, 1_000, 1_500, 2_000, 3_000, 5_000)
+internal fun cardWait(ms: Int): String = if (ms <= 0) "At once" else "${(ms / 1000f).toString().removeSuffix(".0")} s"
+
 /** Plates behind the selected icon with "Colour on focus". */
 private val PLATES = listOf("light", "dark", "glass", "amoled")
 private val PLATE_NAMES = mapOf("light" to "White", "dark" to "Dark", "glass" to "Glass", "amoled" to "Black AMOLED")
@@ -483,8 +488,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.cardTrailerSec <= 0) "Off" else "After ${st.cardTrailerSec} s" },
                     { st.cardTrailerSec = cycle(listOf(0, 2, 3, 5, 8, 10), st.cardTrailerSec, it) }, { listOf("Off") + listOf(2, 3, 5, 8, 10).map { "After $it s" } }),
                 Toggle("Trailer sound in the card", "With the wide card: its trailer plays with sound, fading in (off: muted)", { st.cardTrailerSound }, { st.cardTrailerSound = it }),
-                Adjust("Card opens after", "How long on a poster before it opens up", { "${st.cardOpenMs / 1000f} s" },
-                    { st.cardOpenMs = cycle(listOf(150, 300, 650), st.cardOpenMs, it) }, { listOf(150, 300, 650).map { "${it / 1000f} s" } }),
+                Adjust("Card opens after", "How long on a poster before it opens up", { cardWait(st.cardOpenMs) },
+                    { st.cardOpenMs = cycle(CARD_WAITS, st.cardOpenMs, it) }, { CARD_WAITS.map(::cardWait) }),
                 Adjust("Card opening", "Together: it widens, its picture and details come in at once, quickly. Staggered: the picture first, then the details",
                     { if (st.cardOpen == "staggered") "Staggered" else "Together" },
                     { st.cardOpen = cycle(listOf("together", "staggered"), st.cardOpen, it) }, { listOf("Together", "Staggered") }),

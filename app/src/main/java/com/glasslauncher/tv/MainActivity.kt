@@ -395,7 +395,7 @@ class MainActivity : ComponentActivity() {
         i?.getStringExtra("hero_change")?.let { if (it in setOf("quick", "steps", "fade")) app.settings.heroChange = it }
         i?.getStringExtra("slow_zoom")?.let { if (it in setOf("off", "hero", "cards", "both")) app.settings.slowZoom = it }
         i?.getStringExtra("hero_scroll")?.let { if (it in setOf("away", "stay")) app.settings.heroScroll = it }
-        if (i?.hasExtra("card_open_ms") == true) app.settings.cardOpenMs = i.getIntExtra("card_open_ms", 300).coerceIn(100, 1000)
+        if (i?.hasExtra("card_open_ms") == true) app.settings.cardOpenMs = i.getIntExtra("card_open_ms", 300).coerceIn(0, 5000)
         i?.getStringExtra("card_open")?.let { if (it in setOf("together", "staggered")) app.settings.cardOpen = it }
         if (i?.hasExtra("card_keep_open") == true) app.settings.cardKeepOpen = i.getBooleanExtra("card_keep_open", true)
         i?.getStringExtra("cw_ok")?.let { if (it in setOf("resume", "card")) app.settings.cwOk = it }

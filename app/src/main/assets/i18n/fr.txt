@@ -2388,3 +2388,4 @@ Channels open fastest	Les chaînes s'ouvrent plus vite
 Right for most	Convient à la plupart
 For slow internet	Pour une connexion lente
 From your library	De votre bibliothèque
+At once	Immédiatement

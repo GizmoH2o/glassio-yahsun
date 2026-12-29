@@ -2388,3 +2388,4 @@ Channels open fastest	I canali si aprono più in fretta
 Right for most	Va bene per quasi tutti
 For slow internet	Per internet lento
 From your library	Dalla tua libreria
+At once	Subito

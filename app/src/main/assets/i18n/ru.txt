@@ -2389,3 +2389,4 @@ Channels open fastest	Каналы открываются быстрее все�
 Right for most	Подходит большинству
 For slow internet	Для медленного интернета
 From your library	Из вашей библиотеки
+At once	Сразу
