@@ -67,4 +67,12 @@ class HeroPicksTest {
         assertEquals(cat.map { it.key } + "t1", HeroPicks.sources(cat, tr, emptyList(), emptyList(), true, true, false).map { it.key })
         assertEquals(listOf("t1", "a"), HeroPicks.sources(emptyList(), tr, emptyList(), emptyList(), true, false, false).map { it.key })
     }
+
+    @Test fun `with no catalogs, your own titles - what you're watching, then films and series in turn`() {
+        fun h(k: String, art: Boolean = true, at: Float = -1f) = HeroItem(k, k, "movie", k, "", if (art) "b" else "", "", "", "", "", emptyList(), "", progress = at, sub = if (at >= 0) "S1 · E2" else "")
+        val got = HeroPicks.own(listOf(h("w", at = 0.4f), h("bare", art = false)), listOf(h("f1"), h("w"), h("f2")), listOf(h("s1")))
+        assertEquals(listOf("w", "f1", "s1", "f2"), got.map { it.key })
+        assertEquals(-1f, got[0].progress, 0f); assertEquals("", got[0].sub)
+        assertEquals(12, HeroPicks.own(emptyList(), List(40) { h("f$it") }, emptyList()).size)
+    }
 }

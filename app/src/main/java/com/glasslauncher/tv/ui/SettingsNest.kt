@@ -19,7 +19,6 @@ internal object SettingsNest {
         "Posters and cards" to listOf(
             Under("Posters open up when selected", listOf("Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card")),
             Under("Trailer in the open card", listOf("Trailer sound in the card")),
-            Under("Poster style", listOf("Where it streams on posters")),
             Under("Rich title pages", listOf("Tell me when it's on")),
         ),
         "Trailers" to listOf(Under("Trailers", listOf("Trailer mode"))),

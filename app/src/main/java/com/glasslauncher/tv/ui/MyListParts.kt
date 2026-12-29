@@ -177,52 +177,39 @@ internal fun PartBar(part: Float, s: Float, modifier: Modifier) {
 /** A soft shadow at rest too; the selected card's own is deeper. */
 private fun Modifier.restShadow(focused: Boolean): Modifier = drawBehind { if (!focused) drawCardShadow(0.36f) }
 
-/** A wide card: the title's picture, its line at the foot, its logo when that's its name ([dot]: on now; [part]: how far in, before the words). */
+/** A wide poster over the title's picture; [line], when it isn't just its name, at the bottom right ([dot]: on now), and how far in ([part]) along the foot. */
 @Composable
 internal fun WideTitle(h: HeroItem, line: String, dot: Boolean, part: Float, s: Float, modifier: Modifier, onFocused: () -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val picture = h.background.ifBlank { h.poster }
+    val own = line.isNotBlank() && line != h.name
+    val art = rememberPoster(h, if (own) PosterShape.OVER_BARE else PosterShape.OVER, PosterArt.cornerOf(ListSize.WIDE, ListSize.R_WIDE))
     Box(
         modifier.width((ListSize.WIDE * s).dp).height((ListSize.WIDE_H * s).dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onClick).restShadow(focused).cardFocus(s, focused, radius = ListSize.R_WIDE).background(Color(0xFF24282E)),
     ) {
-        Art(picture, 480, 270)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = (11 * s).dp, vertical = (7.5f * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            if (dot) Box(Modifier.padding(end = (6 * s).dp).size((6.5f * s).dp).clip(CircleShape).background(Color(0xFFFF453A)))
-            if (part >= 0f) PartBar(part, s, Modifier.padding(end = (6 * s).dp).width((38 * s).dp))
-            val words = @Composable { RawText(line, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Box(Modifier.weight(1f)) { if (line == h.name) CardLogo(h, if (part >= 0f) 96f else 118f, 34f, s, Alignment.BottomStart, text = words) else words() }
+        Art(h.background.ifBlank { h.poster }, 480, 270)
+        PosterOver(art, h, ListSize.WIDE, s)
+        if (own) PosterNote(ListSize.WIDE, s) {
+            if (dot) Box(Modifier.padding(end = (5 * s).dp).size((6.5f * s).dp).clip(CircleShape).background(Color(0xFFFF453A)))
+            // (Beside the title's own lettering there is room for the first part; the selected card runs the whole of it.)
+            RawText(if (focused) line else line.substringBefore(" · "), color = Color.White, fontSize = (11.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (part >= 0f) PartBar(part, s, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = (9 * s).dp).padding(bottom = (4 * s).dp))
     }
 }
 
-/** A poster; its logo (its name without one) and facts under it while it's selected ([titles]: always), their room kept so nothing moves. */
+/** A poster ([PosterArt]: what it is stands on it). */
 @Composable
-internal fun ListPoster(h: HeroItem, s: Float, titles: Boolean, modifier: Modifier, outer: Modifier = Modifier, onFocused: () -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
+internal fun ListPoster(h: HeroItem, s: Float, modifier: Modifier, outer: Modifier = Modifier, onFocused: () -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val th = LocalTheme.current
     val app = LocalContext.current.applicationContext as GlassApp
-    Column(outer.width((ListSize.POSTER * s).dp).onTv(h).scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier.fillMaxWidth().aspectRatio(2f / 3f).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .tvPress(onLong = onHold, onKey = backKey(), onClick = onClick).posterTilt(focused).restShadow(focused).cardFocus(s, focused, radius = ListSize.R_POSTER),
-        ) {
-            PosterFace(h, s, styled = app.settings.posterStyle)
-            val part = partOf(app, h.key)
-            if (part >= 0f) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((30 * s).dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
-                PartBar(part, s, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = (10 * s).dp, end = (10 * s).dp, bottom = (8.5f * s).dp))
-            }
-        }
-        // (A little wider than the poster, as the selected one is.)
-        val a = if (focused) 1f else if (titles) 0.7f else 0f
-        Column(Modifier.padding(top = (15 * s).dp).graphicsLayer { alpha = a }.wrapContentWidth(unbounded = true).width(((ListSize.POSTER + 14) * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val name = @Composable { RawText(h.name, color = th.ink, fontSize = (14 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            // (On a light page a logo would have to be all black, and this small it's no longer read.)
-            if (th.light) name() else CardLogo(h, ListSize.POSTER, 26f, s, Alignment.Center, text = name)
-            RawText(posterFacts(h).ifEmpty { " " }, color = th.ink.copy(alpha = 0.76f), fontSize = (12 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (4 * s).dp))
-        }
+    Box(
+        outer.then(modifier).width((ListSize.POSTER * s).dp).onTv(h).aspectRatio(2f / 3f).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+            .tvPress(onLong = onHold, onKey = backKey(), onClick = onClick).posterTilt(focused).restShadow(focused).cardFocus(s, focused, radius = ListSize.R_POSTER),
+    ) {
+        PosterFace(h, s, corner = PosterArt.cornerOf(ListSize.POSTER, ListSize.R_POSTER))
+        val part = partOf(app, h.key)
+        if (part >= 0f) PartBar(part, s, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = (10 * s).dp, end = (10 * s).dp, bottom = (6.5f * s).dp))
     }
 }
 
@@ -233,24 +220,17 @@ internal fun partOf(app: GlassApp, key: String): Float {
     return remember(cw, key) { cw.firstOrNull { it.key == key && !it.upNext }?.progress?.takeIf { it > 0f } ?: -1f }
 }
 
-/** A poster's picture: as Settings › Home › Poster style has it, else its own; its name until there's one. */
+/** A poster's picture ([PosterArt]); the catalog's own until it's made, its name until there's one. */
 @Composable
-internal fun PosterFace(h: HeroItem, s: Float, styled: Boolean, w: Int = 360) {
+internal fun PosterFace(h: HeroItem, s: Float, corner: Float = PosterArt.CORNER, w: Int = 360) {
     val ctx = LocalContext.current
-    val app = ctx.applicationContext as GlassApp
-    val service = app.settings.posterService
     var loaded by remember(h.key) { mutableStateOf(false) }
-    val art by produceState(if (styled) PosterArt.cached(h, service) else null, h.key, styled, service) {
-        if (styled && value == null) value = PosterArt.get(app, h, service)
-        if (!styled) value = null
-    }
-    if (art != null) androidx.compose.runtime.SideEffect { loaded = true }
-    Box(Modifier.fillMaxSize().background(Color(0xFF2A2A2F)).loadingSweep(!loaded), contentAlignment = Alignment.Center) {
-        RawText(h.name, color = Color.White.copy(alpha = 0.7f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding((9 * s).dp))
-        val a = art
-        if (a != null) Image(a, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    val art = rememberPoster(h, corner = corner)
+    Box(Modifier.fillMaxSize().background(Color(0xFF2A2A2F)).loadingSweep(!loaded && art == null), contentAlignment = Alignment.Center) {
+        if (art != null) Image(art, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else {
+            RawText(h.name, color = Color.White.copy(alpha = 0.8f), fontSize = (12 * s).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding((9 * s).dp))
             // One that can't be had: the same smaller, then the title's wide picture.
             val from = remember(h.poster, h.background) { listOf(sharpPoster(h.poster), h.poster, h.background).filter { it.isNotBlank() }.distinct() }
             var at by remember(from) { mutableIntStateOf(0) }
@@ -493,7 +473,7 @@ internal fun SurpriseMe(app: GlassApp, list: List<HeroItem>, started: Set<String
                         scaleX = w / 226f; scaleY = w / 226f; translationX = (if (d < 0) -x else x) * s * density; alpha = a
                     }
                     .drawBehind { drawCardShadow(0.7f) }.clip(RoundedCornerShape((13 * s).dp)),
-            ) { if (list.size > 1 || i == target) PosterFace(h, s, styled = false, w = 460) else Box(Modifier.fillMaxSize()) }
+            ) { if (list.size > 1 || i == target) PosterFace(h, s, corner = PosterArt.cornerOf(226f, 13f), w = 460) else Box(Modifier.fillMaxSize()) }
         }
         Column(Modifier.align(Alignment.TopCenter).padding(top = (400 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.graphicsLayer { alpha = 1f - (kotlin.math.abs(pos.value - target) * 2.2f).coerceIn(0f, 1f) }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -529,7 +509,7 @@ internal fun ListEmpty(posters: List<HeroItem>, note: String, s: Float, first: F
                     Box(
                         Modifier.align(Alignment.TopCenter).offset(x = ((if (turn < 0) -88f else if (turn > 0) 88f else 0f) * s).dp, y = ((if (turn == 0f) 0f else 13f) * s).dp)
                             .width(((if (turn == 0f) 135 else 122) * s).dp).aspectRatio(2f / 3f).graphicsLayer { rotationZ = turn }.drawBehind { drawCardShadow(0.7f) }.clip(RoundedCornerShape((12 * s).dp)),
-                    ) { PosterFace(h, s, styled = false) }
+                    ) { PosterFace(h, s, corner = PosterArt.cornerOf(135f, 12f)) }
                 }
             }
         }

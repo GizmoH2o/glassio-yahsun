@@ -42,7 +42,7 @@ object SettingsPages {
         Page("Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z", Preview.HOME, listOf(
             Group("Rows on Home", listOf("Home rows", "Airing this week", "For You", "Live TV on Home", "Collections", "Today page"), preview = Preview.HOME),
             Group("Big picture", listOf("Big picture shows", "Title time", "Title style", "Synopsis lines", "Artwork", "Recommendations"), preview = Preview.HOME),
-            Group("Posters and cards", listOf("Posters open up when selected", "Trailer in the open card", "Poster style", "OK on a card", "Match cards"), listOf(HOME, MY_LIST, LOOK), preview = Preview.HOME),
+            Group("Posters and cards", listOf("Posters on Home", "Posters open up when selected", "Trailer in the open card", "OK on a card", "Match cards"), listOf(HOME, LOOK), preview = Preview.HOME),
             Group("Trailers", listOf("Trailers", "Trailer mode", "Trailer player", "Trailer on More info")),
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
@@ -116,7 +116,7 @@ object SettingsPages {
             "Big picture" to listOf("Big picture follows the selection", "The big picture:", "Big picture shows", "Changing title", "Going down the page", "Because you watched", "Seasonal picks first",
                 "Recommendations", "Titles you're not interested in", "Auto-play", "Title time", "Slide transition", "Title style", "Logo / title size", "Synopsis lines", "Titles per catalog",
                 "Total titles", "Shuffle all catalogs", "Synopsis language", "Artwork", "Reset pictures picked per title", "Reload titles now"),
-            "Posters and cards" to listOf("Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card", "Trailer sound in the card", "Poster style", "Where it streams on posters",
+            "Posters and cards" to listOf("Posters on Home", "Numbers on charts", "Service logos on posters", "Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card", "Trailer sound in the card",
                 "Episodes", "OK on a card", "Rich title pages", "Match cards", "Channel colours"),
             "Trailers" to listOf("Trailers", "Trailer player", "Trailer on More info"),
             "Continue Watching" to listOf("OK on Continue watching"),
@@ -130,7 +130,7 @@ object SettingsPages {
         )),
         LOOK to Src("More look settings", to(
             "Look" to listOf("Language", "Light and dark", "High contrast"),
-            "More look settings" to listOf("Night mode", "Reduce motion", "Opening", "What's new as a pop-up", "Poster tilt", "Scroll long text", "Bounce at a row's end", "No connection banner",
+            "More look settings" to listOf("Night mode", "Reduce motion", "Landing page", "What's new after an update", "Poster tilt", "Scroll long text", "Bounce at a row's end", "No connection banner",
                 "Navigation sounds", "Dialog style", "Colour from the picture"),
             "Clock and weather" to listOf("Now playing in the top bar"),
             "Buttons" to listOf("Remote guide", "Live TV's buttons", "Hold Back for Home"),
@@ -155,7 +155,6 @@ object SettingsPages {
             "What + saves to" to listOf("Save to the Nuvio library too", "Save to the Stremio library too", "Save to the Trakt watchlist too"),
             "Lists shown in My List" to listOf("Up next in My List", "Trakt watchlist in My List", "Nuvio library", "Stremio library", "In My List:"),
             "More look settings" to listOf("Page look"),
-            "Posters and cards" to listOf("Titles under posters"),
         )),
         CATALOG to Src(CATALOGS),
         CONTINUE to Src("Continue Watching", to(
@@ -171,7 +170,7 @@ object SettingsPages {
         )),
         SAVER to Src("Screensaver"),
         DEVICE to Src(HOME_BUTTON, to(
-            "Updates and about" to listOf("Save a problem report", "Beta updates", "Storage", "Test the connection", "Show the welcome tour", "Unneeded apps"),
+            "Updates and about" to listOf("Save a problem report", "Beta updates", "Storage", "Test the connection", "What's new", "Set up Glassio again", "Unneeded apps"),
             PHONE to listOf("Phone remote", "Live TV on the phone page", "Calendar on the phone page"),
             BACKUP to listOf("Weekly backup", "Backup to WebDAV", "Sync with other TVs", "Pair a TV", "Paired TVs", "Back up settings", "Restore a backup"),
             "Buttons" to listOf("Guide button opens Live TV's guide", "Mouse"),

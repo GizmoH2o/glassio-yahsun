@@ -409,39 +409,32 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             onScreenNow(Screen.Search)
         }
     }
-    /** The welcome, on a first run; What's new, after an update. */
-    var welcomeOn by remember { mutableStateOf(false) }
-    val welcomeStep = remember { mutableIntStateOf(0) }
-    // The Inbox's What's new line: the sheet, as after an update.
-    LaunchedEffect(Inbox.openWhatsNew.value) {
-        if (!Inbox.openWhatsNew.value) return@LaunchedEffect
-        val v = app.updater.current
-        val lines = withContext(Dispatchers.IO) { com.glasslauncher.tv.data.Changelog.forVersion(ctx, v) }
-        delay(150)
-        if (lines.isNotEmpty()) dialog = WhatsNew(v, lines)
-        // Last: this starts the effect again, which stopped it before the sheet was shown.
-        Inbox.openWhatsNew.value = false
-    }
-    // Settings › System › Show the welcome tour.
-    LaunchedEffect(WelcomeAsk.show.value) { if (WelcomeAsk.show.value) { WelcomeAsk.show.value = false; welcomeStep.intValue = 0; onScreen(Screen.Home); welcomeOn = true } }
+    remember { Landing.begin(app); 0 }
+    // The Alerts page's What's new line.
+    LaunchedEffect(Inbox.openWhatsNew.value) { if (Inbox.openWhatsNew.value) { Inbox.openWhatsNew.value = false; WhatsNew.open() } }
+    // Settings › Updates and about: What's new, and the setup again. Both are over Home.
+    LaunchedEffect(WhatsNew.now.value) { if (WhatsNew.up && screen != Screen.Home) onScreen(Screen.Home) }
+    LaunchedEffect(Landing.asked.intValue) { if (Landing.asked.intValue > 0) onScreen(Screen.Home) }
     val screenIs by androidx.compose.runtime.rememberUpdatedState(screen)
     LaunchedEffect(Unit) {
         val st = settings
         val current = app.updater.current
-        val used = app.library.nuvio.connected || app.library.stremio.connected || app.catalogs.addons.isNotEmpty() || app.profiles.all().size > 1
-        if (!st.welcomeDone && !used && st.seenVersion.isBlank()) { welcomeOn = true; st.seenVersion = current; return@LaunchedEffect }
-        st.welcomeDone = true
         if (st.seenVersion != current) {
             val lines = com.glasslauncher.tv.data.Changelog.forVersion(ctx, current)
-            // In the Inbox for a week (the bell's dot says so), unless it's wanted as a pop-up as before.
-            if (lines.isNotEmpty() && st.whatsNewPopup) { delay(2000); if (dialog == null) dialog = WhatsNew(current, lines) }
-            if (lines.isNotEmpty()) st.whatsNewAt = System.currentTimeMillis()
             st.seenVersion = current
+            if (lines.isNotEmpty()) {
+                st.whatsNewAt = System.currentTimeMillis()
+                // Its own page, once; else a line on the Alerts page for a week (the bell's dot says so).
+                if (st.whatsNewPage && !st.kidsMode) {
+                    do delay(600) while (Landing.up || dialog != null || screenIs != Screen.Home)
+                    WhatsNew.open()
+                }
+            }
         }
         // The Apple TV look, offered once: nobody's look changes by itself. After anything else that's open.
         if (Presets.offerApple(st.appleAsked, st.motion, st.pageLook) && !st.kidsMode) {
             delay(2500)
-            while (dialog != null || screenIs != Screen.Home) delay(1000)
+            while (dialog != null || screenIs != Screen.Home || Landing.up || WhatsNew.up) delay(1000)
             st.appleAsked = true
             dialog = MenuDialog("A new look: Apple TV's", listOf(
                 "Use the Apple TV look" to {
@@ -853,11 +846,11 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (homeVisible || (screen == Screen.Home && !folderOpen) || (screen == Screen.Title && titleFrom == Screen.Home)) Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     // (Prime Video's motion: the page and the bar each fade on their own, below.)
-                    alpha = (if (primeNav || viaTab) 1f else homeAlphaState.value) * cineAlpha.value
+                    alpha = (if (primeNav || viaTab) 1f else homeAlphaState.value) * cineAlpha.value * (1f - Landing.veil.floatValue)
                     // Another page coming over it: Home sinks back a little as it fades (none with Reduce motion, nor Prime Video's).
                     if (!motionOff && !primeNav && !viaTab) { val k = 0.96f + 0.04f * homeAlphaState.value; scaleX = k; scaleY = k }
                 }
-                    .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !inboxOpen && !welcomeOn && !Handoff.cardOn.value && RowHere.open.value == null }
+                    .focusProperties { canFocus = screen == Screen.Home && pickerFor == null && !folderOpen && !menuOpen && !inboxOpen && !Landing.up && !WhatsNew.up && !Handoff.cardOn.value && RowHere.open.value == null }
                     .onPreviewKeyEvent { ev ->
                         when {
                             // OK plays the title (as on its page); any other button brings the page back, and does nothing else.
@@ -884,7 +877,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                         onGrownUps = { openWho() })
                     }
                 } else CompositionLocalProvider(LocalTheme provides homeTheme()) { HomePage(
-                    app, s, screenHdp, visible = screen == Screen.Home && !folderOpen, paused = screen != Screen.Home,
+                    app, s, screenHdp, visible = screen == Screen.Home && !folderOpen, paused = screen != Screen.Home || Landing.up || WhatsNew.up,
                     heroFocus = heroFocus, appsFocus = appsFocus, folderFocus = folderFocus, tileFocus = tileFocus,
                     movingPkg = movingPkg, onMoveKey = onMoveKey, shownUrl = shownUrl, tint = pageTint, onBackdrop = { backdrop = it },
                     onHeroFocus = { onHero = it }, onDialog = { dialog = it },
@@ -1076,13 +1069,27 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     },
                 )
             }
-            Presence(if (welcomeOn && screen == Screen.Home) true else null, if (motionOff) Motion.PLAIN_MS else 420, if (motionOff) Motion.PLAIN_MS else 240, Modifier.fillMaxSize(),
-                transform = { k, _ -> alpha = k }) {
-                Welcome(app, s, welcomeStep, onSettings = { settingsCat = it; onScreen(Screen.Settings) }) { settings.welcomeDone = true; welcomeOn = false; scope.launch { delay(120); runCatching { heroFocus.requestFocus() } } }
+            Presence(WhatsNew.now.value.takeIf { screen == Screen.Home && !Landing.up }, if (motionOff) Motion.PLAIN_MS else 360, if (motionOff) Motion.PLAIN_MS else 220, Modifier.fillMaxSize(),
+                transform = { k, _ -> alpha = k }) { v ->
+                fun close(to: () -> Unit) { WhatsNew.now.value = null; to() }
+                // A tab's page: its tab selected once this page has faded out (the selection it leaves would fall on the first tab).
+                fun tabAt(to: Screen) { onScreen(to); scope.launch { delay(320); runCatching { tabFocus.requestFocus() } } }
+                fun settingsAt(place: String) { settingsCat = SettingsPages.at(place); settingsTurn++; onScreen(Screen.Settings) }
+                WhatsNewPage(app, v, s, onGo = { to -> close { when (to) {
+                    NewsTo.TABS -> scope.launch { delay(120); runCatching { tabFocus.requestFocus() } }
+                    NewsTo.PHONE -> settingsAt(SettingsPages.PHONE)
+                    NewsTo.ALERTS -> settingsAt("Alerts and scores")
+                    NewsTo.SPORT -> tabAt(Screen.Following)
+                    NewsTo.BUFFER -> settingsAt("Connection")
+                    NewsTo.MY_LIST -> tabAt(Screen.Library)
+                    NewsTo.POSTERS -> settingsAt("Posters and cards")
+                    NewsTo.LANDING -> settingsAt("More look settings")
+                    NewsTo.NOWHERE -> {}
+                } } }) { close { if (WhatsNew.fromSettings) { settingsCat = 0; onScreen(Screen.Settings) } else scope.launch { delay(120); runCatching { heroFocus.requestFocus() } } } }
             }
             DialogHost(dialog) { dialog = null }
             // Music playing (Settings › Music): the island at the top of the home screen.
-            if (screen == Screen.Home && settings.musicOn && settings.islandHome && !MusicUi.forced.value) MusicIsland(app, s)
+            if (screen == Screen.Home && !Landing.up && settings.musicOn && settings.islandHome && !MusicUi.forced.value) MusicIsland(app, s)
             if (MusicUi.fullOpen.value) NowPlayingScreen(s) { MusicUi.fullOpen.value = false }
             // A locked app's code window, over everything.
             AppLockHost(app, s, settings.menuStyle)
@@ -1097,8 +1104,12 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (screen == Screen.Home) UpNextHost(app, s, heroFocus)
             // Play: "Opening in Nuvio" over everything until the app is up.
             HandoffHost(s)
-            // As Glassio starts: its name, then Welcome back.
-            OpeningHost(app, s) { openWho() }
+            // As Glassio starts, and on a first run: the landing page, before Home.
+            Landing.now.value?.let { kind -> key(kind) {
+                LandingHost(app, s, here = screen == Screen.Home, onSettings = { settingsCat = it; settingsTurn++; onScreen(Screen.Settings) }, onSwitch = { openWho() }) {
+                    scope.launch { repeat(10) { if (onHero) return@launch; runCatching { heroFocus.requestFocus() }; delay(80) } }
+                }
+            } }
             if (whoOpen) WhoIsWatching(app, s, onClose = { whoOpen = false },
                 onPick = { to -> whoOpen = false; val now = app.profiles.current(); if (to.id != now.id) { if (now.kids) askPin { switchProfile(app, ctx, to) } else switchProfile(app, ctx, to) } },
                 onMore = { whoOpen = false; scope.launch { delay(120); dialog = profileMenu(app, ctx, askPin) { d -> scope.launch { delay(80); dialog = d } } } })
@@ -1518,121 +1529,6 @@ internal const val QUICK_CROSSFADE_MS = 850
 
 
 // ───────────────────────────── hero / carousel ─────────────────────────────
-
-/**
- * Shown while the carousel has nothing: after a fresh install, the steps to set Glassio Yahsun up, each with where it
- * stands and OK to go there. Its first row holds [heroFocus]: the dock's first row points Up at it, and without a
- * focus target there Up did nothing, so Settings could not be reached from the dock.
- */
-@Composable
-internal fun EmptyHint(
-    app: GlassApp, status: String, s: Float, heroFocus: FocusRequester, firstTile: FocusRequester,
-    modifier: Modifier, onFocus: (Boolean) -> Unit, onSettings: (category: Int) -> Unit,
-) {
-    val ctx = LocalContext.current
-    // Where each step stands, looked at again every few seconds (it changes in Settings and on the TV).
-    val state by produceState(SetupState(), Unit) {
-        while (true) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                SetupState(
-                    catalogs = app.catalogs.addons.isNotEmpty() || app.catalogs.accountOnly().isNotEmpty(),
-                    nuvio = app.library.nuvio.connected || app.library.stremio.connected,
-                    adb = com.glasslauncher.tv.data.LocalShell.run(ctx, "echo ok").isSuccess,
-                    home = isHomeKeyOn(ctx),
-                    live = runCatching { com.glasslauncher.tv.live.LiveHome.ready(ctx) }.getOrDefault(false),
-                )
-            }
-            delay(5_000)
-        }
-    }
-    val steps = listOf(
-        SetupStep("Restore a backup", "Had Glassio before? Everything back in one go", null) { onSettings(BACKUP_CATEGORY) },
-        SetupStep("Add catalogs", "Nuvio or Stremio add-ons fill the carousel", state.catalogs) { onSettings(CATALOGS_CATEGORY) },
-        SetupStep("Sign in to Nuvio or Stremio", "Continue Watching and your library", state.nuvio) { onSettings(NUVIO_CATEGORY) },
-        SetupStep("Allow TV access (ADB)", "Silent updates, the screensaver, Nuvio Legacy", state.adb) { onSettings(HOME_BUTTON_CATEGORY) },
-        SetupStep("Turn on the Home button", "Home opens Glassio", state.home) { onSettings(HOME_BUTTON_CATEGORY) },
-        SetupStep("Sign in to Live TV", "Your IPTV playlist", state.live) {
-            runCatching { ctx.startActivity(com.glasslauncher.tv.live.LiveHome.open(ctx, -1, false)) }
-        },
-    )
-    val reqs = remember { List(steps.size) { FocusRequester() } }
-    // Two columns of three, so the steps stay above Continue Watching's row: ↑ ↓ in a column, ← → across.
-    val half = (steps.size + 1) / 2
-    Column(modifier.padding(start = (EDGE * s).dp, top = (96 * s).dp)) {
-        Text("Glassio", color = Color.White, fontSize = (30 * s).sp, fontWeight = FontWeight.Light, letterSpacing = 4.sp)
-        Text("YAHSUN", color = Color.White.copy(alpha = 0.8f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (4 * s).sp,
-            modifier = Modifier.padding(start = (3 * s).dp, top = (2 * s).dp))
-        Spacer(Modifier.height((10 * s).dp))
-        Text(if (status.isBlank()) "Loading…" else status, color = Color.White.copy(alpha = 0.7f), fontSize = (13 * s).sp)
-        Spacer(Modifier.height((12 * s).dp))
-        Row(horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-            for (col in 0 until 2) Column(verticalArrangement = Arrangement.spacedBy((5 * s).dp)) {
-                for (i in col * half until minOf(steps.size, (col + 1) * half)) {
-                    fun req(j: Int) = if (j == 0) heroFocus else reqs[j]
-                    SetupRow(
-                        steps[i], s,
-                        Modifier.focusRequester(req(i))
-                            .focusProperties {
-                                if (i != col * half) up = req(i - 1)
-                                down = if (i == minOf(steps.size, (col + 1) * half) - 1) firstTile else req(i + 1)
-                                left = if (col == 1) req(i - half) else FocusRequester.Cancel
-                                right = if (col == 0 && i + half < steps.size) req(i + half) else FocusRequester.Cancel
-                            },
-                        onFocus,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private data class SetupState(
-    val catalogs: Boolean? = null, val nuvio: Boolean? = null, val adb: Boolean? = null, val home: Boolean? = null, val live: Boolean? = null,
-)
-
-/** A step: its name, a line about it, done (true), to do (false) or nothing to tell (null), and where OK goes. */
-private class SetupStep(val title: String, val about: String, val done: Boolean?, val open: () -> Unit)
-
-@Composable
-private fun SetupRow(step: SetupStep, s: Float, modifier: Modifier, onFocus: (Boolean) -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused && !LocalReduceMotion.current) 1.03f else 1f, spring(0.6f, 450f), label = "setupRow")
-    val ink = if (focused) Color.Black else Color.White
-    Row(
-        modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
-            .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .tvPress(onClick = step.open)
-            .clip(RoundedCornerShape((11 * s).dp))
-            .background(if (focused) Color.White.copy(alpha = 0.95f) else Color.Black.copy(alpha = 0.28f))
-            // (a faint light over the dark, as glass, so the row reads on a bright picture and on the plain page)
-            .background(if (focused) Color.Transparent else Color.White.copy(alpha = 0.07f))
-            .width((236 * s).dp)
-            .padding(horizontal = (11 * s).dp, vertical = (5 * s).dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Done: a green check; to do: an empty ring; nothing to tell: a dot.
-        androidx.compose.foundation.Canvas(Modifier.size((11 * s).dp)) {
-            val r = size.minDimension / 2
-            when (step.done) {
-                true -> {
-                    drawCircle(Color(0xFF34C77B), r)
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * 0.28f, size.height * 0.52f); lineTo(size.width * 0.45f, size.height * 0.68f); lineTo(size.width * 0.74f, size.height * 0.36f)
-                    }
-                    drawPath(p, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.28f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                }
-                false -> drawCircle(ink.copy(alpha = 0.55f), r * 0.86f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.22f))
-                null -> drawCircle(ink.copy(alpha = 0.45f), r * 0.32f)
-            }
-        }
-        Spacer(Modifier.width((9 * s).dp))
-        Column {
-            Text(step.title, color = ink, fontSize = (11.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(step.about, color = ink.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-    }
-}
 
 /**
  * Logos come in every shape: very wide word marks and almost square stacked ones. Sizing them by a

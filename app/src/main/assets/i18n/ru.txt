@@ -24,12 +24,9 @@ Show in dock	Показать в доке
 Hide	Скрыть
 Restore a backup	Восстановить из копии
 Had Glassio before? Everything back in one go	Уже пользовались Glassio? Всё вернётся разом
-Add catalogs	Добавить каталоги
-Nuvio or Stremio add-ons fill the carousel	Дополнения Nuvio или Stremio наполняют карусель
 Sign in to Nuvio or Stremio	Войдите в Nuvio или Stremio
 Continue Watching and your library	Продолжить просмотр и ваша библиотека
 Allow TV access (ADB)	Разрешить доступ к ТВ (ADB)
-Silent updates, the screensaver, Nuvio Legacy	Тихие обновления, заставка, Nuvio Legacy
 Turn on the Home button	Включить кнопку «Домой»
 Home opens Glassio	«Домой» открывает Glassio
 Sign in to Live TV	Войдите в ТВ-каналы
@@ -315,7 +312,6 @@ Save to the Stremio library too	Сохранять и в библиотеку St
 The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it	Кнопка + сохраняет титул в аккаунт Stremio. Телевизор хранит только то, чего нет ни в одном аккаунте
 Save to the Trakt watchlist too	Сохранять и в список Trakt
 The + button also adds the title on Trakt	Кнопка + также добавляет титул в Trakt
-Titles under posters	Названия под постерами
 In the Library	В библиотеке
 In the Library: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	В библиотеке: OK открывает титул, как в карусели. Удерживайте OK (или Меню), чтобы удалить.
 Catalogs	Каталоги
@@ -514,20 +510,11 @@ Space	Пробел
 Delete	Стереть
 Titles	Титулы
 Live TV	ТВ-каналы
-Welcome to Glassio	Добро пожаловать в Glassio
-Your films, series, live TV and apps, together on one home screen.	Ваши фильмы, сериалы, ТВ-каналы и приложения на одном главном экране.
-Bring in what you watch	Подключите то, что смотрите
-Sign in to fill Home with your library and Continue Watching. No account? Home shows what's trending, and you can still save titles.	Войдите, чтобы наполнить главную вашей библиотекой и «Продолжить просмотр». Нет аккаунта? Главная покажет популярное, а титулы всё равно можно сохранять.
-Make it your TV's home	Сделайте главным экраном ТВ
-So the Home button comes here, and Glassio can start with the TV. You can do this later.	Чтобы кнопка «Домой» вела сюда, а Glassio запускался с ТВ. Можно сделать позже.
 You're all set	Всё готово
-Everything you've seen here is in Settings, whenever you want it.	Всё увиденное здесь есть в настройках, когда понадобится.
-Get started	Начать
 Scan a code with your phone	Отсканируйте код телефоном
 Continue	Продолжить
 Skip	Пропустить
 Allow TV access	Разрешить доступ к ТВ
-For the screensaver, silent updates and more	Для заставки, тихих обновлений и другого
 Go to Home	На главную
 Save	Сохранить
 Close	Закрыть
@@ -620,7 +607,6 @@ Results for “%s”	Результаты для «%s»
 Season %d	Сезон %d
 Episode %d	Серия %d
 Nothing found for “%s” yet.	Для «%s» пока ничего не найдено.
-What's new in %s	Что нового в %s
 Sleep timer · the TV sleeps in %d min	Таймер сна · ТВ заснёт через %d мин
 %d min	%d мин
 The TV goes to sleep in %d minutes	ТВ заснёт через %d мин
@@ -1124,7 +1110,6 @@ OK to install	OK — установить
 Settings for this page	Настройки этой страницы
 Welcome back,	С возвращением,
 Switch profile	Сменить профиль
-Opening	Заставка
 Your titles first	Сначала ваши
 What you're watching and what's in your library, before what's trending	То, что вы смотрите, и ваша библиотека — раньше популярного
 Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)	Все экраны Glassio и ТВ (если в настройках ТВ не выбран свой)
@@ -1163,8 +1148,6 @@ Bounce at a row's end	Отскок в конце ряда
 The card nudges and springs back when there's nothing further, as on Apple TV	Карточка сдвигается и пружинит назад, когда дальше ничего нет, как на Apple TV
 Poster tilt	Наклон постера
 The selected poster leans toward where you came from and settles, as on Apple TV	Выбранный постер наклоняется в сторону, откуда вы пришли, и выравнивается, как на Apple TV
-Show the welcome tour	Показать приветственный тур
-The first-run tour again: signing in, making Glassio the TV's home	Тур первого запуска заново: вход, Glassio как главный экран ТВ
 Recent searches	Недавние запросы
 Clear recent searches	Очистить недавние запросы
 People	Люди
@@ -1198,7 +1181,6 @@ Finished	Досмотрено
 Remove from Watch history	Удалить из истории
 It's past bedtime. A parent can switch profile to watch	Пора спать. Взрослый может сменить профиль
 Did you mean	Возможно, вы имели в виду
-What's new as a pop-up	Новое во всплывающем окне
 WHAT'S NEW	ЧТО НОВОГО
 OK to see what's new	OK — посмотреть новое
 See all in this row	Весь ряд
@@ -1260,10 +1242,6 @@ Your favourites	Твоё любимое
 Cartoons	Мультфильмы
 Family films	Семейные фильмы
 Your apps	Твои приложения
-Poster style	Стиль постеров
-Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year	Постеры вашей библиотеки на главной и в «Моём списке» как в стриминговых приложениях: картинка без надписей, логотип, возрастной рейтинг и жанр · оценка · год
-Where it streams on posters	Где смотреть — на постерах
-With the poster style: the service it's on, at the top left (none: left empty)	Со стилем постеров: сервис, где он есть, слева сверху (нет — пусто)
 %d NEW EPISODES	НОВЫЕ СЕРИИ: %d
 Not following	Вы больше не следите
 Catch-up	Архив
@@ -1543,7 +1521,6 @@ Folder for <package>.png files: %s	Папка для файлов <package>.png:
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Оформляет всё приложение, включая ТВ-каналы: стекло, чёрное или «Чёрное на белом» (светлый вид)
 Page look	Вид страниц
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Все страницы: главная, «Мой список», ТВ-каналы, спорт, поиск, страницы титулов и настройки. Apple TV: карточки и строки приподнимаются с мягкой тенью, без рамок и подсказок; фильтры в одной панели; настройки поясняют выбранную строку внизу. Классика: как раньше
-In My List: under every poster, not only the selected one	В «Мой список»: под каждым постером, а не только под выбранным
 The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Также дополнения вашего аккаунта Nuvio (%s). Уже добавленные не повторяются
 The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Также дополнения вашего аккаунта Stremio (%s). Уже добавленные не повторяются
 https://…/manifest.json or stremio://…	https://…/manifest.json или stremio://…
@@ -1865,7 +1842,6 @@ Light from	Светлая с
 Dark from	Тёмная с
 Live TV follows the theme	ТВ-каналы следуют теме
 Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	ТВ-каналы всегда в оформлении Glassio: вид темы (стекло, чёрная или светлая), белый выбор, скруглённые углы, тот же шрифт. Выкл: прежнее оформление
-Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Имя Glassio на мгновение при запуске, затем приветствие, если профилей больше одного
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Микрофон пульта открывает поиск и слушает, отовсюду в Glassio и из ТВ-каналов («watch» и название канала по-прежнему включает его)
 Dialog style	Стиль окон
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Окна, поля ввода и сообщения, здесь и в ТВ-каналах. Современный: стеклянные листы и клавиатура Glassio. Классика: как раньше
@@ -2272,7 +2248,6 @@ Earlier	Ранее
 Nothing yet today. Matches and shows starting, goals, new episodes and anything that needs you show here.	Сегодня пока ничего. Здесь появятся начинающиеся матчи и передачи, голы, новые серии и всё, что требует внимания.
 Reminder	Напоминание
 The round buttons at the top right say what they are (Alerts, Control Center) while selected	Круглые кнопки справа вверху подписаны (Оповещения, Пункт управления), когда выбраны
-After an update. Off: a line on the Alerts page for a week, the bell showing a dot	После обновления. Выкл.: строка на странице «Оповещения» в течение недели, на колокольчике точка
 New episodes of my series	Новые серии моих сериалов
 A card the day one comes out, for the series in your library	Карточка в день выхода, для сериалов из вашей библиотеки
 Recordings and subscription	Записи и подписка
@@ -2310,3 +2285,107 @@ A red dot on Sport while a team you follow plays	Красная точка на 
 Last channel	Последний канал
 Added last	Добавлено последним
 No Sport tab	Без вкладки «Спорт»
+Posters on Home	Постеры на главном экране
+Upright, or wide with the title's own picture	Вертикальные или широкие, с кадром из самого фильма
+Vertical	Вертикально
+Horizontal	Горизонтально
+Numbers on charts	Номера в рейтингах
+Trending and popular titles have their place on the poster	У популярных фильмов и сериалов место в рейтинге показано на постере
+Service logos on posters	Логотипы сервисов на постерах
+The logo of the service it streams on, above the title's (needs a TMDB token)	Логотип сервиса, где это идёт, над логотипом названия (нужен токен TMDB)
+Landing page	Стартовая страница
+As Glassio starts: checks that everything works, then Home opens by itself. Off: straight to Home	При запуске Glassio проверяет, что всё работает, затем главный экран открывается сам. Выкл.: сразу главный экран
+What's new after an update	Что нового после обновления
+Its own page, once. Off: a line on the Alerts page for a week, the bell showing a dot	Отдельная страница, один раз. Выкл.: строка на странице оповещений в течение недели и точка на колокольчике
+What's new	Что нового
+What this version brought, and every version before it	Что появилось в этой версии и во всех предыдущих
+Set up Glassio again	Настроить Glassio заново
+The five steps of the first run, each with where it stands	Пять шагов первого запуска и состояние каждого
+Home button	Кнопка «Домой»
+TV access	Доступ к ТВ
+Make Home open Glassio	Чтобы «Домой» открывала Glassio
+For silent updates and the screensaver	Для тихих обновлений и заставки
+Your library and Continue watching	Ваша библиотека и «Продолжить просмотр»
+What fills Home	То, что наполняет главный экран
+Opens Glassio	Открывает Glassio
+Doesn't open Glassio	Не открывает Glassio
+Allowed	Разрешён
+Not allowed	Не разрешён
+Not signed in	Вход не выполнен
+No catalogs yet	Каталогов пока нет
+Not answering yet	Пока не отвечает
+Showing what this TV kept	Показано то, что сохранил этот ТВ
+1 catalog ready	Готов 1 каталог
+%d catalogs ready	Каталогов готово: %d
+Channels ready	Каналы готовы
+Your provider says the subscription ended	Провайдер сообщает, что подписка закончилась
+Waiting for the internet	Ожидание интернета
+Checking	Проверка
+Up to date	Последняя версия
+Version %s is ready to install	Версия %s готова к установке
+Version %s	Версия %s
+Getting ready	Подготовка
+Ready	Готово
+Home opens by itself.	Главный экран откроется сам.
+The Home button needs you	Кнопка «Домой» требует внимания
+TV access needs you	Доступ к ТВ требует внимания
+Your library needs you	Библиотека требует внимания
+Your catalogs need you	Каталоги требуют внимания
+Live TV needs you	ТВ требует внимания
+%d things need you	Требуют внимания: %d
+Everything else is ready. Home opens in %d seconds unless you choose.	Остальное готово. Главный экран откроется через %d с, если ничего не выбрать.
+Everything else is ready. Home opens in 1 second unless you choose.	Остальное готово. Главный экран откроется через 1 с, если ничего не выбрать.
+Sign in	Войти
+Choose catalogs	Выбрать каталоги
+Set up in five steps	Настройка в пять шагов
+%d of %d done	Готово %d из %d
+Do them in any order, or later in Settings. Had Glassio before? A backup does all five.	В любом порядке или позже в настройках. Glassio уже был? Резервная копия сделает все пять.
+Everything here is in Settings too, whenever you want it.	Всё это есть и в настройках, в любое время.
+Start	Начать
+Next step	Следующий шаг
+Try again	Повторить
+Wi-Fi	Wi-Fi
+Your apps and inputs still work. Glassio carries on by itself when the internet is back.	Приложения и входы по-прежнему работают. Glassio продолжит сам, когда интернет вернётся.
+Fill Home with films and series	Наполните главный экран фильмами и сериалами
+Your catalogs bring the big picture and the rows under it.	Каталоги дают большую картинку и ряды под ней.
+Your apps and inputs still work. This page fills by itself when they answer.	Приложения и входы по-прежнему работают. Страница заполнится сама, когда они ответят.
+New in %s	Новое в %s
+Everything in %s	Всё в %s
+On this TV	На этом ТВ
+All changes	Все изменения
+and 1 fix	и 1 исправление
+and %d fixes	и исправлений: %d
+Posters that say more	Постеры, которые говорят больше
+Posters	Постеры
+The film's own lettering, where it streams, its age rating and score. Charts carry their numbers.	Собственный логотип фильма, где он идёт, возраст и оценка. В рейтингах видны номера.
+Choose your posters	Выбрать постеры
+Ready before you are	Готов раньше вас
+Glassio checks that everything works as it starts, and tells you only when something needs you.	При запуске Glassio проверяет, что всё работает, и сообщает, только если что-то требует внимания.
+See the setting	Открыть настройку
+One bar for every page	Одна панель для всех страниц
+Tabs	Вкладки
+Rest on a tab to see what you would carry on with there. Down, then OK, plays it.	Задержитесь на вкладке, чтобы увидеть, что там продолжить. Вниз, затем OK, включит это.
+Try the tabs	Попробовать вкладки
+Your phone knows what's on	Телефон знает, что на экране
+The film's timeline, the channel's buttons, a keyboard when the TV asks for words.	Шкала фильма, кнопки канала и клавиатура, когда ТВ просит ввести текст.
+Alerts that stay out of the way	Оповещения, которые не мешают
+One small card over anything. What you missed waits behind the bell.	Небольшая карточка поверх всего. Пропущенное ждёт за колокольчиком.
+Choose your alerts	Выбрать оповещения
+The match on one line	Матч на одной линии
+Moments	Моменты
+Every goal and red card from kick-off. Play all moments goes through them in turn.	Каждый гол и красная карточка с начала матча. Можно посмотреть все моменты подряд.
+Open Sport	Открыть «Спорт»
+Faster channel changes	Каналы переключаются быстрее
+Fast channels	Быстрые каналы
+Buffer has a Small size now, for going through the channels quickly.	У буфера появился размер «Маленький», чтобы быстро листать каналы.
+Choose a size	Выбрать размер
+My List wears its own logos	«Мой список» с логотипами
+Series cards carry the show's own lettering in place of plain text.	На карточках сериалов их собственный логотип вместо текста.
+Open My List	Открыть «Мой список»
+%d min left	осталось %d мин
+Evening news	Вечерние новости
+Home opens it	«Домой» открывает
+Channels open fastest	Каналы открываются быстрее всего
+Right for most	Подходит большинству
+For slow internet	Для медленного интернета
+From your library	Из вашей библиотеки

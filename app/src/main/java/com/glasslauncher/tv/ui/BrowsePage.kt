@@ -93,7 +93,7 @@ fun BrowsePage(app: GlassApp, page: HeroItem, s: Float, onClose: () -> Unit, onO
 
 /** A row of posters with its heading; the remembered one takes [back], the first [first] when asked. */
 @Composable
-private fun PosterRow(title: String, list: List<HeroItem>, s: Float, pageKey: String, memo: HashMap<String, String>, back: FocusRequester, first: FocusRequester?, onOpen: (HeroItem) -> Unit) {
+private fun PosterRow(title: String, list: List<HeroItem>, s: Float, pageKey: String, memo: HashMap<String, String>, back: FocusRequester, first: FocusRequester?, ranked: Boolean = false, onOpen: (HeroItem) -> Unit) {
     if (list.isEmpty()) return
     Spacer(Modifier.height((12 * s).dp))
     DsHeading(title, s, Modifier.padding(start = (EDGE * s).dp))
@@ -104,7 +104,7 @@ private fun PosterRow(title: String, list: List<HeroItem>, s: Float, pageKey: St
                 i == 0 && first != null -> Modifier.focusRequester(first)
                 else -> Modifier
             }
-            SmallPoster(h, s, m.nav(left = edge(i == 0), right = edge(i == list.lastIndex)), onFocused = { memo[pageKey] = h.key }) { onOpen(h) }
+            SmallPoster(h, s, m.nav(left = edge(i == 0), right = edge(i == list.lastIndex)), place = if (ranked) chartPlace(i) else 0, onFocused = { memo[pageKey] = h.key }) { onOpen(h) }
         }
     }
 }
@@ -136,12 +136,12 @@ private fun GenreBody(app: GlassApp, start: String, s: Float, kids: Boolean, min
             Text(g.line, color = LocalTheme.current.ink, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold)
             Text("From your lists and what's popular now.", color = Text2, fontSize = (9 * s).sp)
         }
-        PosterRow(Lang.tr(g.name) + " " + Lang.tr("in your lists"), yours, s, pageKey, memo, back, first, onOpen)
+        PosterRow(Lang.tr(g.name) + " " + Lang.tr("in your lists"), yours, s, pageKey, memo, back, first, onOpen = onOpen)
         val p = popular
         if (p == null) Text("Loading…", color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(start = (EDGE * s).dp, top = (14 * s).dp))
         else {
-            PosterRow(Lang.tr("Popular films"), p.first, s, pageKey, memo, back, null, onOpen)
-            PosterRow(Lang.tr("Popular series"), p.second, s, pageKey, memo, back, null, onOpen)
+            PosterRow(Lang.tr("Popular films"), p.first, s, pageKey, memo, back, null, ranked = true, onOpen)
+            PosterRow(Lang.tr("Popular series"), p.second, s, pageKey, memo, back, null, ranked = true, onOpen)
             if (p.first.isEmpty() && p.second.isEmpty() && yours.isEmpty())
                 Text("Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).", color = Text2, fontSize = (9 * s).sp, modifier = Modifier.padding(start = (EDGE * s).dp, top = (14 * s).dp))
         }

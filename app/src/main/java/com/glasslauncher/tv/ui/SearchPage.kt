@@ -604,16 +604,15 @@ private fun SearchStart(app: GlassApp, s: Float, atTop: Boolean, recent: List<St
     }
 }
 
-/** What's trending as the Apple TV app's charts have it: wide pictures, a big number under each beside its name. */
+/** What's trending: wide posters, each with its place. */
 @Composable
 private fun TrendingChart(app: GlassApp, list: List<HeroItem>, s: Float, state: androidx.compose.foundation.lazy.LazyListState, mark: (String) -> Modifier, onTitle: (HeroItem) -> Unit, place: (Int, Int) -> Modifier) {
     val ten = remember(list) { list.take(10) }
     val menu = LocalTitleMenu.current
     SearchHeading("Trending now", s)
-    PrimeRow(Modifier.toEdges(s).padding(top = (2 * s).dp), state, edges(s, 8f), horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
+    PrimeRow(Modifier.toEdges(s).padding(top = (2 * s).dp), state, edges(s, 10f), horizontalArrangement = Arrangement.spacedBy((16 * s).dp)) {
         itemsIndexed(ten, key = { _, h -> h.key }) { i, h ->
-            WideCard(h.background.ifBlank { h.poster }, i + 1, h.name, h.genres.firstOrNull()?.substringBefore(" & ") ?: if (h.type.equals("movie", true)) "Film" else "Series", s,
-                mark("trend:${h.key}").then(place(i, ten.lastIndex)), key = h.key, onLong = menu?.let { { it(app.shelf.filled(h)) } }) { onTitle(h) }
+            WidePoster(app.shelf.filled(h), i + 1, 215f, s, mark("trend:${h.key}").then(place(i, ten.lastIndex)), onLong = menu?.let { { it(app.shelf.filled(h)) } }) { onTitle(h) }
         }
     }
 }

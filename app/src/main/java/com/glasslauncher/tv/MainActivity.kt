@@ -280,7 +280,11 @@ class MainActivity : ComponentActivity() {
         if (i?.getBooleanExtra("sessions", false) == true) com.glasslauncher.tv.data.NowPlaying.describe().forEach { com.glasslauncher.tv.data.Glog.i("Session: $it") }     // Terminal helper
         if (i?.getBooleanExtra("open_folder", false) == true) app.requestFolder.value = true
         if (i != null && REQUESTS.any { i.hasExtra(it) }) requestedAt = android.os.SystemClock.uptimeMillis()
-        if (i?.hasExtra("show_setup") == true) app.showSetup.value = i.getBooleanExtra("show_setup", false)
+        // Opened for a page of its own: that at once, not the landing page.
+        if (i != null && (REQUESTS + "open_tmdb" + "live_open" + "now_playing").any { i.hasExtra(it) }) com.glasslauncher.tv.ui.Landing.skip()
+        if (i?.getBooleanExtra("show_setup", false) == true) com.glasslauncher.tv.ui.Landing.ask()     // Terminal helper: the first run's steps
+        i?.getStringExtra("landing_test")?.let { com.glasslauncher.tv.ui.Landing.pretend(it) }     // Terminal helper: the start's page again
+        i?.getStringExtra("whats_new")?.let { com.glasslauncher.tv.ui.WhatsNew.open(it) }     // Terminal helper: as told for that version
         // Watch on Home (Live TV's menu): the channel it handed over, in the small window. Read from the app's own file,
         // so nothing outside the app can put a stream here.
         if (i?.getBooleanExtra("mini_live", false) == true) {

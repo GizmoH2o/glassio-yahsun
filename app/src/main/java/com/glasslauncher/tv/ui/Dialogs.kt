@@ -113,38 +113,6 @@ fun DialogHost(state: DialogState?, onDismiss: () -> Unit) {
             is ReorderDialog -> ReorderDialogView(state, onDismiss)
             is KeyCaptureDialog -> KeyCaptureView(state, onDismiss)
             is ShowingsDialog -> ShowingsView(state, onDismiss)
-            is WhatsNew -> WhatsNewView(state, onDismiss)
-        }
-    }
-}
-
-/** What's new after an update: the changelog's section for this version. */
-class WhatsNew(val version: String, val lines: List<com.glasslauncher.tv.data.Changelog.Line>) : DialogState
-
-@Composable
-private fun WhatsNewView(d: WhatsNew, onDismiss: () -> Unit) {
-    val fr = remember { FocusRequester() }
-    val scroll = androidx.compose.foundation.rememberScrollState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        DialogSurface(width = 560, modern = true) {
-            Text("What's new in ${d.version}", color = LocalTheme.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Column(Modifier.height(300.dp).verticalScroll(scroll)) {
-                d.lines.forEachIndexed { i, l ->
-                    Text(l.text, color = if (l.heading) LocalTheme.current.ink else LocalTheme.current.text2, fontSize = if (l.heading) 13.sp else 12.sp,
-                        fontWeight = if (l.heading) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.padding(top = if (l.heading && i > 0) 10.dp else 3.dp))
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            // Close keeps the focus; Up and Down scroll the text.
-            DialogButton("Close", Modifier.focusRequester(fr).onPreviewKeyEvent { ev ->
-                val by = when (ev.nativeKeyEvent.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 220f; android.view.KeyEvent.KEYCODE_DPAD_UP -> -220f; else -> 0f }
-                if (by != 0f && ev.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(by) }
-                by != 0f
-            }, onClick = onDismiss)
-            LaunchedEffect(Unit) { delay(60); runCatching { fr.requestFocus() } }
         }
     }
 }

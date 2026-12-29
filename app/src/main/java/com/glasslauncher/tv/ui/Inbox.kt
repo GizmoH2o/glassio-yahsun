@@ -112,7 +112,7 @@ object Inbox {
                 at, a.item.background.ifBlank { a.item.poster }, "ep:${a.item.key}:${a.episode.season}:${a.episode.episode}", title2 = a.item)
         }
         // This version's news, for a week after the update.
-        if (now - app.settings.whatsNewAt < 7 * 24 * 3_600_000L && !app.settings.whatsNewPopup) {
+        if (now - app.settings.whatsNewAt < 7 * 24 * 3_600_000L && !app.settings.whatsNewPage) {
             val v = app.updater.current
             out += Entry(Part.GLASSIO, "Glassio $v", Lang.tr("OK to see what's new"), 0, "", "whatsnew:$v", whatsNew = true)
         }

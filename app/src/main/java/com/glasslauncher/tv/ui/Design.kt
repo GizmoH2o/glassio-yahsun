@@ -115,6 +115,19 @@ internal fun logoIsDark(pixels: IntArray): Boolean {
     return bright / seen < 0.35
 }
 
+/** A logo in a middling grey or a faded colour, which is lost over a dark shade (a strong colour, however deep, isn't). Pure. [pixels]: ARGB. */
+internal fun logoIsDim(pixels: IntArray): Boolean {
+    var seen = 0; var bright = 0.0; var colour = 0.0
+    for (p in pixels) {
+        if ((p ushr 24) < 64) continue
+        val r = (p shr 16) and 255; val g = (p shr 8) and 255; val b = p and 255
+        val top = maxOf(r, g, b)
+        seen++; bright += top / 255.0; if (top > 0) colour += (top - minOf(r, g, b)) / top.toDouble()
+    }
+    if (seen == 0 || seen > pixels.size * 0.9) return false
+    return bright / seen < 0.55 && colour / seen < 0.45
+}
+
 /**
  * The way into a LazyRow from outside it. Found by the arrows on their own, a LazyRow takes the focus as a whole, with
  * nothing showing it and the arrows then doing nothing. So whatever leads to a row says so ([nav], up = entry.req), as

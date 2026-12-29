@@ -29,4 +29,4 @@ key a release build is signed with the debug key, which installs fine but can't 
 
 Terminal helpers (`adb shell am start -n com.glassioyahsun.tv/com.glasslauncher.tv.MainActivity …`): `--ez open_folder true`,
 `--ei open_settings <tab>`, `--es icon_pack <pkg|none>`, `--es tile_style …`, `--es dock_style …`, `--ei blur <n>`,
-`--es saver_mode aerial|slideshow|system`, `--ez start_saver true`, `--ez show_setup true|false`, `--es continue_mode first|mixed|off`, `--ez dump_settings true`.
+`--es saver_mode aerial|slideshow|system`, `--ez start_saver true`, `--ez show_setup true` (the landing page as on a first run), `--es landing_test LIVE,HOME` (as if those checks had stopped working; `NONE` for none), `--es whats_new <version>`, `--es continue_mode first|mixed|off`, `--ez dump_settings true`.

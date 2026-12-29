@@ -315,7 +315,6 @@ class Settings(private val ctx: Context) {
     var autoDarkFrom: Int get() = i("autoDarkFrom", 19 * 60); set(v) = putI("autoDarkFrom", ((v % 1440) + 1440) % 1440)
     /** A series' episodes on its page: list (seasons down the left, a line each) | stills (as on Apple TV: a row of pictures) */
     var episodesLook: String get() = s("episodesLook", "list"); set(v) = putS("episodesLook", v)
-    var libraryTitles: Boolean get() = b("libraryTitles", false); set(v) = putB("libraryTitles", v)
     /** My List opens on what's next in it over the title's picture; off: on its shelves. */
     var listUpNext: Boolean get() = b("listUpNext", true); set(v) = putB("listUpNext", v)
     /** My List's order: added | newest | name | rating | short */
@@ -522,7 +521,10 @@ class Settings(private val ctx: Context) {
     /** Look & motion: no lift, slide or zoom; a stronger selection and solid backing behind text. */
     var reduceMotion: Boolean get() = b("reduceMotion", false); set(v) = putB("reduceMotion", v)
     /** Glassio's name for a moment as it starts, then Welcome back with more than one profile. */
-    var openingAnim: Boolean get() = b("openingAnim", true); set(v) = putB("openingAnim", v)
+    var landingPage: Boolean get() = b("landingPage", b("openingAnim", true)); set(v) = putB("landingPage", v)
+    /** The landing page: what was fine on an earlier start (its checks' names), and when it was last up (ms). */
+    var landingHad: Set<String> get() = s("landingHad", "").split(',').filter { it.isNotBlank() }.toSet(); set(v) = putS("landingHad", v.joinToString(","))
+    var landingAt: Long get() = runCatching { sp.getLong("landingAt", 0L) }.getOrDefault(0L); set(v) { sp.edit().putLong("landingAt", v).apply() }
     /** A soft tick as the selection moves and a click on OK (the TV's own sounds), as Apple TV has. */
     var navSounds: Boolean get() = b("navSounds", false); set(v) = putB("navSounds", v)
     /** The remote's microphone (and Search key) opens Glassio's Search, listening: from Home, its pages and Live TV. */
@@ -533,8 +535,8 @@ class Settings(private val ctx: Context) {
     /** A small bounce at a row's end (tvOS's). */
     /** tvOS's lean on the selected poster (it tilts toward where you came from and settles). */
     /** The big picture shifts a little against each move left or right (depth, as on Apple TV). */
-    /** What's new after an update: a pop-up (true), else a line on the Alerts page for a week. */
-    var whatsNewPopup: Boolean get() = b("whatsNewPopup", false); set(v) = putB("whatsNewPopup", v)
+    /** What's new after an update: its page (true), else a line on the Alerts page for a week. */
+    var whatsNewPage: Boolean get() = b("whatsNewPage", true); set(v) = putB("whatsNewPage", v)
     /** When Glassio was last updated (ms), for the Alerts page's What's new line. */
     var whatsNewAt: Long get() = sp.getLong("whatsNewAt", 0L); set(v) { sp.edit().putLong("whatsNewAt", v).apply() }
     /** A soft chime as an alert comes up. */
@@ -632,9 +634,11 @@ class Settings(private val ctx: Context) {
     var homeTvSpeed: Boolean get() = b("homeTvSpeed", false); set(v) = putB("homeTvSpeed", v)
     /** The open card's look: "theme" (Follow theme) | "light" (lighter grey, a thin border) | "dark". */
     var cardStyle: String get() = s("cardStyle", "theme"); set(v) = putS("cardStyle", v)
-    /** Home's library rows and My List as the streaming apps' posters: lettering, service, age rating, genre · rating · year. */
-    var posterStyle: Boolean get() = b("posterStyle", true); set(v) = putB("posterStyle", v)
-    /** On those posters, where it streams at the top left. */
+    /** Home's rows of titles: upright posters, or wide ones. */
+    var homePosters: String get() = s("homePosters", "tall"); set(v) = putS("homePosters", v)
+    /** A title's place on its poster, in Trending and the other charts. */
+    var posterRank: Boolean get() = b("posterRank", true); set(v) = putB("posterRank", v)
+    /** On posters, the logo of the service it's on. */
     var posterService: Boolean get() = b("posterService", true); set(v) = putB("posterService", v)
     /** The version whose What's new has been shown, and whether the welcome is done. */
     var seenVersion: String get() = s("seenVersion", ""); set(v) = putS("seenVersion", v)

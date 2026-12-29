@@ -492,8 +492,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Card style", "An opened poster: Lighter, the lighter grey of the streaming apps. Dark: as dark as the page",
                     { when (st.cardStyle) { "dark" -> "Dark"; "light" -> "Lighter"; else -> "Follow theme" } },
                     { st.cardStyle = cycle(listOf("theme", "light", "dark"), st.cardStyle, it) }, { listOf("Follow theme", "Lighter", "Dark") }),
-                Toggle("Poster style", "Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year", { st.posterStyle }, { st.posterStyle = it }),
-                Toggle("Where it streams on posters", "With the poster style: the service it's on, at the top left (none: left empty)", { st.posterService }, { st.posterService = it }),
+                Adjust("Posters on Home", "Upright, or wide with the title's own picture",
+                    { if (st.homePosters == "wide") "Horizontal" else "Vertical" },
+                    { st.homePosters = cycle(listOf("tall", "wide"), st.homePosters, it) }, { listOf("Vertical", "Horizontal") }),
+                Toggle("Numbers on charts", "Trending and popular titles have their place on the poster", { st.posterRank }, { st.posterRank = it }),
+                Toggle("Service logos on posters", "The logo of the service it streams on, above the title's (needs a TMDB token)", { st.posterService }, { st.posterService = it }),
                 Toggle("Follow the TV's animation speed", "Off: pages, menus, the big picture's title change and the cards move at their own speed, as on the streaming apps. On: at the TV's speed (Developer options), faster on some TVs",
                     { st.homeTvSpeed }, { st.homeTvSpeed = it }),
                 Adjust("Slow zoom", "The pictures slowly zoom in from the moment they come in: the big picture, an open card, or both",
@@ -788,7 +791,6 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     { if (st.pageLook == "classic") "Classic" else "Apple TV" },
                     { st.pageLook = cycle(listOf("apple", "classic"), st.pageLook, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }, { listOf("Apple TV", "Classic") }),
                 Toggle("Up next in My List", "It opens on new episodes, what's on your channels and what you've started, with the title's picture behind. Off: on your films and series", { st.listUpNext }, { st.listUpNext = it }),
-                Toggle("Titles under posters", "In My List: under every poster, not only the selected one", { st.libraryTitles }, { st.libraryTitles = it }),
                 Note("In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included."),
             )
         },
@@ -1232,7 +1234,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                         }
                     }
                 },
-                Act("Show the welcome tour", "The first-run tour again: signing in, making Glassio the TV's home", "") { WelcomeAsk.show.value = true },
+                Act("What's new", "What this version brought, and every version before it", "") { WhatsNew.open(settings = true) },
+                Act("Set up Glassio again", "The five steps of the first run, each with where it stands", "") { Landing.ask() },
                 Act("Restore a backup", "From the phone page or Downloads (after a reinstall, Downloads needs TV access). Glassio restarts after", "") {
                     scope.launch(Dispatchers.IO) {
                         val file = runCatching { Backup.findOnTv(ctx) }.getOrNull()
@@ -1899,8 +1902,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 add(Toggle("Live TV follows the theme", "Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had",
                     { LiveLook.on.value ?: com.glasslauncher.tv.live.LiveHome.matchesGlassio(ctx).also { LiveLook.on.value = it } },
                     { com.glasslauncher.tv.live.LiveHome.setMatchGlassio(ctx, it); LiveLook.on.value = it }))
-                add(Toggle("Opening", "Glassio's name for a moment as it starts, then Welcome back when there's more than one profile", { st.openingAnim }, { st.openingAnim = it }))
-                add(Toggle("What's new as a pop-up", "After an update. Off: a line on the Alerts page for a week, the bell showing a dot", { st.whatsNewPopup }, { st.whatsNewPopup = it }))
+                add(Toggle("Landing page", "As Glassio starts: checks that everything works, then Home opens by itself. Off: straight to Home", { st.landingPage }, { st.landingPage = it }))
+                add(Toggle("What's new after an update", "Its own page, once. Off: a line on the Alerts page for a week, the bell showing a dot", { st.whatsNewPage }, { st.whatsNewPage = it }))
                 add(Toggle("Poster tilt", "The selected poster leans toward where you came from and settles, as on Apple TV", { st.posterTilt }, { st.posterTilt = it }))
                 add(Toggle("Scroll long text", "A title or channel too long for its place scrolls across it when it's selected, in Live TV too. Off: it ends in …", { st.scrollText }, { st.scrollText = it; ScrollText.on.value = it; com.glasslauncher.tv.live.LiveHome.setScrollText(ctx, it) }))
                 add(Toggle("Bounce at a row's end", "The card nudges and springs back when there's nothing further, as on Apple TV", { st.rowBounce }, { st.rowBounce = it }))

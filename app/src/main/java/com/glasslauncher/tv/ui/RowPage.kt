@@ -33,7 +33,7 @@ import com.glasslauncher.tv.data.Moods
 import kotlinx.coroutines.delay
 
 /** A Home row opened as a page (the card sheet's See all): what it's called and every title in it. */
-class RowPageAsk(val title: String, val items: List<HeroItem>)
+class RowPageAsk(val title: String, val items: List<HeroItem>, val ranked: Boolean = false)
 
 /** The order a row page shows its titles in. */
 internal enum class RowSort(val label: String) { Row("As in the row"), Name("A–Z"), Rating("Rating"), Newest("Newest") }
@@ -92,7 +92,7 @@ fun RowPage(app: GlassApp, s: Float, ask: RowPageAsk, active: Boolean, onTitle: 
         LazyVerticalGrid(GridCells.Fixed(7), contentPadding = PaddingValues(top = (4 * s).dp, bottom = (40 * s).dp),
             horizontalArrangement = Arrangement.spacedBy((10 * s).dp), verticalArrangement = Arrangement.spacedBy((12 * s).dp)) {
             itemsIndexed(shown, key = { _, h -> h.key }) { _, h ->
-                SmallPoster(h, s, if (h.key == lastKey) Modifier.focusRequester(back) else Modifier, width = 104f, onFocused = { lastKey = h.key }) { onTitle(h) }
+                SmallPoster(h, s, if (h.key == lastKey) Modifier.focusRequester(back) else Modifier, width = 104f, place = if (ask.ranked) chartPlace(items.indexOfFirst { it.key == h.key }) else 0, onFocused = { lastKey = h.key }) { onTitle(h) }
             }
         }
     }

@@ -122,8 +122,13 @@ internal const val EDGE = 40f
 private const val ROW_GAP = 14f
 // 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
 internal const val AIRING_W = 160f
-private const val WATCH_W = 168f
+private const val WATCH_W = 196f
 private const val POSTER_W = 100f
+/** A wide poster (Settings › Home › Posters on Home: Horizontal). */
+private const val HOME_WIDE = 215f
+private const val HOME_WIDE_H = HOME_WIDE * 9f / 16f
+/** The rows that are charts: their titles have their place on them. */
+private val CHARTS = setOf(Part.Trending, Part.RecFilms, Part.RecSeries)
 /** A poster rested on opens up to this much wider (its picture on top, its details under it). */
 private const val OPEN_W = 1.6f
 
@@ -194,10 +199,6 @@ internal fun HomePage(
     // Settings › Home › Big picture shows: Recommendations only reads them even when their rows are off.
     val recsOnly = settings.heroSource == "recs"
     LaunchedEffect(recsOn, recsOnly) { if ((recsOn || recsOnly) && recRows.trending.isEmpty()) withContext(Dispatchers.IO) { runCatching { app.recs.refresh() } } }
-    // The big picture: the catalogs' titles; none, what's trending; both when Always is chosen; or the recommendations only.
-    val catalogItems = remember(catalogTitles, recRows, recsOn, settings.recsMode, recsOnly) {
-        HeroPicks.sources(catalogTitles, recRows.trending, recRows.films, recRows.series, recsOn, settings.recsMode == "always", recsOnly)
-    }
     val enriched by app.catalogs.enrichedItems.collectAsState()
     val status by app.catalogs.status.collectAsState()
     val cwItems by app.cw.items.collectAsState()
@@ -207,6 +208,12 @@ internal fun HomePage(
     val movies by app.shelf.movies.collectAsState()
     val series by app.shelf.series.collectAsState()
     val newEps by app.shelf.newEpisodes.collectAsState()
+    // The big picture: the catalogs' titles; none, what's trending; both when Always is chosen; or the recommendations
+    // only. None of those (no catalogs, and signed in): your own titles, what you're watching first.
+    val catalogItems = remember(catalogTitles, recRows, recsOn, settings.recsMode, recsOnly, cwItems, movies, series, app.shelf.info.collectAsState().value.size) {
+        HeroPicks.sources(catalogTitles, recRows.trending, recRows.films, recRows.series, recsOn, settings.recsMode == "always", recsOnly)
+            .ifEmpty { if (recsOnly) emptyList() else HeroPicks.own(cwItems, movies.map(app.shelf::filled), series.map(app.shelf::filled)) }
+    }
     @Suppress("UNUSED_VARIABLE") val infoRev = app.shelf.info.collectAsState().value.size
     val savedList by app.library.saved.collectAsState()
     val mineNow by app.library.mine.collectAsState()
@@ -405,7 +412,7 @@ internal fun HomePage(
     val rowLists = remember { HashMap<Part, Pair<String, List<HeroItem>>>() }
     androidx.compose.runtime.SideEffect {
         RowHere.name = if (inPart == Part.Hero) "" else inPart.name; RowHere.back = req(inPart)
-        val l = rowLists[inPart]; RowHere.title = l?.first.orEmpty(); RowHere.items = l?.second.orEmpty()
+        val l = rowLists[inPart]; RowHere.title = l?.first.orEmpty(); RowHere.items = l?.second.orEmpty(); RowHere.ranked = inPart in CHARTS && !kids
     }
     // Back from a title's page: where it was opened from.
     var titleFromPart by remember { mutableStateOf(Part.Hero) }
@@ -699,7 +706,7 @@ internal fun HomePage(
                     }
                     // Scrolling away, the words go up with the picture as they are; staying, they fade over it.
                     val fade = { if (scrollAway) 1f else (1f - offset.value / (heroH * density * 0.55f)).coerceIn(0f, 1f) }
-                    if (shown != null && !app.showSetup.value) {
+                    if (shown != null) {
                         HeroText(app, shown, s, com.glasslauncher.tv.data.Library.among(mineNow, shown), heroFocus,
                             down = parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel,
                             up = if (kids) FocusRequester.Default else tabFocus,
@@ -749,11 +756,8 @@ internal fun HomePage(
                                 .focusRequester(heroFocus).focusProperties { this.down = parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel }
                                 .onFocusChanged { if (it.isFocused) inPart = Part.Hero; onHeroFocus(it.isFocused) }.tvPress(onKey = backKey(), onClick = {}))
                     } else {
-                        EmptyHint(app, status, s, heroFocus, parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel,
-                            Modifier.align(Alignment.TopStart).graphicsLayer { alpha = fade() },
-                            { f -> if (f) inPart = Part.Hero; onHeroFocus(f) }) { cat ->
-                            app.requestSettings.intValue = cat; app.requestSettingsRev.intValue++
-                        }
+                        EmptyHero(app, status, s, heroFocus, parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel,
+                            Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = fade() }) { f -> if (f) inPart = Part.Hero; onHeroFocus(f) }
                     }
                 } }
                 @Composable fun section(part: Part, title: String, note: String = "", content: @Composable () -> Unit) {
@@ -806,16 +810,16 @@ internal fun HomePage(
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
                     var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key } + "__all__") { i, mod ->
-                        if (i == list.size) SeeAllCard(s, mod, cardLook.wide && settings.homeExpand, onLibrary)
+                        if (i == list.size) SeeAllCard(s, mod, when { settings.homePosters == "wide" -> HOME_WIDE_H; cardLook.wide && settings.homeExpand -> POSTER_W * WIDE_POSTER * 1.5f; else -> POSTER_W * 1.5f }, onLibrary)
                         else {
                             val item = list[i]
-                            PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
+                            PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, flat = settings.homePosters == "wide",
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item },
                                 onOpen = { openCard(item) },
                                 onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, home = true)) })
                         }
                     }
-                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
+                    if ((cardLook.wide || settings.homePosters == "wide") && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 // ── your own rows
                 @Composable fun mine(part: Part, c: com.glasslauncher.tv.data.MyCollection) = section(part, c.name) {
@@ -824,24 +828,26 @@ internal fun HomePage(
                     var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key }) { i, mod ->
                         val item = list[i]
-                        PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
+                        PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, flat = settings.homePosters == "wide",
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
                             onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, from = c, home = true)) })
                     }
-                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
+                    if ((cardLook.wide || settings.homePosters == "wide") && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 // ── recommendations
                 @Composable fun recs(part: Part, title: String, list: List<HeroItem>, note: String = "") = section(part, title, note) {
+                    // (Kids mode leaves titles out: a place would be missing.)
+                    val ranked = part in CHARTS && !kids
                     rowLists[part] = title to list
                     val row = remember { RowOpen() }.takeIf { settings.cardKeepOpen }
                     var rowItem by remember { mutableStateOf<HeroItem?>(null) }
                     CardRow(s, req(part), above(part), below(part), list.map { it.key }) { i, mod ->
                         val item = list[i]
-                        PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, styled = settings.posterStyle,
+                        PosterCard(app.shelf.filled(item), s, settings.homeExpand, mod, trailerSec = cardTrailer, app = app, look = cardLook, row = row, place = if (ranked) chartPlace(i) else 0, flat = settings.homePosters == "wide",
                                 beside = { listOfNotNull(list.getOrNull(i - 1), list.getOrNull(i + 1)).map { app.shelf.filled(it) } }, onFocused = { selected = item; rowItem = item }, onOpen = { openCard(item) },
                             onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, home = true)) })
                     }
-                    if (cardLook.wide && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
+                    if ((cardLook.wide || settings.homePosters == "wide") && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
                 val appsRow: @Composable () -> Unit = {
                 if (anyApps) section(Part.Apps, "Apps") {
@@ -1415,11 +1421,13 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
     ) {
         val pic = a.item.background.ifBlank { a.item.poster }
         if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 420, 240) }, a.item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.2f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.12f to Color.Transparent, 0.58f to Color.Black.copy(alpha = 0.62f), 1f to Color.Black.copy(alpha = 0.92f))))
         if (a.out && now - e.released < 3 * 24 * 3600_000L) Text("NEW", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (3 * s).dp))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = (5 * s).dp, vertical = (4 * s).dp)) {
-            RawText(a.item.name, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            CardLogo(a.item, 84f, 20f, s, Alignment.BottomStart, Modifier.padding(bottom = (2 * s).dp)) {
+                RawText(a.item.name, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             val line = listOfNotNull("S${e.season} · E${e.episode}", episodeTitleShown(e.title), if (a.more > 0) "+${a.more} more" else null).joinToString(" · ")
             Text(line, color = Color.White.copy(alpha = 0.75f), fontSize = (6 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1486,9 +1494,9 @@ private fun sourceTag(source: String): Pair<String, Color>? = when (source) {
 }
 
 /**
- * Continue watching: the picture with its logo and progress (NEW EPISODE and +N when newer episodes are out), and
- * under it what it is: the title and how much is left, then the episode (S2 · E5 and its title), the channel with its
- * country, or the film's year and length.
+ * Continue watching: a wide poster over its picture, with the episode (or how long is left of a film) and the progress
+ * (NEW EPISODE and +N when newer episodes are out); under it the episode's title, or the film's year and length. A
+ * channel: its name, and its country.
  */
 @Composable
 private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, onFocused: () -> Unit, onOpen: () -> Unit, onHold: () -> Unit) {
@@ -1505,16 +1513,35 @@ private fun WatchCard(item: HeroItem, newer: Int, s: Float, modifier: Modifier, 
     }
 }
 
+/** How much is left of something [progress] in, in whole per cent: never 0. Pure. */
+internal fun percentLeft(progress: Float): Int = (100 - Math.round(progress.coerceIn(0f, 1f) * 100)).coerceIn(1, 100)
+
+/** On a Continue watching card: the episode, else how long is left of the film. Pure but for the words. */
+internal fun watchNote(item: HeroItem): String {
+    if (item.sub.isNotBlank() || item.progress < 0f) return item.sub
+    val (h, m) = com.glasslauncher.tv.data.MyList.hours(item.runtime) ?: return Lang.tr("${percentLeft(item.progress)}% left")
+    return com.glasslauncher.tv.live.LiveHome.left(((h * 60 + m) * 60_000L * (1f - item.progress.coerceIn(0f, 1f))).toLong().coerceAtLeast(60_000L))
+}
+
 /** What a Continue watching card is, under its picture. */
 @Composable
 private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     val live = LiveCards.isLive(item)
     val dim = Color.White.copy(alpha = 0.6f)
+    if (!live && !AppsWatching.isIt(item)) {
+        // (Its name, its episode and what's left are on the card.)
+        val line = item.episodeTitle.takeIf { item.sub.isNotBlank() }?.let { episodeTitleShown(it) } ?: listOf(item.year, item.runtime).filter { it.isNotBlank() }.joinToString("  ·  ")
+        Row {
+            RawText(line.ifBlank { " " }, color = Color.White.copy(alpha = if (focused) 1f else 0.85f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (item.sub.isNotBlank() && item.progress >= 0f) Text("${percentLeft(item.progress)}% left", color = dim, fontSize = (8 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = (6 * s).dp))
+        }
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         RawText(item.name, color = Color.White.copy(alpha = if (focused) 1f else 0.85f), fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (!live && item.progress >= 0f) {
-            val left = (100 - Math.round(item.progress.coerceIn(0f, 1f) * 100)).coerceIn(1, 100)
+            val left = percentLeft(item.progress)
             Spacer(Modifier.width((6 * s).dp))
             Text("$left% left", color = dim, fontSize = (7 * s).sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
@@ -1522,7 +1549,7 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
     Spacer(Modifier.height((2.5f * s).dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         val other = AppsWatching.isIt(item)
-        val series = !live && item.sub.isNotBlank() && (!other || com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) != null)
+        val series = other && com.glasslauncher.tv.data.HomeShelf.episodeOf(item.sub) != null
         if (series) {
             // The episode as a chip (S2 · E5), then its title.
             RawText(item.sub, color = Color.White, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -1534,9 +1561,8 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
                     modifier = Modifier.weight(1f, fill = false))
             }
         } else {
-            // Live TV: the channel (its number and name), then its country; a film: its year and length.
-            val line = if (live) item.sub else if (other) item.sub.ifBlank { item.source } else listOf(if (item.type.equals("movie", true)) "Movie" else "Series", item.year, item.runtime)
-                .filter { it.isNotBlank() }.joinToString("  ·  ")
+            // Live TV: the channel (its number and name), then its country; another app's video: what it says of it.
+            val line = if (live) item.sub else item.sub.ifBlank { item.source }
             Text(line, color = dim, fontSize = (7.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
             if (item.country.isNotEmpty()) { Spacer(Modifier.width((4 * s).dp)); CountryTag(item.country, s * 0.85f) }
@@ -1549,6 +1575,8 @@ private fun WatchInfo(item: HeroItem, s: Float, focused: Boolean) {
 private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
     val live = LiveCards.isLive(item)
+    val title = !live && !AppsWatching.isIt(item)
+    val art = rememberPoster(item, PosterShape.OVER_BARE, PosterArt.cornerOf(WATCH_W), on = title)
     Box(
         modifier.width((WATCH_W * s).dp).height((WATCH_W * 9 / 16 * s).dp)
             .cardFocus(s, focused, 6f, 1.05f)
@@ -1567,7 +1595,8 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
             val pic = still.ifBlank { item.background.ifBlank { item.poster } }
             if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 640, 360) }, item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+        if (title) PosterOver(art, item, WATCH_W, s)
+        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
         // Top left, one badge: LIVE with the channel's resolution in it (Live TV › Settings › Channels › Resolution badges),
         // or the app it came from. (LIVE at one corner and FHD at the other was two badges for one card.)
         val liveTag = live && item.type != LiveCards.TYPE_RECORDING && item.type != LiveCards.TYPE_RESUME
@@ -1583,27 +1612,26 @@ private fun WatchPicture(item: HeroItem, newer: Int, s: Float, focused: Boolean,
         }
         // A recording or a resumed show from Live TV (no LIVE badge): its resolution at the right, as on Live TV's own cards.
         if (live && !liveTag && item.badge.isNotEmpty()) ResBadge(item.badge, s, Modifier.align(Alignment.TopEnd).padding((6 * s).dp))
-        // The title: its logo, else its name.
-        // (Above the label at the bottom, when there's one: a long name ran under it.)
-        val under = if (newer > 0 || item.upNext) 17 else 12
-        if (!logoOnly) {
-            if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp).size(width = (82 * s).dp, height = (26 * s).dp))
-            // (Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.)
-            else if (!AppsWatching.isIt(item) || appleLook() && !focused) RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (under * s).dp, end = (8 * s).dp))
+        // Another app's video: its picture has its own words, and its long name runs under the card; here only while nothing is there.
+        if (live && !logoOnly || !live && !title && appleLook() && !focused) CardLogo(item, 82f, 26f, s, Alignment.BottomStart, Modifier.align(Alignment.BottomStart).padding(start = (8 * s).dp, bottom = (12 * s).dp, end = (8 * s).dp)) {
+            RawText(item.name, color = Color.White, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        // How many newer episodes are out, in the one label (it was "+2" at the top as well).
-        if (newer > 0) Text(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (4 * s).dp))
-        else if (item.upNext) Text("UP NEXT", color = Color.Black, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (5 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(Color.White).padding(horizontal = (4 * s).dp))
+        // What's next to watch in it; how many newer episodes are out, in the one label over it.
+        if (title) PosterNote(WATCH_W, s) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((2 * s).dp)) {
+                @Composable fun label(text: String, ink: Color, ground: Color) = Text(text, color = ink, fontSize = (6.5f * s).sp, fontWeight = FontWeight.Black, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape((2 * s).dp)).background(ground).padding(horizontal = (4 * s).dp))
+                if (newer > 0) label(if (newer == 1) "NEW EPISODE" else "$newer NEW EPISODES", Color.White, RED) else if (item.upNext) label("UP NEXT", Color.Black, Color.White)
+                val note = watchNote(item)
+                if (note.isNotBlank()) RawText(note, color = Color.White, fontSize = (10 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         if (item.progress >= 0f) {
-            val p = item.progress.coerceIn(0f, 1f)
-            val accent = RED
-            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
+            val red = RED
+            if (title) PartBar(item.progress, s * 0.8f, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = (9 * s).dp).padding(bottom = (3.5f * s).dp))
+            else Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((2.5f * s).dp)) {
                 drawRect(Color.White.copy(alpha = 0.25f))
-                drawRect(accent, size = Size(size.width * p, size.height))
+                drawRect(red, size = Size(size.width * item.progress.coerceIn(0f, 1f), size.height))
             }
         }
     }
@@ -1643,16 +1671,16 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     trailerSec: Int = 0, app: GlassApp? = null, look: CardLook = CardLook(), row: RowOpen? = null,
     /** The cards either side of it: their wide pictures load while it's open, so moving along the row opens the next at once. */
     beside: () -> List<HeroItem> = { emptyList() },
-    /** The poster style (Settings › Home): the poster painted as the streaming apps' (PosterArt). */
-    styled: Boolean = false) {
+    /** Its place in the chart its row is (0: it isn't one). */
+    place: Int = 0,
+    /** A wide poster: it stays as big when it opens. */
+    flat: Boolean = false) {
     val ctx = LocalContext.current
-    val service = app?.settings?.posterService ?: true
     val apple = appleMotion()
-    val corner = PosterArt.cornerOf(if (look.wide) POSTER_W * WIDE_POSTER else POSTER_W)
-    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(item, service, corner) else null, item.key, styled, service, corner) {
-        if (styled && app != null && value == null) value = PosterArt.get(app, item, service, corner)
-        if (!styled) value = null
-    }
+    // The wide look's posters are a quarter larger (Settings › Home › Open card: Wide).
+    val pw = if (flat) HOME_WIDE else if (look.wide) POSTER_W * WIDE_POSTER else POSTER_W
+    val full = look.wide || flat
+    val art = rememberPoster(item, if (flat) PosterShape.WIDE else PosterShape.TALL, PosterArt.cornerOf(pw))
     var focused by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(focused, expand) {
@@ -1683,11 +1711,9 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     val wide = if (together) open && picReady else open
     // At the card's own timings (HomeMotion), whatever the TV's animation speed, unless Follow the TV's is on.
     val follow = look.followTv
-    // The wide look's posters are a quarter larger (Settings › Home › Open card: Wide).
-    val pw = if (look.wide) POSTER_W * WIDE_POSTER else POSTER_W
-    val wDp by animateAtOwnSpeed((if (wide) pw * (if (look.wide) WIDE_OPEN_W else OPEN_W) else pw) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
+    val wDp by animateAtOwnSpeed((if (wide && !flat) pw * (if (look.wide) WIDE_OPEN_W else OPEN_W) else pw) * s, tween(if (still) 0 else if (together) 200 else 380, easing = ease), follow)
     val w = wDp.dp
-    val h = (pw * 1.5f * s).dp
+    val h = ((if (flat) HOME_WIDE_H else pw * 1.5f) * s).dp
     // Opened at the end of a row, it widens past the screen's edge: once it's done widening, the row moves along just
     // enough to show all of it (it moved for the poster it was when it took the focus).
     val inView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -1713,14 +1739,16 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen)
             .posterTilt(focused && !open)
-            .cardFocus(s, focused, 5f, if (open) (if (look.wide && !apple) 1.0f else APPLE_OPEN_LIFT) else 1.06f)
+            .cardFocus(s, focused, 5f, if (open) (if (full && !apple) 1.0f else APPLE_OPEN_LIFT) else 1.06f)
             .background(cardBg)
             // Wide and open: a white outline, as on the streaming apps (the trailer plays inside it); Apple TV's motion: none.
-            .then(if (look.wide && open && focused && !apple) Modifier.border((1.8f * s).dp, Color.White, RoundedCornerShape((5 * s).dp)) else Modifier)
+            .then(if (full && open && focused && !apple) Modifier.border((1.8f * s).dp, Color.White, RoundedCornerShape((5 * s).dp)) else Modifier)
             .watchedBar(item.key, s),
     ) {
         // Its wide picture loads (unseen) as soon as it's selected: the poster fades into it once it's there, never into an empty card.
         val shownOpen = open && picReady
+        // What stands on the open card's picture, made once it's selected for a while.
+        val over = rememberPoster(item, PosterShape.OVER, PosterArt.cornerOf(if (flat) pw else pw * WIDE_OPEN_W), on = full && open)
         val picA by animateAtOwnSpeed(if (shownOpen) 1f else 0f,
             if (together) tween(if (still) 0 else 180, easing = ease) else tween(if (still) 0 else 320, delayMillis = if (shownOpen && !still) 60 else 0), follow)
         val infoA by animateAtOwnSpeed(if (shownOpen) 1f else 0f,
@@ -1750,41 +1778,39 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
             }
         }
         val zoom = { if (zoomFrom.longValue == 0L) 1f else slowZoomOf(zoomFrom.longValue, zoomNow.longValue, CARD_ZOOM_PER_S) }
-        val picH = if (look.wide) h else (pw * OPEN_W * 9 / 16 * s).dp
+        val picH = if (full) h else (pw * OPEN_W * 9 / 16 * s).dp
         if (focused || picA > 0.01f) Box(Modifier.fillMaxWidth().height(picH).clipToBounds().graphicsLayer { alpha = picA }
             .onSizeChanged { cardPx[0] = it.width; cardPx[1] = it.height }) {
             val pic = item.background.ifBlank { item.poster }
             trailerIds?.let { ids ->
                 CardTrailer(ids, Modifier.fillMaxSize(), followTv = look.followTv, insetPx = kotlin.math.ceil(1.8f * s * LocalDensity.current.density).toInt(),
-                    fadeColor = if (look.wide) 0 else cardBg.toArgb(), muted = !(look.wide && look.sound), full = look.wide,
+                    fadeColor = if (full) 0 else cardBg.toArgb(), muted = !(full && look.sound), full = full,
                     onPlaying = { trailerPlaying = true }, onEnded = { trailerIds = null; trailerPlaying = false })
             }
             val trailerShown by animateFloatAsState(if (trailerPlaying) 1f else 0f, tween(500), label = "cardTrailer")
             AsyncImage(remember(pic) { req(ctx, pic, 480, 270) }, null, contentScale = ContentScale.Crop, onSuccess = { if (com.glasslauncher.tv.data.Glog.timing && !picReady) com.glasslauncher.tv.data.Glog.i("Card ${item.name}: picture ready"); picReady = true }, onError = { picReady = true },
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - trailerShown; val z = zoom(); scaleX = z; scaleY = z
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(CARD_ZOOM_X, CARD_ZOOM_Y) })
-            // Wide: a light shade under its logo (the picture is the whole card); else the picture fades into the details below.
-            Box(Modifier.fillMaxSize().background(if (look.wide) Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))
-                else Brush.verticalGradient(0.5f to Color.Transparent, 1f to cardBg)))
-            val logoPad = if (look.wide) 10f else 6f
-            if (item.logo.isNotBlank()) AsyncImage(remember(item.logo) { req(ctx, item.logo, 300, 100) }, item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (logoPad * s).dp, bottom = ((logoPad - 3) * s).dp)
-                    .size(width = ((if (look.wide) 120 else 80) * s).dp, height = ((if (look.wide) 34 else 22) * s).dp).graphicsLayer { alpha = 1f - trailerShown * 0.6f })
-            else RawText(item.name, color = Color.White, fontSize = ((if (look.wide) 13 else 9) * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = (logoPad * s).dp, bottom = ((logoPad - 3) * s).dp))
+            // Wide: what a wide poster has on it (the picture is the whole card); else the picture fades into the details below.
+            if (full) PosterOver(over, item, if (flat) pw else pw * WIDE_OPEN_W, s, Modifier.graphicsLayer { alpha = 1f - trailerShown * 0.6f })
+            else {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to cardBg)))
+                CardLogo(item, 80f, 22f, s, Alignment.BottomStart, Modifier.align(Alignment.BottomStart).padding(start = (6 * s).dp, bottom = (3 * s).dp)) {
+                    RawText(item.name, color = Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
-        val styledArt = art
         if (posterA > 0.01f) {
-            if (styledArt != null) androidx.compose.foundation.Image(styledArt, item.name, contentScale = ContentScale.Crop,
+            val own = if (flat) item.background.ifBlank { item.poster } else item.poster
+            if (art != null) androidx.compose.foundation.Image(art, item.name, contentScale = ContentScale.Crop,
                 modifier = Modifier.width((pw * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
-            else if (item.poster.isNotBlank()) AsyncImage(remember(item.poster) { req(ctx, item.poster, 300, 450) }, item.name, contentScale = ContentScale.Crop,
+            else if (own.isNotBlank()) AsyncImage(remember(own) { if (flat) req(ctx, own, 480, 270) else req(ctx, own, 300, 450) }, item.name, contentScale = ContentScale.Crop,
                 modifier = Modifier.width((pw * s).dp).fillMaxHeight().graphicsLayer { alpha = posterA })
             else RawText(item.name, color = Color.White.copy(alpha = 0.7f * posterA), fontSize = (8 * s).sp, modifier = Modifier.align(Alignment.CenterStart).width((pw * s).dp).padding((8 * s).dp))
         }
-        if (styledArt == null && item.rating.isNotBlank() && !open && posterA > 0.5f) Box(Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((2 * s).dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (2 * s).dp, vertical = (1 * s).dp)) {
-            ImdbBadge(item.rating, s, small = true)
-        }
-        if (infoA > 0.01f && !look.wide) Column(Modifier.fillMaxSize().graphicsLayer { alpha = infoA; translationY = (1f - infoA) * (if (together) 12 else 6) * s * density }) {
+        // (Open and wide, as big beside the badge as on any wide poster.)
+        PosterRank(place, pw, flat, s) { if (full && !flat) 1f + (WIDE_OPEN_W * 0.13f / 0.21f - 1f) * picA else 1f }
+        if (infoA > 0.01f && !full) Column(Modifier.fillMaxSize().graphicsLayer { alpha = infoA; translationY = (1f - infoA) * (if (together) 12 else 6) * s * density }) {
             Spacer(Modifier.height((pw * OPEN_W * 9 / 16 * s).dp))
             Column(Modifier.padding(horizontal = (6 * s).dp, vertical = (4 * s).dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1853,10 +1879,10 @@ private fun WideDetails(item: HeroItem?, shown: Boolean, s: Float) {
 
 /** The end of a library row: the whole list, in the Library. */
 @Composable
-private fun SeeAllCard(s: Float, modifier: Modifier, wide: Boolean = false, onOpen: () -> Unit) {
+private fun SeeAllCard(s: Float, modifier: Modifier, high: Float, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        modifier.width((POSTER_W * 0.8f * s).dp).height((POSTER_W * (if (wide) WIDE_POSTER else 1f) * 1.5f * s).dp)
+        modifier.width((POSTER_W * 0.8f * s).dp).height((high * s).dp)
             .onFocusChanged { focused = it.isFocused }
             .tvPress(onKey = backKey(), onClick = onOpen)
             .cardFocus(s, focused, 5f)
@@ -2091,6 +2117,8 @@ object RowHere {
     /** The selected row's name and titles (rows of titles only), for See all. */
     @Volatile var title = ""
     @Volatile var items: List<HeroItem> = emptyList()
+    /** It's a chart: its titles have their places. */
+    @Volatile var ranked = false
     /** The row page asked for (See all), drawn over Home. */
     val open = androidx.compose.runtime.mutableStateOf<RowPageAsk?>(null)
     /** Where the selection goes back to on Home (the row it was in, on the card it was on), e.g. after the Up next card. */

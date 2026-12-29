@@ -24,6 +24,7 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 
 - **Sport page** (in the top bar): the game that matters fills the screen in its teams' colours, the day's games in a row below, and a schedule of today and tomorrow by sport. Two days of the guide, live broadcasts only.
 - **Match pictures**: wherever a listing is a game, its teams' colours split on a slant with each crest on its half, the league at the top left, and LIVE with the score, the result or when it starts. No result on a replay or a catch-up.
+- **Posters** with the title's own lettering, the logo of the service it streams on, its age rating, genre and score, upright or wide (Settings › Home › Posters and cards › *Posters on Home*). Trending and popular rows carry their numbers.
 - **Wide cards** on Home (Settings › Home › Posters and cards › Open card): rest on a poster and it opens into a wide picture with the title's logo, its details under the row, and its trailer with sound.
 
 ## Phone remote
@@ -90,7 +91,8 @@ What changed in each release: [CHANGELOG.md](../CHANGELOG.md).
 ## Backup and restore
 
 - **Back up settings** and **Restore a backup** (Settings › Accounts and system › Back up and restore, and the phone page): everything, sign-ins included, in one file locked with a code you choose. It goes to the TV's Downloads and to your phone; restoring brings it all back and restarts Glassio. Settings marks a backup "Due" when there's none or it's over a month old.
-- A setup checklist on a fresh install (restore a backup, catalogs, Nuvio, TV access, the Home button, Live TV).
+- A **landing page** as Glassio starts (Settings › Look › More look settings › *Landing page*): it checks the Home button, TV access, Nuvio and Stremio, films and series, Live TV and updates, then opens Home by itself. It stops only when something that worked before needs you, with the button that puts it right. On a fresh install it is the setup: five steps, or a backup restored.
+- **What's new** after an update (Settings › Look › More look settings): one feature at a time with the button that opens it, then every change, older versions included.
 
 ## My List and themes
 

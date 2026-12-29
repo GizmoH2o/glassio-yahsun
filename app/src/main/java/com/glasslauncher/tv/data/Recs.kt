@@ -22,6 +22,16 @@ import java.util.Locale
  */
 private val COLLECTIONS = listOf("Pixar" to 3, "Studio Ghibli" to 10342, "Marvel Studios" to 420)     // TMDB's companies
 
+/** The streaming services' numbers among TMDB's channels (where their logos are), by the names [Tmdb] gives them. */
+internal val NETWORKS = mapOf("Netflix" to 213, "HBO" to 49, "Max" to 3186, "Prime Video" to 1024, "Disney" to 2739, "Apple TV" to 2552, "Hulu" to 453, "Peacock" to 3353, "Paramount" to 4330, "Crunchyroll" to 1112)
+
+/** The best logo in TMDB's list of a channel's: a picture (not a drawing), the one liked most, else the widest. Pure. */
+internal fun serviceLogoOf(o: JSONObject): String {
+    val a = o.optJSONArray("logos") ?: return ""
+    return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("file_path").endsWith(".png", true) }
+        .maxWithOrNull(compareBy<JSONObject> { it.optDouble("vote_average", 0.0) }.thenBy { it.optInt("width") })?.let { "https://image.tmdb.org/t/p/w500" + it.optString("file_path") }.orEmpty()
+}
+
 class Recs(private val settings: Settings, private val http: Http) {
     data class Rows(val trending: List<HeroItem> = emptyList(), val films: List<HeroItem> = emptyList(), val series: List<HeroItem> = emptyList())
 
@@ -262,6 +272,21 @@ class Recs(private val settings: Settings, private val http: Http) {
             val found = http.json("https://api.themoviedb.org/3/find/${item.id}?external_source=imdb_id", month, token)
                 .optJSONArray(if (movie) "movie_results" else "tv_results")?.optJSONObject(0) ?: return ""
             Tmdb(http).providerOf(if (movie) "movie" else "tv", found.optInt("id"), token)
+        }.getOrDefault("")
+    }
+
+    /**
+     * Blocking: the logo of the service [name] ("HBO") as TMDB has it, light lettering on nothing; without a name, a
+     * series' own channel's. "" for none or no token.
+     */
+    fun serviceLogo(item: HeroItem, name: String): String {
+        if (token.isBlank()) return ""
+        return runCatching {
+            val id = NETWORKS[name] ?: if (name.isNotBlank() || item.type.equals("movie", true) || !item.id.matches(Regex("tt\\d{6,10}"))) return "" else {
+                val found = http.json("https://api.themoviedb.org/3/find/${item.id}?external_source=imdb_id", month, token).optJSONArray("tv_results")?.optJSONObject(0) ?: return ""
+                http.json("https://api.themoviedb.org/3/tv/${found.optInt("id")}?append_to_response=videos,content_ratings", 7 * day, token).optJSONArray("networks")?.optJSONObject(0)?.optInt("id") ?: return ""
+            }
+            serviceLogoOf(http.json("https://api.themoviedb.org/3/network/$id/images", month, token))
         }.getOrDefault("")
     }
 

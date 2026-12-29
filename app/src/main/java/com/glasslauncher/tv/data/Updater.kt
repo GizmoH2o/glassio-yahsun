@@ -45,6 +45,8 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
     fun start() {
         scope.launch(Dispatchers.IO) {
             delay(8_000)
+            // (The landing page has just asked.)
+            if (lastCheck.value > 0) delay(12 * 3600_000L)
             while (true) { check(); delay(12 * 3600_000L) }
         }
     }

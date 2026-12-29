@@ -24,12 +24,9 @@ Show in dock	Mostra nel dock
 Hide	Nascondi
 Restore a backup	Ripristina un backup
 Had Glassio before? Everything back in one go	Avevi già Glassio? Torna tutto in una volta
-Add catalogs	Aggiungi cataloghi
-Nuvio or Stremio add-ons fill the carousel	I componenti Nuvio o Stremio riempiono il carosello
 Sign in to Nuvio or Stremio	Accedi a Nuvio o Stremio
 Continue Watching and your library	Continua a guardare e la tua libreria
 Allow TV access (ADB)	Consenti l'accesso TV (ADB)
-Silent updates, the screensaver, Nuvio Legacy	Aggiornamenti silenziosi, salvaschermo, Nuvio Legacy
 Turn on the Home button	Attiva il tasto Home
 Home opens Glassio	Il tasto Home apre Glassio
 Sign in to Live TV	Accedi alla TV in diretta
@@ -315,7 +312,6 @@ Save to the Stremio library too	Salva anche nella libreria Stremio
 The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it	Il pulsante + salva il titolo sul tuo account Stremio. La TV tiene solo quelli che nessun account ha
 Save to the Trakt watchlist too	Salva anche nella lista Trakt
 The + button also adds the title on Trakt	Il pulsante + aggiunge il titolo anche su Trakt
-Titles under posters	Titoli sotto le locandine
 In the Library	Nella Libreria
 In the Library: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	Nella Libreria: OK apre il titolo come il carosello. Tieni premuto OK (o Menu) per rimuoverlo.
 Catalogs	Cataloghi
@@ -514,20 +510,11 @@ Space	Spazio
 Delete	Cancella
 Titles	Titoli
 Live TV	TV in diretta
-Welcome to Glassio	Benvenuto su Glassio
-Your films, series, live TV and apps, together on one home screen.	I tuoi film, serie, TV in diretta e app, insieme in un'unica schermata Home.
-Bring in what you watch	Porta qui ciò che guardi
-Sign in to fill Home with your library and Continue Watching. No account? Home shows what's trending, and you can still save titles.	Accedi per riempire la Home con la tua libreria e Continua a guardare. Nessun account? La Home mostra ciò che è di tendenza, e puoi comunque salvare i titoli.
-Make it your TV's home	Rendila la Home della tua TV
-So the Home button comes here, and Glassio can start with the TV. You can do this later.	Così il tasto Home porta qui e Glassio può avviarsi con la TV. Puoi farlo più tardi.
 You're all set	Tutto pronto
-Everything you've seen here is in Settings, whenever you want it.	Tutto ciò che hai visto qui è in Impostazioni, quando vuoi.
-Get started	Inizia
 Scan a code with your phone	Scansiona un codice con il telefono
 Continue	Continua
 Skip	Salta
 Allow TV access	Consenti l'accesso TV
-For the screensaver, silent updates and more	Per il salvaschermo, gli aggiornamenti silenziosi e altro
 Go to Home	Vai alla Home
 Save	Salva
 Close	Chiudi
@@ -619,7 +606,6 @@ Results for “%s”	Risultati per “%s”
 Season %d	Stagione %d
 Episode %d	Episodio %d
 Nothing found for “%s” yet.	Ancora nessun risultato per “%s”.
-What's new in %s	Novità di %s
 Sleep timer · the TV sleeps in %d min	Timer · la TV si spegne tra %d min
 %d min	%d min
 The TV goes to sleep in %d minutes	La TV si spegne tra %d minuti
@@ -1123,7 +1109,6 @@ OK to install	OK per installare
 Settings for this page	Impostazioni di questa pagina
 Welcome back,	Bentornato,
 Switch profile	Cambia profilo
-Opening	Apertura
 Your titles first	Prima i tuoi titoli
 What you're watching and what's in your library, before what's trending	Quello che stai guardando e quello che hai in libreria, prima delle tendenze
 Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)	Tutte le schermate di Glassio e della TV in diretta (a meno che non abbia la sua nelle sue impostazioni)
@@ -1162,8 +1147,6 @@ Bounce at a row's end	Rimbalzo a fine riga
 The card nudges and springs back when there's nothing further, as on Apple TV	La scheda si sposta e torna indietro quando non c'è altro, come su Apple TV
 Poster tilt	Inclinazione dei poster
 The selected poster leans toward where you came from and settles, as on Apple TV	Il poster selezionato si inclina verso la direzione da cui arrivi e si assesta, come su Apple TV
-Show the welcome tour	Mostra il tour di benvenuto
-The first-run tour again: signing in, making Glassio the TV's home	Il tour del primo avvio: accesso, Glassio come home della TV
 Recent searches	Ricerche recenti
 Clear recent searches	Cancella ricerche recenti
 People	Persone
@@ -1197,7 +1180,6 @@ Finished	Finito
 Remove from Watch history	Rimuovi dalla cronologia
 It's past bedtime. A parent can switch profile to watch	È ora di dormire. Un genitore può cambiare profilo
 Did you mean	Forse cercavi
-What's new as a pop-up	Novità in una finestra
 WHAT'S NEW	NOVITÀ
 OK to see what's new	OK per vedere le novità
 See all in this row	Vedi tutta la riga
@@ -1259,10 +1241,6 @@ Your favourites	I tuoi preferiti
 Cartoons	Cartoni animati
 Family films	Film per famiglie
 Your apps	Le tue app
-Poster style	Stile locandina
-Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year	Le locandine della tua libreria in Home e nella mia lista come quelle delle app di streaming: l'immagine senza scritte, il logo del titolo, la classificazione e genere · voto · anno
-Where it streams on posters	Dove guardarlo, sulle locandine
-With the poster style: the service it's on, at the top left (none: left empty)	Con lo stile locandina: il servizio dove si trova, in alto a sinistra (nessuno: vuoto)
 %d NEW EPISODES	%d NUOVI EPISODI
 Not following	Non segui più
 Catch-up	Catch-up
@@ -1542,7 +1520,6 @@ Folder for <package>.png files: %s	Cartella per i file <package>.png: %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Dà lo stile a tutta l'app, TV in diretta compresa: vetro, nero o Nero su bianco (un aspetto chiaro)
 Page look	Stile delle pagine
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Ogni pagina: Home, La mia lista, TV in diretta, Sport, Cerca, pagine dei titoli e Impostazioni. Apple TV: schede e righe si sollevano con un'ombra morbida, senza contorni né righe di aiuto; filtri in una barra; Impostazioni spiega in basso la riga selezionata. Classico: come prima
-In My List: under every poster, not only the selected one	In La mia lista: sotto ogni locandina, non solo quella selezionata
 The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Anche i componenti del tuo account Nuvio (%s). Quelli già presenti non vengono aggiunti due volte
 The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Anche i componenti del tuo account Stremio (%s). Quelli già presenti non vengono aggiunti due volte
 https://…/manifest.json or stremio://…	https://…/manifest.json o stremio://…
@@ -1864,7 +1841,6 @@ Light from	Chiaro dalle
 Dark from	Scuro dalle
 Live TV follows the theme	TV in diretta segue il tema
 Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	TV in diretta con lo stile Glassio a ogni ora: l'aspetto del tema (vetro, nero o chiaro), selezione bianca, angoli tondi, stesso carattere. Disattivo: lo stile che aveva
-Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Il nome di Glassio per un attimo all'avvio, poi il bentornato quando c'è più di un profilo
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Il microfono del telecomando apre la ricerca e ascolta, da ogni punto di Glassio e da TV in diretta («watch» e un canale lo sintonizza ancora)
 Dialog style	Stile delle finestre
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Finestre, caselle di testo e avvisi, qui e in TV in diretta. Moderno: lastre di vetro e la tastiera di Glassio. Classico: come prima
@@ -2271,7 +2247,6 @@ Earlier	Prima
 Nothing yet today. Matches and shows starting, goals, new episodes and anything that needs you show here.	Ancora niente oggi. Qui compaiono partite e programmi che iniziano, gol, nuovi episodi e ciò che richiede la tua attenzione.
 Reminder	Promemoria
 The round buttons at the top right say what they are (Alerts, Control Center) while selected	I pulsanti rotondi in alto a destra dicono cosa sono (Avvisi, Centro di Controllo) quando sono selezionati
-After an update. Off: a line on the Alerts page for a week, the bell showing a dot	Dopo un aggiornamento. Disattivato: una riga nella pagina Avvisi per una settimana, con un punto sulla campana
 New episodes of my series	Nuovi episodi delle mie serie
 A card the day one comes out, for the series in your library	Una scheda il giorno in cui esce, per le serie della tua libreria
 Recordings and subscription	Registrazioni e abbonamento
@@ -2309,3 +2284,107 @@ A red dot on Sport while a team you follow plays	Un punto rosso su Sport mentre 
 Last channel	Ultimo canale
 Added last	Aggiunto per ultimo
 No Sport tab	Nessuna scheda Sport
+Posters on Home	Locandine nella Home
+Upright, or wide with the title's own picture	Verticali, oppure larghe con l'immagine del titolo
+Vertical	Verticale
+Horizontal	Orizzontale
+Numbers on charts	Numeri nelle classifiche
+Trending and popular titles have their place on the poster	I titoli di tendenza e popolari hanno la posizione sulla locandina
+Service logos on posters	Loghi dei servizi sulle locandine
+The logo of the service it streams on, above the title's (needs a TMDB token)	Il logo del servizio che lo trasmette, sopra quello del titolo (serve un token TMDB)
+Landing page	Pagina di apertura
+As Glassio starts: checks that everything works, then Home opens by itself. Off: straight to Home	All'avvio di Glassio: controlla che tutto funzioni, poi la Home si apre da sola. Disattivato: subito la Home
+What's new after an update	Novità dopo un aggiornamento
+Its own page, once. Off: a line on the Alerts page for a week, the bell showing a dot	Una pagina dedicata, una volta. Disattivato: una riga nella pagina Avvisi per una settimana, con un punto sulla campanella
+What's new	Novità
+What this version brought, and every version before it	Cosa ha portato questa versione, e tutte le precedenti
+Set up Glassio again	Configura di nuovo Glassio
+The five steps of the first run, each with where it stands	I cinque passi del primo avvio, ciascuno con il suo stato
+Home button	Tasto Home
+TV access	Accesso alla TV
+Make Home open Glassio	Fai aprire Glassio al tasto Home
+For silent updates and the screensaver	Per gli aggiornamenti silenziosi e il salvaschermo
+Your library and Continue watching	La tua libreria e Continua a guardare
+What fills Home	Ciò che riempie la Home
+Opens Glassio	Apre Glassio
+Doesn't open Glassio	Non apre Glassio
+Allowed	Consentito
+Not allowed	Non consentito
+Not signed in	Accesso non effettuato
+No catalogs yet	Ancora nessun catalogo
+Not answering yet	Nessuna risposta per ora
+Showing what this TV kept	Mostra ciò che questa TV ha conservato
+1 catalog ready	1 catalogo pronto
+%d catalogs ready	%d cataloghi pronti
+Channels ready	Canali pronti
+Your provider says the subscription ended	Il fornitore dice che l'abbonamento è scaduto
+Waiting for the internet	In attesa di internet
+Checking	Controllo in corso
+Up to date	Aggiornato
+Version %s is ready to install	La versione %s è pronta da installare
+Version %s	Versione %s
+Getting ready	Preparazione
+Ready	Pronto
+Home opens by itself.	La Home si apre da sola.
+The Home button needs you	Il tasto Home ha bisogno di te
+TV access needs you	L'accesso alla TV ha bisogno di te
+Your library needs you	La tua libreria ha bisogno di te
+Your catalogs need you	I tuoi cataloghi hanno bisogno di te
+Live TV needs you	La TV in diretta ha bisogno di te
+%d things need you	%d cose hanno bisogno di te
+Everything else is ready. Home opens in %d seconds unless you choose.	Il resto è pronto. La Home si apre tra %d secondi se non scegli.
+Everything else is ready. Home opens in 1 second unless you choose.	Il resto è pronto. La Home si apre tra 1 secondo se non scegli.
+Sign in	Accedi
+Choose catalogs	Scegli i cataloghi
+Set up in five steps	Pronto in cinque passi
+%d of %d done	%d di %d fatti
+Do them in any order, or later in Settings. Had Glassio before? A backup does all five.	In qualsiasi ordine, o più tardi nelle Impostazioni. Avevi già Glassio? Un backup li fa tutti e cinque.
+Everything here is in Settings too, whenever you want it.	Tutto questo è anche nelle Impostazioni, quando vuoi.
+Start	Inizia
+Next step	Prossimo passo
+Try again	Riprova
+Wi-Fi	Wi-Fi
+Your apps and inputs still work. Glassio carries on by itself when the internet is back.	App e ingressi funzionano ancora. Glassio riprende da solo quando torna internet.
+Fill Home with films and series	Riempi la Home di film e serie
+Your catalogs bring the big picture and the rows under it.	I tuoi cataloghi portano l'immagine grande e le file sotto.
+Your apps and inputs still work. This page fills by itself when they answer.	App e ingressi funzionano ancora. Questa pagina si riempie da sola quando rispondono.
+New in %s	Novità della %s
+Everything in %s	Tutto nella %s
+On this TV	Su questa TV
+All changes	Tutte le modifiche
+and 1 fix	e 1 correzione
+and %d fixes	e %d correzioni
+Posters that say more	Locandine che dicono di più
+Posters	Locandine
+The film's own lettering, where it streams, its age rating and score. Charts carry their numbers.	La scritta del film, dove si vede, l'età consigliata e il voto. Le classifiche hanno i numeri.
+Choose your posters	Scegli le locandine
+Ready before you are	Pronto prima di te
+Glassio checks that everything works as it starts, and tells you only when something needs you.	Glassio controlla all'avvio che tutto funzioni, e ti avvisa solo se qualcosa ha bisogno di te.
+See the setting	Vedi l'impostazione
+One bar for every page	Una barra per ogni pagina
+Tabs	Schede
+Rest on a tab to see what you would carry on with there. Down, then OK, plays it.	Resta su una scheda per vedere cosa riprenderesti lì. Giù, poi OK, lo avvia.
+Try the tabs	Prova le schede
+Your phone knows what's on	Il telefono sa cosa c'è in onda
+The film's timeline, the channel's buttons, a keyboard when the TV asks for words.	La barra del film, i tasti del canale, una tastiera quando la TV chiede del testo.
+Alerts that stay out of the way	Avvisi che non disturbano
+One small card over anything. What you missed waits behind the bell.	Una piccola scheda sopra tutto. Ciò che hai perso aspetta dietro la campanella.
+Choose your alerts	Scegli gli avvisi
+The match on one line	La partita su una linea
+Moments	Momenti
+Every goal and red card from kick-off. Play all moments goes through them in turn.	Ogni gol e cartellino rosso dal calcio d'inizio. Riproduci tutti i momenti li mostra in fila.
+Open Sport	Apri Sport
+Faster channel changes	Cambi di canale più veloci
+Fast channels	Canali veloci
+Buffer has a Small size now, for going through the channels quickly.	Il buffer ha ora una misura Piccola, per scorrere i canali in fretta.
+Choose a size	Scegli una misura
+My List wears its own logos	La mia lista ha i suoi loghi
+Series cards carry the show's own lettering in place of plain text.	Le schede delle serie hanno la scritta della serie al posto del testo.
+Open My List	Apri La mia lista
+%d min left	mancano %d min
+Evening news	Notizie della sera
+Home opens it	Home lo apre
+Channels open fastest	I canali si aprono più in fretta
+Right for most	Va bene per quasi tutti
+For slow internet	Per internet lento
+From your library	Dalla tua libreria

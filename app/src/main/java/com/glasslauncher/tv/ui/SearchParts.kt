@@ -283,35 +283,6 @@ internal fun MoodTile(label: String, picture: String, s: Float, modifier: Modifi
     }
 }
 
-/**
- * A wide card with its words under it. [place]: its place in the chart, a big number before them, as in the Apple TV
- * app's Top charts (0: none).
- */
-@Composable
-internal fun WideCard(picture: String, place: Int, title: String, sub: String, s: Float, modifier: Modifier, key: String = "",
-                      onFocused: () -> Unit = {}, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val th = LocalTheme.current
-    Column(Modifier.width((200 * s).dp).scrollInside()) {
-        Box(
-            modifier.fillMaxWidth().height((112.5f * s).dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .tvPress(onLong = onLong, onKey = backKey(), onClick = onClick).cardFocus(s, focused, apple = appleLook()).background(if (th.light) th.surfaceHi else Color(0xFF24282E))
-                .watchedBar(key, s),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (picture.isNotBlank()) Art(picture, 500, 281)
-            else RawText(title, color = th.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.padding((10 * s).dp))
-        }
-        Row(Modifier.padding(top = (9 * s).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
-            if (place > 0) RawText("$place", color = th.ink, fontSize = (36 * s).sp, lineHeight = (36 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Column(Modifier.weight(1f)) {
-                RawText(title, color = th.ink, fontSize = (14.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(sub.ifBlank { " " }, color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
 /** Something found, as one line: what [SearchRow] shows and does. */
 @Stable
 internal class Found(

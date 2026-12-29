@@ -152,8 +152,6 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     val interaction = mutableLongStateOf(0L)
     /** Set by `am start ... --ez open_folder true`: opens the Apps folder (testing without the remote). */
     val requestFolder = androidx.compose.runtime.mutableStateOf(false)
-    /** Set by `am start ... --ez show_setup true`: the first-run steps instead of the carousel (checking them). */
-    val showSetup = androidx.compose.runtime.mutableStateOf(false)
     /** A remote button set to the Apps folder, pressed on the home screen: opens it, or closes it when open. */
     val folderToggle = androidx.compose.runtime.mutableIntStateOf(0)
     /** Set by `am start ... --ei open_settings <tab>`: opens Settings on that tab. */
@@ -178,8 +176,6 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
     @Volatile var frontHome = 0
     /** Bumped with every request, so asking for the same tab twice (or while the screen was asleep) still works. */
     val requestSettingsRev = androidx.compose.runtime.mutableIntStateOf(0)
-    /** Bumped to show the first-run setup again (System → Run setup again). */
-    val requestSetup = androidx.compose.runtime.mutableIntStateOf(0)
     fun touch() {
         val n = System.currentTimeMillis()
         if (n - interaction.longValue > 400) interaction.longValue = n

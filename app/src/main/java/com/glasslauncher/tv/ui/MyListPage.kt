@@ -358,13 +358,13 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                         val order = listOfNotNull(filmRow.takeIf { films.isNotEmpty() }, seriesRow.takeIf { series.isNotEmpty() }, becauseRow.takeIf { because != null })
                         fun up(r: ListEntry) = order.getOrNull(order.indexOf(r) - 1)?.req ?: barReq
                         fun down(r: ListEntry) = order.getOrNull(order.indexOf(r) + 1)?.req ?: FocusRequester.Cancel
-                        ShelfColumn(s, under, inBar || lastRow === order.firstOrNull()) { tail ->
+                        ShelfColumn(s, under, inBar || lastRow === order.firstOrNull()) {
                             if (status.isNotBlank()) StatusLine(status, s)
                             if (films.isNotEmpty()) {
                                 ShelfHeading("Films", s, true)
                                 val some = films.take(SHELF); val last = if (films.size > SHELF) some.size else some.lastIndex
-                                PosterShelf(some, filmRow, last, s, st.libraryTitles, up(filmRow), down(filmRow), { i, h -> tail(true); spot(filmRow, i, h) }, onHold, open) { m ->
-                                    if (films.size > SHELF) SeeAllCard(films.size, false, s, m, { tail(true); spot(filmRow, last, null) }) { tab = "films"; listTab = "films"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) } }
+                                PosterShelf(some, filmRow, last, s, up(filmRow), down(filmRow), { i, h -> spot(filmRow, i, h) }, onHold, open) { m ->
+                                    if (films.size > SHELF) SeeAllCard(films.size, false, s, m, { spot(filmRow, last, null) }) { tab = "films"; listTab = "films"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) } }
                                 }
                             }
                             if (series.isNotEmpty()) {
@@ -374,10 +374,10 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                                     horizontalArrangement = Arrangement.spacedBy((ListSize.GAP * s).dp), radius = ListSize.R_WIDE) {
                                     itemsIndexed(some, key = { _, h -> h.key }) { i, h ->
                                         WideTitle(h, h.name, false, partOf(app, h.key), s, seriesRow.of(i, last).nav(up = up(seriesRow), down = down(seriesRow), left = edge(i == 0), right = edge(i == last)),
-                                            { tail(false); spot(seriesRow, i, h) }, onHold?.let { { it(h) } }) { open(h) }
+                                            { spot(seriesRow, i, h) }, onHold?.let { { it(h) } }) { open(h) }
                                     }
                                     if (series.size > SHELF) item(key = "all") {
-                                        SeeAllCard(series.size, true, s, seriesRow.of(last, last).nav(up = up(seriesRow), down = down(seriesRow), right = FocusRequester.Cancel), { tail(false); spot(seriesRow, last, null) }) {
+                                        SeeAllCard(series.size, true, s, seriesRow.of(last, last).nav(up = up(seriesRow), down = down(seriesRow), right = FocusRequester.Cancel), { spot(seriesRow, last, null) }) {
                                             tab = "series"; listTab = "series"; lastRow = null; lastKey = null; scope.launch { delay(60); focusFirst(barReq) }
                                         }
                                     }
@@ -385,12 +385,12 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                             }
                             because?.let { (seen, list) ->
                                 ShelfHeading(Lang.tr("Because you watched") + " " + seen.name, s, false)
-                                PosterShelf(list, becauseRow, list.lastIndex, s, st.libraryTitles, up(becauseRow), down(becauseRow), { i, h -> tail(true); spot(becauseRow, i, h) }, hold, onTitle) {}
+                                PosterShelf(list, becauseRow, list.lastIndex, s, up(becauseRow), down(becauseRow), { i, h -> spot(becauseRow, i, h) }, hold, onTitle) {}
                             }
                         }
                     }
                     else -> androidx.compose.runtime.key(on, asked) {
-                        PosterGrid(grid, gridAt, status, s, under, st.libraryTitles, barReq, { i, h -> spot(gridAt, i, h) }, onHold, open)
+                        PosterGrid(grid, gridAt, status, s, under, barReq, { i, h -> spot(gridAt, i, h) }, onHold, open)
                     }
                 }
             }
@@ -532,12 +532,12 @@ private fun StatusLine(text: String, s: Float, modifier: Modifier = Modifier.pad
     Text(text, color = LocalTheme.current.ink.copy(alpha = 0.7f), fontSize = (12 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 
 @Composable
-private fun PosterShelf(list: List<HeroItem>, row: ListEntry, last: Int, s: Float, titles: Boolean, up: FocusRequester, down: FocusRequester, onFocused: (Int, HeroItem) -> Unit, onHold: ((HeroItem) -> Unit)?,
+private fun PosterShelf(list: List<HeroItem>, row: ListEntry, last: Int, s: Float, up: FocusRequester, down: FocusRequester, onFocused: (Int, HeroItem) -> Unit, onHold: ((HeroItem) -> Unit)?,
                         onOpen: (HeroItem) -> Unit, end: @Composable (Modifier) -> Unit) {
-    PrimeRow(state = row.state, contentPadding = PaddingValues(start = (ListSize.EDGE * s).dp, end = (ListSize.EDGE * s).dp, top = (ListSize.LIFT * s).dp, bottom = (19 * s).dp),
+    PrimeRow(state = row.state, contentPadding = PaddingValues(start = (ListSize.EDGE * s).dp, end = (ListSize.EDGE * s).dp, top = (ListSize.LIFT * s).dp, bottom = (ListSize.LIFT * s).dp),
         horizontalArrangement = Arrangement.spacedBy((ListSize.GAP * s).dp), radius = ListSize.R_POSTER) {
         itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
-            ListPoster(h, s, titles, row.of(i, last).nav(up = up, down = down, left = edge(i == 0), right = edge(i == last)), onFocused = { onFocused(i, h) }, onHold = onHold?.let { { it(h) } }) { onOpen(h) }
+            ListPoster(h, s, row.of(i, last).nav(up = up, down = down, left = edge(i == 0), right = edge(i == last)), onFocused = { onFocused(i, h) }, onHold = onHold?.let { { it(h) } }) { onOpen(h) }
         }
         if (last > list.lastIndex) item(key = "all") { end(row.of(last, last).nav(up = up, down = down, right = FocusRequester.Cancel)) }
     }
@@ -566,10 +566,10 @@ private fun Modifier.barFade(under: Float, s: Float, up: () -> Boolean): Modifie
         }
     }
 
-/** The shelves one under another; [atTop]: from the start again. [content] is told before a card's selected whether it has words under it. */
+/** The shelves one under another; [atTop]: from the start again. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ShelfColumn(s: Float, under: Float, atTop: Boolean, content: @Composable ((Boolean) -> Unit) -> Unit) {
+private fun ShelfColumn(s: Float, under: Float, atTop: Boolean, content: @Composable () -> Unit) {
     val state = rememberScrollState()
     val still = LocalReduceMotion.current
     LaunchedEffect(atTop) { if (atTop && state.value > 0) { if (still) state.scrollTo(0) else state.animateScrollTo(0, tween(300, easing = Motion.EaseOut)) } }
@@ -578,7 +578,7 @@ private fun ShelfColumn(s: Float, under: Float, atTop: Boolean, content: @Compos
     val clear = remember(unit, under) { Clear((under + UNDER + 34f) * unit, unit) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
         Column(Modifier.fillMaxSize().barFade(under, s) { state.value > 0 }.verticalScroll(state).padding(top = ((under + UNDER) * s).dp, bottom = (30 * s).dp)) {
-            CompositionLocalProvider(LocalBringIntoViewSpec provides rows) { content { words -> clear.tail = if (words) 62f else 14f } }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rows) { content() }
         }
     }
 }
@@ -586,17 +586,17 @@ private fun ShelfColumn(s: Float, under: Float, atTop: Boolean, content: @Compos
 /** All of them, six a row. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PosterGrid(list: List<HeroItem>, at: ListEntry, status: String, s: Float, under: Float, titles: Boolean, bar: FocusRequester, onFocused: (Int, HeroItem) -> Unit, onHold: ((HeroItem) -> Unit)?, onOpen: (HeroItem) -> Unit) {
+private fun PosterGrid(list: List<HeroItem>, at: ListEntry, status: String, s: Float, under: Float, bar: FocusRequester, onFocused: (Int, HeroItem) -> Unit, onHold: ((HeroItem) -> Unit)?, onOpen: (HeroItem) -> Unit) {
     val state = rememberLazyGridState()
     val unit = s * LocalDensity.current.density
-    val clear = remember(unit, under) { Clear((under + UNDER + 5f) * unit, unit).apply { tail = 62f } }
+    val clear = remember(unit, under) { Clear((under + UNDER + 5f) * unit, unit) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
         LazyVerticalGrid(GridCells.Fixed(COLS), Modifier.fillMaxSize().barFade(under, s) { state.canScrollBackward }, state,
             contentPadding = PaddingValues(start = (ListSize.EDGE * s).dp, end = (ListSize.EDGE * s).dp, top = ((under + UNDER + 5f) * s).dp, bottom = (30 * s).dp),
             horizontalArrangement = Arrangement.spacedBy((15.6f * s).dp), verticalArrangement = Arrangement.spacedBy((17 * s).dp)) {
             if (status.isNotBlank()) item(span = { GridItemSpan(maxLineSpan) }, key = "status") { StatusLine(status, s, Modifier) }
             itemsIndexed(list, key = { _, h -> h.key }) { i, h ->
-                ListPoster(h, s, titles, at.of(i, list.lastIndex).nav(up = if (i < COLS) bar else null, left = edge(i % COLS == 0), right = edge(i % COLS == COLS - 1 || i == list.lastIndex), down = if (i / COLS == list.lastIndex / COLS) FocusRequester.Cancel else null),
+                ListPoster(h, s, at.of(i, list.lastIndex).nav(up = if (i < COLS) bar else null, left = edge(i % COLS == 0), right = edge(i % COLS == COLS - 1 || i == list.lastIndex), down = if (i / COLS == list.lastIndex / COLS) FocusRequester.Cancel else null),
                     outer = Modifier.animateItem(), onFocused = { onFocused(i, h) }, onHold = onHold?.let { { it(h) } }) { onOpen(h) }
             }
         }

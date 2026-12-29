@@ -384,7 +384,7 @@ fun OfflineBanner(app: com.glasslauncher.tv.GlassApp) {
         delay(3_000)
         shown = true
     }
-    val a by androidx.compose.animation.core.animateFloatAsState(if (shown && app.settings.offlineBanner) 1f else 0f, tween(280, easing = Motion.EaseOut), label = "offline")
+    val a by androidx.compose.animation.core.animateFloatAsState(if (shown && app.settings.offlineBanner && !Landing.up) 1f else 0f, tween(280, easing = Motion.EaseOut), label = "offline")
     if (a <= 0.001f) return
     Box(Modifier.fillMaxSize().padding(top = 84.dp), contentAlignment = Alignment.TopCenter) {
         Row(

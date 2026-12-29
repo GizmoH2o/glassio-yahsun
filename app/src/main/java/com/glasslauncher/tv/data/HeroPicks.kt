@@ -44,6 +44,13 @@ object HeroPicks {
         else -> catalog
     }
 
+    /** Your own titles, for a Home with no catalogs: what you're watching, then a film and a series in turn; a dozen, each with a picture. */
+    fun own(watching: List<HeroItem>, films: List<HeroItem>, series: List<HeroItem>): List<HeroItem> {
+        val turn = (0 until maxOf(films.size, series.size)).flatMap { listOfNotNull(films.getOrNull(it), series.getOrNull(it)) }
+        // (As a title, not as a card half watched: no episode or time on the big picture.)
+        return (watching.map { it.copy(progress = -1f, sub = "") } + turn).filter { it.background.isNotBlank() }.distinctBy { it.key }.take(12)
+    }
+
     /**
      * @param catalog the catalogs' titles, as they come; [details] fuller ones by key (genres, overview) when known
      * @param watching Continue Watching's titles (Live TV's cards left out by the caller)

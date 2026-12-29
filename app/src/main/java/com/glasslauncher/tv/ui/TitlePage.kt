@@ -1044,48 +1044,23 @@ private fun SectionBar(sections: List<String>, current: String, s: Float, modifi
     }
 }
 
-/** A small poster (More like this, Search): OK goes to its title page. */
+/** A small poster (More like this, Search): OK goes to its title page. [place]: its place in a chart. */
 @Composable
-internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, onFocused: () -> Unit = {}, onClick: () -> Unit) {
-    val ctx = LocalContext.current
+internal fun SmallPoster(h: HeroItem, s: Float, modifier: Modifier, width: Float = 84f, apple: Boolean = false, place: Int = 0, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val hold = LocalTitleMenu.current
     var focused by remember { mutableStateOf(false) }
-    var loaded by remember(h.poster) { mutableStateOf(h.poster.isBlank()) }
-    val app = ctx.applicationContext as com.glasslauncher.tv.GlassApp
-    val styled = app.settings.posterStyle; val service = app.settings.posterService
-    val art by androidx.compose.runtime.produceState(if (styled) PosterArt.cached(h, service) else null, h.key, styled, service) {
-        if (styled && value == null) value = PosterArt.get(app, h, service)
-        if (!styled) value = null
-    }
-    if (art != null) androidx.compose.runtime.SideEffect { loaded = true }
-    Column(modifier.width((width * s).dp).onTv(h)) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .tvPress(onLong = hold?.let { { it(h) } }, onKey = backKey(), onClick = onClick)
-                .posterTilt(focused)
-                .cardFocus(s, focused, apple = apple)
-                .background(LocalTheme.current.surfaceHi)
-                .loadingSweep(!loaded)
-                .watchedBar(h.key, s),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Under the picture, and all there is when a title has none: its name as the card's face, not a grey caption.
-            RawText(h.name, color = LocalTheme.current.ink.copy(alpha = 0.9f), fontSize = (10 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 4,
-                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding((6 * s).dp))
-            // The poster style (Settings › Home): the poster painted as the streaming apps' (PosterArt), once made.
-            val shownArt = art
-            if (shownArt != null) androidx.compose.foundation.Image(shownArt, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else if (h.poster.isNotBlank()) AsyncImage(remember(h.poster) { ImageRequest.Builder(ctx).data(h.poster).size(240, 360).build() }, h.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                onSuccess = { loaded = true }, onError = { loaded = true })
-            // NEW: under the service's name on a styled poster (which has that corner).
-            if (isNewOut(h)) Text("NEW", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = (4 * s).dp, top = ((if (art != null) 13 else 4) * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(LocalAccent.current).padding(horizontal = (3 * s).dp))
-        }
-        // The same line under it as every card has (rating · year · genre); a styled poster has it on itself.
-        val detail = if (art != null) "" else cardDetail(h)
-        if (detail.isNotEmpty()) RawText(detail, color = if (focused) LocalTheme.current.ink.copy(alpha = 0.85f) else Text2, fontSize = (6.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = (4 * s).dp))
+    Box(
+        modifier.width((width * s).dp).onTv(h).aspectRatio(2f / 3f)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+            .tvPress(onLong = hold?.let { { it(h) } }, onKey = backKey(), onClick = onClick)
+            .posterTilt(focused)
+            .cardFocus(s, focused, apple = apple)
+            .watchedBar(h.key, s),
+    ) {
+        PosterFace(h, s, corner = PosterArt.cornerOf(width), w = 240)
+        PosterRank(place, width, false, s)
+        if (isNewOut(h)) Text("NEW", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.align(Alignment.TopStart).padding((6 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(LocalAccent.current).padding(horizontal = (3 * s).dp))
     }
 }
 

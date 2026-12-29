@@ -24,12 +24,9 @@ Show in dock	Afficher dans le dock
 Hide	Masquer
 Restore a backup	Restaurer une sauvegarde
 Had Glassio before? Everything back in one go	Déjà utilisateur de Glassio ? Tout revient d'un coup
-Add catalogs	Ajouter des catalogues
-Nuvio or Stremio add-ons fill the carousel	Les modules Nuvio ou Stremio remplissent le carrousel
 Sign in to Nuvio or Stremio	Se connecter à Nuvio ou Stremio
 Continue Watching and your library	Continuer à regarder et votre bibliothèque
 Allow TV access (ADB)	Autoriser l'accès TV (ADB)
-Silent updates, the screensaver, Nuvio Legacy	Mises à jour silencieuses, économiseur d'écran, Nuvio Legacy
 Turn on the Home button	Activer le bouton Accueil
 Home opens Glassio	Le bouton Accueil ouvre Glassio
 Sign in to Live TV	Se connecter à la TV en direct
@@ -315,7 +312,6 @@ Save to the Stremio library too	Enregistrer aussi dans la bibliothèque Stremio
 The + button saves the title to your Stremio account. The TV keeps a title itself only when no account has it	Le bouton + enregistre le titre sur votre compte Stremio. La TV ne garde que ceux qu'aucun compte n'a
 Save to the Trakt watchlist too	Enregistrer aussi dans la liste Trakt
 The + button also adds the title on Trakt	Le bouton + ajoute aussi le titre sur Trakt
-Titles under posters	Titres sous les affiches
 In the Library	Dans la Bibliothèque
 In the Library: OK opens the title like the carousel. Hold OK (or Menu) to remove it.	Dans la Bibliothèque : OK ouvre le titre comme le carrousel. Maintenez OK (ou Menu) pour le retirer.
 Catalogs	Catalogues
@@ -514,20 +510,11 @@ Space	Espace
 Delete	Effacer
 Titles	Titres
 Live TV	TV en direct
-Welcome to Glassio	Bienvenue sur Glassio
-Your films, series, live TV and apps, together on one home screen.	Vos films, séries, TV en direct et applis, réunis sur un seul écran d'accueil.
-Bring in what you watch	Retrouvez ce que vous regardez
-Sign in to fill Home with your library and Continue Watching. No account? Home shows what's trending, and you can still save titles.	Connectez-vous pour remplir l'Accueil avec votre bibliothèque et Continuer à regarder. Pas de compte ? L'Accueil montre les tendances, et vous pouvez enregistrer des titres.
-Make it your TV's home	Faites-en l'accueil de votre TV
-So the Home button comes here, and Glassio can start with the TV. You can do this later.	Pour que le bouton Accueil mène ici et que Glassio démarre avec la TV. Vous pourrez le faire plus tard.
 You're all set	Tout est prêt
-Everything you've seen here is in Settings, whenever you want it.	Tout ce que vous avez vu ici se trouve dans les Réglages, quand vous voulez.
-Get started	Commencer
 Scan a code with your phone	Scannez un code avec votre téléphone
 Continue	Continuer
 Skip	Passer
 Allow TV access	Autoriser l'accès TV
-For the screensaver, silent updates and more	Pour l'économiseur d'écran, les mises à jour silencieuses et plus
 Go to Home	Aller à l'Accueil
 Save	Enregistrer
 Close	Fermer
@@ -619,7 +606,6 @@ Results for “%s”	Résultats pour « %s »
 Season %d	Saison %d
 Episode %d	Épisode %d
 Nothing found for “%s” yet.	Rien de trouvé pour « %s » pour l'instant.
-What's new in %s	Nouveautés de %s
 Sleep timer · the TV sleeps in %d min	Minuterie · la TV se met en veille dans %d min
 %d min	%d min
 The TV goes to sleep in %d minutes	La TV se met en veille dans %d minutes
@@ -1123,7 +1109,6 @@ OK to install	OK pour installer
 Settings for this page	Réglages de cette page
 Welcome back,	Bon retour,
 Switch profile	Changer de profil
-Opening	Ouverture
 Your titles first	Vos titres d'abord
 What you're watching and what's in your library, before what's trending	Ce que vous regardez et ce qui est dans votre bibliothèque, avant les tendances
 Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)	Tous les écrans de Glassio et de la TV en direct (sauf si elle a la sienne dans ses réglages)
@@ -1162,8 +1147,6 @@ Bounce at a row's end	Rebond en fin de rangée
 The card nudges and springs back when there's nothing further, as on Apple TV	La carte se décale et revient quand il n'y a rien d'autre, comme sur Apple TV
 Poster tilt	Inclinaison des affiches
 The selected poster leans toward where you came from and settles, as on Apple TV	L'affiche sélectionnée s'incline vers là d'où vous venez puis se stabilise, comme sur Apple TV
-Show the welcome tour	Afficher la visite d'accueil
-The first-run tour again: signing in, making Glassio the TV's home	La visite du premier démarrage : connexion, faire de Glassio l'accueil de la TV
 Recent searches	Recherches récentes
 Clear recent searches	Effacer les recherches récentes
 People	Personnes
@@ -1197,7 +1180,6 @@ Finished	Terminé
 Remove from Watch history	Retirer de l'historique
 It's past bedtime. A parent can switch profile to watch	C'est l'heure du coucher. Un parent peut changer de profil
 Did you mean	Vouliez-vous dire
-What's new as a pop-up	Nouveautés en fenêtre
 WHAT'S NEW	NOUVEAUTÉS
 OK to see what's new	OK pour voir les nouveautés
 See all in this row	Tout voir dans cette rangée
@@ -1259,10 +1241,6 @@ Your favourites	Tes préférés
 Cartoons	Dessins animés
 Family films	Films en famille
 Your apps	Tes applis
-Poster style	Style affiche
-Your library's posters on Home and My List as the streaming apps' own: the picture without its lettering, the title's logo, its age rating and genre · rating · year	Les affiches de votre bibliothèque sur l'accueil et Ma liste comme celles des applis de streaming : l'image sans texte, le logo du titre, sa classification et genre · note · année
-Where it streams on posters	Où le regarder, sur les affiches
-With the poster style: the service it's on, at the top left (none: left empty)	Avec le style affiche : le service où il est, en haut à gauche (aucun : vide)
 %d NEW EPISODES	%d NOUVEAUX ÉPISODES
 Not following	Plus suivi
 Catch-up	Replay
@@ -1542,7 +1520,6 @@ Folder for <package>.png files: %s	Dossier pour les fichiers <package>.png : %s
 Styles the whole app, Live TV included: glass, black, or Black on white (a light look)	Habille toute l'appli, TV en direct comprise : verre, noir, ou Noir sur blanc (une apparence claire)
 Page look	Style des pages
 Every page: Home, My List, Live TV, Sport, Search, title pages and Settings. Apple TV: cards and rows lift with a soft shadow, no outlines or hint lines; filters in one bar; Settings explains the selected row at the bottom. Classic: as before	Toutes les pages : Accueil, Ma liste, TV en direct, Sport, recherche, pages des titres et Réglages. Apple TV : cartes et lignes se soulèvent avec une ombre douce, sans contours ni lignes d'aide ; filtres dans une barre ; Réglages explique en bas la ligne sélectionnée. Classique : comme avant
-In My List: under every poster, not only the selected one	Dans Ma liste : sous chaque affiche, pas seulement celle sélectionnée
 The add-ons on your Nuvio account (%s) too. One that's already here isn't added twice	Aussi les modules de votre compte Nuvio (%s). Ceux déjà présents ne sont pas ajoutés deux fois
 The add-ons on your Stremio account (%s) too. One that's already here isn't added twice	Aussi les modules de votre compte Stremio (%s). Ceux déjà présents ne sont pas ajoutés deux fois
 https://…/manifest.json or stremio://…	https://…/manifest.json ou stremio://…
@@ -1864,7 +1841,6 @@ Light from	Clair dès
 Dark from	Sombre dès
 Live TV follows the theme	TV en direct suit le thème
 Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	TV en direct au design Glassio à toute heure : l'apparence du thème (verre, noir ou clair), sélection blanche, coins ronds, même écriture. Désactivé : le design qu'elle avait
-Glassio's name for a moment as it starts, then Welcome back when there's more than one profile	Le nom de Glassio un instant au démarrage, puis un message de bienvenue s'il y a plusieurs profils
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Le micro de la télécommande ouvre la recherche et écoute, partout dans Glassio et depuis TV en direct (« watch » et une chaîne la met toujours)
 Dialog style	Style des fenêtres
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Fenêtres, champs de texte et messages, ici et dans TV en direct. Moderne : feuilles de verre, clavier de Glassio. Classique : comme avant
@@ -2271,7 +2247,6 @@ Earlier	Plus tôt
 Nothing yet today. Matches and shows starting, goals, new episodes and anything that needs you show here.	Rien encore aujourd'hui. Les matchs et émissions qui commencent, les buts, les nouveaux épisodes et ce qui vous attend s'affichent ici.
 Reminder	Rappel
 The round buttons at the top right say what they are (Alerts, Control Center) while selected	Les boutons ronds en haut à droite disent ce qu'ils sont (Alertes, Centre de contrôle) quand ils sont sélectionnés
-After an update. Off: a line on the Alerts page for a week, the bell showing a dot	Après une mise à jour. Désactivé : une ligne sur la page Alertes pendant une semaine, un point sur la cloche
 New episodes of my series	Nouveaux épisodes de mes séries
 A card the day one comes out, for the series in your library	Une carte le jour de sa sortie, pour les séries de votre bibliothèque
 Recordings and subscription	Enregistrements et abonnement
@@ -2309,3 +2284,107 @@ A red dot on Sport while a team you follow plays	Un point rouge sur Sport pendan
 Last channel	Dernière chaîne
 Added last	Dernier ajout
 No Sport tab	Pas d'onglet Sport
+Posters on Home	Affiches sur l'accueil
+Upright, or wide with the title's own picture	Verticales, ou larges avec l'image du titre
+Vertical	Vertical
+Horizontal	Horizontal
+Numbers on charts	Numéros dans les classements
+Trending and popular titles have their place on the poster	Les titres tendance et populaires ont leur rang sur l'affiche
+Service logos on posters	Logos des services sur les affiches
+The logo of the service it streams on, above the title's (needs a TMDB token)	Le logo du service qui le diffuse, au-dessus de celui du titre (nécessite un jeton TMDB)
+Landing page	Page d'ouverture
+As Glassio starts: checks that everything works, then Home opens by itself. Off: straight to Home	Au démarrage de Glassio : vérifie que tout marche, puis l'accueil s'ouvre tout seul. Désactivé : directement l'accueil
+What's new after an update	Nouveautés après une mise à jour
+Its own page, once. Off: a line on the Alerts page for a week, the bell showing a dot	Sa propre page, une fois. Désactivé : une ligne sur la page Alertes pendant une semaine, avec un point sur la cloche
+What's new	Nouveautés
+What this version brought, and every version before it	Ce que cette version a apporté, et toutes les précédentes
+Set up Glassio again	Reconfigurer Glassio
+The five steps of the first run, each with where it stands	Les cinq étapes du premier démarrage, avec leur état
+Home button	Bouton Accueil
+TV access	Accès à la TV
+Make Home open Glassio	Pour que Accueil ouvre Glassio
+For silent updates and the screensaver	Pour les mises à jour silencieuses et l'écran de veille
+Your library and Continue watching	Votre bibliothèque et Continuer à regarder
+What fills Home	Ce qui remplit l'accueil
+Opens Glassio	Ouvre Glassio
+Doesn't open Glassio	N'ouvre pas Glassio
+Allowed	Autorisé
+Not allowed	Non autorisé
+Not signed in	Non connecté
+No catalogs yet	Pas encore de catalogues
+Not answering yet	Pas encore de réponse
+Showing what this TV kept	Affiche ce que cette TV a gardé
+1 catalog ready	1 catalogue prêt
+%d catalogs ready	%d catalogues prêts
+Channels ready	Chaînes prêtes
+Your provider says the subscription ended	Le fournisseur dit que l'abonnement est terminé
+Waiting for the internet	En attente d'internet
+Checking	Vérification
+Up to date	À jour
+Version %s is ready to install	La version %s est prête à installer
+Version %s	Version %s
+Getting ready	Préparation
+Ready	Prêt
+Home opens by itself.	L'accueil s'ouvre tout seul.
+The Home button needs you	Le bouton Accueil a besoin de vous
+TV access needs you	L'accès à la TV a besoin de vous
+Your library needs you	Votre bibliothèque a besoin de vous
+Your catalogs need you	Vos catalogues ont besoin de vous
+Live TV needs you	La TV en direct a besoin de vous
+%d things need you	%d choses ont besoin de vous
+Everything else is ready. Home opens in %d seconds unless you choose.	Tout le reste est prêt. L'accueil s'ouvre dans %d secondes sans choix de votre part.
+Everything else is ready. Home opens in 1 second unless you choose.	Tout le reste est prêt. L'accueil s'ouvre dans 1 seconde sans choix de votre part.
+Sign in	Se connecter
+Choose catalogs	Choisir des catalogues
+Set up in five steps	Prêt en cinq étapes
+%d of %d done	%d sur %d faits
+Do them in any order, or later in Settings. Had Glassio before? A backup does all five.	Dans l'ordre voulu, ou plus tard dans les Réglages. Vous aviez déjà Glassio ? Une sauvegarde fait les cinq.
+Everything here is in Settings too, whenever you want it.	Tout ceci est aussi dans les Réglages, quand vous voulez.
+Start	Commencer
+Next step	Étape suivante
+Try again	Réessayer
+Wi-Fi	Wi-Fi
+Your apps and inputs still work. Glassio carries on by itself when the internet is back.	Vos apps et entrées marchent toujours. Glassio reprend tout seul au retour d'internet.
+Fill Home with films and series	Remplissez l'accueil de films et séries
+Your catalogs bring the big picture and the rows under it.	Vos catalogues apportent la grande image et les rangées dessous.
+Your apps and inputs still work. This page fills by itself when they answer.	Vos apps et entrées marchent toujours. Cette page se remplit toute seule dès qu'ils répondent.
+New in %s	Nouveau dans %s
+Everything in %s	Tout dans %s
+On this TV	Sur cette TV
+All changes	Tous les changements
+and 1 fix	et 1 correction
+and %d fixes	et %d corrections
+Posters that say more	Des affiches qui en disent plus
+Posters	Affiches
+The film's own lettering, where it streams, its age rating and score. Charts carry their numbers.	Le lettrage du film, où le voir, son âge conseillé et sa note. Les classements ont leurs numéros.
+Choose your posters	Choisir vos affiches
+Ready before you are	Prêt avant vous
+Glassio checks that everything works as it starts, and tells you only when something needs you.	Glassio vérifie que tout marche au démarrage, et ne vous le dit que si quelque chose a besoin de vous.
+See the setting	Voir le réglage
+One bar for every page	Une barre pour toutes les pages
+Tabs	Onglets
+Rest on a tab to see what you would carry on with there. Down, then OK, plays it.	Restez sur un onglet pour voir ce que vous y reprendriez. Bas, puis OK, le lance.
+Try the tabs	Essayer les onglets
+Your phone knows what's on	Votre téléphone sait ce qui passe
+The film's timeline, the channel's buttons, a keyboard when the TV asks for words.	La chronologie du film, les boutons de la chaîne, un clavier quand la TV demande du texte.
+Alerts that stay out of the way	Des alertes qui restent discrètes
+One small card over anything. What you missed waits behind the bell.	Une petite carte par-dessus tout. Ce que vous avez manqué attend derrière la cloche.
+Choose your alerts	Choisir vos alertes
+The match on one line	Le match sur une ligne
+Moments	Moments
+Every goal and red card from kick-off. Play all moments goes through them in turn.	Chaque but et carton rouge depuis le coup d'envoi. Lire tous les moments les enchaîne.
+Open Sport	Ouvrir Sport
+Faster channel changes	Des changements de chaîne plus rapides
+Fast channels	Chaînes rapides
+Buffer has a Small size now, for going through the channels quickly.	La mémoire tampon a maintenant une petite taille, pour parcourir les chaînes vite.
+Choose a size	Choisir une taille
+My List wears its own logos	Ma liste porte ses propres logos
+Series cards carry the show's own lettering in place of plain text.	Les cartes de séries portent le lettrage de la série au lieu d'un simple texte.
+Open My List	Ouvrir Ma liste
+%d min left	%d min restantes
+Evening news	Journal du soir
+Home opens it	Accueil l'ouvre
+Channels open fastest	Les chaînes s'ouvrent plus vite
+Right for most	Convient à la plupart
+For slow internet	Pour une connexion lente
+From your library	De votre bibliothèque
