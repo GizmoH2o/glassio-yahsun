@@ -161,6 +161,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         tmdbChecking = false
     }
     var homeKeyOn by remember { mutableStateOf(isHomeKeyOn(ctx)) }
+    /** The presets' page, over this one. */
+    var gallery by remember { mutableStateOf(false) }
     var replaceState by remember { mutableStateOf(com.glasslauncher.tv.HomeRescue.state(ctx)) }
     var replaceBusy by remember { mutableStateOf("") }
     var adbAccess by remember { mutableStateOf<Boolean?>(if (app.cw.hasLogAccess()) true else null) }
@@ -409,17 +411,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         },
         Category("Home") {
             val preset = Presets.on(st)
+            val named = Presets.byId(st, preset)
             listOf(
-                Act("Presets", "Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it", preset) {
-                    dialog = MenuDialog("Presets", Presets.ALL.map { p -> p.name to {
-                        scope.launch {
-                            kotlinx.coroutines.delay(80)
-                            dialog = MenuDialog(p.name, listOf("Use it" to { Presets.use(st, p); Presets.tellLive(ctx, st); toast(ctx, Lang.tr(p.name) + " ✓") }, "Cancel" to { }),
-                                sub = p.changes.joinToString("\n") { Lang.tr(it) })
-                        }
-                        Unit
-                    } } + (if (preset.isEmpty()) emptyList() else listOf("Undo the preset" to { Presets.undo(st); Presets.tellLive(ctx, st); toast(ctx, "As it was before") })))
-                },
+                Act("Presets", "Twelve whole looks, seen on your own Home before you choose. Save your own, or let them change with the time of day.", named?.let { if (it.own) it.name else Lang.tr(it.name) }.orEmpty(),
+                    pictures = { f -> PresetPictures(app, preset, f, s) }) { gallery = true },
                 Adjust("Accent colour", "LIVE, NEW, the progress bars and the FILM / SERIES line, on Home and the Live TV page", {
                     (ACCENTS.firstOrNull { it.first == st.accent } ?: ACCENTS[0]).second.first
                 }, { st.accent = cycle(ACCENTS.map { it.first }, st.accent, it) }, { ACCENTS.map { it.second.first } }),
@@ -427,7 +422,9 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     (TEXT_SIZES.firstOrNull { it.first == st.textSize } ?: TEXT_SIZES[1]).second.first
                 }, { st.textSize = cycle(TEXT_SIZES.map { it.first }, st.textSize, it) }, { TEXT_SIZES.map { it.second.first } }),
                 Adjust("First under the picture", "Apps: your apps in a dock, one press down. Continue watching: that row, and the apps further down",
-                    { if (st.homeFirst == "watch") "Continue watching" else "Apps" }, { st.homeFirst = cycle(listOf("apps", "watch"), st.homeFirst, it) }, { listOf("Apps", "Continue watching") }),
+                    { when (st.homeFirst) { "watch" -> "Continue watching"; "live" -> "On now on your channels"; "trending" -> "Trending now"; "picture" -> "Only the picture"; else -> "Apps" } },
+                    { st.homeFirst = cycle(listOf("apps", "watch", "live", "trending", "picture"), st.homeFirst, it) }, { listOf("Apps", "Continue watching", "On now on your channels", "Trending now", "Only the picture") },
+                    about = listOf("", "", "When Live TV on Home is on", "When Recommendations are on", "It fills the screen; the rows come up as you go down")),
                 Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both", {
                     when (st.homeSource) { "nuvio" -> "Nuvio"; "stremio" -> "Stremio"; else -> "Nuvio and Stremio" }
                 }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }, { listOf("Nuvio and Stremio", "Nuvio", "Stremio") }),
@@ -1911,7 +1908,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 })
                 add(Adjust("Light and dark", "As Apple TV's Automatic: Black on white by day, your own look at night. By sunrise: the sun where the weather's city is. By hours: the times below",
                     { when (st.autoLook) { "sun" -> "By sunrise"; "hours" -> "By hours"; else -> "Off" } },
-                    { st.autoLook = cycle(listOf("off", "sun", "hours"), st.autoLook, it); if (st.autoLook == "off" && st.theme == com.glasslauncher.tv.data.AutoLook.LIGHT) st.applyThemeAuto(st.autoLookDark) }, { listOf("Off", "By sunrise", "By hours") }))
+                    { st.autoLook = cycle(listOf("off", "sun", "hours"), st.autoLook, it); if (st.autoLook != "off") st.presetAuto = false     // (one or the other: the presets' own hours)
+                        if (st.autoLook == "off" && st.theme == com.glasslauncher.tv.data.AutoLook.LIGHT) st.applyThemeAuto(st.autoLookDark) }, { listOf("Off", "By sunrise", "By hours") }))
                 if (st.autoLook == "hours") {
                     fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
                     add(Adjust("  · Light from", "", { hm(st.autoLightFrom) }, { st.autoLightFrom = st.autoLightFrom + it * 30 }))
@@ -2073,7 +2071,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     LaunchedEffect(Unit) { delay150(); if (query.isBlank()) { if (group.isNotEmpty()) swap() else runCatching { pageFocus[cat].requestFocus() } }; ready = true }
 
     val th = LocalTheme.current
-    ThemePage {
+    ThemePage(Modifier.focusProperties { canFocus = !gallery }) {
         Text("Settings", color = th.ink, fontSize = (28 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = (EDGE * s).dp, top = (24 * s).dp))
         var searchOn by remember { mutableStateOf(false) }
         Row(Modifier.align(Alignment.TopEnd).padding(end = (EDGE * s).dp, top = (28 * s).dp).widthIn(min = (180 * s).dp, max = (300 * s).dp).height((32 * s).dp)
@@ -2152,6 +2150,10 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         }
     }
     DialogHost(dialog) { dialog = null }
+    val plain = LocalReduceMotion.current
+    Presence(if (gallery) true else null, if (plain) Motion.PLAIN_MS else 300, if (plain) Motion.PLAIN_MS else 200, Modifier.fillMaxSize(), transform = { k, _ -> alpha = k }) {
+        PresetsPage(app, s, onHome = { gallery = false; onClose() }) { gallery = false; scope.launch { delay150(); ask.go(picked.intValue) } }
+    }
     if (phoneDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { phoneDialog = false }) {
             Box(

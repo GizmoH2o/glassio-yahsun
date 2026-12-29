@@ -132,7 +132,7 @@ private const val ROW_SEEN = 48f
 private const val ROW_GONE = 20f
 private const val PAGE_END = 12f
 /** The big picture's title, against its usual size. */
-private const val HERO_LOGO = 1.3f
+internal const val HERO_LOGO = 1.3f
 // 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
 internal const val AIRING_W = 160f
 private const val WATCH_W = 168f
@@ -385,10 +385,12 @@ internal fun HomePage(
     val quickList = remember(movies, series, auto, infoRev) {
         if (!auto) emptyList() else Moods.pick((movies + series).map { app.shelf.filled(it) }, null, 30, emptySet(), false).takeIf { it.size >= 4 }.orEmpty()
     }
+    // (First under the picture, and no favourites: the channels you watched last.)
+    val liveNow = livePage?.let { if (settings.homeFirst == "live") com.glasslauncher.tv.live.LiveHome.nowRow(it) else it.onNow.toList() }.orEmpty()
     val parts = buildList {
         if (showAiring) add(Part.Airing)
         if (watchItems.isNotEmpty()) add(Part.Watch)
-        if (livePage?.onNow?.isNotEmpty() == true) add(Part.LiveNow)
+        if (liveNow.isNotEmpty()) add(Part.LiveNow)
         if (livePage?.soon?.isNotEmpty() == true) add(Part.LiveSoon)
         if (forYouList.isNotEmpty()) add(Part.ForYou)
         if (showMovies) add(Part.Movies)
@@ -414,7 +416,8 @@ internal fun HomePage(
             .mapNotNull { n -> present.firstOrNull { it.name == n } }.filter { it.name !in off }
     }
     /** The dock is right under the big picture: one screen, nothing moves going down to it. */
-    val dockFirst = parts.getOrNull(1) == Part.Apps
+    val pictureOnly = settings.homeFirst == "picture"
+    val dockFirst = parts.getOrNull(1) == Part.Apps && !pictureOnly
     val entry = remember { mutableStateMapOf<Part, FocusRequester>() }
     fun req(p: Part) = if (p == Part.Hero) heroFocus else if (p == Part.Apps) appsFocus else entry.getOrPut(p) { FocusRequester() }
     fun above(p: Part) = req(parts.getOrNull(parts.indexOf(p) - 1) ?: Part.Hero)
@@ -683,7 +686,7 @@ internal fun HomePage(
     LaunchedEffect(atTop) { glide(away, if (atTop) 0f else 1f) }
     LaunchedEffect(atTop && !stage) { glide(soft, if (atTop && !stage) 0f else 1f) }
     // The big picture's words and buttons stand over what's first: the dock, or a row that starts above the screen's foot.
-    val heroH = screenH - (if (dockFirst) DOCK_FOOT + dockHeight(settings.dockApps) else 145f) * s
+    val heroH = screenH - (if (pictureOnly) 0f else if (dockFirst) DOCK_FOOT + dockHeight(settings.dockApps) else 145f) * s
 
     // Back: from a row to the first row, from there to the big picture (then, as before, the screensaver if set).
     val firstRow = parts.getOrNull(1)
@@ -722,7 +725,7 @@ internal fun HomePage(
                         withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.glasslauncher.tv.data.TitleDetails.load(app.http, t) } }
                     }
                     val fade = { 1f - away.floatValue }
-                    val foot = if (dockFirst) 18f else 23f
+                    val foot = if (dockFirst) 18f else if (pictureOnly) 34f else 23f
                     // In the dock only the words are wanted: the buttons and the dots go (Up brings them back).
                     val buttonsA = animateFloatAsState(if (onDock) 0f else 1f, tween(if (reduceMotion) 0 else 250), label = "heroButtons")
                     if (said != null && (shown != null || onDock)) {
@@ -948,7 +951,7 @@ internal fun HomePage(
                             Part.Because -> recs(p, Lang.tr("Because you watched") + " " + lastSeen?.name.orEmpty(), becauseList)
                             Part.LiveNow, Part.LiveSoon -> livePage?.let { lp ->
                                 val now = p == Part.LiveNow
-                                val list = if (now) lp.onNow.toList() else lp.soon.toList()
+                                val list = if (now) liveNow else lp.soon.toList()
                                 section(p, if (now) Lang.tr("On now on your channels") else Lang.tr("Starting soon"), if (now) "Live TV" else Lang.tr("OK sets a reminder")) {
                                     CardRow(s, req(p), above(p), below(p), list.map { "${it.channel}:${it.start}" }) { i, mod ->
                                         val a = list[i]
@@ -1231,13 +1234,13 @@ private fun HeroText(
     }
 }
 
-private const val INFO_PATH = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5.5M12 7.5v.3"
-private const val PLUS_PATH = "M12 5v14M5 12h14"
+internal const val INFO_PATH = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5.5M12 7.5v.3"
+internal const val PLUS_PATH = "M12 5v14M5 12h14"
 private const val CHECK_PATH = "M5 12.5l4.5 4.5L19 7.5"
 
 /** Play: a white pill with its triangle; selected, it grows. */
 @Composable
-private fun HeroPlay(s: Float, focused: Boolean, modifier: Modifier) {
+internal fun HeroPlay(s: Float, focused: Boolean, modifier: Modifier) {
     val sc = liftOf(focused, 1.07f)
     Row(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc; if (focused) { shadowElevation = 14f * s; shape = Ds.Pill } }.clip(Ds.Pill)
@@ -1253,7 +1256,7 @@ private fun HeroPlay(s: Float, focused: Boolean, modifier: Modifier) {
 
 /** A round button beside Play: its icon ([path], or the app's own for [pkg]); selected, white and larger. [label]: read out. */
 @Composable
-private fun HeroRound(label: String, path: String, s: Float, focused: Boolean, modifier: Modifier, pkg: String? = null) {
+internal fun HeroRound(label: String, path: String, s: Float, focused: Boolean, modifier: Modifier, pkg: String? = null) {
     val sc = liftOf(focused, 1.07f)
     val said = Lang.tr(label)
     val th = homeTheme()

@@ -126,7 +126,7 @@ object WhatsNew {
 
 /** Titles with a wide picture: the catalogs', else what's trending, else your own (HeroPicks.own). */
 @Composable
-private fun yourPictures(app: GlassApp): List<HeroItem> {
+internal fun yourPictures(app: GlassApp): List<HeroItem> {
     val items by app.catalogs.items.collectAsState()
     val recs by app.recs.rows.collectAsState()
     val going by app.cw.items.collectAsState()

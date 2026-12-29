@@ -1689,6 +1689,9 @@ object LiveHome {
     @JvmStatic
     fun left(ms: Long): String = LiveView.minutesLeft(Math.max(1, (ms + 59_999) / 60_000).toInt())
 
+    /** What's on now on your channels: the favourites, or without any the ones you watched last. */
+    fun nowRow(p: Page): List<Airing> = p.onNow.toList().ifEmpty { listOfNotNull(p.last) + p.recent }
+
     @JvmStatic
     fun page(c: Context): Page {
         val out = Page()

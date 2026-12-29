@@ -81,6 +81,7 @@ class MenuDialog(val title: String, options: List<Pair<String, () -> Unit>>, val
     /** A title's wide picture and logo, for a card's top. */ wide: String = "", val logo: String = "",
     /** 0..1: how far along it is, a line at the top's foot; -1 none. [left]: how much is left, in words too. */ val progress: Float = -1f, val left: Boolean = false,
     /** The lines are names you gave (your collections): never read as actions. */ val names: Boolean = false,
+    /** Opens on the line with the ✓ (a list to choose one from), not on the first. */ val atTick: Boolean = false,
     /** Lines that open a list of their own in the sheet's place, by their words. */ val pages: Map<String, () -> MenuDialog> = emptyMap()) : DialogState {
     val options = if (card && !names) CardMenu.order(options) else options
     val wide = wide.ifBlank { if (card && shape == MenuArt.WIDE && head == null) picture else "" }
@@ -219,9 +220,10 @@ private fun MenuDialogView(d: MenuDialog, onDismiss: () -> Unit) {
                     SheetButton(label, Modifier.padding(bottom = 8.dp), destructive = destructiveChoice(label), center = true) { onDismiss(); action() }
                     SheetButton(d.options[1].first, Modifier.focusRequester(fr), center = true) { onDismiss(); d.options[1].second() }
                 } else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+                    val start = if (d.atTick) d.options.indexOfFirst { menuWords(it.first).second }.coerceAtLeast(0) else 0
                     d.options.forEachIndexed { i, (label, action) ->
                         val (words, checked) = menuWords(label)
-                        MenuLine(words, if (i == 0) Modifier.focusRequester(fr) else Modifier, checked = checked, red = destructiveChoice(label), wraps = true) { onDismiss(); action() }
+                        MenuLine(words, if (i == start) Modifier.focusRequester(fr) else Modifier, checked = checked, red = destructiveChoice(label), wraps = true) { onDismiss(); action() }
                     }
                 }
             }

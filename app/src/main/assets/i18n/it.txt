@@ -912,7 +912,6 @@ OK opens · hold OK for more	OK apre · tieni premuto OK per altro
 In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	In La mia lista: OK apre il titolo come il carosello. Tieni premuto OK (o Menu) per altro, anche rimuoverlo.
 Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).	Ancora niente. I titoli popolari richiedono internet e una chiave TMDB (Impostazioni › Account e sistema › Account).
 Nothing found for them. This needs the internet and a TMDB key (Settings › Accounts and system › Accounts).	Nessun risultato. Servono internet e una chiave TMDB (Impostazioni › Account e sistema › Account).
-The Apple TV look is on. To undo it: Settings › Look › More look settings	L'aspetto Apple TV è attivo. Per annullarlo: Impostazioni › Aspetto › Altre impostazioni di aspetto
 Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	Indietro nella Home avvia il salvaschermo. Premilo di nuovo o cambialo in Impostazioni › Account e sistema › Salvaschermo
 Apps folder hidden. Show it again: Settings › Home › Apps and icons	Cartella App nascosta. Per rivederla: Impostazioni › Home › App e icone
 Row hidden. Settings › Home › Rows on Home brings it back	Riga nascosta. Impostazioni › Home › Righe nella Home la ripristina
@@ -1260,7 +1259,6 @@ Keep the channel playing	Lascia il canale in riproduzione
 Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	Uscendo dalla TV in diretta verso Home o Cerca, il canale continua in una piccola finestra. OK torna a schermo intero, Indietro la chiude
 Presets	Preimpostazioni
 Use it	Usa
-Undo the preset	Annulla la preimpostazione
 As it was before	Com'era prima
 Live TV didn't answer. Try again	La TV in diretta non ha risposto. Riprova
 Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Ora non si possono leggere le impostazioni della TV in diretta. Sono anche nella TV in diretta: Menu › Impostazioni.
@@ -1277,31 +1275,12 @@ Family & account	Famiglia e account
 Simple	Semplice
 Sport fan	Tifoso
 Fast	Veloce
-Trailers don't play by themselves	I trailer non partono da soli
-No suggestions, automatic rows or At a glance	Niente suggerimenti, file automatiche o A colpo d'occhio
-Trailers play by themselves, with sound in the open card	I trailer partono da soli, con l'audio nella scheda aperta
-Posters open up as you rest on them	Le locandine si aprono quando ti ci fermi
-The page takes the picture's colour	La pagina prende il colore dell'immagine
-Sport and Following tabs in the top bar	Schede Sport e Seguiti nella barra in alto
-Matches and scores on Home	Partite e risultati nella Home
-Your next match on the screensaver	La tua prossima partita sul salvaschermo
-Lighter pictures and glass	Immagini e vetro più leggeri
-Posters don't open up	Le locandine non si aprono
-A calm Home: your lists, what's on and your apps	Una Home tranquilla: le tue liste, cosa c'è ora e le tue app
-Big pictures that move, and trailers	Grandi immagini in movimento e trailer
-Your teams first, everywhere	Le tue squadre prima di tutto, ovunque
-For a slower TV: the smoothest it can be	Per una TV più lenta: il più fluido possibile
 A new look: Apple TV's	Un nuovo aspetto: quello di Apple TV
 Apple TV look	Aspetto Apple TV
 Home, Live TV and Settings look and move as one	Home, TV in diretta e Impostazioni hanno lo stesso aspetto e gli stessi movimenti
 Keep mine	Tieni il mio
-Live TV's channels are under the player	I canali della TV in diretta sono sotto il lettore
-Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Molte impostazioni insieme: Aspetto Apple TV, Semplice, Cinema, Tifoso o Veloce. Prima vedi cosa cambia e puoi annullare
 Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above	Prime Video: la Home si muove come Prime Video (la scheda scelta resta a sinistra con un contorno, la riga scorre sotto, testo e immagine cambiano con i suoi tempi). Apple TV: la scheda scelta si solleva e si inclina, senza contorno. Glassio: le schede si sollevano, con il cambio di titolo qui sopra
 Profile	Profilo
-Selected buttons and rows are white	I pulsanti e le righe scelti sono bianchi
-Settings in panels, in Live TV too	Impostazioni in pannelli, anche nella TV in diretta
-The selected card lifts and leans, with no outline	La scheda scelta si solleva e si inclina, senza contorno
 Use the Apple TV look	Usa l'aspetto Apple TV
 Who's watching	Chi guarda
 Record	Registra
@@ -1376,7 +1355,6 @@ All sessions	Tutte le sessioni
 All matches	Tutte le partite
 On now first on Following	In onda per primi in Seguiti
 Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.	Prima le squadre e le leghe che giocano ora, poi chi gioca prima. Disattivato: l'ordine in cui le hai seguite.
-Who's playing now first on Following	Chi gioca ora per primo in Seguiti
 The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.	La partita che conta riempie lo schermo, con la giornata sotto e un programma. Disattivato: la scheda apre Seguiti.
 No sessions in the next 7 days. They show here as soon as they're in the guide.	Nessuna sessione nei prossimi 7 giorni. Appaiono qui appena sono nella guida.
 Record every session	Registra ogni sessione
@@ -2268,7 +2246,6 @@ Live match on the tabs	Partita in diretta sulle schede
 A red dot on Sport while a team you follow plays	Un punto rosso su Sport mentre gioca una squadra che segui
 Last channel	Ultimo canale
 Added last	Aggiunto per ultimo
-No Sport tab	Nessuna scheda Sport
 Posters on Home	Locandine nella Home
 Upright, or wide with the title's own picture	Verticali, oppure larghe con l'immagine del titolo
 Vertical	Verticale
@@ -2393,9 +2370,6 @@ Apps in the dock	App nel dock
 How many show at once, Live TV and All apps counted	Quante se ne vedono insieme, TV in diretta e Tutte le app comprese
 Live TV in the dock	TV in diretta nel dock
 The first tile: what's on the channel you watched last, and OK goes to it	Il primo riquadro: cosa c'è sull'ultimo canale visto, e OK ci va
-What you were watching, as you move along your apps	Ciò che stavi guardando, scorrendo le tue app
-No pictures as you move along your apps	Nessuna immagine scorrendo le tue app
-No colour from the picture or pictures as you move along your apps	Nessun colore dall'immagine né immagini scorrendo le tue app
 %d minutes left	ancora %d minuti
 %s watched	%s visto
 up next	prossimo
@@ -2425,3 +2399,93 @@ Play collection	Riproduci la collezione
 Goes on with	Riprende con
 Starts with	Inizia con
 Again, from	Di nuovo, da
+Twelve whole looks, seen on your own Home before you choose. Save your own, or let them change with the time of day.	Dodici stili completi, visti sulla tua Home prima di scegliere. Salva i tuoi o lasciali cambiare con l'ora del giorno.
+OK opens them	OK li apre
+Colours and glass	Colori e vetro
+Moving	Movimento
+Undo	Annulla
+%s is on	%s è attivo
+On your TV now	Ora sulla tua TV
+See it on Home	Vedilo nella Home
+Choose what changes	Scegli cosa cambia
+What changes	Cosa cambia
+Take all of it, or leave out what you like as it is.	Prendi tutto o lascia fuori ciò che ti piace già.
+Stays as you have it	Resta com'è ora
+Already as you have it	È già così
+As you saved it	Come l'hai salvato
+Every look and Home setting, as it was when you saved it.	Tutte le impostazioni di aspetto e Home, com'erano quando l'hai salvato.
+Your own, and change by itself	I tuoi e cambio automatico
+Your own	I tuoi
+Save my own	Salva il mio
+Save how it is now	Salva com'è ora
+Every look and Home setting	Tutte le impostazioni di aspetto e Home
+OK shows it large	OK lo mostra in grande
+My look	Il mio stile
+A name for it	Un nome
+Update to how it is now	Aggiorna a com'è ora
+Delete it	Eliminalo
+Keep it	Tienilo
+It can't be brought back. What's on your TV stays as it is.	Non si può recuperare. La tua TV resta com'è.
+Change by itself	Cambia da solo
+A preset for each part of the day. It changes when nothing is playing.	Una preimpostazione per ogni parte del giorno. Cambia quando non c'è nulla in riproduzione.
+Day	Giorno
+Evening	Sera
+Night	Notte
+From %s	Dalle %s
+Starts at	Inizia alle
+Choose one	Scegline uno
+Hold OK on one of yours to rename, update or delete it	Tieni premuto OK su uno dei tuoi per rinominarlo, aggiornarlo o eliminarlo
+Midnight	Mezzanotte
+Daylight	Luce del giorno
+Series nights	Serate di serie
+Live TV first	Prima la TV in diretta
+Poster wall	Muro di locandine
+Neon	Neon
+Easy to read	Facile da leggere
+Frosted glass and big pictures. The selected card lifts and leans.	Vetro smerigliato e immagini grandi. La scheda scelta si alza e si inclina.
+One picture fills the TV and starts to move. Everything else waits below.	Un'immagine riempie la TV e inizia a muoversi. Tutto il resto aspetta sotto.
+True black for a dark room. Nothing bright, nothing sudden.	Nero vero per una stanza buia. Niente di brillante, niente di improvviso.
+White plates and dark words that hold up in a sunny room.	Superfici bianche e testo scuro, leggibili in una stanza soleggiata.
+What you were watching and your apps. No suggestions.	Quello che stavi guardando e le tue app. Nessun suggerimento.
+Straight back into the next episode, one after another.	Subito al prossimo episodio, uno dopo l'altro.
+Your teams first, everywhere.	Le tue squadre prima di tutto, ovunque.
+What's on your channels now, right under the picture.	Quello che c'è ora sui tuoi canali, proprio sotto l'immagine.
+Tall posters with their numbers, one row after another.	Locandine verticali con i loro numeri, una riga dopo l'altra.
+Pink light on moving glass, in the colours of the picture.	Luce rosa su vetro in movimento, nei colori dell'immagine.
+Larger words, strong contrast and fewer things at once.	Testo più grande, contrasto forte e meno cose insieme.
+The lightest Home there is, for a slower TV.	La Home più leggera, per una TV più lenta.
+Frosted glass, red	Vetro smerigliato, rosso
+Your apps in a dock under the picture	Le tue app in un dock sotto l'immagine
+Cards lift and lean, the tabs carry you across	Le schede si alzano e si inclinano, le sezioni ti accompagnano
+Normal size	Dimensione normale
+Clear glass, and the page takes the picture's colour	Vetro chiaro, e la pagina prende il colore dell'immagine
+Only the picture; the rows come up as you go down	Solo l'immagine; le righe salgono quando scendi
+Trailers with sound, posters open up	Trailer con audio, le locandine si aprono
+Black, a soft blue, no colour from the picture	Nero, un blu tenue, nessun colore dall'immagine
+What you were watching first	Prima quello che stavi guardando
+Short fades, no trailers	Dissolvenze brevi, niente trailer
+Black on white, blue	Nero su bianco, blu
+Cards lift, none lean	Le schede si alzano, senza inclinarsi
+Still glass, red	Vetro fermo, rosso
+Continue watching and your apps, no other rows	Continua a guardare e le tue app, nessun'altra riga
+A still picture, no trailers	Un'immagine ferma, niente trailer
+Frosted glass, warm orange	Vetro smerigliato, arancione caldo
+Continue watching first, new episodes at its front	Prima Continua a guardare, con i nuovi episodi davanti
+Cards lift and lean, the next episode starts by itself	Le schede si alzano e si inclinano, il prossimo episodio parte da solo
+Frosted glass, green	Vetro smerigliato, verde
+Your channels first, with Sport and Following tabs	Prima i tuoi canali, con le sezioni Sport e Seguiti
+On now on your channels first, Live TV in the dock	Prima ciò che c'è sui tuoi canali, TV in diretta nel dock
+What's trending first, all in tall posters	Prima le tendenze, tutto in locandine verticali
+Posters lean, and stay closed	Le locandine si inclinano e restano chiuse
+Dynamic glass, pink	Vetro dinamico, rosa
+An outline goes from card to card	Un contorno passa da una scheda all'altra
+Black with high contrast, orange	Nero ad alto contrasto, arancione
+Five large apps, wide cards, fewer rows	Cinque app grandi, schede larghe, meno righe
+Nothing moves by itself	Niente si muove da solo
+Black plates, no glass	Superfici nere, niente vetro
+Lighter pictures, none as you move along your apps	Immagini più leggere, nessuna scorrendo le app
+Only the picture	Solo l'immagine
+When Live TV on Home is on	Se la TV in diretta nella Home è attiva
+When Recommendations are on	Se i consigli sono attivi
+It fills the screen; the rows come up as you go down	Riempie lo schermo; le righe salgono quando scendi
+The Apple TV look is on. To undo it: Settings › Look › Presets	Lo stile Apple TV è attivo. Per annullare: Impostazioni › Aspetto › Preimpostazioni

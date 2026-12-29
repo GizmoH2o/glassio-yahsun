@@ -15,7 +15,7 @@ class SettingsPagesTest {
 
     @Test fun `eight pages, each on one screen, every place named once`() {
         assertEquals(8, pages.size)
-        for (p in pages) assertTrue(p.name, p.lines.size in 4..9)
+        for (p in pages) assertTrue(p.name, p.lines.size in 4..10)
         val names = SettingsPages.STOPS.drop(1)
         assertEquals(names.size, names.toSet().size)
         assertTrue(SettingsPages.STOPS.size < 100)      // 100 and up are other screens' (HomeScreen's requestSettings)

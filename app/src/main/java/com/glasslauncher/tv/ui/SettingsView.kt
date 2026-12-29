@@ -85,7 +85,7 @@ internal class Toggle(val title: String, val desc: String, val get: () -> Boolea
 internal class Adjust(val title: String, val desc: String, val value: () -> String, val step: (Int) -> Unit, val options: (() -> List<String>)? = null,
     val about: List<String> = emptyList(), val pick: ((Int) -> Unit)? = null) : SRow()
 /** [ok]: true shows the value in green with a check mark (set and working), false in red. */
-internal class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, val onClick: () -> Unit) : SRow()
+internal class Act(val title: String, val desc: String, val value: String = "", val ok: Boolean? = null, /** Pictures of its own under its name: a taller line. */ val pictures: (@Composable (Boolean) -> Unit)? = null, val onClick: () -> Unit) : SRow()
 internal class Note(val text: String) : SRow()
 /** A heading over the rows after it. */
 internal class Head(val text: String) : SRow()
@@ -161,7 +161,8 @@ internal fun SettingsRows(
             Text(name, color = th.ink, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val h = if (fill && rows.isNotEmpty()) minOf((49 * s).dp, maxHeight / rows.size) else (40 * s * textGrow()).dp
+            val tall = (rows.count { it is Act && it.pictures != null } * TALL * s).dp
+            val h = if (fill && rows.isNotEmpty()) minOf((49 * s).dp, (maxHeight - tall) / rows.size) else (40 * s * textGrow()).dp
             LazyColumn(Modifier.fillMaxSize().then(if (fill) Modifier else Modifier.softEnds(list, s)).focusGroup(), state = list) {
                 items(rows.size) { i ->
                     Box(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) picked.intValue = i }
@@ -213,7 +214,12 @@ private fun SettingRow(row: SRow, h: androidx.compose.ui.unit.Dp, s: Float, app:
                 }
             }
         }
-        is Act -> RowPlate(h, s, onClick = row.onClick) { f ->
+        is Act -> if (row.pictures != null) RowPlate(h + (TALL * s).dp, s, onClick = row.onClick) { f ->
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.height(h - (4 * s).dp), verticalAlignment = Alignment.CenterVertically) { RowName(row.title, f, s, Modifier.weight(1f)); RowValue(row.value, f, s) }
+                row.pictures.invoke(f)
+            }
+        } else RowPlate(h, s, onClick = row.onClick) { f ->
             RowName(row.title, f, s, Modifier.weight(1f))
             val lightPlate = onLightPlate(th, f)
             if (row.value.isNotEmpty()) RowValue(if (row.ok == true) "✓  " + Lang.tr(row.value) else row.value, f, s,
@@ -299,8 +305,12 @@ internal fun SettingDetail(
         if (row == null) return@Column
         val shown = if (row is Open) row.group.preview else preview
         if (shown != SettingsPages.Preview.NONE) {
-            Box(Modifier.fillMaxWidth().height((155 * s).dp).clip(RoundedCornerShape((16 * s).dp)).background(Color(0xFF0B0E13)).border((0.6f * s).dp, th.rim, RoundedCornerShape((16 * s).dp))) {
-                when (shown) {
+            Box(Modifier.fillMaxWidth().then(if (row is Act && row.pictures != null) Modifier.aspectRatio(16f / 9f) else Modifier.height((155 * s).dp)).clip(RoundedCornerShape((16 * s).dp)).background(Color(0xFF0B0E13)).border((0.6f * s).dp, th.rim, RoundedCornerShape((16 * s).dp))) {
+                if (row is Act && row.pictures != null) {
+                    val seen = rememberHomeSeen(app)
+                    val on = Presets.on(app.settings)
+                    HomeLook(app, Presets.now(app.settings), seen, picOf(seen, (Presets.ALL + Presets.own(app.settings)).indexOfFirst { it.id == on }.coerceAtLeast(0)), s)
+                } else when (shown) {
                     SettingsPages.Preview.HOME -> HomePreview(app, s)
                     SettingsPages.Preview.GUIDE -> GuidePreview(live, s)
                     else -> PlayerPreview(live, s)
@@ -314,6 +324,7 @@ internal fun SettingDetail(
         val about = aboutOf(row)
         if (about.isNotBlank()) Text(about, color = Text2, fontSize = (12 * s).sp, lineHeight = (16.5f * s).sp, maxLines = if (row is Adjust && row.options != null) 5 else 12, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = (4 * s).dp))
+        if (row is Act && row.pictures != null) Text("OK opens them", color = th.ink, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = (10 * s).dp))
         row.needs?.let { of -> RawText(Lang.tr("Does nothing until “%s” is on").replace("%s", Lang.tr(of)), color = th.ink.copy(alpha = 0.78f), fontSize = (12 * s).sp, lineHeight = (16.5f * s).sp,
             fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = (8 * s).dp)) }
         // Off, with settings of its own: what they are.
@@ -325,6 +336,29 @@ internal fun SettingDetail(
         if (row is Adjust && row.options == null) Text("OK, then ◀ ▶ to change", color = Text2, fontSize = (11.5f * s).sp, modifier = Modifier.padding(top = (10 * s).dp))
         if (row is Adjust && row.options != null) { Spacer(Modifier.height((14 * s).dp)); Choices(row, s, choices, onLeave, Modifier.weight(1f)) }
         else if (foot != null) { Spacer(Modifier.height((14 * s).dp)); Box(Modifier.weight(1f)) { foot() } }
+    }
+}
+
+/** How much taller a line with pictures is. */
+private const val TALL = 64f
+
+/** Three presets small, on your own Home: the one [on] first. */
+@Composable
+internal fun PresetPictures(app: GlassApp, on: String, focused: Boolean, s: Float) {
+    val seen = rememberHomeSeen(app)
+    val now = Presets.now(app.settings)
+    val plain = Presets.then(app.settings, null)
+    val all = Presets.ALL + Presets.own(app.settings)
+    val from = all.indexOfFirst { it.id == on }.coerceAtLeast(0)
+    val th = LocalTheme.current
+    Row(horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
+        for (n in 0..2) {
+            val i = (from + n) % all.size
+            val shape = RoundedCornerShape((8 * s).dp)
+            Box(Modifier.weight(1f).aspectRatio(16f / 9f).clip(shape).then(if (all[i].id == on) Modifier.border((1.6f * s).dp, if (focused) th.selInk else th.ink, shape) else Modifier)) {
+                HomeLook(app, if (all[i].id == on) now else plain + all[i].values(), seen, picOf(seen, i), s, small = true)
+            }
+        }
     }
 }
 
@@ -423,7 +457,8 @@ private fun HomePreview(app: GlassApp, s: Float) {
             for (n in 0..1) Box(Modifier.size((20 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.24f)))
         }
         // What's first under it (First under the picture): the apps' dock, or Continue watching's cards.
-        if (st.homeFirst == "watch") Row(Modifier.padding(top = (9 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+        if (st.homeFirst == "picture") Spacer(Modifier.height((14 * s).dp))
+        else if (st.homeFirst != "apps") Row(Modifier.padding(top = (9 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
             for (n in 0..3) Box(Modifier.width((60 * s).dp).height((32 * s).dp).clip(RoundedCornerShape((5 * s).dp)).background(if (n == 0) previewSel else Color.White.copy(alpha = 0.2f))) {
                 if (n < 2) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (n == 0) 0.7f else 0.35f).height((2.5f * s).dp).background(accent))
             }

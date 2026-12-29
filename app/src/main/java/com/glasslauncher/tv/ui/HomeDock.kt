@@ -68,9 +68,9 @@ internal const val DOCK_MAX = 9
 /** The dock's place: from the screen's sides and foot; the space around its tiles; its corners. */
 internal const val DOCK_SIDE = 26f
 internal const val DOCK_FOOT = 14f
-private const val DOCK_PAD = 14f
-private const val DOCK_RADIUS = 23f
-private const val DOCK_INNER = 960f - 2 * DOCK_SIDE - 2 * DOCK_PAD
+internal const val DOCK_PAD = 14f
+internal const val DOCK_RADIUS = 23f
+internal const val DOCK_INNER = 960f - 2 * DOCK_SIDE - 2 * DOCK_PAD
 
 /** A tile's width with [n] of them in the bar, and its height. Pure. */
 internal fun dockTile(n: Int): Pair<Float, Float> {
@@ -102,8 +102,8 @@ internal fun dockFolderAt(folderPos: Int, room: Int): Int = if (folderPos in 0..
 /** Which apps a dock has: all, all but the TV's inputs (they have a row of their own), or the inputs alone (that row, without the bar). */
 internal enum class InputsShown { With, Without, Only }
 
-private const val TV_PATH = "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 14.5v-7A2.5 2.5 0 0 1 5.5 5zM8 20.5h8"
-private const val GRID_PATH = "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5V9A1.5 1.5 0 0 1 9 10.5H5.5A1.5 1.5 0 0 1 4 9V5.5A1.5 1.5 0 0 1 5.5 4z" +
+internal const val TV_PATH = "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 14.5v-7A2.5 2.5 0 0 1 5.5 5zM8 20.5h8"
+internal const val GRID_PATH = "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5V9A1.5 1.5 0 0 1 9 10.5H5.5A1.5 1.5 0 0 1 4 9V5.5A1.5 1.5 0 0 1 5.5 4z" +
     "M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9a1.5 1.5 0 0 1-1.5 1.5H15A1.5 1.5 0 0 1 13.5 9V5.5A1.5 1.5 0 0 1 15 4z" +
     "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5A1.5 1.5 0 0 1 9 20H5.5A1.5 1.5 0 0 1 4 18.5V15a1.5 1.5 0 0 1 1.5-1.5z" +
     "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5H15a1.5 1.5 0 0 1-1.5-1.5V15a1.5 1.5 0 0 1 1.5-1.5z"

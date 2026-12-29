@@ -362,6 +362,10 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
                     val want = com.glasslauncher.tv.data.AutoLook.wanted(com.glasslauncher.tv.data.AutoLook.isDay(now, light, dark), st.autoLookDark)
                     if (st.theme != want) kotlinx.coroutines.withContext(Dispatchers.Main) { st.applyThemeAuto(want) }
                 }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    val t = java.time.LocalTime.now()
+                    com.glasslauncher.tv.ui.Presets.follow(this@GlassApp, st, t.hour * 60 + t.minute)
+                }
                 kotlinx.coroutines.delay(60_000)
             }
         }

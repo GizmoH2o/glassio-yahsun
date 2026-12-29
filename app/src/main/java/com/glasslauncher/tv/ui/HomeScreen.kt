@@ -439,8 +439,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             st.appleAsked = true
             dialog = MenuDialog("A new look: Apple TV's", listOf(
                 "Use the Apple TV look" to {
-                    Presets.use(st, Presets.APPLE); Presets.tellLive(ctx, st)
-                    toast(ctx, "The Apple TV look is on. To undo it: Settings › Look › More look settings")
+                    Presets.use(st, Presets.APPLE); Presets.tell(ctx, st)
+                    toast(ctx, "The Apple TV look is on. To undo it: Settings › Look › Presets")
                 },
                 "Keep mine" to { },
             ), sub = "Home, Live TV and Settings look and move as one")
@@ -1992,9 +1992,9 @@ internal fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, fl
     }
 }
 
-private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-private val whiteGlyph = ColorFilter.tint(Color.White, BlendMode.SrcIn)
-private val blackGlyph = ColorFilter.tint(Color(0xFF111114), BlendMode.SrcIn)
+internal val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+internal val whiteGlyph = ColorFilter.tint(Color.White, BlendMode.SrcIn)
+internal val blackGlyph = ColorFilter.tint(Color(0xFF111114), BlendMode.SrcIn)
 
 /**
  * tvOS focus colouring: at rest the icon is a white glyph (or a grey banner); selected, it shows its own

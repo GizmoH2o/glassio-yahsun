@@ -20,7 +20,7 @@ object HomeRows {
     fun watchFirst(saved: String): String = if (saved == "Airing,Watch" || saved.startsWith("Airing,Watch,")) "Watch,Airing" + saved.removePrefix("Airing,Watch") else saved
 
     /** The row right under the big picture, for Settings.homeFirst ([first]): it stays there, whatever the order. */
-    fun pinned(first: String): String = if (first == "watch") "Watch" else "Apps"
+    fun pinned(first: String): String = when (first) { "watch" -> "Watch"; "live" -> "LiveNow"; "trending" -> "Trending"; else -> "Apps" }
 
     /** The rows in order ([order]), the one that comes [first] in front. */
     fun order(saved: String, first: String): List<String> = pinned(first).let { p -> listOf(p) + (order(saved) - p) }

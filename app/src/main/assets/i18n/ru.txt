@@ -913,7 +913,6 @@ OK opens · hold OK for more	OK — открыть · удерживайте OK,
 In My List: OK opens the title like the carousel. Hold OK (or Menu) for more, Remove included.	В Моём списке: OK открывает фильм, как в карусели. Удерживайте OK (или Меню), чтобы увидеть больше, в том числе «Убрать».
 Nothing here yet. Popular titles need the internet and a TMDB key (Settings › Accounts and system › Accounts).	Пока пусто. Для популярного нужны интернет и ключ TMDB (Настройки › Аккаунты и система › Аккаунты).
 Nothing found for them. This needs the internet and a TMDB key (Settings › Accounts and system › Accounts).	Ничего не найдено. Нужны интернет и ключ TMDB (Настройки › Аккаунты и система › Аккаунты).
-The Apple TV look is on. To undo it: Settings › Look › More look settings	Вид Apple TV включён. Отменить: Настройки › Вид › Другие настройки вида
 Back on Home starts the screensaver. Press it again, or change it in Settings › Accounts and system › Screensaver	«Назад» на главном экране запускает заставку. Нажмите ещё раз или измените в Настройки › Аккаунты и система › Заставка
 Apps folder hidden. Show it again: Settings › Home › Apps and icons	Папка приложений скрыта. Показать: Настройки › Главная › Приложения и значки
 Row hidden. Settings › Home › Rows on Home brings it back	Ряд скрыт. Настройки › Главная › Ряды на Главной вернут его
@@ -1261,7 +1260,6 @@ Keep the channel playing	Канал продолжает играть
 Leaving Live TV for Home or Search, the channel goes on in a small window. OK on it goes back to full screen, Back closes it	При выходе из эфира на главный экран или в поиск канал продолжается в маленьком окне. OK возвращает на весь экран, «Назад» закрывает
 Presets	Наборы настроек
 Use it	Применить
-Undo the preset	Отменить набор
 As it was before	Всё как раньше
 Live TV didn't answer. Try again	Прямой эфир не ответил. Попробуйте ещё раз
 Live TV's settings can't be read just now. They're also in Live TV: Menu › Settings.	Сейчас не удаётся прочитать настройки прямого эфира. Они есть и в самом эфире: Меню › Настройки.
@@ -1278,31 +1276,12 @@ Family & account	Семья и аккаунт
 Simple	Простой
 Sport fan	Спорт
 Fast	Быстрый
-Trailers don't play by themselves	Трейлеры не включаются сами
-No suggestions, automatic rows or At a glance	Без рекомендаций, автоматических рядов и «Кратко»
-Trailers play by themselves, with sound in the open card	Трейлеры включаются сами, в открытой карточке со звуком
-Posters open up as you rest on them	Постеры раскрываются, когда вы на них задерживаетесь
-The page takes the picture's colour	Страница берёт цвет картинки
-Sport and Following tabs in the top bar	Вкладки «Спорт» и «Отслеживаемое» в верхней панели
-Matches and scores on Home	Матчи и счёт на главной
-Your next match on the screensaver	Ваш следующий матч на заставке
-Lighter pictures and glass	Облегчённые картинки и стекло
-Posters don't open up	Постеры не раскрываются
-A calm Home: your lists, what's on and your apps	Спокойная главная: ваши списки, что в эфире и приложения
-Big pictures that move, and trailers	Большие живые картинки и трейлеры
-Your teams first, everywhere	Ваши команды везде на первом месте
-For a slower TV: the smoothest it can be	Для медленного ТВ: максимально плавно
 A new look: Apple TV's	Новый вид: как у Apple TV
 Apple TV look	Вид Apple TV
 Home, Live TV and Settings look and move as one	Главная, ТВ и настройки выглядят и двигаются одинаково
 Keep mine	Оставить мой
-Live TV's channels are under the player	Каналы ТВ — под плеером
-Many settings at once: Apple TV look, Simple, Cinematic, Sport fan or Fast. You see what changes first, and can undo it	Много настроек сразу: Вид Apple TV, Простой, Кино, Спортивный болельщик или Быстрый. Сначала видно, что изменится, и всё можно отменить
 Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above	Prime Video: главная двигается как в Prime Video (выбранная карточка остаётся слева с рамкой, ряд скользит под ней, текст и картинка меняются в его темпе). Apple TV: выбранная карточка приподнимается и наклоняется, без рамки. Glassio: карточки приподнимаются, название меняется как указано выше
 Profile	Профиль
-Selected buttons and rows are white	Выбранные кнопки и строки белые
-Settings in panels, in Live TV too	Настройки в панелях, и в ТВ тоже
-The selected card lifts and leans, with no outline	Выбранная карточка приподнимается и наклоняется, без рамки
 Use the Apple TV look	Включить вид Apple TV
 Who's watching	Кто смотрит
 Record	Записать
@@ -1377,7 +1356,6 @@ All sessions	Все сессии
 All matches	Все матчи
 On now first on Following	Сначала идущие в «Отслеживаемом»
 Your teams and leagues playing now come first, then whoever plays soonest. Off: the order you followed them.	Сначала команды и лиги, которые играют сейчас, затем ближайшие. Выкл.: в порядке добавления.
-Who's playing now first on Following	Кто играет сейчас — первым в «Отслеживаемом»
 The game that matters fills the screen, with the day under it and a schedule. Off: the tab opens on Following.	Главный матч на весь экран, под ним день и расписание. Выкл.: вкладка открывает «Отслеживаемое».
 No sessions in the next 7 days. They show here as soon as they're in the guide.	Нет сессий в ближайшие 7 дней. Они появятся здесь, как только будут в программе.
 Record every session	Записывать каждую сессию
@@ -2269,7 +2247,6 @@ Live match on the tabs	Матч в эфире на вкладках
 A red dot on Sport while a team you follow plays	Красная точка на «Спорте», пока играет ваша команда
 Last channel	Последний канал
 Added last	Добавлено последним
-No Sport tab	Без вкладки «Спорт»
 Posters on Home	Постеры на главном экране
 Upright, or wide with the title's own picture	Вертикальные или широкие, с кадром из самого фильма
 Vertical	Вертикально
@@ -2394,9 +2371,6 @@ Apps in the dock	Приложений в доке
 How many show at once, Live TV and All apps counted	Сколько видно сразу, считая ТВ и «Все приложения»
 Live TV in the dock	ТВ в доке
 The first tile: what's on the channel you watched last, and OK goes to it	Первая плитка: что идёт на последнем канале, OK открывает его
-What you were watching, as you move along your apps	То, что вы смотрели, при переходе по приложениям
-No pictures as you move along your apps	Без картинок при переходе по приложениям
-No colour from the picture or pictures as you move along your apps	Без цвета от картинки и без картинок при переходе по приложениям
 %d minutes left	осталось %d мин
 %s watched	просмотрено %s
 up next	далее
@@ -2426,3 +2400,93 @@ Play collection	Смотреть коллекцию
 Goes on with	Продолжит:
 Starts with	Начнёт:
 Again, from	Снова, с:
+Twelve whole looks, seen on your own Home before you choose. Save your own, or let them change with the time of day.	Двенадцать готовых стилей: посмотрите их на своём главном экране до выбора. Сохраните свои или пусть они меняются по времени суток.
+OK opens them	OK открывает их
+Colours and glass	Цвета и стекло
+Moving	Движение
+Undo	Отменить
+%s is on	Включено: %s
+On your TV now	Сейчас на вашем ТВ
+See it on Home	Посмотреть на главном экране
+Choose what changes	Выбрать, что меняется
+What changes	Что меняется
+Take all of it, or leave out what you like as it is.	Возьмите всё или оставьте то, что вам нравится как есть.
+Stays as you have it	Останется как у вас
+Already as you have it	У вас уже так
+As you saved it	Как вы сохранили
+Every look and Home setting, as it was when you saved it.	Все настройки вида и главного экрана, какими они были при сохранении.
+Your own, and change by itself	Ваши стили и автоматическая смена
+Your own	Ваши
+Save my own	Сохранить свой
+Save how it is now	Сохранить как сейчас
+Every look and Home setting	Все настройки вида и главного экрана
+OK shows it large	OK покажет крупно
+My look	Мой стиль
+A name for it	Название
+Update to how it is now	Обновить до текущего вида
+Delete it	Удалить
+Keep it	Оставить
+It can't be brought back. What's on your TV stays as it is.	Вернуть его нельзя. На ТВ всё останется как есть.
+Change by itself	Менять автоматически
+A preset for each part of the day. It changes when nothing is playing.	Свой стиль для каждой части суток. Меняется, когда ничего не воспроизводится.
+Day	День
+Evening	Вечер
+Night	Ночь
+From %s	С %s
+Starts at	Начало в
+Choose one	Выберите
+Hold OK on one of yours to rename, update or delete it	Удерживайте OK на своём стиле, чтобы переименовать, обновить или удалить
+Midnight	Полночь
+Daylight	Дневной свет
+Series nights	Вечера сериалов
+Live TV first	Сначала прямой эфир
+Poster wall	Стена постеров
+Neon	Неон
+Easy to read	Легко читать
+Frosted glass and big pictures. The selected card lifts and leans.	Матовое стекло и большие картинки. Выбранная карточка приподнимается и наклоняется.
+One picture fills the TV and starts to move. Everything else waits below.	Одна картинка на весь экран, и она оживает. Всё остальное ждёт ниже.
+True black for a dark room. Nothing bright, nothing sudden.	Настоящий чёрный для тёмной комнаты. Ничего яркого, ничего внезапного.
+White plates and dark words that hold up in a sunny room.	Белые плашки и тёмный текст, читаемые в солнечной комнате.
+What you were watching and your apps. No suggestions.	То, что вы смотрели, и ваши приложения. Без рекомендаций.
+Straight back into the next episode, one after another.	Сразу к следующей серии, одна за другой.
+Your teams first, everywhere.	Ваши команды на первом месте, везде.
+What's on your channels now, right under the picture.	Что сейчас на ваших каналах, прямо под картинкой.
+Tall posters with their numbers, one row after another.	Высокие постеры с номерами, ряд за рядом.
+Pink light on moving glass, in the colours of the picture.	Розовый свет на живом стекле в цветах картинки.
+Larger words, strong contrast and fewer things at once.	Крупный текст, сильный контраст и меньше всего сразу.
+The lightest Home there is, for a slower TV.	Самый лёгкий главный экран для медленного ТВ.
+Frosted glass, red	Матовое стекло, красный
+Your apps in a dock under the picture	Ваши приложения в доке под картинкой
+Cards lift and lean, the tabs carry you across	Карточки приподнимаются и наклоняются, вкладки плавно ведут
+Normal size	Обычный размер
+Clear glass, and the page takes the picture's colour	Прозрачное стекло, страница берёт цвет картинки
+Only the picture; the rows come up as you go down	Только картинка; ряды появляются, когда идёте вниз
+Trailers with sound, posters open up	Трейлеры со звуком, постеры раскрываются
+Black, a soft blue, no colour from the picture	Чёрный, мягкий синий, без цвета картинки
+What you were watching first	Сначала то, что вы смотрели
+Short fades, no trailers	Короткие переходы, без трейлеров
+Black on white, blue	Чёрное на белом, синий
+Cards lift, none lean	Карточки приподнимаются без наклона
+Still glass, red	Спокойное стекло, красный
+Continue watching and your apps, no other rows	Продолжить просмотр и приложения, без других рядов
+A still picture, no trailers	Неподвижная картинка, без трейлеров
+Frosted glass, warm orange	Матовое стекло, тёплый оранжевый
+Continue watching first, new episodes at its front	Сначала продолжение просмотра, новые серии впереди
+Cards lift and lean, the next episode starts by itself	Карточки приподнимаются и наклоняются, следующая серия включается сама
+Frosted glass, green	Матовое стекло, зелёный
+Your channels first, with Sport and Following tabs	Сначала ваши каналы, вкладки «Спорт» и «Подписки»
+On now on your channels first, Live TV in the dock	Сначала эфир ваших каналов, прямой эфир в доке
+What's trending first, all in tall posters	Сначала популярное, всё в высоких постерах
+Posters lean, and stay closed	Постеры наклоняются и не раскрываются
+Dynamic glass, pink	Динамичное стекло, розовый
+An outline goes from card to card	Рамка переходит от карточки к карточке
+Black with high contrast, orange	Чёрный с высоким контрастом, оранжевый
+Five large apps, wide cards, fewer rows	Пять крупных приложений, широкие карточки, меньше рядов
+Nothing moves by itself	Ничто не движется само
+Black plates, no glass	Чёрные плашки, без стекла
+Lighter pictures, none as you move along your apps	Картинки легче, без них при переходе по приложениям
+Only the picture	Только картинка
+When Live TV on Home is on	Если включены «ТВ-каналы на главной»
+When Recommendations are on	Если включены рекомендации
+It fills the screen; the rows come up as you go down	Она во весь экран; ряды появляются, когда идёте вниз
+The Apple TV look is on. To undo it: Settings › Look › Presets	Стиль Apple TV включён. Отменить: Настройки › Вид › Наборы настроек

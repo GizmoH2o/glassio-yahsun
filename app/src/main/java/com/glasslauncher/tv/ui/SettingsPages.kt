@@ -1,8 +1,6 @@
 package com.glasslauncher.tv.ui
 
-import com.glasslauncher.tv.data.Settings
 import com.glasslauncher.tv.live.LiveRows
-import org.json.JSONObject
 
 /**
  * Settings as it's laid out: eight pages, each a handful of lines. A line is one setting, or a group that opens in its
@@ -35,9 +33,9 @@ object SettingsPages {
 
     val PAGES = listOf(
         Page("Look", "M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 11h.01M11 7.5h.01M15.5 8.5h.01", Preview.HOME, listOf(
-            One(MENU, "Theme"), One(HOME, "Accent colour"), One(HOME, "Text size"), One(LOOK, "Light and dark"), One(HOME, "Motion"), One(LOOK, "High contrast"), One(LOOK, "Language"),
+            One(HOME, "Presets"), One(MENU, "Theme"), One(HOME, "Accent colour"), One(HOME, "Text size"), One(LOOK, "Light and dark"), One(HOME, "Motion"), One(LOOK, "High contrast"), One(LOOK, "Language"),
             Group("Clock and weather", listOf("Show clock", "24-hour clock", "Weather", "Weather city", "Fahrenheit"), listOf(GLASS, LOOK), preview = Preview.HOME),
-            Group("More look settings", listOf("Presets", "Reduce motion", "Night mode", "Navigation sounds", "Glass blur", "Poster tilt", "Dialog style"), listOf(HOME, LOOK, MY_LIST, GLASS), preview = Preview.HOME),
+            Group("More look settings", listOf("Reduce motion", "Night mode", "Navigation sounds", "Glass blur", "Poster tilt", "Dialog style"), listOf(HOME, LOOK, MY_LIST, GLASS), preview = Preview.HOME),
         )),
         Page("Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z", Preview.HOME, listOf(
             Group("Rows on Home", listOf("First under the picture", "Home rows", "Airing this week", "For You", "Live TV on Home", "Collections", "Today page"), preview = Preview.HOME),
@@ -109,8 +107,8 @@ object SettingsPages {
 
     private val PLACES: Map<String, Src> = mapOf(
         HOME to Src("Big picture", to(
-            "Look" to listOf("Accent colour", "Text size", "Motion"),
-            "More look settings" to listOf("Presets", "Follow the TV's animation speed", "Slow zoom"),
+            "Look" to listOf("Presets", "Accent colour", "Text size", "Motion"),
+            "More look settings" to listOf("Follow the TV's animation speed", "Slow zoom"),
             "Rows on Home" to listOf("First under the picture", "My List on Home", "Today page", "Open Today in the morning", "Airing this week", "Movies in your library", "Series in your library", "Home rows",
                 "Collections", "Your collections", "For You", "Live TV on Home", "Automatic rows"),
             "Big picture" to listOf("Big picture follows the selection", "The big picture:", "Big picture shows", "Changing title", "Going down the page", "Because you watched", "Seasonal picks first",
@@ -250,68 +248,4 @@ object SettingsPages {
     /** Every place Settings can be opened at, by number (an intent's, a button's); 0: where it was left. */
     val STOPS: List<String> = listOf("") + PAGES.flatMap { p -> listOf(p.name) + p.lines.filterIsInstance<Group>().map { it.name } }
     fun at(place: String): Int = STOPS.indexOf(place).coerceAtLeast(0)
-}
-
-/** Many settings at once, for a way of using the TV. What each changes is shown first, and it can be undone. */
-class Preset(val name: String, val about: String, val changes: List<String>, val apply: (Settings) -> Unit)
-
-object Presets {
-    /** The Apple TV look, offered once after the update that brought it. */
-    val APPLE = Preset("Apple TV look", "Home, Live TV and Settings look and move as one",
-        listOf("The selected card lifts and leans, with no outline", "Selected buttons and rows are white", "Live TV's channels are under the player", "Settings in panels, in Live TV too")) { s ->
-        s.motion = "apple"; s.pageLook = "apple"; s.posterTilt = true
-    }
-    val ALL = listOf(
-        APPLE,
-        Preset("Simple", "A calm Home: your lists, what's on and your apps",
-            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No Sport tab", "No pictures as you move along your apps")) { s ->
-            s.trailerMode = "off"; s.cardTrailerSec = 0
-            s.homeForYou = false; s.homeAuto = false; s.widgetsRow = false; s.heroBecause = false
-            s.homeTicker = false; s.sportTab = false; s.topShelf = false
-        },
-        Preset("Cinematic", "Big pictures that move, and trailers",
-            listOf("Trailers play by themselves, with sound in the open card", "Posters open up as you rest on them", "The page takes the picture's colour", "What you were watching, as you move along your apps")) { s ->
-            s.trailerMode = "auto"; s.cardTrailerSec = 3; s.cardTrailerSound = true
-            s.homeExpand = true; s.backdropTint = true; s.heroGallery = true; s.titleRich = true; s.topShelf = true; s.posterTilt = true
-        },
-        Preset("Sport fan", "Your teams first, everywhere",
-            listOf("Sport and Following tabs in the top bar", "Matches and scores on Home", "Who's playing now first on Following", "Your next match on the screensaver")) { s ->
-            s.sportTab = true; s.sportPage = true; s.menuFollowing = true; s.followSoonest = true
-            s.homeTicker = true; s.homeLive = true; s.widgetsRow = true; s.saverMatch = true
-        },
-        Preset("Fast", "For a slower TV: the smoothest it can be",
-            listOf("Lighter pictures and glass", "Trailers don't play by themselves", "Posters don't open up", "No colour from the picture or pictures as you move along your apps")) { s ->
-            s.applyMode("performance")
-            s.homeExpand = false; s.backdropTint = false; s.topShelf = false
-        },
-    )
-
-    /** [p] on; what it changed is kept for Undo. A second one keeps what was there before the first. */
-    fun use(s: Settings, p: Preset) {
-        val before = s.dumpAll().toMap()
-        val had = runCatching { JSONObject(s.presetUndo) }.getOrNull()
-        p.apply(s)
-        val now = s.dumpAll()
-        val keys = (before.keys + now.keys).filter { it != "presetUndo" && before[it] != now[it] }.toSet()
-        val old = had?.optJSONObject("was") ?: JSONObject()
-        val known = had?.optJSONArray("keys")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty().toSet()
-        for (k in keys - known) Settings.typed(before[k])?.let { old.put(k, it) }
-        s.presetUndo = JSONObject().put("name", p.name).put("was", old).put("keys", org.json.JSONArray((known + keys).toList())).toString()
-    }
-
-    /** Live TV (another program) told how things move now: after a preset, and after undoing one. */
-    fun tellLive(c: android.content.Context, s: Settings) = com.glasslauncher.tv.live.LiveHome.setMotion(c, s.primeMotion, s.appleMotion)
-
-    /** Whether to offer the Apple TV look: asked once, and not when it's on already. Pure. */
-    fun offerApple(asked: Boolean, motion: String, pageLook: String): Boolean = !asked && !(motion == "apple" && pageLook != "classic")
-
-    /** The preset on, to undo; "" none. */
-    fun on(s: Settings): String = runCatching { JSONObject(s.presetUndo).getString("name") }.getOrDefault("")
-
-    fun undo(s: Settings) {
-        val o = runCatching { JSONObject(s.presetUndo) }.getOrNull() ?: return
-        val a = o.getJSONArray("keys")
-        s.restore(List(a.length()) { a.getString(it) }, o.getJSONObject("was"))
-        s.presetUndo = ""
-    }
 }

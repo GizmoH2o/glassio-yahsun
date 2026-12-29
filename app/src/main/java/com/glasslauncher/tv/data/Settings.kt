@@ -476,7 +476,7 @@ class Settings(private val ctx: Context) {
     var homeAuto: Boolean get() = b("homeAuto", true); set(v) = putB("homeAuto", v)
     /** A poster rested on opens up into a wide card (picture, logo, details). */
     var homeExpand: Boolean get() = b("homeExpand", true); set(v) = putB("homeExpand", v)
-    /** What comes first under the big picture: "apps" (the dock) | "watch" (Continue watching, the dock further down). */
+    /** What comes first under the big picture: "apps" (the dock) | "watch" (Continue watching, the dock further down) | "live" (on now on your channels) | "trending" | "picture" (nothing: it fills the screen). */
     var homeFirst: String get() = s("homeFirst", "apps"); set(v) = putS("homeFirst", v)
     /** How many tiles Home's dock shows at once, Live TV and All apps counted. */
     var dockApps: Int get() = i("dockApps", 7); set(v) = putI("dockApps", v.coerceIn(5, 9))
@@ -579,6 +579,16 @@ class Settings(private val ctx: Context) {
     var micSearch: Boolean get() = b("micSearch", true); set(v) = putB("micSearch", v)
     /** What the preset on changed, to undo it (Presets); "" none. */
     var presetUndo: String get() = s("presetUndo", ""); set(v) = putS("presetUndo", v)
+    /** Your own presets (Presets.parse), and one for the day, the evening and the night by itself: from when, which, and the last it was done for. */
+    var myPresets: String get() = s("myPresets", "[]"); set(v) = putS("myPresets", v)
+    var presetAuto: Boolean get() = b("presetAuto", false); set(v) = putB("presetAuto", v)
+    var presetDay: String get() = s("presetDay", "Daylight"); set(v) = putS("presetDay", v)
+    var presetEvening: String get() = s("presetEvening", "Cinematic"); set(v) = putS("presetEvening", v)
+    var presetNight: String get() = s("presetNight", "Midnight"); set(v) = putS("presetNight", v)
+    var presetDayAt: Int get() = i("presetDayAt", 7 * 60); set(v) = putI("presetDayAt", ((v % 1440) + 1440) % 1440)
+    var presetEveningAt: Int get() = i("presetEveningAt", 18 * 60); set(v) = putI("presetEveningAt", ((v % 1440) + 1440) % 1440)
+    var presetNightAt: Int get() = i("presetNightAt", 23 * 60); set(v) = putI("presetNightAt", ((v % 1440) + 1440) % 1440)
+    var presetSlot: String get() = s("presetSlot", ""); set(v) = putS("presetSlot", v)
     /** Live TV's channel goes on in the small window as you leave for the home screen or Search, on the same stream (LiveKeep). */
     var keepPlaying: Boolean get() = b("keepPlaying", true); set(v) = putB("keepPlaying", v)
     /** Live TV's Search (its Search key, its menu) opens Glassio's Search on this filter: "live" (Live TV's results) or "all". */
