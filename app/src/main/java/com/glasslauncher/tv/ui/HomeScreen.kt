@@ -840,6 +840,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             if (!folderOpen && (screen != Screen.Title || primeNav && homeVisible) && !(tabOver && backdropCovered) && !kidsOwnHome && DebugHide.intValue and 1 == 0) PageBackdrop(prevBackdropS, shownBackdropS, slideDirS, mix, "fade", backdropSlide,
                 slowZoom = !motionOff && settings.slowZoom in setOf("hero", "both"),
                 heavyPrev = prevImgsS, heavyCur = backImgsS, clear = settings.heroScroll == "stay",
+                black = settings.theme == "amoled" && !settings.backdropTint,
                 soft = { if (onHome) pageSoft.floatValue else 0f }) {
                 (if (trailerDrawn) 1f - trailerShown.value else 1f) * (if (viaTab && tabWay == TabMotion.CARRY) homePictureState.value else if (primeNav || viaTab) homeAlphaState.value else 1f)
             }
@@ -1404,6 +1405,8 @@ private fun PageBackdrop(
     soft: () -> Float = { 0f },
     /** It stays clear behind the rows, only darker. */
     clear: Boolean = false,
+    /** Plain black behind the rows, nothing of the picture: the black look with "Colour from the picture" off. */
+    black: Boolean = false,
     /** Sideways, px: the parallax as the selection moves (0: none). */
     opacity: () -> Float,
 ) {
@@ -1411,10 +1414,10 @@ private fun PageBackdrop(
     val softNow = androidx.compose.runtime.rememberUpdatedState(soft)
     val some by remember { androidx.compose.runtime.derivedStateOf { softNow.value() > 0.001f } }
     val all by remember { androidx.compose.runtime.derivedStateOf { softNow.value() > 0.999f } }
-    val soften = !clear && heavyCur.value != null
+    val soften = !clear && !black && heavyCur.value != null
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = opacity() }) {
         Box(Modifier.fillMaxSize().graphicsLayer { if (!clear) { val k = 1f + 0.12f * soft(); scaleX = k; scaleY = k } }) {
-            if (!(all && soften)) {
+            if (!(all && (soften || black))) {
                 if (anim != "fade") SlideBackdrop(prev.value, cur.value, mix, dir.value, if (anim == "apple") SLIDE_APPLE else SLIDE_PUSH)
                 else FadeBackdrop(prev.value, cur.value, mix, slide.value, slowZoom)
             }
@@ -1422,7 +1425,7 @@ private fun PageBackdrop(
                 FadeBackdrop(heavyPrev.value?.third, heavyCur.value?.third, mix, slide.value)
             }
         }
-        if (some) Box(Modifier.fillMaxSize().graphicsLayer { alpha = soft() }.background(if (LocalHighContrast.current) Color.Black.copy(alpha = 0.86f) else Color(0xFF080C0F).copy(alpha = 0.62f)))
+        if (some) Box(Modifier.fillMaxSize().graphicsLayer { alpha = soft() }.background(if (black) Color.Black else if (LocalHighContrast.current) Color.Black.copy(alpha = 0.86f) else Color(0xFF080C0F).copy(alpha = 0.62f)))
     }
 }
 
