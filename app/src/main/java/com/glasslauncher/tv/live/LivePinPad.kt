@@ -186,7 +186,7 @@ internal class LivePinPad private constructor(
             val glass = LiveTheme.appleGlass()
             val rr = if (glass) LiveTheme.sheetRound(k, 36f) else LiveTheme.panelRound(36 * k)
             fill.color = Ui.alpha(if (glass) LiveTheme.sheet() or 0xFF000000.toInt() else LiveTheme.panel, a)
-            c.drawRoundRect(r, rr, rr, fill)
+            LiveGlass.card(c, r, rr, fill)
             if (glass) {
                 val was = ring.strokeWidth
                 ring.strokeWidth = 1.5f * k

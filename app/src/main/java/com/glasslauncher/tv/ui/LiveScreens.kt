@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -344,7 +345,14 @@ private fun LiveStageGround(a: LiveHome.Airing?, s: Float, now: Long) {
     var shown by remember { mutableStateOf(next) }
     LaunchedEffect(next) { if (shown != null && next != shown) delay(260); shown = next }
     val onNow = a?.onNow(now) == true
-    Box(Modifier.fillMaxWidth().height((430 * s).dp)) {
+    TabGlass.Page(Screen.LiveTv, shown?.art.orEmpty())
+    // Glass: the picture itself fades out, over the page's frosted ground; Black and Light: into the page's colour.
+    val fades = if (!t.glass) Modifier else Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.10f), 0.42f to Color.Black.copy(alpha = 0.42f), 0.74f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(0.42f to Color.Black, 0.86f to Color.Black.copy(alpha = 0.06f), 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }
+    Box(Modifier.fillMaxWidth().height((430 * s).dp).then(fades)) {
         androidx.compose.animation.Crossfade(shown, Modifier.lagging(), animationSpec = tween(if (still) 0 else 420), label = "liveStage") { g ->
             when {
                 g == null -> {}
@@ -353,6 +361,7 @@ private fun LiveStageGround(a: LiveHome.Airing?, s: Float, now: Long) {
                 else -> StageChannel(g, s)
             }
         }
+        if (t.glass) return@Box
         // Into the page's own colour at the left, where the words are, and at the foot, where the row is.
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to t.bg.copy(alpha = 0.92f), 0.42f to t.bg.copy(alpha = 0.6f), 0.74f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.42f to Color.Transparent, 0.86f to t.bg.copy(alpha = 0.94f), 1f to t.bg)))

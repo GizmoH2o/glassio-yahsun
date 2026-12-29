@@ -1040,7 +1040,7 @@ internal class LiveView(a: Live) : View(a) {
         r.set(right - bw, top, right, top + bh)
         fill.shader = null
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF2000000.toInt()
-        c.drawRoundRect(r, LiveTheme.panelRound(28 * k), LiveTheme.panelRound(28 * k), fill)
+        LiveGlass.card(c, r, LiveTheme.panelRound(28 * k), fill)
         box.set(r.left + 24 * k, r.top + 26 * k, r.left + 24 * k + 176 * k, r.bottom - 26 * k)
         if (digitsChannel != null) drawLogo(c, digitsChannel!!, box, 1f)
         val x = if (digitsChannel != null) box.right + 28 * k else r.left + 34 * k
@@ -1316,7 +1316,7 @@ internal class LiveView(a: Live) : View(a) {
         fill.shader = null
         fill.color = LiveTheme.sheet()
         val rr = LiveTheme.rowRound(k, 26f)
-        c.drawRoundRect(r, rr, rr, fill)
+        LiveGlass.card(c, r, rr, fill)
         if (LiveTheme.sheetRim() != 0) {
             statusEdge.style = Paint.Style.STROKE
             statusEdge.strokeWidth = 1.5f * k
@@ -2178,7 +2178,7 @@ internal class LiveView(a: Live) : View(a) {
                 val cw = cell * (if ((r + i) % 3 == 0) 2 else 1) - 4
                 val right = Math.min(G_GRID_R, x + cw)
                 val focus = r == 3 && i == 0
-                mini.color = if (focus) LiveTheme.tile else if (i == 0) LiveTheme.cellNow else LiveTheme.cellLater
+                mini.color = if (focus) LiveTheme.tile else LiveTheme.cell(if (i == 0) LiveTheme.cellNow else LiveTheme.cellLater)
                 miniRect.set(x, y, right, y + G_ROW_H)
                 c.drawRoundRect(miniRect, rr, rr, mini)
                 mini.color = if (focus) LiveTheme.ink else LiveTheme.pg(0xB3FFFFFF.toInt())

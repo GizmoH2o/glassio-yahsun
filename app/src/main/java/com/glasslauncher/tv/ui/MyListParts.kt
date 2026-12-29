@@ -379,7 +379,7 @@ internal fun SortMenu(rows: List<SortRow>, s: Float, middle: Float, top: Float, 
                     }
                 }
                 .drawBehind { drawCardShadow(0.7f) }
-                .clip(RoundedCornerShape((20 * s).dp)).background(if (th.glass) Color(0xF22A3036) else th.sheet)
+                .clip(RoundedCornerShape((20 * s).dp)).sheetGlass()
                 .border((0.7f * s).dp, if (th.light) th.rim else Color.White.copy(alpha = 0.2f), RoundedCornerShape((20 * s).dp)).padding((8 * s).dp),
         ) {
             page?.let { p ->

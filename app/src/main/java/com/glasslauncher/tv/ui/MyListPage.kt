@@ -339,7 +339,8 @@ internal fun MyListPage(app: GlassApp, active: Boolean, downAsk: Int, toTabs: Fo
                 }
             }
         }
-        if (made && all.isNotEmpty() || on == "following") Box(Modifier.fillMaxSize().graphicsLayer {
+        // (Out of sight it can't be selected: an arrow found it from the tabs, and nothing showed where the selection was.)
+        if (made && all.isNotEmpty() || on == "following") Box(Modifier.fillMaxSize().focusProperties { canFocus = low }.graphicsLayer {
             alpha = level * (1f - over)
             if (!still) translationY = (1f - level) * 0.22f * size.height
         }) {
@@ -474,6 +475,7 @@ private fun Stage(next: List<NextUp>, selected: NextUp?, row: ListEntry, now: Lo
     LaunchedEffect(selected?.item?.key) { if (shown != null && selected?.item?.key != shown?.item?.key) delay(260); shown = selected }
     val at = if (shown?.item?.key == selected?.item?.key) selected else shown
     val art = at?.item?.let { h -> h.background.takeIf { it.isNotBlank() && it != h.poster } }.orEmpty()
+    TabGlass.Page(Screen.Library, art)
     Box(Modifier.fillMaxSize()) {
         Crossfade(art, Modifier.lagging(), animationSpec = tween(if (still) 0 else 420), label = "listStage") { a -> if (a.isNotEmpty()) Art(a, 1920, 1080) }
         // Dark at the left, where the words are, at the top, for the tabs, and at the foot, where the row is.
@@ -606,7 +608,7 @@ private fun PosterGrid(list: List<HeroItem>, at: ListEntry, status: String, s: F
 // ───────────────────────────── the bar ─────────────────────────────
 
 @Composable
-private fun plate(): Color = LocalTheme.current.let { if (it.light) Color.White.copy(alpha = 0.72f) else Color(0xFF14181C).copy(alpha = 0.5f) }
+private fun plate(): Color = LocalTheme.current.let { if (it.light) Color.White.copy(alpha = 0.72f) else if (it.glass) Color.White.copy(alpha = 0.13f) else Color(0xFF14181C).copy(alpha = 0.5f) }
 
 @Composable
 private fun plateEdge(): Color = LocalTheme.current.let { if (it.light) it.rim else Color.White.copy(alpha = 0.16f) }

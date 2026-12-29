@@ -2156,7 +2156,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { phoneDialog = false }) {
             Box(
                 Modifier.width((520 * s).dp).height((380 * s).dp).clip(RoundedCornerShape((18 * s).dp))
-                    .background(th.sheet).padding((18 * s).dp)
+                    .sheetGlass().padding((18 * s).dp)
                     .focusable(),
             ) { PhonePane(app, s) }
         }

@@ -442,14 +442,15 @@ private fun ShowTile(term: String, o: FollowDay.One?, color: Int, now: Long, s: 
 @Composable
 private fun FollowSkeleton(s: Float, tall: Float, tile: Float, under: Float, modifier: Modifier) {
     val light = LocalTheme.current.light
+    val glass = LocalTheme.current.glass
     var focused by remember { mutableIntStateOf(0) }
     val sweep = if (LocalReduceMotion.current) null else rememberInfiniteTransition(label = "loading").animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "loading")
     Canvas(modifier.fillMaxWidth().height(((tall + under + tile) * s).dp).onFocusChanged { focused = if (it.isFocused) 1 else 0 }.semantics { contentDescription = Lang.tr("Loading…") }.focusable()) {
         val u = s * density
         val from = ((sweep?.value ?: 0f) * 1.7f - 0.45f) * size.width
         fun glow(base: Color, lit: Color): Brush = if (sweep == null) androidx.compose.ui.graphics.SolidColor(base) else Brush.linearGradient(listOf(base, lit, base), Offset(from, 0f), Offset(from + 0.34f * size.width, 0.1f * size.width))
-        val card = if (light) glow(Color(0xFFE4E6EB), Color(0xFFF6F7F9)) else glow(Color(0xFF1B1D22), Color(0xFF262930))
-        val word = if (light) glow(Color(0xFFD0D3DB), Color(0xFFE6E8ED)) else glow(Color(0xFF2A2D35), Color(0xFF444954))
+        val card = if (light) glow(Color(0xFFE4E6EB), Color(0xFFF6F7F9)) else if (glass) glow(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.16f)) else glow(Color(0xFF1B1D22), Color(0xFF262930))
+        val word = if (light) glow(Color(0xFFD0D3DB), Color(0xFFE6E8ED)) else if (glass) glow(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.24f)) else glow(Color(0xFF2A2D35), Color(0xFF444954))
         fun pill(b: Brush, x: Float, y: Float, w: Float, h: Float, r: Float = h / 2) = drawRoundRect(b, Offset(x * u, y * u), Size(w * u, h * u), CornerRadius(r * u))
         val k = tall / 268f
         pill(card, EDGE, 0f, WIDE, tall, 16f)

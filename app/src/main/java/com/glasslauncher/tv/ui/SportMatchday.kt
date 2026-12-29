@@ -120,9 +120,9 @@ internal val LIVE_ON_LIGHT = Color(0xFFB00717)
 
 /** Matchday's plates in the theme on: a card, and the one that's shown or live but not selected. */
 @Composable
-internal fun sportCard(): Color = LocalTheme.current.let { if (it.light) Color.White else if (it.glass) Color(0xFF1B1D22).copy(alpha = 0.82f) else Color(0xFF1B1D22) }
+internal fun sportCard(): Color = LocalTheme.current.let { if (it.light) Color.White else if (it.glass) Color.White.copy(alpha = 0.12f) else Color(0xFF1B1D22) }
 @Composable
-internal fun sportCardOn(): Color = if (LocalTheme.current.light) Color(0xFFD5D7DE) else Color(0xFF3A3E47)
+internal fun sportCardOn(): Color = LocalTheme.current.let { if (it.light) Color(0xFFD5D7DE) else if (it.glass) Color.White.copy(alpha = 0.28f) else Color(0xFF3A3E47) }
 
 /** Lettering drawn to its place in the picture (a score, a kick-off time): the same size whatever the text size. */
 @Composable
@@ -317,6 +317,8 @@ internal fun MatchdayPage(
     val unit = with(LocalDensity.current) { s.dp.toPx() }
 
     Box(Modifier.fillMaxSize()) {
+        // (Its colours are what the tabs' glass is over, till the page is moved on.)
+        if (!down) hero?.let { TabGlass.Page(Screen.Following, it.homeColor, if (it.crests && it.versus) it.awayColor else it.homeColor) }
         // The game that matters.
         Box(Modifier.fillMaxWidth().height((heroH * s).dp).graphicsLayer { translationY = -heroH * unit * k }.onFocusChanged { topFocus = it.hasFocus }) {
             when {
@@ -454,6 +456,8 @@ internal fun MatchdayPage(
 @Composable
 private fun MatchdaySkeleton(s: Float, g: Float, heroH: Float, bandTop: Float, filterH: Float, still: Boolean, modifier: Modifier, focused: () -> Boolean) {
     val light = LocalTheme.current.light
+    val glass = LocalTheme.current.glass
+    val white = { a: Float -> Color.White.copy(alpha = a) }      // (glass: the shapes in light on the page's own ground)
     val sweep = if (still) null else rememberInfiniteTransition(label = "loading")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "loading")
     Canvas(modifier.fillMaxSize()) {
@@ -465,10 +469,10 @@ private fun MatchdaySkeleton(s: Float, g: Float, heroH: Float, bandTop: Float, f
 
         // The picture's two sides, as dark as the ones that come.
         val h = heroH * u
-        drawRect(Color(0xFF15171C), size = Size(size.width, h))
-        drawPath(Path().apply { moveTo(530 * u, 0f); lineTo(size.width, 0f); lineTo(size.width, h); lineTo(430 * u, h); close() }, Color(0xFF1C1F26))
-        drawPath(Path().apply { moveTo(527 * u, 0f); lineTo(533 * u, 0f); lineTo(433 * u, h); lineTo(427 * u, h); close() }, Color(0xFF343842))
-        val on = glow(Color(0xFF2A2D35), Color(0xFF444954))
+        drawRect(if (glass) white(0.04f) else Color(0xFF15171C), size = Size(size.width, h))
+        drawPath(Path().apply { moveTo(530 * u, 0f); lineTo(size.width, 0f); lineTo(size.width, h); lineTo(430 * u, h); close() }, if (glass) white(0.05f) else Color(0xFF1C1F26))
+        drawPath(Path().apply { moveTo(527 * u, 0f); lineTo(533 * u, 0f); lineTo(433 * u, h); lineTo(427 * u, h); close() }, if (glass) white(0.14f) else Color(0xFF343842))
+        val on = if (glass) glow(white(0.11f), white(0.24f)) else glow(Color(0xFF2A2D35), Color(0xFF444954))
         pill(on, 40f, 65f, 96f, 17f, 4f)
         val buttons = heroH - 38f * g - 25f
         val crest = (buttons - 107f - 10f - 34f * g).coerceIn(64f, 118f) * 0.86f
@@ -483,8 +487,8 @@ private fun MatchdaySkeleton(s: Float, g: Float, heroH: Float, bandTop: Float, f
         pill(on, 740f, buttons + 19f * g - 7f, 180f, 14f, 5f)
 
         // The filters and the day's cards, on the page's own ground.
-        val word = if (light) glow(Color(0xFFD9DBE1), Color(0xFFEFF0F3)) else glow(Color(0xFF24272E), Color(0xFF3A3E47))
-        val card = if (light) glow(Color(0xFFE4E6EB), Color(0xFFF6F7F9)) else glow(Color(0xFF1B1D22), Color(0xFF262930))
+        val word = if (light) glow(Color(0xFFD9DBE1), Color(0xFFEFF0F3)) else if (glass) glow(white(0.10f), white(0.20f)) else glow(Color(0xFF24272E), Color(0xFF3A3E47))
+        val card = if (light) glow(Color(0xFFE4E6EB), Color(0xFFF6F7F9)) else if (glass) glow(white(0.10f), white(0.16f)) else glow(Color(0xFF1B1D22), Color(0xFF262930))
         val mid = bandTop + filterH / 2
         pill(word, 40f, mid - 8f, 70f, 16f, 5f)
         var x = 130f
@@ -726,7 +730,7 @@ private fun ScheduleButton(s: Float, height: Float, modifier: Modifier, onClick:
     var focused by remember { mutableStateOf(false) }
     val ink = if (focused) t.selInk else t.ink
     Row(modifier.onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick).height((height * s).dp).clip(RoundedCornerShape(50))
-        .background(if (focused) t.sel else sportCardOn().copy(alpha = 0.7f)).padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+        .background(if (focused) t.sel else sportCardOn().let { it.copy(alpha = it.alpha * 0.7f) }).padding(horizontal = (12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size((12 * s).dp)) {
             val u = size.width / 24
             for ((y, a, b) in listOf(Triple(6f, 3f, 14f), Triple(12f, 8f, 21f), Triple(18f, 3f, 12f))) drawLine(ink, Offset(a * u, y * u), Offset(b * u, y * u), 2.6f * u, StrokeCap.Round)
@@ -867,7 +871,7 @@ internal fun ChannelsPanel(g: SportDay.Game, now: Long, rev: Int, actions: Sport
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
         Box(Modifier.fillMaxSize().background(Color(0xFF050608).copy(alpha = 0.62f)).padding((28 * s).dp)) {
             Column(Modifier.align(Alignment.BottomEnd).width((330 * s * (1f + (grow - 1f) * 0.5f)).dp).clip(RoundedCornerShape((18 * s).dp))
-                .background(if (t.light) Color(0xFFF2F2F5) else Color(0xFF16181C)).padding(horizontal = (16 * s).dp).padding(top = (18 * s).dp, bottom = (12 * s).dp)) {
+                .sheetGlass().padding(horizontal = (16 * s).dp).padding(top = (18 * s).dp, bottom = (12 * s).dp)) {
                 RawText(g.name, color = t.ink, fontSize = (19 * s).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = (6 * s).dp))
                 Text(if (g.onAir(now)) "On ${g.channels.size} channels" else "Remind me on:", color = t.text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(start = (6 * s).dp, top = (2 * s).dp, bottom = (10 * s).dp))
@@ -894,7 +898,7 @@ private fun ChannelRow(a: LiveHome.Airing, s: Float, grow: Float, modifier: Modi
     var focused by remember { mutableStateOf(false) }
     val ink = if (focused) t.selInk else t.ink
     Row(modifier.fillMaxWidth().height((46 * s * grow).dp).onFocusChanged { focused = it.isFocused }.tvPress(onClick = onClick).clip(RoundedCornerShape((11 * s).dp))
-        .background(if (focused) t.sel else if (t.light) Color.White else Color(0xFF2A2D34)).padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+        .background(if (focused) t.sel else if (t.light) Color(0xFFF2F2F5) else t.surface).padding(horizontal = (14 * s).dp), verticalAlignment = Alignment.CenterVertically) {
         ChannelWords(a.channelName, a.country, ink, 14.5f, s, Modifier.weight(1f), weight = FontWeight.Bold)
         val more = listOf(if (a.remind) Lang.tr("Reminder set") else "", a.badge).filter { it.isNotEmpty() }.joinToString(" · ")
         if (more.isNotEmpty()) RawText(more, color = if (focused) t.selInk.copy(alpha = 0.72f) else t.text2, fontSize = (12.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = (8 * s).dp))

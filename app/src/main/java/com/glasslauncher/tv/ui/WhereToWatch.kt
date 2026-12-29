@@ -371,7 +371,7 @@ internal fun ShowingsView(d: ShowingsDialog, onDismiss: () -> Unit) {
         LaunchedEffect(Unit) { focusFirst(first) }
         SheetEnter { enter ->
             Box(Modifier.fillMaxSize().padding((10 * s).dp), contentAlignment = Alignment.CenterEnd) {
-                Column(enter.width((480 * s * textGrow()).dp).fillMaxHeight().clip(shape).background(sheetFill()).border(0.6.dp, th.rim, shape).padding(top = (18 * s).dp)) {
+                Column(enter.width((480 * s * textGrow()).dp).fillMaxHeight().clip(shape).sheetGlass().border(0.6.dp, th.rim, shape).padding(top = (18 * s).dp)) {
                     Text("All showings", color = th.ink, fontSize = (19 * s).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = (28 * s).dp))
                     RawText(d.name, color = Text2, fontSize = (12.5f * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = (28 * s).dp, end = (28 * s).dp, bottom = (8 * s).dp))
                     // Room over the selection for its day's heading.

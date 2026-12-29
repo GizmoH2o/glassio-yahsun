@@ -274,7 +274,7 @@ open class RecordOffActivity : Activity() {
             val cardBottom = height - 70 * k
             r.set(cardLeft, cardBottom - 300 * k, cardRight, cardBottom)
             fill.color = 0xFF1E1E22.toInt()
-            c.drawRoundRect(r, round, round, fill)
+            LiveGlass.card(c, r, round, fill)
             var x = cardLeft + 48 * k
             val w = r.width() - 96 * k
             val y = r.top

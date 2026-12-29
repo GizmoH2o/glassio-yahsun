@@ -160,7 +160,7 @@ internal class LiveHighlights(private val view: LiveView) {
         r.set(left, TOP * k, left + WIDE * k, FOOT * k)
         val round = LiveTheme.sheetRound(k, 28f)
         fill.color = LiveTheme.cardOverVideo()
-        c.drawRoundRect(r, round, round, fill)
+        LiveGlass.card(c, r, round, fill)
         LiveTheme.rim(c, r, round, 1.5f * k)
         LiveCrest.draw(c, view.context, if (m.home) all.homeLogo else all.awayLogo, if (m.home) all.home else all.away, if (m.home) all.homeColor else all.awayColor,
             left + 70 * k, r.top + 66 * k, 76 * k, LiveTheme.card, redraw)

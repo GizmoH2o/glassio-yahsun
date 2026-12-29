@@ -524,7 +524,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val top = 96 * k
         r.set(cx - 150 * k, top, cx + 150 * k, 1000 * k)
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
-        c.drawRoundRect(r, 70 * k, 70 * k, fill)
+        LiveGlass.card(c, r, 70 * k, fill)
         fill.color = LiveTheme.pg(0x24FFFFFF)
         c.drawCircle(cx, top + 170 * k, 120 * k, fill)
         val slot = if (focus < LiveKeys.SLOTS.size) LiveKeys.SLOTS[focus].replace("long_", "") else ""

@@ -181,7 +181,7 @@ internal class LivePlaylistsPage(c: Context, private val view: LiveView, private
                 val on = i == at
                 val dark = on && !soft
                 val rr = 22 * k * LiveTheme.round
-                fill.color = if (on) (if (soft) 0xFF3A3A40.toInt() else LiveTheme.tile) else LiveTheme.cellLater
+                fill.color = if (on) (if (soft) 0xFF3A3A40.toInt() else LiveTheme.tile) else LiveTheme.cell(LiveTheme.cellLater)
                 c.drawRoundRect(r, rr, rr, fill)
                 if (on && soft) {
                     line.strokeWidth = 3 * k

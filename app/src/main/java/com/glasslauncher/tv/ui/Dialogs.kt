@@ -130,7 +130,7 @@ private fun DialogSurface(width: Int = 420, modifier: Modifier = Modifier, moder
     }
     Column(
         modifier.graphicsLayer { alpha = enter.value; val k = 0.95f + 0.05f * enter.value; scaleX = k; scaleY = k }
-            .width(width.dp).clip(RoundedCornerShape(26.dp)).background(LocalTheme.current.sheet).padding(18.dp),
+            .width(width.dp).clip(RoundedCornerShape(26.dp)).sheetGlass().padding(18.dp),
     ) { content() }
 }
 

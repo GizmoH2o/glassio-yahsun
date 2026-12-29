@@ -1393,7 +1393,7 @@ internal class Multiview : Activity() {
                 val channel = b.channel
                 if (channel == null) {        // an empty box: + Add channel
                     fill.color = LiveTheme.cellLater
-                    c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                    LiveGlass.card(c, r, 18 * k * LiveTheme.rounding(), fill)
                     // On the page's own colour: dark words in the white look.
                     big.color = LiveTheme.pg(0xCCFFFFFF.toInt())
                     meta.color = LiveTheme.pg(0xFFD0D0D4.toInt())
@@ -1411,7 +1411,7 @@ internal class Multiview : Activity() {
                 } else {
                     if (b.retryAt > 0) {        // dropped: when it tries again
                         fill.color = 0xFF16161A.toInt()
-                        c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                        LiveGlass.card(c, r, 18 * k * LiveTheme.rounding(), fill)
                         val t = Ui.tr("Reconectando em ", "Reconnecting in ") + LiveMultiRules.seconds(b.retryAt, SystemClock.uptimeMillis()) +
                             Ui.tr(" s  ·  tentativa ", " s  ·  try ") + b.again + Ui.tr(" de ", " of ") + LiveMultiRules.TRIES
                         c.drawText(t, r.centerX() - name.measureText(t) / 2, r.centerY() + Ui.halfCap(name), name)
@@ -1480,7 +1480,7 @@ internal class Multiview : Activity() {
                 val tw = big.measureText(message)
                 r.set(960 * k - tw / 2 - 30 * k, 520 * k, 960 * k + tw / 2 + 30 * k, 590 * k)
                 fill.color = 0xF21C1C1F.toInt()
-                c.drawRoundRect(r, 34 * k, 34 * k, fill)
+                LiveGlass.card(c, r, 34 * k, fill)
                 c.drawText(message, 960 * k - tw / 2, r.centerY() + Ui.halfCap(big), big)
             }
             var spinning = false
@@ -1526,7 +1526,7 @@ internal class Multiview : Activity() {
                 val y = small!!.bottom * k
                 r.set(x, y - 56 * k, x + w, y)
                 fill.color = 0xF21C1C1F.toInt()
-                c.drawRoundRect(r, round, round, fill)
+                LiveGlass.card(c, r, round, fill)
                 Marquee.line(c, message, x + 20 * k, r.centerY() + Ui.halfCap(big), w - 40 * k, big, k, true, this)
             }
             if (spinning) postInvalidateOnAnimation()
@@ -1539,7 +1539,7 @@ internal class Multiview : Activity() {
             val cy = r.centerY()
             val room = r.width() - 48 * k
             fill.color = 0xFF16161A.toInt()
-            c.drawRoundRect(r, rr, rr, fill)
+            LiveGlass.card(c, r, rr, fill)
             val t = ellipsize((if (b.onNow == null) LiveCountry.named(this@Multiview, b.channel) else b.onNow!!.title) + Ui.tr(" parou", " stopped"), big, room)
             c.drawText(t, cx - big.measureText(t) / 2, cy - 64 * k, big)
             val why = ellipsize(b.problem, meta, room)

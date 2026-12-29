@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -202,11 +203,16 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
     val plate = when {
         st.highContrast -> if (th.light) Color.White else Color.Black
         th.light -> Color.White.copy(alpha = 0.94f)
-        else -> Color(0xFF181E21).copy(alpha = 0.84f)
+        th.look == ThemeLook.BLACK -> Color(0xFF1C1C1F).copy(alpha = 0.92f)
+        else -> Color.Transparent
     }
     BackHandler(enabled = restFocused) { runCatching { reqs[restTab ?: current]?.requestFocus() } }
+    Box(modifier) {
+    // The glass looks: glass, the page's picture through it. (Behind the tabs, never around them: a new look would take the focus.)
+    if (th.glass && !st.highContrast) GlassPanel(Modifier.matchParentSize(), (TabLook.BAR / 2 * s).dp, style = th.style,
+        darken = if (th.style.startsWith("water")) 0.44f else 0.24f, refract = false) {}
     Layout(
-        modifier = modifier.clip(shape).background(plate).then(if (st.highContrast) Modifier.border((1.5f * s).dp, th.ink, shape) else Modifier),
+        modifier = Modifier.clip(shape).background(plate).then(if (st.highContrast) Modifier.border((1.5f * s).dp, th.ink, shape) else Modifier),
         content = {
             Row(
                 Modifier.onGloballyPositioned { if (!folded) tabsRight.floatValue = it.boundsInWindow().right }
@@ -228,6 +234,11 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
                     Row(
                         (if (on) Modifier.focusRequester(entry).focusRequester(mine) else Modifier)
                             .focusRequester(reqs.getOrPut(to) { FocusRequester() })
+                            // Its ends hold: past them the arrow went to whatever the page has that way. (On Home, the bell and the profile are to the right.)
+                            .focusProperties {
+                                if (to == tabs.first().second) left = FocusRequester.Cancel
+                                if (to == tabs.last().second && current != Screen.Home) right = FocusRequester.Cancel
+                            }
                             .onPlaced { val p = it.positionInParent().x to it.size.width.toFloat(); spots[to] = p; TabHandoff.spots[to] = p }
                             .onGloballyPositioned { if (!folded) TabHandoff.places[to] = it.boundsInWindow() }
                             .onFocusChanged {
@@ -291,6 +302,7 @@ fun TabBar(app: GlassApp, current: Screen, s: Float, entry: FocusRequester, modi
             row.place(-((own?.first ?: 0f) * f).toInt(), -((TabLook.BAR - TabLook.FOLDED) / 2 * unit * f).toInt())
             card.place(pad.toInt(), (TabLook.BAR * unit).toInt())
         }
+    }
     }
 }
 

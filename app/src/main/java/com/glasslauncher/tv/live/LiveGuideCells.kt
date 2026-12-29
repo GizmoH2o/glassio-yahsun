@@ -195,7 +195,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         view.guidePage.cell.set(G_LOGO_X * k, y, G_COL_R * k, y + G_ROW_H * k)
         fill.shader = null
         val rr = LiveTheme.cellRound(k)
-        fill.color = LiveTheme.cellPast
+        fill.color = LiveTheme.cell(LiveTheme.cellPast)
         c.drawRoundRect(view.guidePage.cell, rr, rr, fill)
         if (onTile > 0.01f && softFocus) {
             drawSoft(c, view.guidePage.cell, rr, onTile)
@@ -331,7 +331,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         var ink = ink
         if (!ink) {
             fill.shader = null
-            fill.color = color
+            fill.color = LiveTheme.cell(color)
             c.drawRoundRect(view.guidePage.cell, LiveTheme.cellRound(k), LiveTheme.cellRound(k), fill)
             // The time now, over the tile and under its name.
             if (nowLine > view.guidePage.cell.left && nowLine < view.guidePage.cell.right) {
@@ -433,7 +433,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             val x1 = Math.max(gridL, view.guidePage.timeX(m))
             val x2 = Math.min(gridR, view.guidePage.timeX(m + 60)) - gap
             if (x2 - x1 < 40 * k) continue
-            fill.color = LiveTheme.cellLater
+            fill.color = LiveTheme.cell(LiveTheme.cellLater)
             c.drawRoundRect(x1, y, x2, y + G_ROW_H * k, rr, rr, fill)
             fill.color = LiveTheme.pg(0x17FFFFFF)
             val bx = x1 + 21 * k
@@ -548,7 +548,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         }
         if (!ink) {
             fill.shader = null
-            fill.color = color
+            fill.color = LiveTheme.cell(color)
             c.drawRoundRect(view.guidePage.cell, tileRadius(), tileRadius(), fill)
             if (LiveTheme.rim != 0) {       // glass: a light edge
                 if (rimPaint == null) {

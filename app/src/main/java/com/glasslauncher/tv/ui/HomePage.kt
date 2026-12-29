@@ -1256,11 +1256,14 @@ private fun HeroPlay(s: Float, focused: Boolean, modifier: Modifier) {
 private fun HeroRound(label: String, path: String, s: Float, focused: Boolean, modifier: Modifier, pkg: String? = null) {
     val sc = liftOf(focused, 1.07f)
     val said = Lang.tr(label)
+    val th = homeTheme()
     Box(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc; if (focused) { shadowElevation = 14f * s; shape = CircleShape } }.size((40 * s).dp).clip(CircleShape)
-            .background(if (focused) Color.White else Color(0xDB4A565D)).semantics { contentDescription = said },
+            .background(if (focused) Color.White else if (th.glass) Color.Transparent else th.surfaceHi).semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
-    ) { if (pkg != null) ServiceIcon(pkg, s * 1.5f) else LineIcon(path, Modifier.size((18 * s).dp), if (focused) Ds.Ink else Color.White) }
+    ) {
+        if (!focused && th.glass) GlassPanel(Modifier.matchParentSize(), (20 * s).dp, style = th.style, darken = 0.2f, refract = false) { Box(Modifier.matchParentSize().background(Color.White.copy(alpha = 0.10f))) }
+        if (pkg != null) ServiceIcon(pkg, s * 1.5f) else LineIcon(path, Modifier.size((18 * s).dp), if (focused) Ds.Ink else Color.White) }
 }
 
 /** In the dock, over the picture: the title you were watching in that app and one line on it; or the app's own banner (a song's cover and name). */

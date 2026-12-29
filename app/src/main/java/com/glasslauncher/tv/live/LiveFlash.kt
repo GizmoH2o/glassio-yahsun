@@ -47,7 +47,7 @@ internal class LiveFlash(private val view: View) {
         val alpha = Math.round(255 * a)
         fill.color = 0xFF232327.toInt()
         fill.alpha = alpha
-        c.drawRoundRect(box, hh / 2, hh / 2, fill)
+        LiveGlass.card(c, box, hh / 2, fill)
         rim.style = Paint.Style.STROKE
         rim.strokeWidth = 1.2f * k
         rim.color = 0x1AFFFFFF

@@ -159,7 +159,7 @@ internal class LiveNotices(view: LiveView) : LivePart(view) {
         fill.shader = null
         // Glassio: its dark glass, but solid: it sits on the info bar's clock, which showed through it.
         fill.color = LiveTheme.sheet() or 0xFF000000.toInt()
-        c.drawRoundRect(r, LiveTheme.rowRound(k, 24f), LiveTheme.rowRound(k, 24f), fill)
+        LiveGlass.card(c, r, LiveTheme.rowRound(k, 24f), fill)
         fill.color = LiveTheme.accent
         c.drawRoundRect(r.left + 18 * k, r.top + 26 * k, r.left + 24 * k, r.bottom - 26 * k, 3 * k, 3 * k, fill)
         // Longer than the card: they scroll across it.

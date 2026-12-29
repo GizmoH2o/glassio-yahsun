@@ -277,7 +277,7 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 val dark = on && !soft
                 r.set(PAGE_X * k, top * k, PAGE_R * k, (top + ROW) * k)
                 val rr = 16 * k * LiveTheme.round
-                fill.color = if (on) (if (soft) 0xFF3A3A40.toInt() else LiveTheme.tile) else LiveTheme.cellLater
+                fill.color = if (on) (if (soft) 0xFF3A3A40.toInt() else LiveTheme.tile) else LiveTheme.cell(LiveTheme.cellLater)
                 c.drawRoundRect(r, rr, rr, fill)
                 if (on && soft) {
                     line.color = LiveTheme.tile
@@ -303,8 +303,8 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 val t = if (undone == null) told else cut(Ui.tr("Cancelado: ", "Cancelled: ") + undone.title, name, 1100 * k) + "  ·  ▶ " + Ui.tr("desfaz", "undo")
                 val tw = name.measureText(t)
                 r.set((width - tw) / 2 - 36 * k, 968 * k, (width + tw) / 2 + 36 * k, 1036 * k)
-                fill.color = 0xF22C2C30.toInt()
-                c.drawRoundRect(r, 34 * k, 34 * k, fill)
+                fill.color = LiveTheme.sheet()
+                LiveGlass.card(c, r, 34 * k, fill)
                 name.color = LiveTheme.pg(0xFFF5F5F7.toInt())
                 c.drawText(t, r.left + 36 * k, r.centerY() + Ui.halfCap(name), name)
             }

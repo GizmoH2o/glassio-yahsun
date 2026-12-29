@@ -16,6 +16,7 @@ import com.glasslauncher.tv.live.LiveView.Companion.scroll
 /** The guide's groups (left from now): the menu rail and the categories beside the guide. */
 internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
     companion object {
+        private const val RAIL_SHADE = 0x40000000
         private const val GP_RAIL = 110f
         private val RAIL_ICONS = arrayOf("home", "search", "list", "recordings", "history", "settings")
 
@@ -63,6 +64,17 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         gGroupAt = LiveListRules.scrollTo(top - cats.over(), top + GR_STEP, gGroupAt, 1080 - GR_TOP, cats.tops[cats.tops.size - 1] + 20, MORE)
     }
 
+    private val sideBox = android.graphics.RectF()
+
+    /** A panel the screen's height from [l] to [r], in the pen's colour; glass in the glass looks, [shade] of black on it. */
+    private fun side(c: Canvas, l: Float, r: Float, shade: Int) {
+        sideBox.set(l, 0f, r, h.toFloat())
+        LiveGlass.card(c, sideBox, 0f, fill)
+        if (shade == 0 || !LiveTheme.hasGround()) return
+        fill.color = shade
+        c.drawRect(sideBox, fill)
+    }
+
     /** The rail (Search, the channel list, Recordings, History, Settings) and the categories, sliding in at the left. */
     fun drawGuideGroups(c: Canvas, dx: Float) {
         if (gText == null) {
@@ -76,9 +88,9 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
         fill.shader = null
         fill.color = LiveTheme.railColor     // the style's: Glassio's greys, the others from their background
-        c.drawRect(x0, 0f, x0 + GP_RAIL * k, h.toFloat(), fill)
+        side(c, x0, x0 + GP_RAIL * k, RAIL_SHADE)
         fill.color = LiveTheme.column
-        c.drawRect(x0 + GP_RAIL * k, 0f, dx, h.toFloat(), fill)
+        side(c, x0 + GP_RAIL * k, dx, 0)
         // The categories, the focused one (or the guide's, from the rail) on a tile.
         val top = gGroupTop.value
         val rows = cats.rows
@@ -143,7 +155,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
             c.drawRect(x0 + wide, 0f, x0 + GP_W * k, h.toFloat(), fill)
         }
         fill.color = LiveTheme.railColor
-        c.drawRect(x0, 0f, x0 + wide, h.toFloat(), fill)
+        side(c, x0, x0 + wide, RAIL_SHADE)
         fill.color = LiveTheme.pg(0x14FFFFFF)
         c.drawRect(x0 + wide - 1.5f * k, 0f, x0 + wide, h.toFloat(), fill)
         val names = arrayOf(Ui.tr("Início", "Home"), Ui.tr("Buscar", "Search"), Ui.tr("Lista de canais", "Channels list"),

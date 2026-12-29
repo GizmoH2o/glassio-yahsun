@@ -1085,7 +1085,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
 
     private fun plate(c: Canvas, round: Float) {
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()      // solid enough to read over any picture
-        c.drawRoundRect(r, round, round, fill)
+        LiveGlass.card(c, r, round, fill)
         fill.color = 0x1FFFFFFF
         c.drawRoundRect(r, round, round, fill)
         LiveTheme.rim(c, r, round, 1.5f * k)

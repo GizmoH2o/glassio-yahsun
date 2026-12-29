@@ -1016,14 +1016,14 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     drawRect(if (tabPage == Screen.LiveTv || tabPage == Screen.Library || tabPage == Screen.Following && MatchdayTop.shown.value || themeNow.glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)
                         else Brush.verticalGradient(0.72f to themeNow.bg, 1f to Color.Transparent))
                 })
-                TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (TabLook.TOP * s).dp).topBarReveal(TopBarRules.tabs(settings.topBar, pageBarUp) && !ownBar, s),
+                TabGlass.Over(tabPage) { TabBar(app, screen, s, tabFocus, Modifier.align(Alignment.TopCenter).padding(top = (TabLook.TOP * s).dp).topBarReveal(TopBarRules.tabs(settings.topBar, pageBarUp) && !ownBar, s),
                     folded = TopBarRules.folded(settings.topBar, pageBarUp),
-                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) }
+                    onFocus = { pageBarFocused = it }, onDown = { tabDown++ }) { to -> if (to == Screen.Search) SearchFilter.now.value = "all"; SearchFilter.backTo.value = ""; onScreen(to) } }
             }
             if (isTab) lastTab.value = tabPageNow
             if (screen != Screen.Title) Handover.Cover(over = false, s)
             TabPages(if (isTab) tabPageNow else null, screen, screenBefore[0], tabWay, Modifier.themeGround()) { tabPage -> Box(
-                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv) Modifier.background(themeNow.bg) else Modifier.themeGround()).focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
+                Modifier.fillMaxSize().then(if (tabPage == Screen.LiveTv && !themeNow.glass) Modifier.background(themeNow.bg) else Modifier.themeGround()).focusProperties { canFocus = screen != Screen.Title && FollowHere.pages.isEmpty() },
             ) {
                 val onTop = screen != Screen.Title
                 // Live TV's picture runs up behind the tabs, and My List's; the others start under them.
@@ -1951,10 +1951,10 @@ internal fun TilePlate(style: String, focused: Boolean, s: Float, radius: Dp, fl
     // tiles the open dock took the TV GPU twice as long per frame.
     val veiled by remember(env.veil) { androidx.compose.runtime.derivedStateOf { (env.veil?.value ?: 0f) > 0.95f } }
     if ((flat || veiled) && (style == "liquid" || style == "clear" || style.startsWith("water"))) {
-        // Folder: frosted plate solid enough that transparent icons read cleanly on it.
+        // Frosted: the glass behind it shows, dark enough that transparent icons read cleanly on it.
         Box(
             Modifier.fillMaxSize()
-                .background(Color(0xFF2A2C33).copy(alpha = if (focused) 0.92f else 0.78f))
+                .background(Color(0xFF26272C).copy(alpha = if (focused) 0.62f else 0.42f))
                 .then(if (appleMotion()) Modifier else Modifier.border(if (focused) 1.2.dp else 0.6.dp, Color.White.copy(alpha = if (focused) 0.55f else 0.12f), RoundedCornerShape(radius))),
             contentAlignment = Alignment.Center, content = content,
         )

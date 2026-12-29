@@ -38,6 +38,8 @@ internal class AlertCard(c: Context, private val alerts: List<LiveAlert>, /** In
     private val ink = th.ink.toArgb()
     private val dim = if (th.look == ThemeLook.GLASS && !app.settings.highContrast) 0xFFB4C0C6.toInt() else th.text2.toArgb()
     private val ground = when (th.look) { ThemeLook.LIGHT -> 0xFAFFFFFF.toInt(); ThemeLook.BLACK -> 0xFF000000.toInt(); ThemeLook.GLASS -> 0xF710171B.toInt() }
+    /** Home's picture, for its glass (none in the other looks). */
+    private val behind = if (th.glass && !app.settings.highContrast) runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(c.filesDir, com.glasslauncher.tv.ui.HomeGround.FILE).path) }.getOrNull() else null
     private val rim = when (th.look) { ThemeLook.LIGHT -> 0x14000000; ThemeLook.BLACK -> 0x40FFFFFF; ThemeLook.GLASS -> 0x24FFFFFF }
     private val plate = if (th.light) 0x12000000 else 0x1FFFFFFF
     private val amber = if (th.light) 0xFF9A5A00.toInt() else 0xFFFFB454.toInt()
@@ -284,6 +286,7 @@ internal class AlertCard(c: Context, private val alerts: List<LiveAlert>, /** In
         SoftShadow.draw(c, r, rd, 44 * k, 16 * k, 0x80000000.toInt())
         fill.color = ground
         c.drawRoundRect(r, rd, rd, fill)
+        behind?.let { LiveGlass.over(c, r, rd, it, th.style, fill.alpha) }
         stroke.strokeWidth = 1.5f * k
         stroke.color = rim
         c.drawRoundRect(r, rd, rd, stroke)

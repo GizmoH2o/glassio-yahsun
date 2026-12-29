@@ -382,7 +382,7 @@ internal class LiveMenu(c: Context, private val side: Int, private val page: Sup
             val round = LiveTheme.sheetRound(k, 40f)
             fill.color = LiveTheme.cardOverVideo()
             SoftShadow.draw(c, card, round, 48 * k, 18 * k, 0x8C000000.toInt())
-            c.drawRoundRect(card, round, round, fill)
+            LiveGlass.card(c, card, round, fill)
             LiveTheme.rim(c, card, round, 1.5f * k)
             val left = card.left + PAD * k
             val right = card.right - PAD * k

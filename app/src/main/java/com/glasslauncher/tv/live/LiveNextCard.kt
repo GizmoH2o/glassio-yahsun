@@ -128,7 +128,7 @@ internal class LiveNextCard(private val view: android.view.View) {
         val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
         r.set(x, y, x + W * k, y + H * k)
         fill.color = LiveTheme.cardOverVideo()
-        c.drawRoundRect(r, rr, rr, fill)
+        LiveGlass.card(c, r, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
         c.drawText((headline ?: Ui.tr("A seguir em ", "Up next in ")) + if (left < 0) "" else if (headline == null) "$left" else "$left s", x + pad, y + 50 * k, head)
         fit.set(name)

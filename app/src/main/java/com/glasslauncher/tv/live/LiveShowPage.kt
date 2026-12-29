@@ -818,7 +818,7 @@ internal class LiveShowPage(
             val b = if (url.isEmpty()) null else LiveLogos.get(context, url, Runnable { postInvalidate() })
             if (b != null) picture(c, b, box, round)
             else {
-                fill.color = LiveTheme.cellLater
+                fill.color = LiveTheme.cell(LiveTheme.cellLater)
                 c.drawRoundRect(box, round, round, fill)
                 box.inset(110 * k, 62 * k)
                 LiveBoxPicker.logo(context, c, ch, box, k, false, Runnable { postInvalidate() })

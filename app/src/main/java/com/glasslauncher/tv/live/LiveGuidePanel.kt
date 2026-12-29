@@ -257,7 +257,7 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
             val right = left + PAGE_W * k
             r.set(left, PAGE_M * k, right, (1080 - PAGE_M) * k)
             fill.color = LiveTheme.sheet()
-            c.drawRoundRect(r, LiveTheme.sheetRound(k, 40f), LiveTheme.sheetRound(k, 40f), fill)
+            LiveGlass.card(c, r, LiveTheme.sheetRound(k, 40f), fill)
             if (LiveTheme.sheetRim() != 0) {
                 fill.style = Paint.Style.STROKE
                 fill.strokeWidth = 1.5f * k

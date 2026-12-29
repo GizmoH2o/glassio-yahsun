@@ -66,22 +66,10 @@ fun dialogsModern(ctx: Context): Boolean =
 @Composable
 fun rememberDialogsModern(): Boolean = dialogsModern(LocalContext.current)
 
-private val SheetFill: Color @Composable get() = LocalTheme.current.sheet
 private val SheetRim: Color @Composable get() = LocalTheme.current.rim
 private val Soft: Color @Composable get() = LocalTheme.current.text2
 internal val Red = Color(0xFFFF6961)
 internal val RedOnWhite = Color(0xFFD70015)
-
-/**
- * A sheet's own colour. The glass look's lets a little of the page through, which reads as glass only where the TV blurs
- * what's behind a window; where it can't, the page's words showed through the sheet's, so there it's solid.
- */
-@Composable
-internal fun sheetFill(): Color {
-    val ctx = LocalContext.current
-    val blurs = remember { Build.VERSION.SDK_INT >= 31 && runCatching { ctx.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled }.getOrDefault(false) }
-    return if (blurs) SheetFill else SheetFill.copy(alpha = 1f)
-}
 
 /** The page behind a dialog: dimmed, and blurred where the TV can blur behind a window. */
 @Composable
@@ -103,7 +91,7 @@ fun ModernSheet(width: Int, modifier: Modifier = Modifier, center: Boolean = tru
     val shape = RoundedCornerShape(26.dp)
     SheetEnter { enter -> Column(
         modifier.width((width * textGrow()).coerceAtMost(900f).dp).then(enter)
-            .clip(shape).background(sheetFill()).border(0.6.dp, SheetRim, shape)
+            .clip(shape).sheetGlass().border(0.6.dp, SheetRim, shape)
             .padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
     ) { content() } }
@@ -366,7 +354,7 @@ fun NoticeHost() {
     Box(Modifier.fillMaxSize().padding(top = 84.dp), contentAlignment = Alignment.TopCenter) {
         Text(msg, color = LocalTheme.current.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 3,
             modifier = Modifier.graphicsLayer { alpha = a.value; translationY = -(1f - a.value) * 22 * density }
-                .clip(RoundedCornerShape(50)).background(SheetFill).border(0.6.dp, SheetRim, RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50)).sheetGlass().border(0.6.dp, SheetRim, RoundedCornerShape(50))
                 .padding(horizontal = 22.dp, vertical = 11.dp))
     }
 }
@@ -389,7 +377,7 @@ fun OfflineBanner(app: com.glasslauncher.tv.GlassApp) {
     Box(Modifier.fillMaxSize().padding(top = 84.dp), contentAlignment = Alignment.TopCenter) {
         Row(
             Modifier.graphicsLayer { alpha = a; translationY = -(1f - a) * 22 * density }
-                .clip(RoundedCornerShape(50)).background(SheetFill).border(0.6.dp, SheetRim, RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50)).sheetGlass().border(0.6.dp, SheetRim, RoundedCornerShape(50))
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {

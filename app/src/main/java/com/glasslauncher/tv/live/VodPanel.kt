@@ -184,7 +184,7 @@ internal class VodPanel(private val a: Activity, private val make: () -> List<Se
             val round = LiveTheme.sheetRound(k, 32f)
             fill.color = LiveTheme.cardOverVideo()
             SoftShadow.draw(c, r, round, 48 * k, 16 * k, 0x80000000.toInt())
-            c.drawRoundRect(r, round, round, fill)
+            LiveGlass.card(c, r, round, fill)
             LiveTheme.rim(c, r, round, 1.5f * k)
             c.clipRect(left * k, (top + PAD - 8) * k, right * k, (bottom - PAD + 8) * k)
             c.translate(0f, (top + PAD - scroll.value) * k)

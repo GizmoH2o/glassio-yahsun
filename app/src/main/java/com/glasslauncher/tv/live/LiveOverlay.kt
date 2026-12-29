@@ -1130,7 +1130,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             val pw = badge.measureText(rec) + 54 * k
             r.set(end - pw, 54 * k, end, 90 * k)
             fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xE6000000.toInt()
-            c.drawRoundRect(r, 18 * k, 18 * k, fill)
+            LiveGlass.card(c, r, 18 * k, fill)
             fill.color = LiveTheme.REC
             c.drawCircle(r.left + 22 * k, r.centerY(), 8 * k, fill)
             c.drawText(rec, r.left + 40 * k, r.centerY() + Ui.halfCap(badge), badge)
@@ -1285,7 +1285,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val rr = LiveTheme.rowRound(k, 24f)
         fill.color = LiveTheme.sheet()
         SoftShadow.draw(c, r, rr, 26 * k, 10 * k, 0x80000000.toInt())
-        c.drawRoundRect(r, rr, rr, fill)
+        LiveGlass.card(c, r, rr, fill)
         if (LiveTheme.sheetRim() != 0) {
             stroke.strokeWidth = 1.5f * k
             stroke.color = LiveTheme.sheetRim()
@@ -1490,7 +1490,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val rr = LiveTheme.sheetRound(k, 28f)
         fill.color = LiveTheme.sheet()
         SoftShadow.draw(c, r, rr, 34 * k, 14 * k, 0x99000000.toInt())
-        c.drawRoundRect(r, rr, rr, fill)
+        LiveGlass.card(c, r, rr, fill)
         if (LiveTheme.sheetRim() != 0) {
             stroke.strokeWidth = 1.5f * k
             stroke.color = LiveTheme.sheetRim()
@@ -1583,7 +1583,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 c.drawRoundRect(r, round, round, glow)
             } else {
                 fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
-                c.drawRoundRect(r, round, round, fill)
+                LiveGlass.card(c, r, round, fill)
                 fill.color = 0x1FFFFFFF
                 c.drawRoundRect(r, round, round, fill)
                 LiveTheme.rim(c, r, round, 1.5f * k)
@@ -1676,7 +1676,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 c.drawRoundRect(r, rr, rr, fill)
             } else if (!on) {
                 fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()      // solid enough to read over any picture
-                c.drawRoundRect(r, rr, rr, fill)
+                LiveGlass.card(c, r, rr, fill)
                 fill.color = 0x1FFFFFFF
                 c.drawRoundRect(r, rr, rr, fill)
                 LiveTheme.rim(c, r, rr, 1.5f * k)

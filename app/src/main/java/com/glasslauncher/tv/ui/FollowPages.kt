@@ -448,7 +448,7 @@ private fun TeamSkeleton(s: Float, g: Float, still: Boolean) {
         for (i in 0 until 5) {
             val y = i * (54f * g + 6f)
             fun pill(c: Color, x: Float, dy: Float, w: Float, h: Float, r: Float) = drawRoundRect(c, Offset(x * u, (y + dy) * u), Size(w * u, h * u), CornerRadius(r * u))
-            val c = word.copy(alpha = 0.45f + 0.55f * p())
+            val c = word.copy(alpha = word.alpha * (0.45f + 0.55f * p()))
             pill(card, EDGE, 0f, 960f - 2 * EDGE, 54f * g, 11f)
             pill(c, EDGE + 18, 27f * g - 6f, 104f, 12f, 5f)
             pill(c, EDGE + 210, 27f * g - 6f, 150f - i * 12f, 12f, 5f)
@@ -621,7 +621,7 @@ private fun PickSkeleton(s: Float, still: Boolean) {
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = Lang.tr("Loading…") }) {
         val u = s * density
         val w = (size.width - 36f * u) / 4
-        val c = word.copy(alpha = 0.45f + 0.55f * p())
+        val c = word.copy(alpha = word.alpha * (0.45f + 0.55f * p()))
         for (y in 0 until 3) for (x in 0 until 4) {
             val at = Offset(x * (w + 12f * u), y * 160f * u)
             drawRoundRect(card, at, Size(w, 148f * u), CornerRadius(11f * u))

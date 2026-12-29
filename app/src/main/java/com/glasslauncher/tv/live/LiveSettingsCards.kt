@@ -31,7 +31,7 @@ internal class LiveSettingsCards {
             return
         }
         fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
-        c.drawRoundRect(box, rr, rr, fill)
+        LiveGlass.card(c, box, rr, fill)
         fill.color = LiveTheme.pg(0x14FFFFFF)
         c.drawRoundRect(box, rr, rr, fill)
         if (LiveTheme.sheetRim() != 0) {

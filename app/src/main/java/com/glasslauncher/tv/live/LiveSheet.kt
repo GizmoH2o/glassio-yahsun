@@ -328,7 +328,7 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
             val cr = LiveTheme.sheetRound(k, 40f)
             shadow.color = LiveTheme.sheet()      // the style's card (Glassio's: dark glass)
             SoftShadow.draw(c, card, cr, 40 * k, 16 * k, 0x80000000.toInt())
-            c.drawRoundRect(card, cr, cr, shadow)
+            LiveGlass.card(c, card, cr, shadow)
             if (LiveTheme.sheetRim() != 0) {       // glass: its light edge all round
                 fill.style = Paint.Style.STROKE
                 fill.strokeWidth = 1.5f * k

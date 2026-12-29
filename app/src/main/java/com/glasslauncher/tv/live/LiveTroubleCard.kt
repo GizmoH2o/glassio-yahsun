@@ -140,7 +140,7 @@ internal class LiveTroubleCard(private val view: LiveView) {
         r.set(x, y, x + wd, y + ht)
         val rr = if (LiveTheme.appleGlass()) LiveTheme.sheetRound(k, 24f) else LiveTheme.rowRound(k, 24f)
         fill.color = LiveTheme.cardOverVideo()
-        c.drawRoundRect(r, rr, rr, fill)
+        LiveGlass.card(c, r, rr, fill)
         LiveTheme.rim(c, r, rr, 1.5f * k)
         Marquee.line(c, title, x + pad, y + 58 * k, room, head, k, true)
         Marquee.line(c, note, x + pad, y + 98 * k, room, line, k, true)

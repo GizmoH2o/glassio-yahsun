@@ -256,7 +256,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
             SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
             fill.color = LiveTheme.tile
         } else fill.color = LiveTheme.cardOverVideo()
-        c.drawRoundRect(r, round, round, fill)
+        LiveGlass.card(c, r, round, fill)
         if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
         else if (!on) LiveTheme.rim(c, r, round, 1.5f * k)
         val ink = if (on) LiveTheme.ink else TEXT
@@ -283,7 +283,7 @@ internal class LivePlayerMoments(private val view: LiveView) {
             r.set(x, BUTTON_Y * k, x + wide, BUTTON_Y * k + high)
             val round = LiveTheme.button(high, LiveTheme.panelRound(16 * k))
             fill.color = if (on) LiveTheme.tile else LiveTheme.cardOverVideo()
-            c.drawRoundRect(r, round, round, fill)
+            LiveGlass.card(c, r, round, fill)
             if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
             button.color = if (on) LiveTheme.ink else TEXT
             c.drawText(words, x + 30 * k, r.centerY() + Ui.halfCap(button), button)

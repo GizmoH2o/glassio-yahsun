@@ -967,6 +967,17 @@ internal object LiveTheme {
     @JvmStatic
     fun hasGround(): Boolean = ground() != null
 
+    /** A program's or a row's colour at rest ([cellNow], [cellLater], [cellPast]): over the picture, light glass on it. */
+    fun cell(plain: Int): Int = if (!hasGround()) plain else when (plain) {
+        cellNow -> 0x33FFFFFF
+        cellLater -> 0x1CFFFFFF
+        cellPast -> 0x12FFFFFF
+        else -> plain
+    }
+
+    /** That picture, for the glass of the cards over the pages (LiveGlass). */
+    fun groundPicture(): android.graphics.Bitmap? = ground()
+
     /**
      * The picture behind Glassio's pages, as the home screen left it (ui/HomeGround): the same one behind these. The home
      * screen writes it as it's left, a moment after Live TV opens: looked at again now and then.
