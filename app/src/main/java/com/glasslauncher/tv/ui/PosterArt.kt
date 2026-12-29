@@ -317,12 +317,21 @@ internal fun BoxScope.PosterRank(place: Int, w: Float, wide: Boolean, s: Float, 
             .padding(start = (w * (if (wide) 0.035f else 0.06f) * s).dp, top = (w * (if (wide) 0.012f else 0.02f) * s).dp))
 }
 
-/** What a wide poster has over the card's own picture ([art]: an OVER one); until it's made, a shade and the title's name. */
+/**
+ * What a wide poster has over the card's own picture ([art]: an OVER one). Until it's made, a shade, and the title's name
+ * when it takes long: usually it's there in under half a second, and the name before it was a flash of other lettering.
+ */
 @Composable
 internal fun BoxScope.PosterOver(art: ImageBitmap?, h: HeroItem, w: Float, s: Float, modifier: Modifier = Modifier) {
-    if (art != null) { Image(art, h.name, contentScale = ContentScale.Crop, modifier = modifier.fillMaxSize()); return }
+    val had = remember { art != null }
+    val shown = remember { androidx.compose.animation.core.Animatable(if (had) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(art != null) { if (art != null) shown.animateTo(1f, androidx.compose.animation.core.tween(140)) }
+    var late by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(900); late = true }
+    if (art != null) Image(art, h.name, contentScale = ContentScale.Crop, modifier = modifier.fillMaxSize().graphicsLayer { alpha = shown.value })
+    if (art != null) return
     Box(modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
-    RawText(h.name, color = Color.White, fontSize = (w * 0.058f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+    if (late) RawText(h.name, color = Color.White, fontSize = (w * 0.058f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         modifier = modifier.align(Alignment.BottomStart).padding(start = (w * 0.05f * s).dp, bottom = (w * 0.055f * s).dp).width((w * 0.43f * s).dp))
 }
 

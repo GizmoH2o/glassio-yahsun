@@ -1747,10 +1747,11 @@ private fun PosterCard(item: HeroItem, s: Float, expand: Boolean, modifier: Modi
     ) {
         // Its wide picture loads (unseen) as soon as it's selected: the poster fades into it once it's there, never into an empty card.
         val shownOpen = open && picReady
-        // What stands on the open card's picture, made once it's selected for a while.
-        val over = rememberPoster(item, PosterShape.OVER, PosterArt.cornerOf(if (flat) pw else pw * WIDE_OPEN_W), on = full && open)
         val picA by animateAtOwnSpeed(if (shownOpen) 1f else 0f,
             if (together) tween(if (still) 0 else 180, easing = ease) else tween(if (still) 0 else 320, delayMillis = if (shownOpen && !still) 60 else 0), follow)
+        // What stands on the open card's picture, made once it opens and kept until it has closed.
+        val overOn by remember { androidx.compose.runtime.derivedStateOf { open || picA > 0.01f } }
+        val over = rememberPoster(item, PosterShape.OVER, PosterArt.cornerOf(if (flat) pw else pw * WIDE_OPEN_W), on = full && overOn)
         val infoA by animateAtOwnSpeed(if (shownOpen) 1f else 0f,
             if (together) tween(if (still) 0 else if (shownOpen) 200 else 120, easing = ease)
             else tween(if (still) 0 else if (shownOpen) 260 else 140, delayMillis = if (shownOpen && !still) 220 else 0), follow)
