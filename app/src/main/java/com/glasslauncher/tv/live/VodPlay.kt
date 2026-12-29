@@ -105,6 +105,13 @@ class VodPlay(
             .filter { if (season == 0) it.season == 0 && it.number > number else it.season > season || it.season == season && it.number > number }
             .minWithOrNull(compareBy({ it.season }, { it.number }))
 
+        /** The episode a series goes on at: the one watched last, the next when that's over (`over`); null: they're all over. */
+        fun goOn(episodes: List<VodEpisode>, last: IntArray?, over: Boolean): VodEpisode? {
+            val first = episodes.filter { it.season > 0 }.minWithOrNull(compareBy({ it.season }, { it.number })) ?: episodes.firstOrNull()
+            if (last == null) return first
+            return if (over) next(episodes, last[0], last[1]) else episodes.firstOrNull { it.season == last[0] && it.number == last[1] } ?: first
+        }
+
         /** "S2 E5 · Its title" (a title that only says the number again is left out). */
         fun label(season: Int, number: Int, title: String): String = "S$season E$number" + title(title).let { if (it.isEmpty()) "" else "  ·  $it" }
 
@@ -140,6 +147,31 @@ class VodPlay(
     }
 }
 
+/** Where what is on broke off: tried again, taken for its end, or the file itself is bad there. Pure. */
+class VodBreaks {
+    private var at = -1L
+    private var times = 0
+
+    /** It broke at [ms] of [length]. */
+    fun broke(ms: Long, length: Long): Then {
+        if (length > LAST * 4 && ms >= length - LAST) return Then.OVER
+        times = if (at >= 0 && kotlin.math.abs(ms - at) < NEAR) times + 1 else 1
+        at = ms
+        return if (times >= 3) Then.BAD else Then.RETRY
+    }
+
+    /** Another file: what the last one did says nothing of it. */
+    fun clear() { at = -1L; times = 0 }
+
+    enum class Then { RETRY, OVER, BAD }
+
+    companion object {
+        /** So close to its end, a break is its end: files are often cut short there. */
+        const val LAST = 15_000L
+        private const val NEAR = 10_000L
+    }
+}
+
 /**
  * "Are you still watching?": asked instead of another episode by itself when `most` of them have begun with no key pressed
  * (0: never asked). Pure.
@@ -150,8 +182,8 @@ class VodStill(private val most: Int) {
     /** A key: someone's there. */
     fun pressed() { alone = 0 }
 
-    /** Another episode begins by itself. */
-    fun began() { alone++ }
+    /** Another begins by itself: `n` for how much it counts (a film is as long as two episodes). */
+    fun began(n: Int = 1) { alone += n }
 
     fun ask(): Boolean = most > 0 && alone >= most
 }

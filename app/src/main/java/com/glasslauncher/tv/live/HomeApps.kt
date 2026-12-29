@@ -30,6 +30,22 @@ internal object HomeApps {
         return i
     }
 
+    private fun leftFile(c: Context) = java.io.File(c.filesDir, "vod-left.json")
+
+    /** The film left for a title's page (Android ends its player, on top of Home): it goes on from its place after Back. */
+    internal fun leaveFilm(c: Context, p: VodPlay, set: VodSet?) {
+        val o = org.json.JSONObject().put("play", p.json())
+        if (set != null) o.put("set", set.json())
+        runCatching { leftFile(c).writeText(o.toString()) }
+    }
+
+    /** Back to that film; false when there's none. */
+    fun toFilm(c: Context): Boolean = runCatching {
+        val o = org.json.JSONObject(leftFile(c).readText())
+        leftFile(c).delete()
+        VodOpen.play(c, VodPlay.of(o.getString("play"))!!, VodSet.of(o.optString("set")))
+    }.isSuccess
+
     /** Back to Live TV as it was left; false when it couldn't open. */
     fun toLive(c: Context): Boolean = runCatching { c.startActivity(liveIntent(c, -1, false)) }.isSuccess
 }

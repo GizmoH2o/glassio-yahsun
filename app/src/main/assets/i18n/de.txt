@@ -2090,15 +2090,12 @@ Films and series in your IPTV provider's library, beside Nuvio and Stremio on Mo
 Save progress to Stremio and Nuvio	Fortschritt in Stremio und Nuvio speichern
 Where you stopped and what you finished on demand, in the accounts you're signed in to	Wo du aufgehört und was du zu Ende gesehen hast, in den angemeldeten Konten
 Play the next episode	Nächste Folge abspielen
-Preload the next episode	Nächste Folge vorladen
-Its beginning loads once this one's file is all in, so it starts sooner	Ihr Anfang lädt, sobald diese Folge ganz geladen ist: Sie startet schneller
 Preview pictures	Vorschaubilder
 What's there, as you go along a film with ◀ ▶. It takes a second stream from your provider, so it's only for accounts with one to spare	Was dort zu sehen ist, wenn du mit ◀ ▶ durch einen Film gehst. Braucht einen zweiten Stream deines Anbieters, also nur bei Konten, die einen übrig haben
 Stream badges	Stream-Abzeichen
 The resolution, frame rate, video format and sound of what's playing, over its title	Auflösung, Bildrate, Videoformat und Ton der Wiedergabe, über dem Titel
 By itself as one ends. Off: it asks first	Von selbst, wenn eine endet. Aus: es wird erst gefragt
 Are you still watching?	Schaust du noch?
-Asked after this many episodes in a row with no button pressed	Gefragt nach so vielen Folgen ohne Tastendruck
 2 episodes	2 Folgen
 3 episodes	3 Folgen
 4 episodes	4 Folgen
@@ -2409,3 +2406,22 @@ Your day	Dein Tag
 OK for the code	OK für den Code
 Name what's plugged in	Angeschlossenes beim Namen nennen
 An input shows its device (Apple TV, PlayStation 5) instead of only HDMI 2, when the device tells the TV its name (HDMI control, or CEC, on)	Ein Eingang zeigt sein Gerät (Apple TV, PlayStation 5) statt nur HDMI 2, wenn das Gerät dem Fernseher seinen Namen nennt (HDMI-Steuerung bzw. CEC an)
+Play collections	Sammlungen abspielen
+A film's own series, Home's collections and yours, in order, with a Collection button in the player	Die Filmreihe eines Films, die Sammlungen der Startseite und deine, der Reihe nach, mit einer Taste Sammlung im Player
+Play the next one	Nächsten Titel abspielen
+By itself when the credits have ended, never over a scene after them. Off: it waits for you	Von selbst nach dem Abspann, nie über eine Szene danach. Aus: Er wartet auf dich
+Pass over what I've watched	Gesehenes überspringen
+When you're watching one again, it follows the order instead	Schaust du einen Titel erneut, gilt die Reihenfolge
+Preload the next one	Nächsten Titel vorladen
+The beginning of the next episode, or of a collection's next film, loads once this file is all in, so it starts sooner	Der Anfang der nächsten Folge oder des nächsten Films einer Sammlung lädt, sobald diese Datei ganz geladen ist: Er startet schneller
+Asked after this many episodes in a row with no button pressed. A film counts as two	Gefragt nach so vielen Folgen ohne Tastendruck. Ein Film zählt als zwei
+Not on demand	Nicht auf Abruf
+seen	gesehen
+films	Filme
+film	Film
+series	Serien
+on demand	auf Abruf
+Play collection	Sammlung abspielen
+Goes on with	Weiter mit
+Starts with	Beginnt mit
+Again, from	Noch einmal, ab

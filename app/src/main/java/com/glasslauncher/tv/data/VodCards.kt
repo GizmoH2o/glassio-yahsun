@@ -3,6 +3,7 @@ package com.glasslauncher.tv.data
 import com.glasslauncher.tv.GlassApp
 import com.glasslauncher.tv.live.VodOpen
 import com.glasslauncher.tv.live.VodPlay
+import com.glasslauncher.tv.live.VodSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -20,20 +21,20 @@ object VodCards {
             ?.art(item.background.ifBlank { details.background }, item.logo.ifBlank { details.logo })
     }
 
-    /** Play, wherever a title has one: where it was watched last, on demand or in the app for titles. */
-    fun play(app: GlassApp, ctx: android.content.Context, item: HeroItem) {
-        if (isIt(item)) resume(app, item) { NuvioLaunch.play(ctx, app.settings, app.http, item) }
+    /** Play, wherever a title has one: where it was watched last, on demand (in [set], the collection it was opened from) or in the app for titles. */
+    fun play(app: GlassApp, ctx: android.content.Context, item: HeroItem, set: VodSet? = null) {
+        if (isIt(item)) resume(app, item, set) { NuvioLaunch.play(ctx, app.settings, app.http, item) }
         else NuvioLaunch.play(ctx, app.settings, app.http, item)
     }
 
     /** Goes on with it, at the card's episode; the provider hasn't it any more: [otherwise]. */
-    fun resume(app: GlassApp, item: HeroItem, otherwise: () -> Unit) {
+    fun resume(app: GlassApp, item: HeroItem, set: VodSet? = null, otherwise: () -> Unit) {
         app.scope.launch(Dispatchers.IO) {
             val v = runCatching { find(app, item) }.onFailure { Glog.w("On demand", it) }.getOrNull()
             val ep = HomeShelf.episodeOf(item.sub)
             withContext(Dispatchers.Main) {
                 if (v == null) otherwise()
-                else runCatching { VodOpen.play(app, if (ep != null && v.tv) v.at(ep.first, ep.second, item.episodeTitle) else v) }.onFailure { Glog.w("On demand", it); otherwise() }
+                else runCatching { VodOpen.play(app, if (ep != null && v.tv) v.at(ep.first, ep.second, item.episodeTitle) else v, set) }.onFailure { Glog.w("On demand", it); otherwise() }
             }
         }
     }

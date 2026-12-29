@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Shader
 import android.text.Layout
@@ -17,16 +19,20 @@ import android.view.View
 /**
  * Over the credits: the next episode on the whole screen, its picture, name and story, while the credits go on in a small
  * picture at the top right (a hole in this, the video behind it: VodPlayer.small). The same page asks "Are you still
- * watching?". ◀ ▶ go between its two buttons, OK presses one, Back is the second.
+ * watching?", and offers a collection's next title. ◀ ▶ go between its buttons, OK presses one, Back is the last.
  */
 internal class VodUpNext(private val view: View) {
     class About(@JvmField val headline: String, @JvmField val title: String, @JvmField val meta: String, @JvmField val story: String,
-        @JvmField val yes: String, @JvmField val no: String)
+        /** The first plays; Back is the last. */ @JvmField val buttons: List<String>, /** Its logo in place of the title, once it's here. */ @JvmField val lettered: Boolean = false)
 
     private var about: About? = null
     private var left = -1
-    private var play: () -> Unit = {}
-    private var refuse: () -> Unit = {}
+    private var acts: List<() -> Unit> = emptyList()
+    /** Under the buttons: when it plays by itself, or that it doesn't. */
+    private var foot = ""
+    private var logo: Bitmap? = null
+    private var logoDark = false
+    private val white = PorterDuffColorFilter(-1, PorterDuff.Mode.SRC_IN)
     private var focus = 0
     private var pressed = false
     /** Behind it all: the next one's, else the series'. */
@@ -48,6 +54,7 @@ internal class VodUpNext(private val view: View) {
     private lateinit var meta: Paint
     private lateinit var story: TextPaint
     private lateinit var button: Paint
+    private lateinit var foots: Paint
     private lateinit var side: Shader
     private lateinit var under: Shader
     private var titleLines: StaticLayout? = null
@@ -56,11 +63,12 @@ internal class VodUpNext(private val view: View) {
     fun showing(): Boolean = about != null
 
     /** `left`: the seconds after its first line, -1 for none. */
-    fun show(a: About, left: Int, play: () -> Unit, refuse: () -> Unit) {
+    fun show(a: About, left: Int, acts: List<() -> Unit>) {
         about = a
         this.left = left
-        this.play = play
-        this.refuse = refuse
+        this.acts = acts
+        foot = ""
+        logo = null
         focus = 0
         pressed = false
         picture = null
@@ -78,6 +86,18 @@ internal class VodUpNext(private val view: View) {
         view.invalidate()
     }
 
+    fun foot(t: String) {
+        if (about == null || t == foot) return
+        foot = t
+        view.invalidate()
+    }
+
+    fun logo(b: Bitmap, dark: Boolean) {
+        logo = b
+        logoDark = dark
+        view.invalidate()
+    }
+
     fun hide() {
         if (about == null) return
         about = null
@@ -85,11 +105,12 @@ internal class VodUpNext(private val view: View) {
         view.invalidate()
     }
 
-    fun back() = act(false)
+    fun back() = act(acts.size - 1)
 
-    private fun act(yes: Boolean) {
-        val run = if (yes) play else refuse
-        hide()
+    /** (What's between the first and the last leaves the page up: something is chosen over it.) */
+    private fun act(i: Int) {
+        val run = acts.getOrNull(i) ?: return
+        if (i == 0 || i == acts.size - 1) hide()
         run()
     }
 
@@ -106,15 +127,15 @@ internal class VodUpNext(private val view: View) {
         if (ok) {
             if (down && e.repeatCount == 0) {
                 pressed = true
-                act(focus == 0)
+                act(focus)
             }
             return true
         }
         if (code !in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return false
-        val to = if (code == KeyEvent.KEYCODE_DPAD_LEFT) 0 else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else focus
+        val to = (if (code == KeyEvent.KEYCODE_DPAD_LEFT) focus - 1 else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) focus + 1 else focus).coerceIn(a.buttons.indices)
         if (down && to != focus) {
             focus = to
-            LiveSpeech.say(view, if (focus == 0) a.yes else a.no)
+            LiveSpeech.say(view, a.buttons[to])
             view.invalidate()
         }
         return true
@@ -128,6 +149,7 @@ internal class VodUpNext(private val view: View) {
         meta = Ui.text(Ui.medium, 30 * k, SOFT)
         story = TextPaint(Ui.text(Ui.regular, 30 * k, WHITE))
         button = Ui.text(Ui.semibold, 30 * k, WHITE)
+        foots = Ui.text(Ui.medium, 28 * k, WHITE)
         side = LinearGradient(0f, 0f, 1500 * k, 0f, intArrayOf(0xF2000000.toInt(), 0xCC000000.toInt(), 0), floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
         under = LinearGradient(0f, 600 * k, 0f, 1080 * k, 0, 0xA6000000.toInt(), Shader.TileMode.CLAMP)
         titleLines = null
@@ -171,10 +193,11 @@ internal class VodUpNext(private val view: View) {
         c.translate(0f, (1 - come) * 40 * k)
         val x = LiveTheme.edge() * k
         // From the buttons up.
-        val bt = (1080 - 96 - BUTTON) * k
+        val bt = (1080 - (if (foot.isEmpty()) 96 else 128) - BUTTON) * k
+        if (foot.isNotEmpty()) Marquee.line(c, foot, x, bt + (BUTTON + 54) * k, WORDS * k, foots, k, true, view)
         var bx = x
-        for (i in 0..1) {
-            val t = if (i == 0) a.yes else a.no
+        for (i in a.buttons.indices) {
+            val t = a.buttons[i]
             val lead = if (i == 0) 46 * k else 0f
             val bw = button.measureText(t) + 72 * k + lead
             r.set(bx, bt, bx + bw, bt + BUTTON * k)
@@ -199,10 +222,22 @@ internal class VodUpNext(private val view: View) {
             Marquee.line(c, a.meta, x, y - 6 * k, WORDS * k, meta, k, true, view)
             y -= 56 * k
         }
-        val l = titleLines ?: lines(a.title, title, 2, 1f).also { titleLines = it }
-        y -= l.height
-        at(c, l, x, y)
-        c.drawText(a.headline + if (left < 0) "" else "$left s", x, y - 24 * k, head)
+        val b = logo
+        if (a.lettered && b != null) {
+            val z = minOf(620 * k / b.width, 150 * k / b.height)
+            y -= 14 * k
+            r.set(x, y - b.height * z, x + b.width * z, y)
+            fill.color = -1
+            fill.colorFilter = if (logoDark) white else null
+            c.drawBitmap(b, null, r, fill)
+            fill.colorFilter = null
+            y = r.top - 14 * k
+        } else {
+            val l = titleLines ?: lines(a.title, title, 2, 1f).also { titleLines = it }
+            y -= l.height
+            at(c, l, x, y)
+        }
+        Marquee.line(c, a.headline + if (left < 0) "" else "$left s", x, y - 24 * k, WORDS * k, head, k, true, view)
         c.restoreToCount(save)
         return moving || own != null && pictureIn < 1f
     }

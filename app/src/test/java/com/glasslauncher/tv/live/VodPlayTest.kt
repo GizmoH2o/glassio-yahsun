@@ -123,4 +123,17 @@ class VodPlayTest {
         assertEquals(77_000L, VodPlay.ahead(87_000, 590_000, 600_000))
         assertEquals(120_000L, VodPlay.ahead(120_000, 600_200, 600_000))      // stopped a little past the length said
     }
+
+    @Test fun `a break at the very end is its end, one place breaking again and again is the file`() {
+        val b = VodBreaks()
+        val h = 3_600_000L
+        assertEquals(VodBreaks.Then.OVER, b.broke(h - 3000, h))
+        assertEquals(VodBreaks.Then.RETRY, b.broke(600_000, h))
+        assertEquals(VodBreaks.Then.RETRY, b.broke(603_000, h))
+        assertEquals(VodBreaks.Then.BAD, b.broke(604_000, h))
+        assertEquals(VodBreaks.Then.RETRY, b.broke(1_800_000, h))      // elsewhere: from the start again
+        b.clear()
+        assertEquals(VodBreaks.Then.RETRY, b.broke(1_800_000, h))
+        assertEquals(VodBreaks.Then.RETRY, b.broke(5000, 0))           // its length isn't known
+    }
 }

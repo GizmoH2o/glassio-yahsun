@@ -28,9 +28,10 @@ internal object SettingsNest {
         "Apps and icons" to listOf(Under("Colour on focus", listOf("Selected icon plate"))),
         "Sport page and tabs" to listOf(Under("Sport page", listOf("Sport tab"))),
         "On demand" to listOf(
-            Under("On demand from your provider", listOf("Save progress to Stremio and Nuvio", "Play the next episode", "Preload the next episode", "OK to confirm a seek", "Pause screen", "Preview pictures", "Stream badges",
+            Under("On demand from your provider", listOf("Save progress to Stremio and Nuvio", "Play the next episode", "Play collections", "Preload the next one", "OK to confirm a seek", "Pause screen", "Preview pictures", "Stream badges",
                 "Skip intros", "Skip recaps", "Skip outros", "Skip end credits", "Anime skip times")),
             Under("Play the next episode", listOf("Are you still watching?")),
+            Under("Play collections", listOf("Play the next one", "Pass over what I've watched")),
         ),
         "Screensaver" to listOf(Under("Type", listOf("Photos from", "Each photo stays", "Slow zoom", "Poster motion", "Your titles first"), hides = false)),
         "Home Assistant" to listOf(Under("Tell Home Assistant what's on", listOf("Events to Home Assistant"))),

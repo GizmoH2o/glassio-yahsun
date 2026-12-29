@@ -50,6 +50,7 @@ import java.util.concurrent.Executors
 internal class VodPlayer : Activity() {
     companion object {
         const val EXTRA = "play"
+        private const val EXTRA_SET = "set"
         private const val UP_NEXT_S = 10
         /** Without the credits marked, the next episode is offered this long before the end. */
         private const val NEAR_END = 30_000L
@@ -61,7 +62,9 @@ internal class VodPlayer : Activity() {
         private const val TELL = 60_000L
         private val SOUND = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
 
-        fun intent(c: Context, play: VodPlay): Intent = Intent(c, VodPlayer::class.java).putExtra(EXTRA, play.json().toString())
+        /** `set`: the collection it was opened from. */
+        fun intent(c: Context, play: VodPlay, set: VodSet? = null): Intent = Intent(c, VodPlayer::class.java).putExtra(EXTRA, play.json().toString())
+            .also { if (set != null) it.putExtra(EXTRA_SET, set.json().toString()) }
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -113,7 +116,7 @@ internal class VodPlayer : Activity() {
     private val autoplay get() = VodCatalog.prefs(this).getBoolean("vodAutoplay", true)
     private lateinit var still: VodStill
     private val phone by lazy { PhoneLink.Line(this) { what, with -> phone(what, with) } }
-    private enum class Card { NONE, NEXT, ASKING }
+    private enum class Card { NONE, NEXT, ASKING, /** All of a collection: the closing page. */ DONE }
     private var card = Card.NONE
     /** "Watch the credits", or "Not now": not offered again, and with the second nothing follows. */
     private var refused = false
@@ -139,6 +142,7 @@ internal class VodPlayer : Activity() {
             return
         }
         play = p
+        given = VodSet.of(state?.getString(EXTRA_SET) ?: intent.getStringExtra(EXTRA_SET))
         still = VodStill(VodCatalog.prefs(this).getInt("vodStill", 3))
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root = FrameLayout(this)
@@ -159,6 +163,7 @@ internal class VodPlayer : Activity() {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         if (::play.isInitialized) out.putString(EXTRA, play.json().toString())
+        given?.let { out.putString(EXTRA_SET, it.json().toString()) }
     }
 
     override fun onStart() {
@@ -221,6 +226,7 @@ internal class VodPlayer : Activity() {
 
     /** `at`: where to begin, -1 for where it was left. `again`: the same one, that didn't open. */
     private fun open(p: VodPlay, at: Long, again: Boolean = false) {
+        if (!play.tv || !p.tv || play.copies != p.copies) episodes = emptyList()      // another title: its own come with it
         play = p
         asking = false
         asked = false
@@ -242,6 +248,7 @@ internal class VodPlayer : Activity() {
             over = false
             tried.clear()
             tries = 0
+            breaks.clear()
         }
         ranOut = false
         small(false)
@@ -250,7 +257,7 @@ internal class VodPlayer : Activity() {
             if (at < 0 && had.p.key() == p.key() && had.p.copy == p.copy && inHand() >= VodPlay.START_MS) {
                 AppLog.w("on demand: goes on with " + inHand() / 1000 + " s of it loaded ahead")
                 view.onward()
-                start(had.p, had.url, episodes, at, null)
+                start(had.p, had.url, had.episodes, at, null)
                 return
             }
         }
@@ -289,7 +296,7 @@ internal class VodPlayer : Activity() {
                     main.post { if (mine == token) pickFirst(known, all, last) }
                     return@execute
                 }
-                val found = resolve(known)
+                val found = resolve(if (known.tv && known.episode == 0) goOn(known) else known)
                 val place = if (at >= 0) null else VodPlaces.of(app, found.first)
                 spare = LiveStreams.spare(app)
                 main.post { if (mine == token) start(found.first, found.second, found.third, at, place) }
@@ -300,6 +307,14 @@ internal class VodPlayer : Activity() {
             } catch (ignored: InterruptedException) {
             }
         }
+    }
+
+    /** A series with no episode chosen (come to in a collection): the one it goes on at. */
+    @Throws(IOException::class)
+    private fun goOn(p: VodPlay): VodPlay {
+        val all = VodCatalog.episodes(this, p.copies[p.copy])
+        val last = VodPlaces.last(this, p)
+        return p.with(VodPlay.goOn(all, last?.first, last?.second == true) ?: VodPlay.goOn(all, null, false) ?: throw Missing(all))
     }
 
     private class Missing(val episodes: List<VodEpisode>) : IOException()
@@ -399,11 +414,12 @@ internal class VodPlayer : Activity() {
         pl.playWhenReady = !(at >= 0 && wasPaused)
         wasPaused = false
         view.changed()
+        gather()
     }
 
     // MARK: - The next one, loaded ahead
 
-    private class Ahead(val p: VodPlay, val url: String)
+    private class Ahead(val p: VodPlay, val url: String, val episodes: List<VodEpisode>)
 
     /** Waiting behind this one in the player, which only loads it once this one's file is all in: one connection at a time. */
     private var ahead: Ahead? = null
@@ -413,19 +429,22 @@ internal class VodPlayer : Activity() {
     private var ranOut = false
 
     private fun loadAhead() {
-        val nx = next() ?: return
+        val nx = next()
+        val then = coming()
+        if (nx == null && then == null) return
         if (ahead != null || aheadOf == play.key() || !VodCatalog.prefs(this).getBoolean("vodPreload", true)) return
         aheadOf = play.key()
         val mine = token
-        val p = play.with(nx)
+        val p = if (nx != null) play.with(nx) else then!!.play
         io.execute {
             try {
+                if (nx == null && (p.tv && p.episode == 0 || LiveFamily.lockAge(this) > 0)) return@execute      // another title: the PIN may have to be asked
                 if ((VodPlaces.of(this, p)?.let { !it.done && (it.at > 0 || it.percent > 1) }) == true) return@execute      // it goes on from its middle
                 val found = resolve(p)
                 main.post {
                     val pl = player
                     if (mine != token || pl == null || !ready || pl.mediaItemCount != 1) return@post
-                    ahead = Ahead(found.first, found.second)
+                    ahead = Ahead(found.first, found.second, found.third)
                     pl.pauseAtEndOfMediaItems = true      // when the next begins is the card's to say
                     pl.addMediaItem(MediaItem.fromUri(found.second))
                 }
@@ -544,7 +563,21 @@ internal class VodPlayer : Activity() {
             }
             val status = LivePlayers.httpStatus(e)
             AppLog.w("on demand: " + e.errorCodeName + if (status > 0) " (HTTP $status)" else "")      // never the address: it carries the login
-            fail(VodPlay.Failure.of(status, e.errorCode), if (ready && pendingPercent == 0) position() else wantedAt)
+            val at = if (ready && pendingPercent == 0) position() else wantedAt
+            var why = VodPlay.Failure.of(status, e.errorCode)
+            if (ready && pendingPercent == 0) when (breaks.broke(at, length())) {
+                VodBreaks.Then.OVER -> {
+                    AppLog.w("on demand: broke at its very end: it's over")
+                    if (!ranOut) ended()
+                    return
+                }
+                VodBreaks.Then.BAD -> {      // the same place each time: it's the file, not the connection
+                    breaks.clear()
+                    why = VodPlay.Failure.UNPLAYABLE
+                }
+                VodBreaks.Then.RETRY -> {}
+            }
+            fail(why, at)
         }
 
         override fun onVideoSizeChanged(s: VideoSize) {
@@ -563,6 +596,8 @@ internal class VodPlayer : Activity() {
         }
     }
 
+    private val breaks = VodBreaks()
+
     /** Its first picture is drawn: often while it still loads, a still one. */
     private var framed = false
 
@@ -576,6 +611,7 @@ internal class VodPlayer : Activity() {
         ready = true
         tries = 0
         val length = length()
+        if (rehearsal > 0 && length > 0) player!!.seekTo(maxOf(0L, length - rehearsal * 1000L))
         if (pendingPercent > 0 && length > 0) {
             val to = length * pendingPercent / 100
             pendingPercent = 0
@@ -714,6 +750,234 @@ internal class VodPlayer : Activity() {
 
     fun next(): VodEpisode? = if (play.tv) VodPlay.next(episodes, play.season, play.episode) else null
 
+    // MARK: - Its collection
+
+    /** The one it was opened from; else, for a film, the film series it's part of. */
+    private var given: VodSet? = null
+    private var run: VodRun? = null
+    /** What comes after which title, once it's been looked up (`comingOf`: play's id). */
+    private var coming: VodComing? = null
+    private var comingOf = ""
+    /** It had been watched before: this time the order is followed, those watched too. */
+    private var again = false
+    private var againOf = ""
+    /** Whether the next one plays by itself: as it was changed here, before Home's process has kept it. */
+    private var goesOn: Boolean? = null
+    private fun goesOn(): Boolean = goesOn ?: VodSets.goesOn(this)
+
+    private fun titleKey(p: VodPlay): String = VodPlay.key(p.tv, p.imdb, p.tmdb, p.name, 0, 0)
+
+    /** The collection, when more than what's playing can play of it. */
+    fun set(): VodRun? = run?.takeIf { r -> r.at(play) >= 0 && (0 until r.size).count { r.has(it) } > 1 }
+
+    /** What comes after this title in it; null: nothing does, or this one's own episodes come first. */
+    fun coming(): VodComing? = if (next() != null || set() == null || comingOf != titleKey(play)) null else coming
+
+    /** An episode, or a title of the collection. */
+    fun follows(): Boolean = next() != null || coming() != null
+
+    fun nextName(): String {
+        val c = coming() ?: return Ui.tr("Próximo episódio", "Next episode")
+        return if (c.title.tv) Ui.tr("Próxima série", "Next series") else Ui.tr("Próximo filme", "Next film")
+    }
+
+    /** "Film 2 of 5 in The Halden Line"; "" outside a collection. */
+    fun within(): String = set()?.let { VodSetWords.place(it, it.at(play)) + Ui.tr(" em ", " in ") + it.name } ?: ""
+
+    /** Its collection found, and what the provider has of it; then what comes next. */
+    private fun gather() {
+        if (!VodSets.on(this)) {
+            run = null
+            return
+        }
+        val p = play
+        val app = applicationContext
+        val key = titleKey(p)
+        val had = run?.takeIf { it.at(p) >= 0 }
+        run = had
+        if (had != null) {
+            look()
+            return
+        }
+        VodSets.io.execute {
+            val set = given?.takeIf { it.at(p) >= 0 } ?: VodSets.kept(app, p) ?: VodSets.of(app, p) ?: return@execute
+            val r = VodSets.run(app, set)
+            main.post {
+                if (isDestroyed || titleKey(play) != key || run != null) return@post
+                given = set
+                run = r
+                look()
+                VodSets.watched(this, r) {
+                    r.watched = it
+                    againOf = ""      // (as far as the accounts go it may have been, too)
+                    look()
+                }
+            }
+        }
+    }
+
+    /** What comes after this one in it. */
+    private fun look() {
+        val r = run ?: return
+        val at = r.at(play)
+        if (at < 0) return
+        val p = play
+        val key = titleKey(p)
+        val app = applicationContext
+        val skips = VodSets.skips(this)
+        val set = given
+        VodSets.io.execute {
+            if (set != null) VodSets.keep(app, set, p)
+            if (againOf != key) {
+                // (Over now, but not before this time: what it's told of itself as it ends doesn't count.)
+                if (!over) again = VodPlaces.of(app, p)?.let { VodPicker.over(it) } == true || p.imdb in r.watched
+                againOf = key
+            }
+            val c = VodSets.following(app, r, at, skips && !again)
+            main.post {
+                if (isDestroyed || titleKey(play) != key) return@post
+                coming = c
+                comingOf = key
+                view.changed()
+            }
+        }
+    }
+
+    fun pickTitle(over: Boolean = false) {
+        val r = set() ?: return
+        view.hideBar()
+        keep(false)
+        choosing = true
+        VodSetPicker.show(this, r, r.at(play), play, coming(), goesOn(), over, {
+            goesOn = it
+            VodSync.setNext(this, it)
+        }, { chosen(over) }) { i ->
+            choosing = false
+            if (!r.has(i)) {
+                about(r.titles[i])
+                if (over) chosen(true)
+            } else if (i == r.at(play)) chosen(over) else goTitle(i)
+        }
+    }
+
+    /** Something's being chosen over the page of the next one: that waits. */
+    private var choosing = false
+    private fun chosen(over: Boolean) {
+        choosing = false
+        if (over && ranOut) {      // it ended meanwhile: nothing begins just as they come back
+            waits = true
+            nobodyAt = SystemClock.uptimeMillis() + NOBODY
+        }
+    }
+
+    private fun goTitle(i: Int) {
+        val r = run ?: return
+        keep(true)
+        still.pressed()
+        view.away()
+        card = Card.NONE
+        nobodyAt = 0
+        view.skip(null)
+        view.hideBar()
+        open(r.play(i), -1)
+    }
+
+    /** One the provider hasn't: its page on Home, with where else to watch it; Back there comes back here. */
+    private fun about(t: VodTitle) {
+        if (t.tmdb <= 0) return
+        val back = !over && !ranOut && !view.end.showing()      // (over: from its end there's nothing to come back to)
+        if (back) HomeApps.leaveFilm(this, play, given)
+        try {
+            startActivity(Intent(this, com.glasslauncher.tv.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("open_tmdb", t.tmdb).putExtra("open_tmdb_tv", t.tv).putExtra("open_tmdb_name", t.name)
+                .putExtra("open_tmdb_year", if (t.year > 0) t.year.toString() else "").putExtra("open_tmdb_back", if (back) "film" else ""))
+        } catch (e: RuntimeException) {
+            AppLog.w("on demand: couldn't open the title page: " + e.javaClass.simpleName)
+        }
+    }
+
+    /** What comes next in the collection, over the credits: it plays by itself only when they've ended. */
+    private var waits = false
+    private fun offerTitle(n: VodComing, credits: Boolean, now: Boolean) {
+        val r = run ?: return
+        val auto = goesOn()
+        waits = !auto
+        val t = n.title
+        fun page(headline: String, buttons: List<String>, acts: List<() -> Unit>) {
+            view.hideBar()
+            small(true)
+            val meta = VodSetWords.join(VodSetWords.place(r, n.at), if (t.tv) Ui.tr("Série", "Series") + if (n.play.episode > 0) ", S" + n.play.season + " E" + n.play.episode else "" else "",
+                if (t.year > 0) t.year.toString() else "", if (t.tv) "" else VodSetWords.length(t.minutes))
+            view.page.show(VodUpNext.About(headline, t.name, meta, t.plot, buttons, true), -1, acts)
+            val mine = token
+            VodArt.load(this, n.play) { b, l, dark -> main.post {
+                if (mine != token || !view.page.showing()) return@post
+                if (b != null) view.page.picture = b
+                if (l != null) view.page.logo(l, dark)
+            } }
+        }
+        if (auto && still.ask()) {
+            card = Card.ASKING
+            player?.playWhenReady = false
+            nobodyAt = SystemClock.uptimeMillis() + NOBODY
+            page(Ui.tr("Ainda está assistindo?", "Are you still watching?"), listOf(Ui.tr("Continuar assistindo", "Keep watching"), Ui.tr("Parar", "Stop")), listOf({ goNext(false) }, { finish() }))
+            return
+        }
+        if (auto && now) {
+            goNext(true)
+            return
+        }
+        card = Card.NEXT
+        cardUntil = 0
+        cardFor = 0
+        val no = {
+            small(false)
+            card = Card.NONE
+            refused = true
+            endHere = !credits
+            nobodyAt = 0
+            if (ranOut) finish()
+        }
+        if (!credits) view.next({ goNext(false) }, no)
+        else {
+            page(Ui.tr("A seguir em ", "Next in ") + r.name, listOf(Ui.tr("Assistir", "Play now"), Ui.tr("Escolher outro", "Choose another"),
+                if (ranOut) Ui.tr("Agora não", "Not now") else Ui.tr("Ver os créditos", "Watch credits")), listOf({ goNext(false) }, { pickTitle(true) }, no))
+            foot()
+        }
+        view.changed()
+    }
+
+    /** When it plays by itself, under the buttons. */
+    private fun foot() {
+        if (card != Card.NEXT || next() != null || !view.page.showing()) return
+        view.page.foot(if (waits || !goesOn()) Ui.tr("Espera por você: reproduzir o próximo sozinho está desligado", "Waits for you: playing the next one by itself is off").takeIf { !goesOn() }
+                ?: Ui.tr("Espera por você", "Waits for you")
+            else Ui.tr("Começa sozinho quando os créditos acabarem, em ", "Plays by itself when the credits end, in ") + LiveView.clock(maxOf(0L, length() - position())))
+    }
+
+    /** After the last of them: that's all, and what now. */
+    private fun closing(r: VodRun) {
+        val here = r.at(play)
+        if (play.tv) r.finished += here
+        val places = VodPlaces.all(this)
+        fun seen(i: Int) = i == here || r.over(i, places)
+        val n = (0 until r.size).count { seen(it) }
+        val gone = (0 until r.size).filter { !r.has(it) }
+        val said = if (r.films) if (n == 1) Ui.tr(" filme visto.", " film watched.") else Ui.tr(" filmes vistos.", " films watched.")
+            else if (n == 1) Ui.tr(" título visto.", " title watched.") else Ui.tr(" títulos vistos.", " titles watched.")
+        val missing = if (gone.isEmpty()) "" else if (gone.size == 1) " " + r.titles[gone[0]].name + Ui.tr(" não está na biblioteca do seu provedor.", " isn't in your provider's library.")
+            else " " + gone.size + Ui.tr(" não estão na biblioteca do seu provedor.", " aren't in your provider's library.")
+        card = Card.DONE
+        nobodyAt = SystemClock.uptimeMillis() + NOBODY
+        view.hideBar()
+        view.skip(null)
+        val choices = arrayListOf(VodSetEnd.Choice(Ui.tr("Concluído", "Done")) { finish() })
+        gone.firstOrNull { r.titles[it].tmdb > 0 }?.let { i -> choices += VodSetEnd.Choice(Ui.tr("Procurar ", "Find ") + r.titles[i].name) { about(r.titles[i]); finish() } }
+        choices += VodSetEnd.Choice(Ui.tr("Começar de novo", "Start again")) { goTitle((0 until r.size).first { r.has(it) }) }
+        view.end.show(Ui.tr("Isso é tudo de ", "That's all of ") + r.name, n.toString() + said + missing,
+            (0 until r.size).map { VodSetEnd.Poster(r.titles[it].name, r.titles[it].poster, r.has(it) && seen(it), !r.has(it)) }, choices)
+    }
+
     fun togglePause() {
         val p = player ?: return
         if (!ready || ranOut) return      // (played on past its end, it would be in the next one)
@@ -780,13 +1044,19 @@ internal class VodPlayer : Activity() {
         }
         val s = VodSkips.at(skips, at, length)
         val nx = next()
-        if (nx != null && length - at < AHEAD) loadAhead()
+        val then = coming()
+        if ((nx != null || then != null) && length - at < AHEAD) loadAhead()
         val ending = s != null && (s.kind == VodSkip.Kind.CREDITS || s.kind == VodSkip.Kind.PREVIEW) && VodSkips.over(skips, s, length)
         if (ending) over = true
-        if (nx != null && (ending || length - at <= NEAR_END) && !(view.up() && card == Card.NONE)) {      // (not over the bar in use)
+        if (then != null && view.page.showing()) foot()
+        if ((nx != null || then != null) && (ending || length - at <= NEAR_END) && !(view.up() && card == Card.NONE)) {      // (not over the bar in use)
             view.skip(null)
             // ("Are you still watching?" stops it: only once the story's over, at the credits or the very end.)
-            if (card == Card.NONE && !refused && p.isPlaying && (ending || !autoplay || !still.ask())) offer(nx, ending, length - at, ending && VodSkips.mode(this, VodSkip.Kind.CREDITS, true) == VodSkips.AUTO)
+            if (card == Card.NONE && !refused && p.isPlaying && !choosing) {
+                val now = ending && VodSkips.mode(this, VodSkip.Kind.CREDITS, play.tv) == VodSkips.AUTO
+                if (nx != null) { if (ending || !autoplay || !still.ask()) offer(nx, ending, length - at, now) }
+                else if (ending || !goesOn() || !still.ask()) offerTitle(then!!, ending, now)
+            }
             return
         }
         if (s == null || !p.isPlaying && !view.up()) {
@@ -820,10 +1090,10 @@ internal class VodPlayer : Activity() {
         fun page(headline: String, yes: String, no: String, s: Int, go: () -> Unit, not: () -> Unit) {
             view.hideBar()
             small(true)
-            view.page.show(VodUpNext.About(headline, name, meta, fact?.plot?.ifEmpty { null } ?: nx.plot, yes, no), s, go) {
+            view.page.show(VodUpNext.About(headline, name, meta, fact?.plot?.ifEmpty { null } ?: nx.plot, listOf(yes, no)), s, listOf(go, {
                 small(false)
                 not()
-            }
+            }))
             val mine = token
             VodArt.still(this, fact?.still?.ifEmpty { null } ?: nx.picture) { b -> main.post { if (mine == token && view.page.showing()) view.page.picture = b } }
         }
@@ -861,15 +1131,17 @@ internal class VodPlayer : Activity() {
 
     /** `alone`: nobody pressed anything for it. */
     fun goNext(alone: Boolean) {
-        val nx = next() ?: return
+        val nx = next()
+        val then = coming()
+        if (nx == null && then == null) return
         keep(true)
-        if (alone) still.began() else still.pressed()
+        if (alone) still.began(if (play.tv) 1 else 2) else still.pressed()
         view.away()
         card = Card.NONE
         nobodyAt = 0
         view.skip(null)
         view.hideBar()
-        open(play.with(nx), -1)
+        open(if (nx != null) play.with(nx) else then!!.play, -1)
     }
 
     fun go(e: VodEpisode) {
@@ -885,8 +1157,18 @@ internal class VodPlayer : Activity() {
         if (card == Card.NEXT && cardUntil == 0L && !view.page.showing()) {      // only the button: now there's room for the page
             view.away()
             card = Card.NONE
-            next()?.let { offer(it, true, 0, false) }
+            val then = coming()
+            if (then != null && goesOn() && !still.ask()) {
+                goNext(true)
+                return
+            }
+            if (then != null) offerTitle(then, true, false) else next()?.let { offer(it, true, 0, false) }
             nobodyAt = SystemClock.uptimeMillis() + NOBODY
+            return
+        }
+        if (choosing) return      // (the choice is theirs)
+        if (card == Card.NEXT && coming() != null && goesOn() && !waits) {      // the credits have ended
+            goNext(true)
             return
         }
         if (card != Card.NONE) {      // it's still asking: it waits, the stream let go
@@ -895,6 +1177,18 @@ internal class VodPlayer : Activity() {
             return
         }
         val nx = next()
+        val r = set()
+        if (nx == null && r != null && !endHere && comingOf == titleKey(play)) {
+            val then = coming()
+            if (then == null) closing(r)
+            else if (goesOn() && !still.ask()) goNext(true)
+            else if (refused && !goesOn()) finish()
+            else {
+                offerTitle(then, true, false)
+                nobodyAt = SystemClock.uptimeMillis() + NOBODY
+            }
+            return
+        }
         if (nx == null || !autoplay || endHere) finish()
         else if (still.ask()) offer(nx, true, 0, false)
         else goNext(true)
@@ -908,10 +1202,13 @@ internal class VodPlayer : Activity() {
     private var toldDone = false
     private var toldKey = ""
 
+    /** Terminal helper (set_pref vodRehearse=<seconds>): everything begins that long before its end and nothing's kept, to try what comes after. */
+    private val rehearsal: Int get() = VodCatalog.prefs(this).getInt("vodRehearse", 0)
+
     /** `tell`: the accounts now too (VodSync), not only this TV; they're told once a minute besides. */
     private fun keep(tell: Boolean) {
         val length = length()
-        if (!ready || length <= 0 || pendingPercent > 0) return
+        if (!ready || length <= 0 || pendingPercent > 0 || rehearsal > 0) return
         val at = position()
         savedAt = SystemClock.uptimeMillis()
         if (at < 30_000 && !over) return      // opened and left: not begun
@@ -1162,7 +1459,7 @@ internal class VodPlayer : Activity() {
     private fun phoneNow(): JSONObject {
         val out = JSONObject().put("mode", "watch").put("title", play.name).put("art", play.back).put("logo", play.logo).put("tv", play.tv)
             .put("pos", position()).put("dur", length()).put("paused", paused()).put("loading", loading()).put("failed", failed)
-            .put("many", episodes.size > 1).put("next", card == Card.NEXT)
+            .put("many", episodes.size > 1).put("next", card == Card.NEXT).put("nextName", if (coming() == null) "" else if (coming()!!.title.tv) "Next series" else "Next film")
         if (play.tv && play.episode > 0) out.put("sub", "S" + play.season + " E" + play.episode + (if (play.episodeTitle.isEmpty()) "" else " · " + VodPlay.title(play.episodeTitle)))
         val length = length()
         if (length > 0) {

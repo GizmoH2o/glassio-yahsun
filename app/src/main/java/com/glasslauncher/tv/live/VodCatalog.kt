@@ -84,6 +84,23 @@ object VodCatalog {
         }
     }
 
+    /** Many at once, films and series: each as [find] has it. Background thread. */
+    @JvmStatic
+    fun findAll(c: Context, asks: List<VodAsk>): List<List<VodEntry>> {
+        val out = MutableList<List<VodEntry>>(asks.size) { emptyList() }
+        if (!on(c)) return out
+        for (tv in listOf(false, true)) {
+            val which = asks.indices.filter { asks[it].tv == tv }
+            val f = file(c, if (tv) SERIES else FILMS)
+            if (which.isEmpty() || f.length() == 0L) continue
+            try {
+                f.bufferedReader().useLines { l -> VodIndex.findAll(l, which.map { asks[it] }) }.forEachIndexed { n, l -> out[which[n]] = l }
+            } catch (e: IOException) {      // written again this moment
+            }
+        }
+        return out
+    }
+
     private var lastSeries = ""
     private var lastEpisodes: List<VodEpisode> = emptyList()
     private var lastAt = 0L

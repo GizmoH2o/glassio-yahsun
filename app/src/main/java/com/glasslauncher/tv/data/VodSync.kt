@@ -58,6 +58,15 @@ class VodSync(private val app: GlassApp) {
         } finally { done(out) }
     }
 
+    /** The ones of these films either account has as watched. */
+    fun films(ids: List<String>, done: (Set<String>) -> Unit) = asks.execute {
+        val out = HashSet<String>()
+        try {
+            if (app.library.stremio.connected) runCatching { out += app.library.stremio.watchedFilms(ids) }.onFailure { Glog.w("On demand: watched films", it) }
+            if (app.library.nuvio.connected) app.library.nuvio.watchedFilms()?.let { l -> out += ids.filter { it in l } }
+        } finally { done(out) }
+    }
+
     /** From the accounts' own round: what's still waiting, now and then. */
     fun again() {
         if (file.length() < 3 || System.currentTimeMillis() - tried < 120_000L) return
@@ -134,6 +143,26 @@ class VodSync(private val app: GlassApp) {
                 }
             }, null, 0, null, null)
 
+        private const val FILMS = "films"
+
+        /** The same for films, by their IMDb ids. */
+        fun films(c: Context, ids: List<String>, got: (Set<String>) -> Unit) = c.sendOrderedBroadcast(
+            Intent(c, VodProgressReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra(FILMS, ids.toTypedArray()), null,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    val l = resultData.orEmpty().split(',').filterTo(HashSet()) { it.startsWith("tt") }
+                    if (l.isNotEmpty()) got(l)
+                }
+            }, null, 0, null, null)
+
+        private const val SET_NEXT = "setNext"
+
+        /** "Play the next one", changed in the player: Home's process keeps the settings. */
+        fun setNext(c: Context, on: Boolean) = c.sendBroadcast(Intent(c, VodProgressReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra(SET_NEXT, on))
+
+        internal fun filmsWanted(i: Intent): List<String>? = i.getStringArrayExtra(FILMS)?.toList()
+        internal fun nextSet(i: Intent): Boolean? = if (i.hasExtra(SET_NEXT)) i.getBooleanExtra(SET_NEXT, true) else null
+
         internal fun wanted(i: Intent): String? = i.getStringExtra(WATCHED)
 
         internal fun point(i: Intent): WatchPoint? = WatchPoint.of(runCatching { JSONObject(i.getStringExtra(EXTRA).orEmpty()) }.getOrNull())
@@ -147,6 +176,15 @@ class VodProgressReceiver : BroadcastReceiver() {
         VodSync.wanted(i)?.let { imdb ->
             val going = goAsync()
             app.vodSync.watched(imdb) { runCatching { going.resultData = it.joinToString(","); going.finish() } }
+            return
+        }
+        VodSync.filmsWanted(i)?.let { ids ->
+            val going = goAsync()
+            app.vodSync.films(ids) { runCatching { going.resultData = it.joinToString(","); going.finish() } }
+            return
+        }
+        VodSync.nextSet(i)?.let {
+            app.settings.vodSetNext = it
             return
         }
         val p = VodSync.point(i) ?: return

@@ -340,7 +340,13 @@ class NuvioAccount(ctx: Context) {
      * The account's watched episodes (newest first), where Nuvio's own "Next up" comes from: a finished
      * episode leaves the watch progress, so the next one has to be worked out from these. Null on failure.
      */
-    fun watchedEpisodes(profile: Int = 1, maxPages: Int = 4): List<Watched>? = runCatching {
+    fun watchedEpisodes(profile: Int = 1, maxPages: Int = 4): List<Watched>? = watchedItems(profile, maxPages)?.filter { it.season > 0 && it.episode > 0 }
+
+    /** The account's watched films, by IMDb id. Null on failure. */
+    fun watchedFilms(): Set<String>? = watchedItems()?.filter { it.season <= 0 && it.episode <= 0 }?.mapTo(HashSet()) { it.imdb }
+
+    /** Both (a film's season and episode are 0), newest first. */
+    private fun watchedItems(profile: Int = 1, maxPages: Int = 4): List<Watched>? = runCatching {
         var tok = access() ?: return null
         val out = mutableListOf<Watched>()
         var page = 1
@@ -355,7 +361,6 @@ class NuvioAccount(ctx: Context) {
                 val imdb = o.optString("content_id").substringBefore(':')
                 if (!imdb.startsWith("tt")) continue
                 val season = o.optInt("season", 0); val ep = o.optInt("episode", 0)
-                if (ep <= 0 || season <= 0) continue
                 val at = o.opt("watched_at").let { v -> (v as? Number)?.toLong() ?: runCatching { java.time.OffsetDateTime.parse(v.toString()).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
                 out += Watched(imdb, season, ep, at)
             }

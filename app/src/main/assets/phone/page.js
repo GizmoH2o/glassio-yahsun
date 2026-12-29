@@ -71,12 +71,12 @@ function draw(){var d=N;if(!d||drag)return;var m=d.mode,music=d.music;
 var paused=m=='watch'||m=='live'?d.paused:music?music.paused:true;if(d.loading)paused=false;var pi=paused?'play':'pause',pp=$('pp');if(pp.dataset.v!=pi){pp.dataset.v=pi;fill(pp,ic(pi));pp.setAttribute('aria-label',paused?'Play':'Pause')}
 var item=m=='home'?d.item:null,app=m=='app'||m=='home'&&!item;
 picture(m=='off'?'':item?item.art||item.poster:m=='watch'||m=='live'?d.art:app&&music?music.art:'');
-var sig=JSON.stringify([m,d.look,d.title,d.sub,d.logo,d.many,d.next,d.nextAt,d.skip,d.failed,d.marks,d.channel,d.num,d.id,d.start,d.end,d.past,d.behind,d.recording,d.canRecord,d.last,d.dur>0,item,app&&music?[music.title,music.sub,music.dur]:0,d.screen]);
+var sig=JSON.stringify([m,d.look,d.title,d.sub,d.logo,d.many,d.next,d.nextName,d.nextAt,d.skip,d.failed,d.marks,d.channel,d.num,d.id,d.start,d.end,d.past,d.behind,d.recording,d.canRecord,d.last,d.dur>0,item,app&&music?[music.title,music.sub,music.dur]:0,d.screen]);
 if(sig==drawn){tick();return}drawn=sig;var s=$('stage');
 if(item)fill(s,h('div.eye',{},'Selected on the TV'),head(item.title,item.logo,'.big'),item.meta?h('div.meta.cut',{},item.meta):null,
 h('div.row',{},chip('play',item.act,function(){send('/api/title/play',{key:item.key})},'.main'),item.own?chip('info','More info',function(){openTitle(item)}):null,item.own?only(item.mine?'check':'plus',item.mine?'Remove from My List':'Add to My List',function(){list(item)}):null));
 else if(m=='watch')fill(s,head(d.title,d.logo),d.sub?h('div.meta.cut',{},d.sub):null,line(true),
-h('div.row',{},d.skip?chip('next',SK[d.skip]||'Skip',function(){player({do:'skip'})},'.main'):d.next?chip('next','Next episode',function(){player({do:'next'})},'.main'):[ten(-1),ten(1)],h('span.gap'),d.many?chip('list','Episodes',episodeSheet):null,only('cc','Audio and subtitles',trackSheet)));
+h('div.row',{},d.skip?chip('next',SK[d.skip]||'Skip',function(){player({do:'skip'})},'.main'):d.next?chip('next',d.nextName||'Next episode',function(){player({do:'next'})},'.main'):[ten(-1),ten(1)],h('span.gap'),d.many?chip('list','Episodes',episodeSheet):null,only('cc','Audio and subtitles',trackSheet)));
 else if(m=='live'){var pr=d.end>d.start;fill(s,h('div.ch',{},h('div',{},h('div.row',{},h('span.badge',{},d.past?'CATCH-UP':d.behind?'BEHIND LIVE':'LIVE'),d.num>0?h('b',{style:'font-weight:600'},d.num):null,h('span.cut',{style:'font-weight:600'},d.channel||'Live TV')),h('h1.live.two',{},d.title||d.channel||'Live TV'),pr?h('div.meta.cut',{id:'lt'}):null),
 d.id?h('div.rock',{role:'group',label:'Channel'},h('button',{label:'Channel up',onclick:function(){player({do:'up'})}},ic('up')),'CH',h('button',{label:'Channel down',onclick:function(){player({do:'down'})}},ic('down'))):null),
 d.dur>0?line(true):pr?h('div.thin',{},h('i',{id:'lp'})):null,d.next&&!d.behind?h('div.meta.cut.nx',{},'Next: '+d.next+', '+hm(d.nextAt)):null,

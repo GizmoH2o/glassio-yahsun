@@ -296,7 +296,7 @@ internal fun CommonLines(onDismiss: () -> Unit, row: String, first: FocusRequest
         val st = app.settings
         // The whole row as a page (filters, sort), for a row of titles.
         val all = remember { RowHere.items }
-        if (all.size > 1) MenuLine("See all in this row", at0, icon = "grid", value = "${all.size}") { onDismiss(); RowHere.open.value = RowPageAsk(RowHere.title, all, RowHere.ranked) }
+        if (all.size > 1) MenuLine("See all in this row", at0, icon = "grid", value = "${all.size}") { onDismiss(); RowHere.open.value = RowPageAsk(RowHere.title, all, RowHere.ranked, RowHere.collection) }
         // (The row right under the big picture stays there: Settings › Home › First under the picture.)
         val fixed = row == HomeRows.pinned(st.homeFirst)
         if (!fixed) {

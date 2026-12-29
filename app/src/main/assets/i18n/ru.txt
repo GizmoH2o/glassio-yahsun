@@ -2090,15 +2090,12 @@ Films and series in your IPTV provider's library, beside Nuvio and Stremio on Mo
 Save progress to Stremio and Nuvio	Сохранять прогресс в Stremio и Nuvio
 Where you stopped and what you finished on demand, in the accounts you're signed in to	Где вы остановились и что досмотрели — в подключённых аккаунтах
 Play the next episode	Включать следующую серию
-Preload the next episode	Загружать следующую серию заранее
-Its beginning loads once this one's file is all in, so it starts sooner	Её начало загружается, когда эта серия загружена целиком: запуск быстрее
 Preview pictures	Кадры для перемотки
 What's there, as you go along a film with ◀ ▶. It takes a second stream from your provider, so it's only for accounts with one to spare	Что там, когда вы идёте по фильму кнопками ◀ ▶. Нужен второй поток провайдера, поэтому только для аккаунтов, где есть свободный
 Stream badges	Значки потока
 The resolution, frame rate, video format and sound of what's playing, over its title	Разрешение, частота кадров, формат видео и звук того, что идёт, над названием
 By itself as one ends. Off: it asks first	Сама, когда закончится предыдущая. Выкл.: сначала спросит
 Are you still watching?	Вы ещё смотрите?
-Asked after this many episodes in a row with no button pressed	Спросит после стольких серий подряд без нажатий
 2 episodes	2 серии
 3 episodes	3 серии
 4 episodes	4 серии
@@ -2410,3 +2407,22 @@ Your day	Ваш день
 OK for the code	OK — показать код
 Name what's plugged in	Показывать, что подключено
 An input shows its device (Apple TV, PlayStation 5) instead of only HDMI 2, when the device tells the TV its name (HDMI control, or CEC, on)	Вход показывает своё устройство (Apple TV, PlayStation 5), а не просто HDMI 2, если устройство сообщает телевизору имя (управление по HDMI, или CEC, включено)
+Play collections	Воспроизводить коллекции
+A film's own series, Home's collections and yours, in order, with a Collection button in the player	Серия фильма, коллекции главного экрана и ваши, по порядку, с кнопкой «Коллекция» в плеере
+Play the next one	Включать следующий
+By itself when the credits have ended, never over a scene after them. Off: it waits for you	Сам после титров, но не поверх сцены после них. Выключено: ждёт вас
+Pass over what I've watched	Пропускать просмотренное
+When you're watching one again, it follows the order instead	Если вы пересматриваете, порядок сохраняется
+Preload the next one	Загружать следующий заранее
+The beginning of the next episode, or of a collection's next film, loads once this file is all in, so it starts sooner	Начало следующей серии или следующего фильма коллекции загружается, когда этот файл загружен целиком: запуск быстрее
+Asked after this many episodes in a row with no button pressed. A film counts as two	Спросит после стольких серий подряд без нажатий. Фильм считается за две
+Not on demand	Нет по запросу
+seen	просмотрено
+films	фильм.
+film	фильм
+series	сериал.
+on demand	по запросу
+Play collection	Смотреть коллекцию
+Goes on with	Продолжит:
+Starts with	Начнёт:
+Again, from	Снова, с:

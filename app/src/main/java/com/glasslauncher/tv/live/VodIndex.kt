@@ -82,6 +82,31 @@ object VodIndex {
             val e = VodEntry.of(l) ?: continue
             if (ask.tv || !isEpisode(e.name)) near += e
         }
+        return choose(near, ask, keys)
+    }
+
+    /** The same for many titles (all of them series, or all films), the index read through once. */
+    fun findAll(lines: Sequence<String>, asks: List<VodAsk>): List<List<VodEntry>> {
+        val keys = asks.map { a -> a.names.map { key(it) }.filter { it.isNotEmpty() }.toSet() }
+        val near = asks.map { ArrayList<VodEntry>() }
+        val byId = asks.indices.filter { asks[it].tmdb > 0 }.groupBy { asks[it].tmdb.toString() }
+        val byName = HashMap<String, MutableList<Int>>()
+        for (i in asks.indices) for (k in keys[i]) byName.getOrPut(k) { ArrayList() } += i
+        for (l in lines) {
+            val a = l.indexOf('\t')
+            val b = l.indexOf('\t', a + 1)
+            if (a < 0 || b < 0) continue
+            val who = LinkedHashSet<Int>()
+            byId[l.substring(0, a)]?.let { who += it }
+            byName[l.substring(a + 1, b)]?.let { who += it }
+            if (who.isEmpty()) continue
+            val e = VodEntry.of(l) ?: continue
+            for (i in who) if (asks[i].tv || !isEpisode(e.name)) near[i] += e
+        }
+        return asks.indices.map { choose(near[it], asks[it], keys[it]) }
+    }
+
+    private fun choose(near: List<VodEntry>, ask: VodAsk, keys: Set<String>): List<VodEntry> {
         if (ask.tmdb > 0) {
             val same = near.filter { it.tmdb == ask.tmdb && (alike(key(it.name), keys) || it.year > 0 && it.year == ask.year) }
             if (same.isNotEmpty()) return same

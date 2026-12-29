@@ -108,9 +108,16 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val canPlay = remember(item.key) { NuvioLaunch.playable(ctx, st) }
     val trailerIds by produceState<String?>(null, item.key) { value = withContext(Dispatchers.IO) { trailerOf(app, item) } }
     val extras by produceState(com.glasslauncher.tv.data.Recs.Extras(), item.key) { value = withContext(Dispatchers.IO) { app.recs.extras(item) } }
-    // The film series it's part of, in order (Toy Story 1-4).
-    val series by produceState(emptyList<HeroItem>(), extras.collection) {
-        value = if (extras.collection <= 0) emptyList() else withContext(Dispatchers.IO) { app.recs.collection(extras.collection) }
+    // The collection it was opened from (Home's, or one's own); else the film series it's part of, in order (Toy Story 1-4).
+    val from = remember(item.key) { FromCollection.of(item) }
+    val series by produceState(from?.items.orEmpty(), extras.collection, from) {
+        value = from?.items ?: if (extras.collection <= 0) emptyList() else withContext(Dispatchers.IO) { app.recs.collection(extras.collection) }
+    }
+    val seriesName = from?.name ?: extras.collectionName
+    // As it plays: what's out of it.
+    val set = remember(series, seriesName) {
+        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        FromCollection.set(from ?: FromCollection.From(seriesName, series.filter { (it.year.take(4).toIntOrNull() ?: 9999) <= year }, false))
     }
     val videosEntry = remember { RowEntry() }
     val seriesEntry = remember { RowEntry() }
@@ -121,7 +128,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
     val onDemand by produceState<com.glasslauncher.tv.live.VodPlay?>(null, item.key, details) {
         value = withContext(Dispatchers.IO) { runCatching { com.glasslauncher.tv.data.VodCards.find(app, item, details) }.getOrNull() }
     }
-    fun playOnDemand(p: com.glasslauncher.tv.live.VodPlay) { runCatching { com.glasslauncher.tv.live.VodOpen.play(ctx, p.art(shown.background, shown.logo)) } }
+    fun playOnDemand(p: com.glasslauncher.tv.live.VodPlay) { runCatching { com.glasslauncher.tv.live.VodOpen.play(ctx, p.art(shown.background, shown.logo), set) } }
     fun episodeMenu(e: TitleDetails.Episode): (() -> Unit)? {
         val v = onDemand ?: return null
         return {
@@ -237,6 +244,10 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         lifecycle.addObserver(o)
         onDispose { lifecycle.removeObserver(o) }
     }
+    // The collection on demand: what the provider has of it, what's watched, where it goes on.
+    val playable by produceState<Pair<CollectionNow, com.glasslauncher.tv.live.VodRun>?>(null, set, whereFresh, st.vodSets) {
+        value = set?.let { withContext(Dispatchers.IO) { runCatching { CollectionNow.of(app, ctx, it) { p -> value = p } }.getOrNull() } }
+    }
     // Offered when it's nowhere, once the guide has been looked through (null: it can't be).
     var tell by remember(item.key) { mutableStateOf<Boolean?>(null) }
     val airings by produceState(emptyList<LiveHome.Airing>(), item.key, full, whereFresh, whereTest) {
@@ -317,6 +328,15 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         if (theirs.isNotEmpty() || more.isNotEmpty()) add("More like this")
     }
     var section by remember(item.key) { mutableStateOf("") }
+    // Its card comes in before the posters: at the row's start it's shown, and takes the selection from the first of them.
+    LaunchedEffect(playable != null) {
+        val row = seriesEntry.state
+        if (playable == null || row.firstVisibleItemIndex > 1) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        row.scrollToItem(0)
+        androidx.compose.runtime.withFrameNanos { }
+        if (inDetails && section == "Collection") runCatching { seriesEntry.req.requestFocus() }
+    }
     // The rows top to bottom, for Up and Down: each goes to the one beside it that's there.
     val stops = buildList {
         add(if (primary) first else iconsReq)
@@ -498,7 +518,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
                         if (canPlay) BigPlay(
                             if (resume != null) (if (resume.upNext) "Play" else "Resume") + (resume.sub.takeIf { it.isNotBlank() }?.let { " $it" } ?: "") else "Play",
                             s, playMod,
-                        ) { com.glasslauncher.tv.data.VodCards.play(app, ctx, resume ?: item) }
+                        ) { com.glasslauncher.tv.data.VodCards.play(app, ctx, resume ?: item, set) }
                         else if (onDemand != null) BigPlay("On demand", s, playMod) { onDemand?.let { playOnDemand(it) } }
                         else links.firstOrNull()?.let { l ->
                             BigPlay(l.service, s, playMod) { openService(ctx, item, l) }
@@ -593,7 +613,7 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
         // always near the top, its selection at the left.
         val headerH = (40 * s).dp
         val headroom = with(androidx.compose.ui.platform.LocalDensity.current) { (28 * s).dp.toPx() }
-        val footroom = with(androidx.compose.ui.platform.LocalDensity.current) { (14 * s).dp.toPx() }
+        val footroom = with(androidx.compose.ui.platform.LocalDensity.current) { (36 * s).dp.toPx() }      // (the line under a card too)
         val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { (EDGE * s).dp.toPx() }
         // Down the page it scrolls only when the selection would be cut off (the seasons stay beside the list), with room
         // left above for a row's heading.
@@ -777,11 +797,25 @@ fun TitlePage(app: GlassApp, item: HeroItem, s: Float, onClose: () -> Unit, onOp
             if (rowsMade > 3 && series.size > 1) {
                 Column(Modifier.onFocusChanged { if (it.hasFocus) section = "Collection" }) {
                 Spacer(Modifier.height((12 * s).dp))
-                DsHeading(extras.collectionName.ifBlank { Lang.tr("The whole series") }, s, Modifier.padding(start = (EDGE * s).dp))
+                val p = playable
+                Row(Modifier.padding(start = (EDGE * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                    DsHeading(seriesName.ifBlank { Lang.tr("The whole series") }, s)
+                    if (p != null) RawText(collectionCount(p.second), color = LocalTheme.current.ink.copy(alpha = 0.7f), fontSize = (12.5f * s).sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = (8 * s).dp, bottom = (6 * s).dp))
+                }
                 PrimeRow(state = seriesEntry.state, contentPadding = PaddingValues(start = (EDGE * s).dp, end = (EDGE * s).dp, top = (5 * s).dp, bottom = (5 * s).dp),
                     horizontalArrangement = Arrangement.spacedBy((9 * s).dp)) {
+                    val off = if (p == null) 0 else 1
+                    if (p != null) item(key = "play") {
+                        PlayCollectionCard(p.second, p.first, s, seriesEntry.of(0).nav(up = above(seriesEntry.req), down = below(seriesEntry.req), left = edge(true))) {
+                            val i = p.first.next
+                            runCatching { com.glasslauncher.tv.live.VodOpen.play(ctx, p.second.play(i), set) }
+                        }
+                    }
                     itemsIndexed(series, key = { _, h -> h.key }) { i, h ->
-                        SmallPoster(h, s, seriesEntry.of(i).nav(up = above(seriesEntry.req), down = below(seriesEntry.req), left = edge(i == 0), right = edge(i == series.lastIndex))) { if (h.key != item.key) onOpen(h) }
+                        val mod = seriesEntry.of(i + off).nav(up = above(seriesEntry.req), down = below(seriesEntry.req), left = edge(i + off == 0), right = edge(i == series.lastIndex))
+                        val open = { if (h.key != item.key) onOpen(h) }
+                        if (p != null && i < p.first.on.size) CollectionPoster(h, i, p.first, s, mod, open) else SmallPoster(h, s, mod, onClick = open)
                     }
                 }
                 }

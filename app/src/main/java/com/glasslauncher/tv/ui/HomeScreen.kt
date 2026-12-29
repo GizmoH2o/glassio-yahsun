@@ -315,6 +315,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     var titleOrigin by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     val openTitle: (com.glasslauncher.tv.data.HeroItem) -> Unit = { item ->
         titleOrigin = CardOrigin.fraction()
+        FromCollection.page(item, inside = screen == Screen.Title)
         // Prime Video's motion: the title's name glides from Home's big picture to its page (no card growing into it).
         val prime = settings.primeMotion && !settings.reduceMotion
         if (prime) { if (screen == Screen.Home && !com.glasslauncher.tv.data.Browse.isPage(item)) TitleFlight.open(item) else TitleFlight.now.value = null }
@@ -333,7 +334,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         if (titleStack.size > 1) titleStack.removeAt(titleStack.lastIndex)
         // Back to Live TV: the page stays until that's over it (closed first, Home showed for a moment on the way).
         else if (titleBack == "leaving") Unit
-        else if (titleBack == "live" && com.glasslauncher.tv.live.HomeApps.toLive(ctx)) {
+        else if (titleBack == "live" && com.glasslauncher.tv.live.HomeApps.toLive(ctx) || titleBack == "film" && com.glasslauncher.tv.live.HomeApps.toFilm(ctx)) {
             titleBack = "leaving"
             scope.launch {
                 delay(Handover.COVER_MS)
@@ -373,9 +374,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             app.requestTitle.value = null
             CardOrigin.coords = null
             delay(120)
-            if (back == "live") titleStack.clear()      // a title left open here: one Back is enough
+            if (back.isNotEmpty()) titleStack.clear()      // a title left open here: one Back is enough
             openTitleNow(t)
-            if (back == "live") titleBack = back
+            if (back.isNotEmpty()) titleBack = back
             Handover.opened()
         }
     }
@@ -1043,7 +1044,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             FollowHost(app, motionOff)
             // A row opened as a page (the card sheet's See all), over Home; a title opens over it, and Back from that comes back here.
             PageLayer(if (screen == Screen.Home || screen == Screen.Title && titleFrom == Screen.Home) RowHere.open.value else null, motionOff) { ask ->
-                Held { RowPage(app, s, ask, active = screen == Screen.Home, onTitle = openTitle) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } } }
+                Held { RowPage(app, s, ask, active = screen == Screen.Home, onTitle = { t -> FromCollection.open(t, if (ask.collection) FromCollection.From(ask.title, ask.items, false) else null); openTitle(t) }) { RowHere.open.value = null; scope.launch { delay(if (motionOff) 60 else 450); runCatching { (RowHere.back ?: heroFocus).requestFocus() } } } }
             }
             if (screen == Screen.Title) Handover.Cover(over = false, s)
             PageLayer(if (screen == Screen.Title) titleStack.lastOrNull() else null, motionOff, origin = titleOrigin, title = true) { t ->

@@ -687,7 +687,11 @@ class Settings(private val ctx: Context) {
     // On demand, from the IPTV provider. Live TV's process reads these (VodCatalog.prefs).
     var onDemand: Boolean get() = b("onDemand", true); set(v) = putB("onDemand", v)
     var vodAutoplay: Boolean get() = b("vodAutoplay", true); set(v) = putB("vodAutoplay", v)
-    /** The next episode's beginning loaded as this one ends. */
+    /** Collections played in order: on to the next title by itself, past those watched. */
+    var vodSets: Boolean get() = b("vodSets", true); set(v) = putB("vodSets", v)
+    var vodSetNext: Boolean get() = b("vodSetNext", true); set(v) = putB("vodSetNext", v)
+    var vodSetSkip: Boolean get() = b("vodSetSkip", true); set(v) = putB("vodSetSkip", v)
+    /** The next one's beginning (an episode, a collection's title) loaded as this one ends. */
     var vodPreload: Boolean get() = b("vodPreload", true); set(v) = putB("vodPreload", v)
     /** ◀ ▶ only move along the bar, and OK goes there; off: it goes by itself when they stop. */
     var vodSeekOk: Boolean get() = b("vodSeekOk", true); set(v) = putB("vodSeekOk", v)

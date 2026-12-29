@@ -17,9 +17,10 @@ object VodOpen {
         return if (copies.isEmpty()) null else VodPlay(tv, imdb, tmdb, name, year, copies, pick = tv)
     }
 
-    /** A film plays; a series shows its episodes, at the one it's on; one of its episodes plays. The player asks the PIN itself. */
+    /** In a collection: `set` is the one it was opened from (else the player looks for the film's own series). A film plays; a series shows its episodes, at the one it's on; one of its episodes plays. The player asks the PIN itself. */
     @JvmStatic
-    fun play(c: Context, p: VodPlay) = c.startActivity(VodPlayer.intent(c, p).also {
+    @JvmOverloads
+    fun play(c: Context, p: VodPlay, set: VodSet? = null) = c.startActivity(VodPlayer.intent(c, p, set).also {
         if (c !is android.app.Activity) it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)      // Android refuses it otherwise
     })
 

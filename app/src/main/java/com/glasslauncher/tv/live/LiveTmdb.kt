@@ -194,7 +194,7 @@ internal object LiveTmdb {
     }
 
     /** The title's logo from TMDB's images: an English one first, else one without words. */
-    private fun logoOf(images: JSONObject?): String {
+    fun logoOf(images: JSONObject?): String {
         val logos = images?.optJSONArray("logos")
         var none = ""
         var n = 0

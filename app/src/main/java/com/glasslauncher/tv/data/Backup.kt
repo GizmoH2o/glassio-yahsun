@@ -34,7 +34,7 @@ object Backup {
      */
     private val SKIP_DIRS = setOf("recordings", "drop", "live-logos", "vod")
     private val SKIP_FILES = setOf("mini_live.json", "last-crash.txt", "live-watching.txt", "live-last-boot", "profileInstalled",
-        "live-public-matches.json", "live-tmdb-episodes.json", "live-on-now.json", "vod-progress.json")
+        "live-public-matches.json", "live-tmdb-episodes.json", "live-on-now.json", "vod-progress.json", "vod-set.json", "vod-left.json")
 
     class Restored(val settings: Int, val files: Int)
 

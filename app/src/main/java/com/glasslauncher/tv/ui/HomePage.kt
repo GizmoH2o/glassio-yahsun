@@ -432,16 +432,21 @@ internal fun HomePage(
     val rowLists = remember { HashMap<Part, Pair<String, List<HeroItem>>>() }
     androidx.compose.runtime.SideEffect {
         RowHere.name = if (inPart == Part.Hero) "" else inPart.name; RowHere.back = req(inPart)
-        val l = rowLists[inPart]; RowHere.title = l?.first.orEmpty(); RowHere.items = l?.second.orEmpty(); RowHere.ranked = inPart in CHARTS && !kids
+        val l = rowLists[inPart]; RowHere.title = l?.first.orEmpty(); RowHere.items = l?.second.orEmpty(); RowHere.ranked = inPart in CHARTS && !kids; RowHere.collection = inPart in colParts
     }
     // Back from a title's page: where it was opened from.
     var titleFromPart by remember { mutableStateOf(Part.Hero) }
     val heroMore = remember { FocusRequester() }
     var fromMore by remember { mutableStateOf(false) }
-    val toTitle: (HeroItem) -> Unit = { item -> titleFromPart = inPart; onTitle(item) }
+    /** The collection a card's row is, when it's one: played in its order (Settings › On demand › Play collections). */
+    fun collectionHere(): FromCollection.From? = when (inPart) {
+        in colParts -> rowLists[inPart]?.let { (name, list) -> FromCollection.From(name, list, false) }
+        else -> mineList.firstOrNull { Collections.row(it.slot) == inPart.name }?.let { FromCollection.From(it.name, forKids(it.titles), true) }
+    }
+    val toTitle: (HeroItem) -> Unit = { item -> titleFromPart = inPart; FromCollection.open(item, collectionHere()); onTitle(item) }
     /** OK on a card: its page, or straight to playing (Settings › Home › OK on a card); with no player app, always its page. */
     val openCard: (HeroItem) -> Unit = { item ->
-        if (settings.cardOk == "play" && NuvioLaunch.playable(ctx, settings)) com.glasslauncher.tv.data.VodCards.play(app, ctx, item) else toTitle(item)
+        if (settings.cardOk == "play" && NuvioLaunch.playable(ctx, settings)) com.glasslauncher.tv.data.VodCards.play(app, ctx, item, FromCollection.set(collectionHere())) else toTitle(item)
     }
     LaunchedEffect(restoreFocus) { if (restoreFocus > 0) { delay(60); inPart = titleFromPart; runCatching { (if (fromMore) heroMore else req(titleFromPart)).requestFocus() }; fromMore = false } }
     // The row with the focus went (its last card taken out, a row turned off): the focus to the row below, else the
@@ -1945,6 +1950,8 @@ object RowHere {
     @Volatile var items: List<HeroItem> = emptyList()
     /** It's a chart: its titles have their places. */
     @Volatile var ranked = false
+    /** It's a collection of Home's: its titles play in its order. */
+    @Volatile var collection = false
     /** The row page asked for (See all), drawn over Home. */
     val open = androidx.compose.runtime.mutableStateOf<RowPageAsk?>(null)
     /** Where the selection goes back to on Home (the row it was in, on the card it was on), e.g. after the Up next card. */

@@ -241,6 +241,10 @@ class StremioAccount(ctx: Context) {
         return videos.filterIndexed { i, _ -> bits[i] }
     }
 
+    /** Those of these films watched in Stremio. */
+    fun watchedFilms(ids: List<String>): Set<String> = items(ids).orEmpty()
+        .filter { it.optJSONObject("state")?.let { s -> s.optInt("timesWatched") > 0 || s.optInt("flaggedWatched") > 0 } == true }.mapTo(HashSet()) { it.optString("_id") }
+
     private fun freshState() = JSONObject().put("lastWatched", JSONObject.NULL).put("timeWatched", 0).put("timeOffset", 0)
         .put("overallTimeWatched", 0).put("timesWatched", 0).put("flaggedWatched", 0).put("duration", 0)
         .put("video_id", JSONObject.NULL).put("watched", JSONObject.NULL).put("noNotif", false)

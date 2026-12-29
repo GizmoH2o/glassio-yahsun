@@ -33,7 +33,7 @@ import com.glasslauncher.tv.data.Moods
 import kotlinx.coroutines.delay
 
 /** A Home row opened as a page (the card sheet's See all): what it's called and every title in it. */
-class RowPageAsk(val title: String, val items: List<HeroItem>, val ranked: Boolean = false)
+class RowPageAsk(val title: String, val items: List<HeroItem>, val ranked: Boolean = false, /** One of Home's collections. */ val collection: Boolean = false)
 
 /** The order a row page shows its titles in. */
 internal enum class RowSort(val label: String) { Row("As in the row"), Name("A–Z"), Rating("Rating"), Newest("Newest") }
