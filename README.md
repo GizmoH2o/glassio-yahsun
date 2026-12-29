@@ -36,7 +36,11 @@ The code always gets the newest version, and later updates arrive inside Glassio
 
 ![Home](docs/screenshots/02-home-picture-follows.jpg)
 
-The big picture follows what you select. Under it: new episodes this week, what you were watching in Nuvio, Stremio, SmartTube and more, your library, and rows made from your own add-on catalogs.
+The big picture fills the screen, with your apps in a dock under it. Further down: what you were watching in Nuvio, Stremio, SmartTube and more, new episodes this week, your library, and rows made from your own add-on catalogs.
+
+| ![An app selected in the dock, with the series you were watching in it](docs/screenshots/04-top-shelf.jpg) | ![For You: large cards that say why each title is there](docs/screenshots/03-home-rows.jpg) |
+|---|---|
+| **Rest on an app** and the screen shows what you were watching in it | **For You** says why each title is there |
 
 ![The tabs, with the last channel under Live TV](docs/screenshots/17-tabs.jpg)
 
@@ -46,11 +50,15 @@ One bar for every page. Rest on a tab to see what you'd carry on with there; dow
 |---|---|
 | **Every title has its page**, with episodes, trailers, cast and where to watch | **My List** opens on what's next: new episodes, what's on your channels, and what you've started |
 
+![Posters with their logos, age ratings and scores](docs/screenshots/15-posters.jpg)
+
+Posters carry the title's own lettering, the service it streams on, its age rating and its score.
+
 ### On demand, down to the pause
 
 ![A film opening, its logo filling up](docs/screenshots/30-loading.jpg)
 
-Films and series from your IPTV provider's own library play here too, with resume, the next episode and skip intro. A title opens on its picture, with the logo filling up as it loads.
+Films and series from your IPTV provider's own library play here too, with resume, the next episode and skip intro. A film series or a collection of your own plays on by itself, in order. A title opens on its picture, with the logo filling up as it loads.
 
 | ![Paused: the story and the cast](docs/screenshots/31-pause.jpg) | ![The cast, with what else they were in](docs/screenshots/32-pause-cast.jpg) |
 |---|---|
@@ -92,24 +100,27 @@ Scan the code on the TV and it opens in the phone's browser, with nothing to ins
 
 ### Made to look like yours
 
+![Presets: a whole look, shown on your own Home](docs/screenshots/18-presets.jpg)
+
+Twelve whole looks, from frosted glass to pure black or daylight, each shown on your own Home before you choose. Save your own, or let them change with the time of day. The look reaches every page, Live TV included.
+
 | ![Settings](docs/screenshots/09-settings.jpg) | ![Control Center](docs/screenshots/10-control-center.jpg) |
 |---|---|
 | **Eight pages of settings, with a live preview** of what each one does | **Control Center**: volume, sleep timer, inputs and looks, one press from Home |
 
-Glass, pure black or light. Live TV can follow your theme, or take the look of a dozen well-known TV apps.
+Live TV can also take the look of a dozen well-known TV apps.
 
 <details>
 <summary><b>More screens</b></summary>
 <br>
 
-| ![Top Shelf over your apps](docs/screenshots/04-top-shelf.jpg) | ![The wide card](docs/screenshots/16-wide-card.jpg) |
+| ![Home](docs/screenshots/01-home.jpg) | ![Episodes, where to watch and trailers](docs/screenshots/08-episodes.jpg) |
 |---|---|
-| ![Rows](docs/screenshots/03-home-rows.jpg) | ![Episodes as stills](docs/screenshots/08-episodes.jpg) |
-| ![Home](docs/screenshots/01-home.jpg) | ![Who's watching](docs/screenshots/11-whos-watching.jpg) |
-| ![Now Playing](docs/screenshots/12-now-playing.jpg) | ![Screensaver](docs/screenshots/13-screensaver.jpg) |
+| ![Who's watching](docs/screenshots/11-whos-watching.jpg) | ![Now Playing](docs/screenshots/12-now-playing.jpg) |
+| ![Screensaver](docs/screenshots/13-screensaver.jpg) | ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) |
 | ![Player](docs/screenshots/21-player.jpg) | ![The show on now and the player's settings, beside the picture](docs/screenshots/22-player-settings.jpg) |
-| ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) |
-| ![Moments: the match on one line, with Play all moments](docs/screenshots/26-moments.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
+| ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
+| ![Moments: the match on one line, with Play all moments](docs/screenshots/26-moments.jpg) | |
 
 Live video doesn't show in screenshots, so the player's picture is black here and on the pause screen. The Moments screen uses a made-up match, and the phone screens use sample data.
 
