@@ -1421,13 +1421,11 @@ private fun AiringCard(a: Airing, s: Float, modifier: Modifier, onFocused: () ->
     ) {
         val pic = a.item.background.ifBlank { a.item.poster }
         if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 420, 240) }, a.item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.12f to Color.Transparent, 0.58f to Color.Black.copy(alpha = 0.62f), 1f to Color.Black.copy(alpha = 0.92f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.2f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
         if (a.out && now - e.released < 3 * 24 * 3600_000L) Text("NEW", color = Color.White, fontSize = (5.5f * s).sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.TopStart).padding((4 * s).dp).clip(RoundedCornerShape((1.5f * s).dp)).background(RED).padding(horizontal = (3 * s).dp))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = (5 * s).dp, vertical = (4 * s).dp)) {
-            CardLogo(a.item, 84f, 20f, s, Alignment.BottomStart, Modifier.padding(bottom = (2 * s).dp)) {
-                RawText(a.item.name, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            RawText(a.item.name, color = Color.White, fontSize = (7.5f * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = listOfNotNull("S${e.season} · E${e.episode}", episodeTitleShown(e.title), if (a.more > 0) "+${a.more} more" else null).joinToString(" · ")
             Text(line, color = Color.White.copy(alpha = 0.75f), fontSize = (6 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
