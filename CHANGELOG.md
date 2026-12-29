@@ -2,6 +2,31 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.6.0 — 2026-12-28
+
+**New posters**
+- Posters carry the title's own lettering, the logo of the service it streams on, its age rating, its genre and its score. They are on Home, Search, My List, title pages and in Kids mode.
+- **Trending and popular rows are numbered**, up to 20.
+- Upright or wide: Settings › Home › Posters and cards › **Posters on Home**. **Numbers on charts** and **Service logos on posters** are there too. The service logos need a TMDB token.
+- **Card opens after** has more choices, from at once to 5 seconds.
+
+**Landing page**
+- Glassio checks the Home button, TV access, Nuvio and Stremio, your films and series, Live TV and updates as it starts, then opens Home by itself.
+- It stops only when something that worked before needs you, with the button that puts it right. Home opens after 10 seconds if you choose nothing.
+- On a new TV it is the setup: five steps, or a backup restored. **Set up Glassio again** in Settings › Accounts and system brings it back.
+- Rather go straight to Home? Turn off Settings › Look › More look settings › **Landing page**.
+
+**What's new, redesigned**
+- After an update, one new feature at a time, with the button that opens it. **All changes** lists everything, older versions included.
+- Rather not see it? Turn off **What's new after an update**, in the same place.
+
+**Fixed**
+- Home could say there were no add-ons yet while it was still reading them. The setup checklist on Home is gone.
+- With no catalogs, Home's big picture shows your own titles in place of an empty space.
+
+**Removed**
+- The settings Poster style and Titles under posters: the new posters replace both.
+
 ## 6.5.0 — 2026-12-28
 
 **New tab bar**
