@@ -2490,3 +2490,11 @@ When Live TV on Home is on	Если включены «ТВ-каналы на г
 When Recommendations are on	Если включены рекомендации
 It fills the screen; the rows come up as you go down	Она во весь экран; ряды появляются, когда идёте вниз
 The Apple TV look is on. To undo it: Settings › Look › Presets	Стиль Apple TV включён. Отменить: Настройки › Вид › Наборы настроек
+Home, with your apps at hand	Главная: приложения под рукой
+Your apps sit in a dock under the picture. Rest on one to see what you were watching in it.	Твои приложения в доке под картинкой. Задержись на одном, чтобы увидеть, что ты в нём смотрел(а).
+Choose what comes first	Выбрать, что идёт первым
+A whole new look at once	Новый вид целиком
+Twelve looks, each shown on your own Home first. Save your own, or let them change with the time of day.	Двенадцать видов, каждый сначала показан на твоей Главной. Сохрани свой или пусть они меняются со временем суток.
+See the presets	Посмотреть наборы
+The next film, by itself	Следующий фильм сам
+A film series or your own collection plays on in order. Collection in the player picks another.	Серия фильмов или твоя коллекция идёт дальше по порядку. Кнопка «Коллекция» в плеере выбирает другой.

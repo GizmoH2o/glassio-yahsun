@@ -2489,3 +2489,11 @@ When Live TV on Home is on	Wenn „Live-TV auf der Startseite“ an ist
 When Recommendations are on	Wenn Empfehlungen an sind
 It fills the screen; the rows come up as you go down	Es füllt den Bildschirm; die Reihen kommen, wenn du nach unten gehst
 The Apple TV look is on. To undo it: Settings › Look › Presets	Der Apple-TV-Look ist an. Rückgängig: Einstellungen › Aussehen › Voreinstellungen
+Home, with your apps at hand	Start, mit deinen Apps zur Hand
+Your apps sit in a dock under the picture. Rest on one to see what you were watching in it.	Deine Apps liegen in einem Dock unter dem Bild. Bleib auf einer stehen, um zu sehen, was du darin geschaut hast.
+Choose what comes first	Wählen, was zuerst kommt
+A whole new look at once	Ein ganz neuer Look auf einmal
+Twelve looks, each shown on your own Home first. Save your own, or let them change with the time of day.	Zwölf Looks, jeder zuerst auf deinem eigenen Startbildschirm gezeigt. Speichere eigene oder lass sie mit der Tageszeit wechseln.
+See the presets	Voreinstellungen ansehen
+The next film, by itself	Der nächste Film, von selbst
+A film series or your own collection plays on in order. Collection in the player picks another.	Eine Filmreihe oder deine eigene Sammlung läuft der Reihe nach weiter. Mit Sammlung im Player wählst du etwas anderes.

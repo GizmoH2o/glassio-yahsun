@@ -1088,6 +1088,9 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     NewsTo.MY_LIST -> tabAt(Screen.Library)
                     NewsTo.POSTERS -> settingsAt("Posters and cards")
                     NewsTo.LANDING -> settingsAt("More look settings")
+                    NewsTo.HOME -> settingsAt("Rows on Home")
+                    NewsTo.PRESETS -> { settingsCat = 0; settingsTurn++; onScreen(Screen.Settings) }     // the top of Look
+                    NewsTo.COLLECTIONS -> settingsAt("On demand")
                     NewsTo.NOWHERE -> {}
                 } } }) { close { if (WhatsNew.fromSettings) { settingsCat = 0; onScreen(Screen.Settings) } else scope.launch { delay(120); runCatching { heroFocus.requestFocus() } } } }
             }

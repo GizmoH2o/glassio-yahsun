@@ -2489,3 +2489,11 @@ When Live TV on Home is on	Se la TV in diretta nella Home è attiva
 When Recommendations are on	Se i consigli sono attivi
 It fills the screen; the rows come up as you go down	Riempie lo schermo; le righe salgono quando scendi
 The Apple TV look is on. To undo it: Settings › Look › Presets	Lo stile Apple TV è attivo. Per annullare: Impostazioni › Aspetto › Preimpostazioni
+Home, with your apps at hand	La Home, con le tue app a portata di mano
+Your apps sit in a dock under the picture. Rest on one to see what you were watching in it.	Le tue app sono in un dock sotto l'immagine. Fermati su una per vedere cosa stavi guardando.
+Choose what comes first	Scegli cosa viene prima
+A whole new look at once	Un aspetto tutto nuovo in un colpo
+Twelve looks, each shown on your own Home first. Save your own, or let them change with the time of day.	Dodici aspetti, ognuno mostrato prima sulla tua Home. Salva il tuo o lascia che cambino con l'ora del giorno.
+See the presets	Vedi le preimpostazioni
+The next film, by itself	Il film successivo, da solo
+A film series or your own collection plays on in order. Collection in the player picks another.	Una saga o la tua raccolta prosegue in ordine. Collezione, nel lettore, ne sceglie un altro.

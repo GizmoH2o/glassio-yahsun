@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Where a new feature is found: what its button opens. */
-enum class NewsTo { NOWHERE, TABS, PHONE, ALERTS, SPORT, BUFFER, MY_LIST, POSTERS, LANDING }
+enum class NewsTo { NOWHERE, TABS, PHONE, ALERTS, SPORT, BUFFER, MY_LIST, POSTERS, LANDING, HOME, PRESETS, COLLECTIONS }
 
 /** A new feature, told on a page of its own. [short]: its card's name. Without [button], only Close. */
 internal class News(val title: String, val short: String, val text: String, val button: String = "", val to: NewsTo = NewsTo.NOWHERE)
@@ -92,6 +92,11 @@ object WhatsNew {
 
     /** The features told one by one, by version. A version without any here is told from its changelog's headings. */
     internal val TOLD: Map<String, List<News>> = mapOf(
+        "6.7.0" to listOf(
+            News("Home, with your apps at hand", "Home", "Your apps sit in a dock under the picture. Rest on one to see what you were watching in it.", "Choose what comes first", NewsTo.HOME),
+            News("A whole new look at once", "Presets", "Twelve looks, each shown on your own Home first. Save your own, or let them change with the time of day.", "See the presets", NewsTo.PRESETS),
+            News("The next film, by itself", "Play collections", "A film series or your own collection plays on in order. Collection in the player picks another.", "See the setting", NewsTo.COLLECTIONS),
+        ),
         "6.6.0" to listOf(
             News("Posters that say more", "Posters", "The film's own lettering, where it streams, its age rating and score. Charts carry their numbers.", "Choose your posters", NewsTo.POSTERS),
             News("Ready before you are", "Landing page", "Glassio checks that everything works as it starts, and tells you only when something needs you.", "See the setting", NewsTo.LANDING),
@@ -182,7 +187,7 @@ internal fun WhatsNewPage(app: GlassApp, asked: String, s: Float, onGo: (NewsTo)
                         Text(n.text, color = INK.copy(alpha = 0.88f), fontSize = (14.5f * s).sp, lineHeight = (21 * s).sp, fontWeight = FontWeight.Medium, maxLines = 4, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.width((370 * s).dp))
                     }
-                    Box(Modifier.align(Alignment.TopEnd).padding(end = (60 * s).dp, top = (40 * s).dp).width((390 * s).dp).height((360 * s).dp), contentAlignment = Alignment.Center) { NewsPicture(n.to, arts, s) }
+                    Box(Modifier.align(Alignment.TopEnd).padding(end = (60 * s).dp, top = (40 * s).dp).width((390 * s).dp).height((360 * s).dp), contentAlignment = Alignment.Center) { NewsPicture(app, n.to, arts, s) }
                 }
             }
             val n = pages[at]
@@ -285,7 +290,7 @@ private fun dayOf(day: String): String = runCatching {
 
 /** A feature shown rather than told, with pictures from your own catalogs. */
 @Composable
-private fun NewsPicture(of: NewsTo, arts: List<HeroItem>, s: Float) {
+private fun NewsPicture(app: GlassApp, of: NewsTo, arts: List<HeroItem>, s: Float) {
     @Composable fun pic(i: Int, modifier: Modifier) = Box(modifier.background(Color(0xFF2A343A))) {
         arts.getOrNull(i.mod(maxOf(arts.size, 1)))?.let { AsyncImage(sized(it.background, "w780"), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
@@ -351,6 +356,19 @@ private fun NewsPicture(of: NewsTo, arts: List<HeroItem>, s: Float) {
             CheckRow(Check.LIVE.title, "Your provider says the subscription ended", Stand.MISSING, true, s, null)
             CheckRow(Check.GLASSIO.title, "Up to date", Stand.FINE, false, s, null)
         }
+        NewsTo.HOME, NewsTo.PRESETS -> {
+            val seen = rememberHomeSeen(app)
+            val plain = remember { Presets.then(app.settings, null) }
+            // The looks furthest apart: the dock, rows of cards, white plates, posters.
+            @Composable fun look(id: String, w: Float, small: Boolean) = Presets.ALL.indexOfFirst { it.name == id }.takeIf { it >= 0 }?.let { i ->
+                Box(Modifier.width((w * s).dp).aspectRatio(16 / 9f).clip(RoundedCornerShape((w / 26f * s).dp))) { HomeLook(app, plain + Presets.ALL[i].values(), seen, picOf(seen, i), s, small) }
+            }
+            if (of == NewsTo.HOME) look("Apple TV look", 390f, false)
+            else Column(verticalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+                for (two in listOf("Midnight" to "Daylight", "Poster wall" to "Neon")) Row(horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) { look(two.first, 189f, true); look(two.second, 189f, true) }
+            }
+        }
+        NewsTo.COLLECTIONS -> Row(horizontalArrangement = Arrangement.spacedBy((13 * s).dp)) { repeat(3) { NewsPoster(arts.getOrNull(it + 3) ?: arts.getOrNull(it), 121f, false, it + 1, s) } }
         NewsTo.NOWHERE -> Row(horizontalArrangement = Arrangement.spacedBy((13 * s).dp)) { repeat(2) { NewsPoster(arts.getOrNull(it), 150f, false, 0, s) } }
     }
 }

@@ -2,6 +2,39 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.7.0 — 2026-12-29
+
+**Home, redesigned**
+- The big picture fills the screen, with your apps in a dock under it. Rest on an app and the screen shows what you were watching in it.
+- Rather have Continue watching first? Settings › Home › Rows on Home › **First under the picture**.
+- **For You** has large cards that say why each title is there. The posters are still there: **For You cards** in Settings.
+- The picture softens behind the rows as you go down, or stays clear: **Going down the page**.
+- **Inputs** show what's plugged in by name, when the device tells the TV, and whether it's ready or asleep.
+- **At a glance** is redesigned as widgets, with the weather on its own sky.
+- App icons come from the Projectivy icon pack when it's on your TV. Settings › Home › Apps and icons can get it for you, or choose another.
+
+**Presets, redesigned**
+- Twelve whole looks in Settings › Look › **Presets**, each shown on your own Home before you choose.
+- **Choose what changes** takes only the parts you want. **Undo** goes back one step at a time.
+- Save your own, and hold OK on it to rename, update or delete it.
+- **Change by itself** puts on one preset for the day, one for the evening and one for the night. It's off until you turn it on.
+
+**Play collections**
+- On demand, a film series, a collection on Home or one of yours plays on by itself, in order.
+- **Collection** in the player picks another title from it, and More info plays the whole collection.
+- Your choices are in the On demand settings: **Play collections**, **Play the next one** and **Pass over what I've watched**.
+
+**Looks everywhere**
+- The glass looks now reach the menus, sheets, the tab bar, My List's filters, Sport and all of Live TV.
+- The black look is black below Home's picture too, with **Colour from the picture** off.
+
+**Fixed**
+- On demand, a file that keeps breaking at the same place goes on with its next copy, instead of trying the same one again and again.
+- Right on the last tab no longer jumps into My List.
+
+**Removed**
+- The previous presets: the new ones replace them. If you used one, your TV keeps its look.
+
 ## 6.6.0 — 2026-12-28
 
 **New posters**

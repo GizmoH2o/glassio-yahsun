@@ -87,6 +87,6 @@ class LandingTest {
     }
 
     @Test fun `every button of What's new has its place in Settings`() {
-        for (p in listOf(SettingsPages.PHONE, "Alerts and scores", "Connection", "Posters and cards", "More look settings")) assertTrue(p, SettingsPages.at(p) > 0)
+        for (p in listOf(SettingsPages.PHONE, "Alerts and scores", "Connection", "Posters and cards", "More look settings", "Rows on Home", "On demand")) assertTrue(p, SettingsPages.at(p) > 0)
     }
 }
