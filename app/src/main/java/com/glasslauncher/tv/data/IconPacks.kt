@@ -27,6 +27,23 @@ class IconPacks(private val ctx: Context) {
     private class Loaded(val pkg: String, val res: Resources, val byComponent: Map<String, String>, val byPackage: Map<String, String>)
     @Volatile private var loaded: Loaded? = null
 
+    companion object {
+        /** SicMundus86's Projectivy Icon Pack (github.com/SicMundus86/ProjectivyIconPack): Glassio's own choice of icons. */
+        const val PROJECTIVY = "dev.projectivy.blueprint.app"
+    }
+
+    /** Bumped when a pack is installed, updated or removed: the icons are made again. */
+    val rev = androidx.compose.runtime.mutableIntStateOf(0)
+
+    /** [pkg] was installed, updated or removed: read again when it's a pack ([chosen], the one in use, or one read already). */
+    @Synchronized
+    fun changed(pkg: String, chosen: String) {
+        if (pkg != chosen && pkg != loaded?.pkg && pkg !in namesCache && pkg != PROJECTIVY) return
+        if (loaded?.pkg == pkg) loaded = null
+        namesCache.remove(pkg)
+        rev.intValue++
+    }
+
     fun installed(): List<IconPackInfo> {
         val out = linkedMapOf<String, IconPackInfo>()
         for (a in actions) {

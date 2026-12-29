@@ -271,10 +271,7 @@ Show phone apps too	Показывать и приложения для теле
 Apps without a TV launcher entry	Приложения без значка для ТВ
 Apps & icons	Приложения и значки
 Icon pack	Набор значков
-Projectivy / Blueprint / Nova packs installed on this TV	Наборы Projectivy / Blueprint / Nova на этом ТВ
 None (original icons)	Нет (исходные значки)
-Apps per row	Приложений в ряду
-The apps on the home screen, in a grid	Приложения главного экрана, сеткой
 Show Apps folder	Показывать папку приложений
 All apps (hidden ones too), as a tile among your apps. Hidden apps stay listed below	Все приложения (и скрытые) плиткой среди ваших. Скрытые перечислены ниже
 Apps folder background	Фон папки приложений
@@ -563,7 +560,6 @@ Apple has no Apple TV icon for an app of this name.	У Apple нет значка
 No icons here yet.	Значков пока нет.
 Loading icons…	Загрузка значков…
 Allow access to photos on this TV	Разрешить доступ к фото на этом ТВ
-CALENDAR	КАЛЕНДАРЬ
 Reading…	Чтение…
 Couldn't read the calendar: check its link in Settings › Home	Не удалось прочитать календарь: проверьте ссылку в Настройки › Главная
 Nothing in the next 30 days	Ничего в ближайшие 30 дней
@@ -832,9 +828,7 @@ Set for today	Запланировано на сегодня
 Nothing planned for today	На сегодня ничего не запланировано
 Follow your teams and shows, set reminders or recordings in Live TV, and they show here.	Следите за командами и передачами, ставьте напоминания или записи в эфире — и они появятся здесь.
 Getting your day…	Собираю ваш день…
-YOUR DAY	ВАШ ДЕНЬ
 Nothing planned yet	Пока ничего не запланировано
-OK for Today	OK — «Сегодня»
 Rain %d%	Дождь %d%
 %d match	%d матч
 %d matches	Матчей: %d
@@ -1286,17 +1280,14 @@ Sport fan	Спорт
 Fast	Быстрый
 Trailers don't play by themselves	Трейлеры не включаются сами
 No suggestions, automatic rows or At a glance	Без рекомендаций, автоматических рядов и «Кратко»
-No titles above your apps	Без тайтлов над приложениями
 Trailers play by themselves, with sound in the open card	Трейлеры включаются сами, в открытой карточке со звуком
 Posters open up as you rest on them	Постеры раскрываются, когда вы на них задерживаетесь
 The page takes the picture's colour	Страница берёт цвет картинки
-Titles above your apps	Тайтлы над приложениями
 Sport and Following tabs in the top bar	Вкладки «Спорт» и «Отслеживаемое» в верхней панели
 Matches and scores on Home	Матчи и счёт на главной
 Your next match on the screensaver	Ваш следующий матч на заставке
 Lighter pictures and glass	Облегчённые картинки и стекло
 Posters don't open up	Постеры не раскрываются
-No colour from the picture or titles above your apps	Без цвета от картинки и тайтлов над приложениями
 A calm Home: your lists, what's on and your apps	Спокойная главная: ваши списки, что в эфире и приложения
 Big pictures that move, and trailers	Большие живые картинки и трейлеры
 Your teams first, everywhere	Ваши команды везде на первом месте
@@ -1473,14 +1464,11 @@ Quick: the words fade out as the picture crossfades, and the new ones fade in as
 Quick	Быстро
 Motion	Движение
 Going down the page	При прокрутке вниз
-Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened	Уезжает: большая картинка уходит вверх вместе со страницей, ряды поднимаются. Остаётся: она остаётся за рядами, затемнённая
 Stays	Остаётся
-Scrolls away	Уезжает
 A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture	Страница сериала. Список: сезоны слева, строка на серию. Кадры: как на Apple TV, сезоны в ряд и каждая серия картинкой
 Stills	Кадры
 List	Список
 Top Shelf	Top Shelf
-As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)	Как на Apple TV: выбранное приложение показывает свои титулы в полосе над ним (что вы там смотрите, что есть в этом сервисе)
 After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing	Через несколько секунд на титуле его трейлер идёт на фоне (как именно — «Режим трейлера»). «Авто» выключает их, если они постоянно не загружаются
 Prayer times	Время намаза
 Today's five and how long to the next, for %s: worked out on the TV	Пять намазов на сегодня и время до следующего, %s: рассчитано на ТВ
@@ -2390,3 +2378,35 @@ Right for most	Подходит большинству
 For slow internet	Для медленного интернета
 From your library	Из вашей библиотеки
 At once	Сразу
+First under the picture	Первым под картинкой
+Apps: your apps in a dock, one press down. Continue watching: that row, and the apps further down	Приложения: ваши приложения в доке, одно нажатие вниз. Продолжить просмотр: этот ряд, а приложения ниже
+For You cards	Карточки «Для вас»
+Large: wide cards that say why each title is there. Posters: as the other rows	Крупно: широкие карточки с причиной подбора. Постеры: как в других рядах
+Softens: the big picture blurs behind the rows, as on Apple TV. Stays clear: it only darkens	Смягчается: большая картинка размывается за рядами, как на Apple TV. Остаётся чёткой: только темнеет
+Softens	Смягчается
+Stays clear	Остаётся чёткой
+As on Apple TV: the app selected in the dock fills the screen with what you were watching in it	Как на Apple TV: выбранное в доке приложение показывает на весь экран то, что вы в нём смотрели
+Projectivy's, once it's on this TV; or any other Projectivy, Blueprint or Nova pack, or the apps' own icons	Набор Projectivy, когда он есть на этом ТВ; или другой набор Projectivy, Blueprint или Nova, или значки самих приложений
+Projectivy (not on this TV yet)	Projectivy (ещё не на этом ТВ)
+Get the Projectivy icon pack	Установить набор значков Projectivy
+Over 800 icons by SicMundus86, free. A 17 MB app from its own GitHub page	Более 800 значков от SicMundus86, бесплатно. Приложение на 17 МБ с его страницы на GitHub
+Looking for it…	Поиск…
+Confirm it on screen	Подтвердите на экране
+Not installed: %s	Не установлено: %s
+Apps in the dock	Приложений в доке
+How many show at once, Live TV and All apps counted	Сколько видно сразу, считая ТВ и «Все приложения»
+Live TV in the dock	ТВ в доке
+The first tile: what's on the channel you watched last, and OK goes to it	Первая плитка: что идёт на последнем канале, OK открывает его
+What you were watching, as you move along your apps	То, что вы смотрели, при переходе по приложениям
+No pictures as you move along your apps	Без картинок при переходе по приложениям
+No colour from the picture or pictures as you move along your apps	Без цвета от картинки и без картинок при переходе по приложениям
+%d minutes left	осталось %d мин
+%s watched	просмотрено %s
+up next	далее
+Your channels and guide	Ваши каналы и программа
+Every app, and what's plugged in	Все приложения и всё, что подключено
+Asleep	Спит
+Your day	Ваш день
+OK for the code	OK — показать код
+Name what's plugged in	Показывать, что подключено
+An input shows its device (Apple TV, PlayStation 5) instead of only HDMI 2, when the device tells the TV its name (HDMI control, or CEC, on)	Вход показывает своё устройство (Apple TV, PlayStation 5), а не просто HDMI 2, если устройство сообщает телевизору имя (управление по HDMI, или CEC, включено)

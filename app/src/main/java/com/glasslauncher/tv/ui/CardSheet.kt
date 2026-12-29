@@ -297,9 +297,13 @@ internal fun CommonLines(onDismiss: () -> Unit, row: String, first: FocusRequest
         // The whole row as a page (filters, sort), for a row of titles.
         val all = remember { RowHere.items }
         if (all.size > 1) MenuLine("See all in this row", at0, icon = "grid", value = "${all.size}") { onDismiss(); RowHere.open.value = RowPageAsk(RowHere.title, all, RowHere.ranked) }
-        MenuLine("Move this row up", if (all.size > 1) Modifier else at0, icon = "up") { st.homeOrder = HomeRows.move(st.homeOrder, row, -1); onDismiss() }
-        MenuLine("Move this row down", icon = "down") { st.homeOrder = HomeRows.move(st.homeOrder, row, 1); onDismiss() }
-        MenuLine("Hide this row", icon = "hide") {
+        // (The row right under the big picture stays there: Settings › Home › First under the picture.)
+        val fixed = row == HomeRows.pinned(st.homeFirst)
+        if (!fixed) {
+            MenuLine("Move this row up", if (all.size > 1) Modifier else at0, icon = "up") { st.homeOrder = HomeRows.move(st.homeOrder, row, -1, st.homeFirst); onDismiss() }
+            MenuLine("Move this row down", icon = "down") { st.homeOrder = HomeRows.move(st.homeOrder, row, 1, st.homeFirst); onDismiss() }
+        }
+        MenuLine("Hide this row", if (fixed && all.size <= 1) at0 else Modifier, icon = "hide") {
             st.homeHidden = (st.homeHidden.split(',').filter { it.isNotEmpty() } + row).distinct().joinToString(",")
             onDismiss()
             toast(ctx, Lang.tr("Row hidden. Settings › Home › Rows on Home brings it back"))

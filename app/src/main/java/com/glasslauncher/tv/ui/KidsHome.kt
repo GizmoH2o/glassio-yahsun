@@ -136,7 +136,7 @@ fun KidsHome(app: GlassApp, s: Float, first: FocusRequester, active: Boolean, on
                             .onFocusChanged { focused = it.isFocused }.tvPress(onKey = backKey()) { AppLock.open(app, ctx, e) }
                             .cardFocus(s, focused, 16f, 1.07f).clip(RoundedCornerShape((16 * s).dp)).background(Color.White.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center) {
-                            val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.settings.iconPack, app.icons.rev.intValue) { value = app.apps.artwork(e) }
+                            val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.apps.artLook) { value = app.apps.artwork(e) }
                             IconArt(art, e.label, "liquid", s)
                         }
                     }

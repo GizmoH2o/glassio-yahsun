@@ -20,7 +20,7 @@ class HomeProfiles(ctx: Context, private val settings: Settings) {
             "accent", "textSize", "homeSource", "homeAiring", "homeMovies", "homeSeries", "homeExpand", "homeFollow",
             "continueMode", "cwTrakt", "cwNuvio", "cwStremio", "cwLegacy", "cwDays", "cwNewFirst", "cwUpNext", "cwCatchup", "cwApps", "titleRich", "titleTell",
             "heroHidden", "heroBecause", "heroSeasonal", "homeTicker", "kidsMode", "kidsApps",
-            "homeOrder", "homeHidden", "homeNames", "homeCollections", "homeMine", "homeAuto", "homeForYou",
+            "homeOrder", "homeHidden", "homeNames", "homeCollections", "homeMine", "homeAuto", "homeForYou", "homeFirst", "dockApps", "dockLive", "forYouCards",
             "widgetsRow", "widgetWeather", "calLinks", "haEntities", "trailerMode", "recsMode", "heroSource", "heroChange", "cardTrailerSec", "cardOk",
             "slowZoom", "heroScroll", "cardOpenMs", "cardOpen", "cardKeepOpen", "cardStyle", "homeTvSpeed", "cwOk", "matchCards", "channelColors", "livePageTab", "listUpNext", "listSort",
         )

@@ -40,13 +40,13 @@ object SettingsPages {
             Group("More look settings", listOf("Presets", "Reduce motion", "Night mode", "Navigation sounds", "Glass blur", "Poster tilt", "Dialog style"), listOf(HOME, LOOK, MY_LIST, GLASS), preview = Preview.HOME),
         )),
         Page("Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z", Preview.HOME, listOf(
-            Group("Rows on Home", listOf("Home rows", "Airing this week", "For You", "Live TV on Home", "Collections", "Today page"), preview = Preview.HOME),
+            Group("Rows on Home", listOf("First under the picture", "Home rows", "Airing this week", "For You", "Live TV on Home", "Collections", "Today page"), preview = Preview.HOME),
             Group("Big picture", listOf("Big picture shows", "Title time", "Title style", "Synopsis lines", "Artwork", "Recommendations"), preview = Preview.HOME),
             Group("Posters and cards", listOf("Posters on Home", "Posters open up when selected", "Trailer in the open card", "OK on a card", "Match cards"), listOf(HOME, LOOK), preview = Preview.HOME),
             Group("Trailers", listOf("Trailers", "Trailer mode", "Trailer player", "Trailer on More info")),
             Group("Continue Watching", listOf("Continue watching on Home", "Keep", "New episodes first", "Up next", "Clear the list"), listOf(CONTINUE, HOME)),
             Group("At a glance", listOf("At a glance row", "Weather forecast", "Prayer times", "Guest Wi-Fi", "Calendars")),
-            Group("Apps and icons", listOf("Icon pack", "Apps per row", "Show Apps folder", "App lock code", "App tiles", "Top Shelf"), listOf(HOME, GLASS, APPS)),
+            Group("Apps and icons", listOf("Icon pack", "Apps in the dock", "Live TV in the dock", "Top Shelf", "Show Apps folder", "App lock code", "App tiles"), listOf(HOME, GLASS, APPS)),
             Group("Tabs and Control Center", listOf("Live TV tab and Following", "My List tab", "Tabs while you're in the page", "Page changes", "Preview under the tabs")),
             Group("Search", listOf("Search everything", "Mood and time filters", "Browse by genre", "Mic opens Glassio's search"), listOf(MENU, LOOK)),
         )),
@@ -111,12 +111,12 @@ object SettingsPages {
         HOME to Src("Big picture", to(
             "Look" to listOf("Accent colour", "Text size", "Motion"),
             "More look settings" to listOf("Presets", "Follow the TV's animation speed", "Slow zoom"),
-            "Rows on Home" to listOf("My List on Home", "Today page", "Open Today in the morning", "Airing this week", "Movies in your library", "Series in your library", "Home rows",
+            "Rows on Home" to listOf("First under the picture", "My List on Home", "Today page", "Open Today in the morning", "Airing this week", "Movies in your library", "Series in your library", "Home rows",
                 "Collections", "Your collections", "For You", "Live TV on Home", "Automatic rows"),
             "Big picture" to listOf("Big picture follows the selection", "The big picture:", "Big picture shows", "Changing title", "Going down the page", "Because you watched", "Seasonal picks first",
                 "Recommendations", "Titles you're not interested in", "Auto-play", "Title time", "Slide transition", "Title style", "Logo / title size", "Synopsis lines", "Titles per catalog",
                 "Total titles", "Shuffle all catalogs", "Synopsis language", "Artwork", "Reset pictures picked per title", "Reload titles now"),
-            "Posters and cards" to listOf("Posters on Home", "Numbers on charts", "Service logos on posters", "Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card", "Trailer sound in the card",
+            "Posters and cards" to listOf("Posters on Home", "For You cards", "Numbers on charts", "Service logos on posters", "Posters open up when selected", "Open card", "Card opens after", "Card opening", "Keep the row open", "Card style", "Trailer in the open card", "Trailer sound in the card",
                 "Episodes", "OK on a card", "Rich title pages", "Match cards", "Channel colours"),
             "Trailers" to listOf("Trailers", "Trailer player", "Trailer on More info"),
             "Continue Watching" to listOf("OK on Continue watching"),
@@ -142,7 +142,7 @@ object SettingsPages {
         GLASS to Src("Clock and weather", to(
             "Clock and weather" to listOf("Show clock", "24-hour clock", "Show date", "Clock position", "Weather", "Weather city", "Fahrenheit", "Button names"),
             "More look settings" to listOf("Corner radius", "Glass blur", "Glass brightness"),
-            "Apps and icons" to listOf("App tiles", "Colour on focus", "Selected icon plate", "Bounce at the edges", "Lift selected icon", "Show phone apps too", "Inputs in their own row"),
+            "Apps and icons" to listOf("App tiles", "Colour on focus", "Selected icon plate", "Bounce at the edges", "Lift selected icon", "Show phone apps too", "Inputs in their own row", "Name what's plugged in"),
         )),
         APPS to Src("Apps and icons"),
         MENU to Src("Tabs and Control Center", to(
@@ -264,13 +264,13 @@ object Presets {
     val ALL = listOf(
         APPLE,
         Preset("Simple", "A calm Home: your lists, what's on and your apps",
-            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No Sport tab", "No titles above your apps")) { s ->
+            listOf("Trailers don't play by themselves", "No suggestions, automatic rows or At a glance", "No Sport tab", "No pictures as you move along your apps")) { s ->
             s.trailerMode = "off"; s.cardTrailerSec = 0
             s.homeForYou = false; s.homeAuto = false; s.widgetsRow = false; s.heroBecause = false
             s.homeTicker = false; s.sportTab = false; s.topShelf = false
         },
         Preset("Cinematic", "Big pictures that move, and trailers",
-            listOf("Trailers play by themselves, with sound in the open card", "Posters open up as you rest on them", "The page takes the picture's colour", "Titles above your apps")) { s ->
+            listOf("Trailers play by themselves, with sound in the open card", "Posters open up as you rest on them", "The page takes the picture's colour", "What you were watching, as you move along your apps")) { s ->
             s.trailerMode = "auto"; s.cardTrailerSec = 3; s.cardTrailerSound = true
             s.homeExpand = true; s.backdropTint = true; s.heroGallery = true; s.titleRich = true; s.topShelf = true; s.posterTilt = true
         },
@@ -280,7 +280,7 @@ object Presets {
             s.homeTicker = true; s.homeLive = true; s.widgetsRow = true; s.saverMatch = true
         },
         Preset("Fast", "For a slower TV: the smoothest it can be",
-            listOf("Lighter pictures and glass", "Trailers don't play by themselves", "Posters don't open up", "No colour from the picture or titles above your apps")) { s ->
+            listOf("Lighter pictures and glass", "Trailers don't play by themselves", "Posters don't open up", "No colour from the picture or pictures as you move along your apps")) { s ->
             s.applyMode("performance")
             s.homeExpand = false; s.backdropTint = false; s.topShelf = false
         },

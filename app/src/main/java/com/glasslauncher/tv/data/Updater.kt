@@ -30,6 +30,7 @@ data class Release(val version: String, val notes: String, val apkUrl: String, v
 class Updater(private val ctx: Context, private val scope: CoroutineScope) {
     companion object {
         const val REPO = "GizmoH2o/glassio-yahsun"
+        const val PACK_REPO = "SicMundus86/ProjectivyIconPack"
         const val REPO_URL = "https://github.com/$REPO"
         private const val API = "https://api.github.com/repos/$REPO/releases/latest"
         /** Every release, newest first, test builds too. */
@@ -105,8 +106,40 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
                 (viaShell.exceptionOrNull() as? LocalShell.InstallRefused)?.let { status.value = refusal(it.reason); return@launch }
                 // 2) Android's installer (asks to confirm; needs "Install unknown apps" for Glass).
                 installWithPackageInstaller(f)
+                status.value = "Confirm the update on screen"
             } catch (e: Exception) {
                 status.value = "Update failed: ${e.message}"
+            } finally { installing.set(false) }
+        }
+    }
+
+    /** How getting the icon pack is going, for its row in Settings; "" idle. */
+    val packStatus = MutableStateFlow("")
+
+    /** The Projectivy icon pack, from its maker's own releases on GitHub (asked for in Settings): downloaded, checked to be that app, installed. */
+    fun installPack() {
+        if (!installing.compareAndSet(false, true)) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                packStatus.value = "Looking for it…"
+                val c = URL("https://api.github.com/repos/$PACK_REPO/releases/latest").openConnection() as HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 12000
+                c.setRequestProperty("Accept", "application/vnd.github+json")
+                c.setRequestProperty("User-Agent", "GlassioYahsun/$current")
+                val j = try { check(c.responseCode == 200) { "GitHub answered HTTP ${c.responseCode}" }; JSONObject(c.inputStream.bufferedReader().use { it.readText() }) } finally { c.disconnect() }
+                val a = j.optJSONArray("assets") ?: org.json.JSONArray()
+                val apk = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk") } ?: error("no app in its latest release")
+                val f = download(Release(j.optString("tag_name"), "", apk.optString("browser_download_url"), "", apk.optLong("size")), "iconpack.apk", packStatus)
+                val pkg = ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.packageName
+                check(pkg == IconPacks.PROJECTIVY) { "it isn't the icon pack" }
+                packStatus.value = "Installing…"
+                val viaShell = LocalShell.install(ctx, f, reopen = false)
+                if (viaShell.isSuccess) { packStatus.value = ""; return@launch }
+                (viaShell.exceptionOrNull() as? LocalShell.InstallRefused)?.let { packStatus.value = "Not installed: ${it.reason}"; return@launch }
+                installWithPackageInstaller(f)
+                packStatus.value = "Confirm it on screen"
+            } catch (e: Exception) {
+                packStatus.value = "Not installed: ${e.message}"
             } finally { installing.set(false) }
         }
     }
@@ -120,8 +153,8 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
         else -> "Update failed: $reason"
     }
 
-    private fun download(r: Release): File {
-        val out = File(ctx.cacheDir, "update.apk")
+    private fun download(r: Release, name: String = "update.apk", status: MutableStateFlow<String> = this.status): File {
+        val out = File(ctx.cacheDir, name)
         var url = URL(r.apkUrl)
         var c: HttpURLConnection
         var hops = 0
@@ -160,7 +193,6 @@ class Updater(private val ctx: Context, private val scope: CoroutineScope) {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             s.commit(PendingIntent.getBroadcast(ctx, 7, intent, flags).intentSender)
         }
-        status.value = "Confirm the update on screen"
     }
     // (The installer's own failures come to InstallResultReceiver, which shows them.)
 }

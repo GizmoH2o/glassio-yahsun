@@ -233,7 +233,7 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
         self = this
         settings = Settings(this)
         settings.writeDialogFile()
-        settings.migrateThemeEverywhere()
+        settings.migrateThemeEverywhere(); settings.migrateHomeOrder()
         settings.migrateTopBar()
         settings.writeThemeFile()
         profiles = com.glasslauncher.tv.data.HomeProfiles(this, settings)
@@ -312,7 +312,8 @@ class GlassApp : Application(), coil3.SingletonImageLoader.Factory {
                     val now = runCatching { com.glasslauncher.tv.data.Inputs.refresh(this@GlassApp) }.getOrDefault(before)
                     if (now != before && settings.inputsDock) apps.reload()
                 }
-                kotlinx.coroutines.delay(if (com.glasslauncher.tv.data.Inputs.list.value.isEmpty()) 20_000 else 180_000)
+                val woke = kotlinx.coroutines.withTimeoutOrNull(if (com.glasslauncher.tv.data.Inputs.list.value.isEmpty()) 20_000L else 180_000L) { com.glasslauncher.tv.data.Inputs.changed.receive() }
+                if (woke != null) kotlinx.coroutines.delay(4_000)     // it takes a moment to say its name
             }
         }
         updater = com.glasslauncher.tv.data.Updater(this, scope).also { it.start() }

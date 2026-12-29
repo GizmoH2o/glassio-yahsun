@@ -184,8 +184,11 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
     // Settings opens again where you left it, as the streaming apps' settings do.
     LaunchedEffect(cat, group) { SettingsAsk.lastCat = SettingsPages.at(group.ifEmpty { SettingsPages.PAGES[cat].name }) }
     LaunchedEffect(cat) { if (cat != shownCat) { kotlinx.coroutines.delay(120); shownCat = cat } }
-    val packList = remember { listOf("") + app.packs.installed().map { it.pkg } }
-    val packLabels = remember { app.packs.installed().associate { it.pkg to it.label } }
+    // (Projectivy's is there before it's installed: it's the usual one, and the row under it gets it.)
+    val packList = remember(app.packs.rev.intValue) { (listOf("", com.glasslauncher.tv.data.IconPacks.PROJECTIVY) + app.packs.installed().map { it.pkg }).distinct() }
+    val packLabels = remember(app.packs.rev.intValue) { app.packs.installed().associate { it.pkg to it.label } }
+    val packStatus by app.updater.packStatus.collectAsState()
+    fun packName(p: String) = if (p.isEmpty()) "None (original icons)" else packLabels[p] ?: if (p == com.glasslauncher.tv.data.IconPacks.PROJECTIVY) "Projectivy (not on this TV yet)" else p
     // Where the remote is: the pages, the settings, the choices beside them.
     var inRows by remember { mutableStateOf(false) }
     var inChoices by remember { mutableStateOf(false) }
@@ -423,6 +426,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Text size", "Every screen of Glassio's own, and Live TV's (unless it has its own in Live TV's settings)", {
                     (TEXT_SIZES.firstOrNull { it.first == st.textSize } ?: TEXT_SIZES[1]).second.first
                 }, { st.textSize = cycle(TEXT_SIZES.map { it.first }, st.textSize, it) }, { TEXT_SIZES.map { it.second.first } }),
+                Adjust("First under the picture", "Apps: your apps in a dock, one press down. Continue watching: that row, and the apps further down",
+                    { if (st.homeFirst == "watch") "Continue watching" else "Apps" }, { st.homeFirst = cycle(listOf("apps", "watch"), st.homeFirst, it) }, { listOf("Apps", "Continue watching") }),
                 Adjust("My List on Home", "Airing this week, Movies and Series: from your Nuvio library, your Stremio library or both", {
                     when (st.homeSource) { "nuvio" -> "Nuvio"; "stremio" -> "Stremio"; else -> "Nuvio and Stremio" }
                 }, { st.homeSource = cycle(listOf("both", "nuvio", "stremio"), st.homeSource, it); app.shelf.rebuild() }, { listOf("Nuvio and Stremio", "Nuvio", "Stremio") }),
@@ -432,7 +437,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Movies in your library", "", { st.homeMovies }, { st.homeMovies = it }),
                 Toggle("Series in your library", "", { st.homeSeries }, { st.homeSeries = it }),
                 Act("Home rows", "Put the rows in your order, turn them off or give them your own name", "") {
-                    fun rows(): MenuDialog = MenuDialog("Home rows", com.glasslauncher.tv.data.HomeRows.order(st.homeOrder).filter { n ->
+                    fun rows(): MenuDialog = MenuDialog("Home rows", com.glasslauncher.tv.data.HomeRows.order(st.homeOrder, st.homeFirst).filter { n ->
                         // Your collections: only those there are, by their own names.
                         com.glasslauncher.tv.data.Collections.slotOf(n)?.let { slot -> com.glasslauncher.tv.data.Collections.parse(st.myCollections).any { it.slot == slot } } ?: true
                     }.map { n ->
@@ -445,8 +450,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                             scope.launch {
                                 kotlinx.coroutines.delay(80)
                                 dialog = MenuDialog(own.ifEmpty { Lang.tr(com.glasslauncher.tv.data.HomeRows.title(n)) }, buildList {
-                                    add("Move up" to { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, n, -1); again() })
-                                    add("Move down" to { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, n, 1); again() })
+                                    if (n != com.glasslauncher.tv.data.HomeRows.pinned(st.homeFirst)) add("Move up" to { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, n, -1, st.homeFirst); again() })
+                                    if (n != com.glasslauncher.tv.data.HomeRows.pinned(st.homeFirst)) add("Move down" to { st.homeOrder = com.glasslauncher.tv.data.HomeRows.move(st.homeOrder, n, 1, st.homeFirst); again() })
                                     if (n != "Apps") add((if (off) "Show" else "Hide") to {
                                         val l = st.homeHidden.split(',').filter { it.isNotEmpty() }
                                         st.homeHidden = (if (off) l - n else l + n).joinToString(",")
@@ -477,6 +482,8 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Collections", "Rows of Pixar, Studio Ghibli and Marvel Studios films", { st.homeCollections }, { st.homeCollections = it }),
                 Toggle("Your collections", "Your own rows: hold OK on a title, or use its page, to add it to one", { st.homeMine }, { st.homeMine = it }),
                 Toggle("For You", "A row picked on this TV from what you watch and save. It sends nothing anywhere", { st.homeForYou }, { st.homeForYou = it }),
+                Adjust("For You cards", "Large: wide cards that say why each title is there. Posters: as the other rows",
+                    { if (st.forYouCards == "posters") "Posters" else "Large" }, { st.forYouCards = cycle(listOf("large", "posters"), st.forYouCards, it) }, { listOf("Large", "Posters") }),
                 Toggle("Live TV on Home", "On now on your favourite channels, and Starting soon (OK sets a reminder)", { st.homeLive }, { st.homeLive = it }),
                 Toggle("Automatic rows", "Because you watched, and Quick watches from your library", { st.homeAuto }, { st.homeAuto = it }),
                 Adjust("Posters on Home", "Upright, or wide with the title's own picture",
@@ -517,13 +524,13 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Adjust("Motion", "Prime Video: Home moves as Prime Video does (the selected card stays at the left with an outline, the row slides under it, the words and the picture change in its steps). Apple TV: the selected card lifts and leans, with no outline. Glassio: cards lift, and the title change above",
                     { when (st.motion) { "smooth" -> "Glassio"; "apple" -> "Apple TV"; else -> "Prime Video" } },
                     { st.motion = cycle(listOf("prime", "apple", "smooth"), st.motion, it); com.glasslauncher.tv.live.LiveHome.setMotion(ctx, st.primeMotion, st.appleMotion) }, { listOf("Prime Video", "Apple TV", "Glassio") }),
-                Adjust("Going down the page", "Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened",
-                    { if (st.heroScroll == "stay") "Stays" else "Scrolls away" },
-                    { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }, { listOf("Scrolls away", "Stays") }),
+                Adjust("Going down the page", "Softens: the big picture blurs behind the rows, as on Apple TV. Stays clear: it only darkens",
+                    { if (st.heroScroll == "stay") "Stays clear" else "Softens" },
+                    { st.heroScroll = cycle(listOf("away", "stay"), st.heroScroll, it) }, { listOf("Softens", "Stays clear") }),
                 Adjust("Episodes", "A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture",
                     { if (st.episodesLook == "stills") "Stills" else "List" },
                     { st.episodesLook = cycle(listOf("list", "stills"), st.episodesLook, it) }, { listOf("List", "Stills") }),
-                Toggle("Top Shelf", "As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)", { st.topShelf }, { st.topShelf = it }),
+                Toggle("Top Shelf", "As on Apple TV: the app selected in the dock fills the screen with what you were watching in it", { st.topShelf }, { st.topShelf = it }),
                 Toggle("Because you watched", "Every third title is one like what's in Continue watching (it says why)", { st.heroBecause }, { st.heroBecause = it }),
                 Toggle("Seasonal picks first", "Horror in October, Christmas titles in December, romance in February", { st.heroSeasonal }, { st.heroSeasonal = it }),
                 Adjust("Trailers", if (st.trailerMode == "auto" && TrailerGuard.tripped(ctx)) "Off for now: they kept failing on this TV. Choose On to try again"
@@ -715,16 +722,20 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                 Toggle("Lift selected icon", "In the Apps folder: the selected icon rises a little, glass and all", { st.tileLift }, { st.tileLift = it }),
                 Toggle("Show phone apps too", "Apps without a TV launcher entry", { st.showMobileApps }, { st.showMobileApps = it; app.apps.reload() }),
                 Toggle("Inputs in their own row", "On Home, the TV's inputs (HDMI) in a row of their own under the apps", { st.inputsRow }, { st.inputsRow = it }),
+                Toggle("Name what's plugged in", "An input shows its device (Apple TV, PlayStation 5) instead of only HDMI 2, when the device tells the TV its name (HDMI control, or CEC, on)", { st.inputNames }, { st.inputNames = it; com.glasslauncher.tv.data.Inputs.changed.trySend(Unit) }),
             )
         },
         Category("Apps & icons") {
             val imported = st.dockOrder.size // read for recomposition on reorder
             @Suppress("UNUSED_VARIABLE") val unused = imported + allApps.size
             buildList {
-                add(Adjust("Icon pack", "Projectivy / Blueprint / Nova packs installed on this TV",
-                    { if (st.iconPack.isEmpty()) "None (original icons)" else (packLabels[st.iconPack] ?: st.iconPack) },
-                    { st.iconPack = cycle(packList, st.iconPack, it) }, { packList.map { if (it.isEmpty()) "None (original icons)" else (packLabels[it] ?: it) } }))
-                add(Adjust("Apps per row", "The apps on the home screen, in a grid", { "${st.appsPerRow}" }, { st.appsPerRow += it }))
+                add(Adjust("Icon pack", "Projectivy's, once it's on this TV; or any other Projectivy, Blueprint or Nova pack, or the apps' own icons",
+                    { packName(st.iconPack) },
+                    { st.iconPack = cycle(packList, st.iconPack, it) }, { packList.map(::packName) }))
+                if (com.glasslauncher.tv.data.IconPacks.PROJECTIVY !in packLabels) add(Act("Get the Projectivy icon pack",
+                    packStatus.ifBlank { "Over 800 icons by SicMundus86, free. A 17 MB app from its own GitHub page" }, "Install") { app.updater.installPack() })
+                add(Adjust("Apps in the dock", "How many show at once, Live TV and All apps counted", { "${st.dockApps}" }, { st.dockApps += it }))
+                add(Toggle("Live TV in the dock", "The first tile: what's on the channel you watched last, and OK goes to it", { st.dockLive }, { st.dockLive = it }))
                 add(Toggle("Show Apps folder", "All apps (hidden ones too), as a tile among your apps. Hidden apps stay listed below", { st.showFolder }, { st.showFolder = it }))
                 // App lock (from upstream Glassio): hold OK on an app, then Lock; it asks for this code to open it.
                 add(Act("App lock code", "Locked apps ask for it before they open. Lock one: hold OK on the app, then Lock" +

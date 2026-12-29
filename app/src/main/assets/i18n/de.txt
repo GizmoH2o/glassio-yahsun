@@ -271,10 +271,7 @@ Show phone apps too	Auch Handy-Apps zeigen
 Apps without a TV launcher entry	Apps ohne TV-Eintrag
 Apps & icons	Apps & Symbole
 Icon pack	Symbolpaket
-Projectivy / Blueprint / Nova packs installed on this TV	Auf diesem TV installierte Pakete von Projectivy / Blueprint / Nova
 None (original icons)	Keins (Originalsymbole)
-Apps per row	Apps pro Reihe
-The apps on the home screen, in a grid	Die Apps des Startbildschirms als Raster
 Show Apps folder	App-Ordner zeigen
 All apps (hidden ones too), as a tile among your apps. Hidden apps stay listed below	Alle Apps (auch ausgeblendete) als Kachel unter deinen Apps. Ausgeblendete stehen unten
 Apps folder background	Hintergrund des App-Ordners
@@ -563,7 +560,6 @@ Apple has no Apple TV icon for an app of this name.	Apple hat kein Apple-TV-Symb
 No icons here yet.	Noch keine Symbole hier.
 Loading icons…	Symbole werden geladen…
 Allow access to photos on this TV	Zugriff auf Fotos dieses TVs erlauben
-CALENDAR	KALENDER
 Reading…	Wird gelesen…
 Couldn't read the calendar: check its link in Settings › Home	Kalender nicht lesbar: Prüfe den Link unter Einstellungen › Start
 Nothing in the next 30 days	Nichts in den nächsten 30 Tagen
@@ -832,9 +828,7 @@ Set for today	Für heute geplant
 Nothing planned for today	Für heute nichts geplant
 Follow your teams and shows, set reminders or recordings in Live TV, and they show here.	Folge deinen Teams und Sendungen, stelle in Live-TV Erinnerungen oder Aufnahmen ein, dann erscheinen sie hier.
 Getting your day…	Dein Tag wird geladen…
-YOUR DAY	DEIN TAG
 Nothing planned yet	Noch nichts geplant
-OK for Today	OK für Heute
 Rain %d%	Regen %d%
 %d match	%d Spiel
 %d matches	%d Spiele
@@ -1286,17 +1280,14 @@ Sport fan	Sportfan
 Fast	Schnell
 Trailers don't play by themselves	Trailer starten nicht von selbst
 No suggestions, automatic rows or At a glance	Keine Vorschläge, automatischen Reihen oder Auf einen Blick
-No titles above your apps	Keine Titel über deinen Apps
 Trailers play by themselves, with sound in the open card	Trailer starten von selbst, mit Ton in der offenen Karte
 Posters open up as you rest on them	Poster öffnen sich, wenn du darauf verweilst
 The page takes the picture's colour	Die Seite nimmt die Farbe des Bildes an
-Titles above your apps	Titel über deinen Apps
 Sport and Following tabs in the top bar	Tabs für Sport und Folge ich in der oberen Leiste
 Matches and scores on Home	Spiele und Ergebnisse auf der Startseite
 Your next match on the screensaver	Dein nächstes Spiel im Bildschirmschoner
 Lighter pictures and glass	Leichtere Bilder und leichteres Glas
 Posters don't open up	Poster öffnen sich nicht
-No colour from the picture or titles above your apps	Keine Farbe aus dem Bild, keine Titel über deinen Apps
 A calm Home: your lists, what's on and your apps	Eine ruhige Startseite: deine Listen, was läuft und deine Apps
 Big pictures that move, and trailers	Große, bewegte Bilder und Trailer
 Your teams first, everywhere	Deine Teams zuerst, überall
@@ -1473,14 +1464,11 @@ Quick: the words fade out as the picture crossfades, and the new ones fade in as
 Quick	Schnell
 Motion	Bewegung
 Going down the page	Beim Runtergehen
-Scrolls away: the big picture goes up and off with the page, and the rows come to the top. Stays: it stays behind the rows, darkened	Scrollt weg: Das große Bild rollt mit der Seite nach oben hinaus, und die Reihen rücken nach oben. Bleibt: Es bleibt abgedunkelt hinter den Reihen
 Stays	Bleibt
-Scrolls away	Scrollt weg
 A series' page. List: seasons down the left, a line for each episode. Stills: as on Apple TV, the seasons in a row and each episode as a picture	Die Seite einer Serie. Liste: Staffeln links, eine Zeile je Folge. Bilder: wie auf Apple TV, die Staffeln in einer Reihe und jede Folge als Bild
 Stills	Bilder
 List	Liste
 Top Shelf	Top Shelf
-As on Apple TV: the app selected in your apps shows its titles in a band above them (what you're watching in it, what's on that service)	Wie auf Apple TV: Die gewählte App zeigt ihre Titel in einem Band darüber (was du darin schaust, was es dort gibt)
 After a few seconds on a title, its trailer plays behind it (Trailer mode: how). Auto turns them off if they keep failing	Nach ein paar Sekunden auf einem Titel spielt sein Trailer dahinter (wie: Trailer-Modus). Auto schaltet sie ab, wenn sie immer wieder scheitern
 Prayer times	Gebetszeiten
 Today's five and how long to the next, for %s: worked out on the TV	Die fünf von heute und die Zeit bis zum nächsten, für %s: auf dem Fernseher berechnet
@@ -2389,3 +2377,35 @@ Right for most	Für die meisten richtig
 For slow internet	Für langsames Internet
 From your library	Aus deiner Bibliothek
 At once	Sofort
+First under the picture	Zuerst unter dem Bild
+Apps: your apps in a dock, one press down. Continue watching: that row, and the apps further down	Apps: deine Apps in einem Dock, einen Druck nach unten. Weiterschauen: diese Reihe, die Apps weiter unten
+For You cards	Karten in Für dich
+Large: wide cards that say why each title is there. Posters: as the other rows	Groß: breite Karten, die sagen, warum ein Titel da ist. Poster: wie die anderen Reihen
+Softens: the big picture blurs behind the rows, as on Apple TV. Stays clear: it only darkens	Weich: das große Bild verschwimmt hinter den Reihen, wie bei Apple TV. Bleibt klar: es wird nur dunkler
+Softens	Weich
+Stays clear	Bleibt klar
+As on Apple TV: the app selected in the dock fills the screen with what you were watching in it	Wie bei Apple TV: die im Dock ausgewählte App füllt den Bildschirm mit dem, was du darin gesehen hast
+Projectivy's, once it's on this TV; or any other Projectivy, Blueprint or Nova pack, or the apps' own icons	Das von Projectivy, sobald es auf diesem TV ist; oder ein anderes Projectivy-, Blueprint- oder Nova-Paket, oder die eigenen Symbole der Apps
+Projectivy (not on this TV yet)	Projectivy (noch nicht auf diesem TV)
+Get the Projectivy icon pack	Projectivy-Symbolpaket holen
+Over 800 icons by SicMundus86, free. A 17 MB app from its own GitHub page	Über 800 Symbole von SicMundus86, kostenlos. Eine 17-MB-App von ihrer eigenen GitHub-Seite
+Looking for it…	Wird gesucht…
+Confirm it on screen	Auf dem Bildschirm bestätigen
+Not installed: %s	Nicht installiert: %s
+Apps in the dock	Apps im Dock
+How many show at once, Live TV and All apps counted	Wie viele zugleich zu sehen sind, Live-TV und Alle Apps mitgezählt
+Live TV in the dock	Live-TV im Dock
+The first tile: what's on the channel you watched last, and OK goes to it	Die erste Kachel: was auf deinem letzten Sender läuft, und OK öffnet ihn
+What you were watching, as you move along your apps	Was du gesehen hast, während du durch deine Apps gehst
+No pictures as you move along your apps	Keine Bilder, während du durch deine Apps gehst
+No colour from the picture or pictures as you move along your apps	Keine Farbe aus dem Bild, keine Bilder, während du durch deine Apps gehst
+%d minutes left	noch %d Minuten
+%s watched	%s gesehen
+up next	als Nächstes
+Your channels and guide	Deine Sender und dein Guide
+Every app, and what's plugged in	Jede App, und was angeschlossen ist
+Asleep	Im Ruhezustand
+Your day	Dein Tag
+OK for the code	OK für den Code
+Name what's plugged in	Angeschlossenes beim Namen nennen
+An input shows its device (Apple TV, PlayStation 5) instead of only HDMI 2, when the device tells the TV its name (HDMI control, or CEC, on)	Ein Eingang zeigt sein Gerät (Apple TV, PlayStation 5) statt nur HDMI 2, wenn das Gerät dem Fernseher seinen Namen nennt (HDMI-Steuerung bzw. CEC an)

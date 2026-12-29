@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.offset
@@ -85,6 +86,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -119,7 +122,17 @@ import kotlinx.coroutines.launch
 
 /** The page's left edge, as the big picture's text (dp at 960 wide). */
 internal const val EDGE = 40f
-private const val ROW_GAP = 14f
+/** The space over a row's name, from the cards above (from the dock a little more); from its name's top to its cards. */
+private const val ROW_GAP = 28f
+private const val DOCK_GAP = 32f
+private const val NAME_H = 33f
+/** Where the selected row's name stops on the screen; how high a row above is still seen, and gone; under the last row. */
+private const val ROW_STOP = 75f
+private const val ROW_SEEN = 48f
+private const val ROW_GONE = 20f
+private const val PAGE_END = 12f
+/** The big picture's title, against its usual size. */
+private const val HERO_LOGO = 1.3f
 // 136 (was 104): wide enough for its lines at the lifted small-text size (legibleSp), "Yesterday 9:00 AM  Out now" whole.
 internal const val AIRING_W = 160f
 private const val WATCH_W = 168f
@@ -161,8 +174,9 @@ private object HomeAt { var slide = 0 }
 
 /**
  * The home screen: the big picture (a title's backdrop, logo, details, Play and + Library) over the whole page, then
- * rows — Airing this week, Continue watching, your library's Movies and Series — and your apps last. The page moves
- * up just enough to show the row you're in; the big picture follows the title selected in a row (Settings → Home).
+ * your apps in a dock and your rows (which comes first: Settings › Home › Rows on Home › First under the picture), as on
+ * Apple TV. Going down, the row you're in stops at the same height, and the picture softens behind it and follows the
+ * title selected. In the dock, the picture is of what you were watching in the app selected.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -175,10 +189,8 @@ internal fun HomePage(
     onAppMenu: (AppEntry) -> Unit, onFolder: () -> Unit, onFolderMenu: () -> Unit, onLibrary: () -> Unit,
     /** The trailer to play behind the big picture (null: none), and whether the last one has ended. */
     onTrailer: (String?, HeroItem?) -> Unit, trailerOver: Boolean,
-    /** How far down the page is, 0 (the top) to 1: the top bar fades as it goes. */
-    down: androidx.compose.runtime.MutableFloatState,
-    /** How far up the page has moved, px (the page's picture goes up with it when it scrolls away). */
-    pageOffset: androidx.compose.runtime.MutableFloatState,
+    /** How far into its rows the page is, 0 (the top, the dock with it) to 1: the picture softens behind them. */
+    soft: androidx.compose.runtime.MutableFloatState,
     /** The tab bar's Home tab, where Up from the big picture goes (none in Kids mode). */
     tabFocus: FocusRequester,
     /** A title's page. */
@@ -187,6 +199,8 @@ internal fun HomePage(
     restoreFocus: Int,
     /** The Today page (Your day's card). */
     onToday: () -> Unit = {},
+    /** Live TV's page (the dock's Live TV, with nothing on to open). */
+    onLivePage: () -> Unit = {},
 ) {
     val settings = app.settings
     val ctx = LocalContext.current
@@ -244,6 +258,7 @@ internal fun HomePage(
     val anyInputs = remember(allAppsNow, inputsApart, settings.hiddenApps) {
         inputsApart && app.apps.ordered().any { com.glasslauncher.tv.data.Inputs.isInput(it.pkg) }
     }
+    val liveTile = settings.dockLive && settings.menuLive && !kids
     val showAiring = !kids && settings.homeAiring && airing.isNotEmpty()
     val showMovies = settings.homeMovies && kidsMovies.isNotEmpty()
     val showSeries = settings.homeSeries && kidsSeries.isNotEmpty()
@@ -364,6 +379,9 @@ internal fun HomePage(
             ForYou.pick(pool, taste, skip).takeIf { it.size >= 4 }.orEmpty()
         }
     }
+    val forYouWhy = remember(forYouList, cwItems, movies, series) {
+        ForYou.reasons(forYouList, cwItems.filter { it.id.startsWith("tt") }, (movies + series).map { app.shelf.filled(it) })
+    }
     val quickList = remember(movies, series, auto, infoRev) {
         if (!auto) emptyList() else Moods.pick((movies + series).map { app.shelf.filled(it) }, null, 30, emptySet(), false).takeIf { it.size >= 4 }.orEmpty()
     }
@@ -384,7 +402,7 @@ internal fun HomePage(
         if (addedList.isNotEmpty()) add(Part.Added)
         if (seasonRow != null) add(Part.Season)
         if (quickList.isNotEmpty()) add(Part.Quick)
-        if (anyApps) add(Part.Apps)
+        if (anyApps || liveTile) add(Part.Apps)
         if (anyInputs) add(Part.Inputs)
         if (showWidgets) add(Part.Widgets)
     }.let { present ->
@@ -392,9 +410,11 @@ internal fun HomePage(
         // Offline: only what works without the internet (your rows, apps, inputs), not the rows it would fill.
         val off = settings.homeHidden.split(',').toSet() + if (com.glasslauncher.tv.data.Online.up.value) emptySet()
             else setOf("Trending", "RecFilms", "RecSeries", "ForYou", "Because", "Added", "Season", "Col1", "Col2", "Col3")
-        listOf(Part.Hero) + com.glasslauncher.tv.data.HomeRows.order(settings.homeOrder)
+        listOf(Part.Hero) + com.glasslauncher.tv.data.HomeRows.order(settings.homeOrder, settings.homeFirst)
             .mapNotNull { n -> present.firstOrNull { it.name == n } }.filter { it.name !in off }
     }
+    /** The dock is right under the big picture: one screen, nothing moves going down to it. */
+    val dockFirst = parts.getOrNull(1) == Part.Apps
     val entry = remember { mutableStateMapOf<Part, FocusRequester>() }
     fun req(p: Part) = if (p == Part.Hero) heroFocus else if (p == Part.Apps) appsFocus else entry.getOrPut(p) { FocusRequester() }
     fun above(p: Part) = req(parts.getOrNull(parts.indexOf(p) - 1) ?: Part.Hero)
@@ -492,12 +512,39 @@ internal fun HomePage(
             overview = e.overview.ifBlank { base.overview }, rating = base.rating.ifBlank { e.rating }, genres = base.genres.ifEmpty { e.genres })
     }?.let { withArtwork(it, settings.artChoice, settings.artPick(it.key)) }
     val following = settings.homeFollow && inPart != Part.Hero && inPart != Part.Apps && pickedFull != null
-    val hero = if (following) pickedFull else slide
+    // In the dock (Settings › Home › Apps and icons › Top Shelf): what you were watching in the app selected.
+    var dockAt by remember { mutableStateOf("") }
+    val onDock = settings.topShelf && !kids && inPart == Part.Apps
+    val track by com.glasslauncher.tv.data.NowPlaying.track.collectAsState()
+    val song = track?.takeIf { it.pkg == dockAt && it.title.isNotBlank() }
+    var dockShown by remember { mutableStateOf<HeroItem?>(null) }
+    val dockClock = if (onDock && dockAt == DOCK_LIVE) widgetNow else null      // (until when: looked at again every half minute)
+    LaunchedEffect(onDock, dockAt, song?.title, song?.playing, watchItems, liveCards, dockClock) {
+        if (!onDock) { dockShown = null; return@LaunchedEffect }
+        if (dockShown != null) delay(160)       // not for each tile passed on the way
+        dockShown = withContext(Dispatchers.Default) {
+            val shelf = com.glasslauncher.tv.data.TopShelf
+            val label = when (dockAt) { DOCK_LIVE -> Lang.tr("Live TV"); FOLDER_KEY -> Lang.tr("All apps"); else -> app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == dockAt }?.label.orEmpty() }
+            when {
+                dockAt == DOCK_LIVE -> liveCards.firstOrNull { it.type == LiveCards.TYPE_MATCH || it.type == LiveCards.TYPE_CHANNEL }
+                    ?.let { shelf.onDock(it, shelf.liveLine(it.sub, LiveCards.until(it)?.let { t -> Dates.time(t) }.orEmpty(), Lang::tr)) }
+                    ?: shelf.plain(dockAt, label, Lang.tr("Your channels and guide"))
+                dockAt == FOLDER_KEY -> shelf.plain(dockAt, label, Lang.tr("Every app, and what's plugged in"))
+                song != null -> shelf.plain("$dockAt:${song.title}", song.title, listOf(if (song.playing) song.artist else Lang.tr("Paused"), label).filter { it.isNotBlank() }.joinToString("  ·  "))
+                else -> shelf.picks(dockAt, watchItems, (savedList + movies + series + catalogItems).map { enriched[it.key] ?: app.shelf.filled(it) }, label)
+                    .firstOrNull { it.background.isNotBlank() }?.let { shelf.onDock(it, shelf.line(it, label, Lang::tr)) }
+                    ?: shelf.plain(dockAt, label, Lang.tr("OK opens it"))
+            }
+        }
+    }
+    val hero = if (onDock && dockShown != null) dockShown else if (following) pickedFull else slide
     // The phone remote's: the title selected in a row, else the big picture's.
     androidx.compose.runtime.SideEffect { OnTv.home = selected.takeIf { inPart != Part.Hero && inPart != Part.Apps } ?: slide }
     // Prime Video's motion: this picture changes its way (HomeScreen reads it before its change starts).
     FollowMotion.url = if (following && primeMotion) hero?.background else null
-    LaunchedEffect(hero?.background) { onBackdrop(hero?.background?.takeIf { it.isNotBlank() }) }
+    // (An app with no picture of its own: the big picture's, softened.)
+    val behind = if (hero != null && com.glasslauncher.tv.data.TopShelf.isDock(hero) && hero.background.isBlank()) slide?.background else hero?.background
+    LaunchedEffect(behind) { onBackdrop(behind?.takeIf { it.isNotBlank() }) }
     // Hue lights (Settings › Hue lights): the room follows the picture on screen.
     HueDriver(app, hero, on = visible && !paused)
     // Its text changes with its picture (or after a moment, if the picture is slow). In steps (Settings › Home ›
@@ -512,7 +559,7 @@ internal fun HomePage(
         if (primeMotion && settings.homeFollow && inPart != Part.Apps && textItem != null && textItem?.key != sel.key)
             atOwnSpeed(settings.homeTvSpeed) { textA.animateTo(0f, tween(80, easing = androidx.compose.animation.core.LinearEasing)) }
     }
-    LaunchedEffect(hero?.key, hero?.logo, hero?.overview) {
+    LaunchedEffect(hero?.key, hero?.logo, hero?.overview, hero?.sub) {
         val h = hero
         if (h == null || textItem == null || h.background.isBlank() || textItem?.key == h.key) { textItem = h; textA.snapTo(1f); return@LaunchedEffect }
         if (FollowMotion.url == h.background) {
@@ -572,7 +619,7 @@ internal fun HomePage(
         wide = settings.cardShape == "wide", sound = settings.cardTrailerSound)
     val cardTrailer = if (settings.cardTrailerSec > 0 && TrailerGuard.allowed(ctx, if (settings.trailerMode == "on") "on" else "auto") && visible && !paused && resumed) settings.cardTrailerSec else 0
     LaunchedEffect(trailerReady) {
-        androidx.compose.runtime.snapshotFlow { textItem?.takeIf { trailerReady } }.distinctUntilChangedBy { it?.key }.collectLatest { restingOn ->
+        androidx.compose.runtime.snapshotFlow { textItem?.takeIf { trailerReady && !com.glasslauncher.tv.data.TopShelf.isDock(it) } }.distinctUntilChangedBy { it?.key }.collectLatest { restingOn ->
             onTrailer(null, null); trailerOn = false
             val t = restingOn ?: return@collectLatest
             delay(4_000)
@@ -605,53 +652,33 @@ internal fun HomePage(
     }
 
     // ── where the page sits: up just enough for the row with the focus, the big picture's text fading as it goes
-    val tops = remember { mutableStateMapOf<Part, Pair<Float, Float>>() }
-    /** The apps grid's rows, top and bottom on the page; and the one with the focus. */
-    val appRows = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
-    var appRow by remember { mutableIntStateOf(0) }
-    // Top Shelf (Settings › Home): in your apps, the one selected shows its titles in a band at the top, the apps under it.
-    var shelfApp by remember { mutableStateOf<AppEntry?>(null) }
-    /** The Apps folder is the one selected: its shelf is what's from any of its apps. */
-    var shelfFolder by remember { mutableStateOf(false) }
-    var shelfPicks by remember { mutableStateOf<List<HeroItem>>(emptyList()) }
-    val shelfOn = settings.topShelf && !kids && inPart == Part.Apps
-    LaunchedEffect(shelfApp?.pkg, shelfFolder, shelfOn) {
-        val pkg = shelfApp?.pkg
-        if (!shelfOn || (pkg == null && !shelfFolder)) { shelfPicks = emptyList(); return@LaunchedEffect }
-        delay(250)      // not for each app passed on the way
-        shelfPicks = withContext(Dispatchers.Default) {
-            val more = (savedList + movies + series + catalogItems).map { enriched[it.key] ?: it }
-            if (pkg != null) com.glasslauncher.tv.data.TopShelf.picks(pkg, watchItems, more)
-            else com.glasslauncher.tv.data.TopShelf.picksForAll(app.apps.ordered(includeHidden = true).map { it.pkg }.toSet(), watchItems, more)
-        }
-    }
+    /** Each row's top on the page, px, and how long the page is. */
+    val tops = remember { mutableStateMapOf<Part, Float>() }
+    var pageH by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val offset = remember { Animatable(0f) }
     val reduceMotion = LocalReduceMotion.current
-    val scrollAway = settings.heroScroll == "away"
     val screenPx = screenH * density
-    val spot = if (inPart == Part.Apps && appRow > 0) appRows[appRow] else tops[inPart]?.let { t ->
-        // The apps' first row: from the "Apps" title to that row's bottom.
-        if (inPart == Part.Apps) appRows[0]?.let { r -> t.first to r.second } ?: t else t
-    }
-    val shelfPx = screenH * SHELF_H * density
-    LaunchedEffect(inPart, spot, screenPx, scrollAway, shelfOn) {
-        val (top, bottom) = spot ?: return@LaunchedEffect
-        // The row as low on the screen as it fits, so what's above it shows (the big picture, back at the first row);
-        // a row taller than the screen from its top.
-        val margin = 26 * s * density
-        // Scrolls away (Settings › Home › Going down the page): past the first row, the row comes to the top and the
-        // big picture goes up and off with the page, as on the streaming apps.
-        val toTop = scrollAway && inPart != Part.Hero && inPart != parts.getOrNull(1)
-        // Top Shelf: the apps' row just under its band.
-        val target = if (inPart == Part.Hero) 0f else if (shelfOn) (top - shelfPx).coerceAtLeast(0f) else if (toTop) (top - 70 * s * density).coerceAtLeast(0f)
-            else minOf(bottom - screenPx + margin, top - 70 * s * density).coerceAtLeast(0f)
-        // Prime Video's motion: 400 ms on its own curve (measured from recordings); Glassio's: 420 ms, settling slowly.
+    val unit = s * density
+    val atTop = inPart == Part.Hero || dockFirst && inPart == Part.Apps
+    LaunchedEffect(inPart, atTop, tops[inPart], pageH, screenPx) {
+        val target = if (atTop) 0f else rowStop(tops[inPart] ?: return@LaunchedEffect, pageH, screenPx, unit)
+        // Prime Video's motion: 400 ms on its own curve (measured from recordings); the others': 560 ms, settling slowly.
         if (reduceMotion) offset.snapTo(target)
         else if (settings.primeMotion) atOwnSpeed(settings.homeTvSpeed) { offset.animateTo(target, tween(PRIME_PAGE_MS, easing = PrimePageEasing)) }
-        else offset.animateTo(target, tween(420, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+        else atOwnSpeed(settings.homeTvSpeed) { offset.animateTo(target, tween(560, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) }
     }
-    val heroH = screenH * 0.66f
-    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { offset.value }.collect { down.floatValue = (it / (40 * s * density)).coerceIn(0f, 1f); pageOffset.floatValue = it } }
+    // The picture softens behind the rows (HomeScreen draws it so), and is clear again at the top; the words go with it.
+    // In the dock it softens behind an app with no picture of its own, too: there the words stay.
+    val stage = onDock && dockShown?.background?.isBlank() == true
+    val away = remember { androidx.compose.runtime.mutableFloatStateOf(soft.floatValue) }
+    suspend fun glide(of: androidx.compose.runtime.MutableFloatState, to: Float) {
+        if (reduceMotion) of.floatValue = to
+        else atOwnSpeed(settings.homeTvSpeed) { androidx.compose.animation.core.animate(of.floatValue, to, animationSpec = tween(520, easing = CubicBezierEasing(0.2f, 0.6f, 0.2f, 1f))) { v, _ -> of.floatValue = v } }
+    }
+    LaunchedEffect(atTop) { glide(away, if (atTop) 0f else 1f) }
+    LaunchedEffect(atTop && !stage) { glide(soft, if (atTop && !stage) 0f else 1f) }
+    // The big picture's words and buttons stand over what's first: the dock, or a row that starts above the screen's foot.
+    val heroH = screenH - (if (dockFirst) DOCK_FOOT + dockHeight(settings.dockApps) else 145f) * s
 
     // Back: from a row to the first row, from there to the big picture (then, as before, the screensaver if set).
     val firstRow = parts.getOrNull(1)
@@ -660,53 +687,41 @@ internal fun HomePage(
 
     val defaultSpec = LocalBringIntoViewSpec.current
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        // Further down the page the picture darkens, so the rows read over it.
-        // In the title's colour, when it has one. Followed off the page's composition and read only while drawing: the
-        // colour changes as each new picture comes in, and read here it recomposed the whole page at that moment
-        // (a TV stalled up to a quarter of a second, mid-crossfade).
-        val pageColor = remember { androidx.compose.animation.Animatable(tint.value?.let { Color(it) } ?: Color(0xFF0B0B0D)) }
-        LaunchedEffect(reduceMotion) {
-            androidx.compose.runtime.snapshotFlow { tint.value }.collectLatest { t ->
-                val c = t?.let { Color(it) } ?: Color(0xFF0B0B0D)
-                if (reduceMotion) pageColor.snapTo(c) else pageColor.animateTo(c, tween(600))
-            }
+        // An app with no title of its own to show: its banner's colours over the picture (a song's cover, its colours).
+        var stageWash by remember { mutableStateOf(false) }
+        val stageArt by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, dockAt, song?.art) {
+            val e = app.apps.ordered(includeHidden = true).firstOrNull { it.pkg == dockAt }
+            val made = e?.let { app.apps.cachedArtwork(it) ?: app.apps.artwork(it) }
+            // (A see-through icon has no ground to take a colour from: the softened picture shows instead.)
+            stageWash = song?.art != null || made?.transparent == false
+            value = song?.art?.asImageBitmap() ?: made?.bmp
         }
-        if (scrollAway) {
-            // The picture goes up with the page (HomeScreen moves it): under it, the page's own dark colour.
-            // Going down, the picture's lower part (never quite dark) gives way to the page's colour, so the rows
-            // read on a plain dark page, as on the streaming apps.
-            Box(Modifier.fillMaxSize().drawBehind {
-                val f = (offset.value / (0.3f * size.height)).coerceIn(0f, 1f)
-                if (f <= 0f) return@drawBehind
-                val edge = size.height * (1f - 0.25f * f) - offset.value
-                val fadeH = size.height * 0.3f * f
-                val c = pageColor.value
-                if (edge > 0f) drawRect(Brush.verticalGradient(0f to c.copy(alpha = 0f), 1f to c, startY = edge - fadeH, endY = edge),
-                    topLeft = Offset(0f, (edge - fadeH).coerceAtLeast(0f)), size = Size(size.width, edge - (edge - fadeH).coerceAtLeast(0f)))
-                val y = edge.coerceAtLeast(0f)
-                if (y < size.height) drawRect(c, topLeft = Offset(0f, y), size = Size(size.width, size.height - y))
-            })
-        } else Box(Modifier.fillMaxSize().graphicsLayer { alpha = (offset.value / (heroH * density * 0.6f)).coerceIn(0f, 0.72f) }.drawBehind { drawRect(pageColor.value) })
+        DockStage(stageArt, stage && stageWash && stageArt != null)
         // Nothing scrolls by itself: the page moves (above) and each row scrolls along (its own default).
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoPageScroll) {
             Column(
                 Modifier.fillMaxWidth().layout { m, c ->
                     val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
                     layout(p.width, c.maxHeight) { p.placeWithLayer(0, 0) { translationY = -offset.value } }
-                },
+                }.onSizeChanged { pageH = it.height.toFloat() },
             ) {
                 // ── the big picture
-                Box(Modifier.fillMaxWidth().height(heroH.dp).onGloballyPositioned { tops[Part.Hero] = it.positionInParent().y to it.positionInParent().y + it.size.height }) { Isolated {
+                Box(Modifier.fillMaxWidth().height(heroH.dp)) { Isolated {
                     // Its own scope: a new title's words recompose this, not the whole page under it.
-                    val shown = textItem
+                    val said = textItem
+                    // Up from the dock, its app's words are still there for a moment: the buttons are already the big picture's.
+                    val shown = if (said != null && com.glasslauncher.tv.data.TopShelf.isDock(said)) slide else said
                     LaunchedEffect(shown?.key) {
                         val t = shown ?: return@LaunchedEffect
                         delay(700)
                         withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.glasslauncher.tv.data.TitleDetails.load(app.http, t) } }
                     }
-                    // Scrolling away, the words go up with the picture as they are; staying, they fade over it.
-                    val fade = { if (scrollAway) 1f else (1f - offset.value / (heroH * density * 0.55f)).coerceIn(0f, 1f) }
-                    if (shown != null) {
+                    val fade = { 1f - away.floatValue }
+                    val foot = if (dockFirst) 18f else 23f
+                    // In the dock only the words are wanted: the buttons and the dots go (Up brings them back).
+                    val buttonsA = animateFloatAsState(if (onDock) 0f else 1f, tween(if (reduceMotion) 0 else 250), label = "heroButtons")
+                    if (said != null && (shown != null || onDock)) {
+                        @Suppress("NAME_SHADOWING") val shown = shown ?: said
                         HeroText(app, shown, s, com.glasslauncher.tv.data.Library.among(mineNow, shown), heroFocus,
                             down = parts.getOrNull(1)?.let { req(it) } ?: FocusRequester.Cancel,
                             up = if (kids) FocusRequester.Default else tabFocus,
@@ -745,10 +760,10 @@ internal fun HomePage(
                                     shape = if (shown.poster.isBlank()) MenuArt.WIDE else MenuArt.POSTER))
                             },
                             reason = if (shown.key == slide?.key) picks.reasons[shown.key]?.replace("Because you watched", Lang.tr("Because you watched")) else null,
-                            steps = steps,
-                            modifier = Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = fade() * textA.value })
-                        if (slides.size > 1 && hero == slide) Dashes(slides.size, index.mod(slides.size), s,
-                            Modifier.align(Alignment.BottomEnd).padding(end = (EDGE * s).dp, bottom = (12 * s).dp).graphicsLayer { alpha = fade() })
+                            steps = steps, of = said, buttons = { buttonsA.value }, words = { textA.value }, art = stageArt.takeIf { stage && dockAt != FOLDER_KEY && dockAt != DOCK_LIVE }, square = song != null,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = (foot * s).dp).graphicsLayer { alpha = fade() })
+                        if (slides.size > 1) Dots(slides.size, index.mod(slides.size), s,
+                            Modifier.align(Alignment.BottomEnd).padding(end = (EDGE * s).dp, bottom = (foot * s).dp).graphicsLayer { alpha = fade() * buttonsA.value })
                     } else if (kids) {
                         // Kids mode with no family title in the catalogs: a line, never the setup steps (they lead to Settings).
                         Text("Nothing to watch here yet", color = Color.White.copy(alpha = 0.85f), fontSize = (16 * s).sp, fontWeight = FontWeight.SemiBold,
@@ -760,20 +775,29 @@ internal fun HomePage(
                             Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = fade() }) { f -> if (f) inPart = Part.Hero; onHeroFocus(f) }
                     }
                 } }
+                val pad = if (appleMotion()) 12f else 6f        // over and under a row's cards (CardRow)
+                /** A row's place on the page: the space over it, where it is, and gone once it's above the one you're in. */
+                @Composable fun Modifier.place(part: Part): Modifier {
+                    val i = parts.indexOf(part)
+                    val gap = if (i <= 1) 0f else if (parts[i - 1] == Part.Apps) DOCK_GAP else ROW_GAP - pad
+                    return fillMaxWidth().padding(top = (gap * s).dp)
+                        .onGloballyPositioned { tops[part] = it.positionInParent().y }
+                        .graphicsLayer {
+                            alpha = if (inPart == part) 1f else rowSeen((tops[part] ?: 0f) - offset.value, unit)
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                        }
+                        .onFocusChanged { if (it.hasFocus) inPart = part }
+                }
                 @Composable fun section(part: Part, title: String, note: String = "", content: @Composable () -> Unit) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(top = (ROW_GAP * s).dp)
-                            .onGloballyPositioned { tops[part] = it.positionInParent().y to it.positionInParent().y + it.size.height }
-                            .onFocusChanged { if (it.hasFocus) inPart = part },
-                    ) {
-                        Row(Modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.place(part)) {
+                        Row(Modifier.padding(start = (EDGE * s).dp).heightIn(min = ((NAME_H - pad) * s).dp), verticalAlignment = Alignment.Top) {
                             val own = com.glasslauncher.tv.data.HomeRows.name(settings.homeNames, part.name)
-                            if (own.isNotEmpty()) RawText(own, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold)
-                            else Text(title, color = Color.White, fontSize = (12.5f * s).sp, fontWeight = FontWeight.Bold)
+                            if (own.isNotEmpty()) RawText(own, color = Color.White, fontSize = (17 * s).sp, lineHeight = (21 * s).sp, fontWeight = FontWeight.Bold)
+                            else Text(title, color = Color.White, fontSize = (17 * s).sp, lineHeight = (21 * s).sp, fontWeight = FontWeight.Bold)
                             // (Motion › Apple TV: the heading alone, as on Apple TV.)
                             if (note.isNotBlank() && !appleMotion()) {
                                 Spacer(Modifier.width((8 * s).dp))
-                                Text(note, color = Color.White.copy(alpha = 0.5f), fontSize = (7.5f * s).sp, modifier = Modifier.padding(bottom = (1.5f * s).dp))
+                                Text(note, color = Color.White.copy(alpha = 0.6f), fontSize = (9 * s).sp, modifier = Modifier.padding(top = (7 * s).dp))
                             }
                         }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec, LocalInPrimeRow provides primeMotion) { content() }
@@ -849,17 +873,31 @@ internal fun HomePage(
                     }
                     if ((cardLook.wide || settings.homePosters == "wide") && settings.homeExpand) WideDetails(rowItem?.let { app.shelf.filled(it) }, inPart == part, s)
                 }
+                // ── For You: large cards that say why
+                @Composable fun largeRow(part: Part, title: String, list: List<HeroItem>) = section(part, title) {
+                    rowLists[part] = title to list
+                    CardRow(s, req(part), above(part), below(part), list.map { it.key }) { i, mod ->
+                        val item = list[i]
+                        LargeCard(app.shelf.filled(item), forYouWhy[item.key]?.let { (seen, name) -> Lang.tr(if (seen) "Because you watched" else "More like") + " " + name }.orEmpty(), s, mod,
+                            onFocused = { selected = item }, onOpen = { openCard(item) },
+                            onHold = { if (!kids) onDialog(titleMenu(app, ctx, item, scope, onDialog, toTitle, home = true)) })
+                    }
+                }
                 val appsRow: @Composable () -> Unit = {
-                if (anyApps) section(Part.Apps, "Apps") {
-                    AppsGrid(app, s, settings.appsPerRow, appsFocus, above(Part.Apps), below(Part.Apps), folderFocus, tileFocus, movingPkg, onMoveKey, onAppMenu, onFolder, onFolderMenu,
-                        onRow = { r, top, bottom -> keepRow(appRows, r, top + offset.value, bottom + offset.value) }, onFocusRow = { appRow = it },
-                        inputs = if (inputsApart) InputsShown.Without else InputsShown.With, onAppFocus = { shelfApp = it; shelfFolder = it == null })
+                if (Part.Apps in parts) Box(Modifier.place(Part.Apps)) {
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                        val liveNow = liveCards.firstOrNull { it.type == LiveCards.TYPE_MATCH || it.type == LiveCards.TYPE_CHANNEL }
+                        HomeDock(app, s, appsFocus, above(Part.Apps), below(Part.Apps), folderFocus, tileFocus, movingPkg, onMoveKey, onAppMenu, onFolder, onFolderMenu,
+                            inputs = if (inputsApart) InputsShown.Without else InputsShown.With, over = dockFirst, live = liveTile,
+                            onLive = { if (liveNow != null) LiveCards.open(ctx, liveNow) else onLivePage() },
+                            onLiveMenu = { if (liveNow != null) watchMenu(app, ctx, scope, liveNow, onDialog, toTitle) else onLivePage() }, onAt = { dockAt = it })
+                    }
                 }
                 }
                 val inputsRow: @Composable () -> Unit = {
                 if (anyInputs) section(Part.Inputs, "Inputs") {
-                    AppsGrid(app, s, settings.appsPerRow, req(Part.Inputs), above(Part.Inputs), below(Part.Inputs), remember { FocusRequester() }, tileFocus, movingPkg,
-                        onMoveKey, onAppMenu, onFolder, onFolderMenu, onRow = { _, _, _ -> }, onFocusRow = {}, inputs = InputsShown.Only)
+                    HomeDock(app, s, req(Part.Inputs), above(Part.Inputs), below(Part.Inputs), remember { FocusRequester() }, tileFocus, movingPkg,
+                        onMoveKey, onAppMenu, onFolder, onFolderMenu, inputs = InputsShown.Only, over = false)
                 }
                 }
                 val widgetsRow: @Composable () -> Unit = {
@@ -867,11 +905,9 @@ internal fun HomePage(
                     CardRow(s, req(Part.Widgets), above(Part.Widgets), below(Part.Widgets), widgetKeys) { i, mod ->
                         val k = widgetKeys[i]
                         val w = weatherNow
-                        // A quarter larger than the other rows' cards: read from the sofa, beside the apps' big tiles.
-                        val s = s * 1.25f
                         when {
                             k == "today" -> TodayWidget(todayCounts, w?.temp(settings.weatherF).orEmpty(), s, mod) { onToday() }
-                            k == "weather" && w != null -> WeatherWidget(w.city, w.temp(settings.weatherF), weatherDays, settings.weatherF, s, mod) { app.weather.reload() }
+                            k == "weather" && w != null -> WeatherWidget(w, weatherDays, settings.weatherF, s, mod) { app.weather.reload() }
                             k == "prayer" && prayers != null -> PrayerWidget(weatherFound.substringBefore(",").ifBlank { settings.weatherCity }, prayers.first, prayers.second,
                                 widgetNow, settings.clock24h, s, mod, onClick = {}, onHold = {
                                     onDialog(MenuDialog(Lang.tr("Prayer times"), listOf("Remove from Home" to { settings.widgetPrayer = false }), common = true, row = RowHere.name, card = true))
@@ -924,109 +960,23 @@ internal fun HomePage(
                             Part.Added -> recs(p, Lang.tr("Because you added") + " " + lastAdded?.name.orEmpty(), addedList)
                             Part.Season -> seasonRow?.let { (t, l) -> recs(p, Lang.tr(t), l) }
                             Part.Quick -> recs(p, "Quick watches", quickList)
-                            Part.ForYou -> recs(p, "For You", forYouList, "Picked on this TV from what you watch")
+                            Part.ForYou -> if (settings.forYouCards == "posters") recs(p, "For You", forYouList, "Picked on this TV from what you watch") else largeRow(p, "For You", forYouList)
                             Part.Apps -> appsRow()
                             Part.Inputs -> inputsRow()
                             Part.Widgets -> widgetsRow()
                         }
                     }
                 }
-                Spacer(Modifier.height((40 * s).dp))
-            }
-        }
-        // A music app playing (or paused) on the TV: what's playing, as Apple TV's Music shows it.
-        val track by com.glasslauncher.tv.data.NowPlaying.track.collectAsState()
-        TopShelfBand(s, screenH, shelfApp, shelfPicks, shelfOn, track?.takeIf { t -> t.pkg == shelfApp?.pkg && t.title.isNotBlank() }) { pageColor.value }
-    }
-}
-
-/** Top Shelf's band: how much of the screen it takes. */
-private const val SHELF_H = 0.44f
-
-/**
- * The band is drawn once into its own texture and reused while it doesn't change (a new pick every 7 s): it's a picture
- * and two gradients the width of the screen, and drawn again on every frame the page moved under it, it cost the TV
- * about as much as all the apps below.
- */
-private fun shelfLayer() =
-    if (DebugHide.intValue and 67108864 != 0) androidx.compose.ui.graphics.CompositingStrategy.Auto else androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-
-/**
- * Keeps an apps row's place on the page ([top], [bottom], px) unless it really moved. It's measured on screen with the
- * page's offset added back, again on every frame while the page moves, and that sum carries float noise (3385.9998,
- * then 3386.0002): stored as is, each new value was a new place to go to, which restarted the page's move from a
- * standstill every frame, so with Top Shelf the page crept and the selected row sat under the band. Pure but for [rows].
- */
-internal fun keepRow(rows: MutableMap<Int, Pair<Float, Float>>, r: Int, top: Float, bottom: Float) {
-    val old = rows[r]
-    if (old == null || kotlin.math.abs(old.first - top) > 0.5f || kotlin.math.abs(old.second - bottom) > 0.5f) rows[r] = top to bottom
-}
-
-/**
- * Top Shelf, as on Apple TV: the selected app's titles in a band across the top while you're in your apps (one after
- * another, every few seconds): the picture, the logo or the name, what it is in that app; OK still opens the app.
- * Nothing known for the app: its name, and that OK opens it. [ground]: the page's colour, read while drawing.
- */
-@Composable
-private fun TopShelfBand(s: Float, screenH: Float, entry: AppEntry?, picks: List<HeroItem>, shown: Boolean, music: com.glasslauncher.tv.data.NowPlaying.Track?, ground: () -> Color) {
-    val a by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "topShelf")
-    if (a <= 0.01f) return
-    val label = entry?.label ?: Lang.tr("All apps")     // the Apps folder: its name, nothing more
-    var at by remember(picks) { mutableIntStateOf(0) }
-    LaunchedEffect(picks) { while (picks.size > 1) { delay(7_000); at = (at + 1) % picks.size } }
-    val pick = picks.getOrNull(at)
-    val ctx = LocalContext.current
-    if (music != null) { MusicShelf(s, screenH, label, music, a, ground); return }
-    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a; compositingStrategy = shelfLayer() }.drawBehind { drawRect(ground()) }) {
-        androidx.compose.animation.Crossfade(pick, animationSpec = tween(500), label = "shelfPick") { p ->
-            Box(Modifier.fillMaxSize()) {
-                val pic = p?.background?.ifBlank { p.poster }.orEmpty()
-                if (pic.isNotBlank()) AsyncImage(remember(pic) { req(ctx, pic, 1280, 720) }, null, contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.7f), 0.55f to Color.Black.copy(alpha = 0.15f), 1f to Color.Transparent)))
-                Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to ground())) })
-                Column(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (22 * s).dp).width((420 * s).dp)) {
-                    if (p != null && p.logo.isNotBlank()) AsyncImage(remember(p.logo) { req(ctx, p.logo, 400, 140) }, p.name, contentScale = ContentScale.Fit,
-                        alignment = Alignment.BottomStart, modifier = Modifier.size(width = (190 * s).dp, height = (60 * s).dp))
-                    else RawText(p?.name ?: label, color = Color.White, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height((7 * s).dp))
-                    val line = when {
-                        p == null -> Lang.tr("OK opens it")
-                        p.progress >= 0f && p.sub.isNotBlank() -> Lang.tr("Continue") + " · " + p.sub
-                        p.progress >= 0f -> Lang.tr("Continue watching")
-                        p.platform.isNotBlank() -> Lang.tr("On") + " " + p.platform
-                        else -> ""
-                    }
-                    RawText(listOf(line, label.takeIf { p != null }.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
-                        color = Color.White.copy(alpha = 0.85f), fontSize = (10.5f * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
     }
 }
 
-/** Top Shelf for a music app: its album art large over the band, the art itself, the song, who and what's on. */
-@Composable
-private fun MusicShelf(s: Float, screenH: Float, label: String, t: com.glasslauncher.tv.data.NowPlaying.Track, a: Float, ground: () -> Color) {
-    val art = remember(t.art) { t.art?.asImageBitmap() }
-    Box(Modifier.fillMaxWidth().height((screenH * SHELF_H).dp).graphicsLayer { alpha = a; compositingStrategy = shelfLayer() }.drawBehind { drawRect(ground()) }) {
-        if (art != null) androidx.compose.foundation.Image(art, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f })
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ground())) })
-        Row(Modifier.align(Alignment.BottomStart).padding(start = (EDGE * s).dp, bottom = (22 * s).dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.size((110 * s).dp).drawBehind { drawCardShadow() }.clip(RoundedCornerShape((Ds.R_ROW * s).dp)).background(Color(0xFF2A2A2E))) {
-                if (art != null) androidx.compose.foundation.Image(art, t.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-            Spacer(Modifier.width((16 * s).dp))
-            Column(Modifier.width((420 * s).dp)) {
-                RawText(if (t.playing) Lang.tr("Now playing") else Lang.tr("Paused"), color = Color.White.copy(alpha = 0.7f), fontSize = (9.5f * s).sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height((4 * s).dp))
-                RawText(t.title, color = Color.White, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                RawText(listOf(t.artist, label).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color.White.copy(alpha = 0.85f), fontSize = (10.5f * s).sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
+/** Where the page stands (px it has moved up) for a row whose top is at [top]: its name always at the same height, but never past the page's end. Pure. */
+internal fun rowStop(top: Float, page: Float, screen: Float, unit: Float): Float = minOf(top - ROW_STOP * unit, page + PAGE_END * unit - screen).coerceAtLeast(0f)
+
+/** How much of a row shows with its name at [y] (px from the screen's top): gone once it's under the bar at the top. Pure. */
+internal fun rowSeen(y: Float, unit: Float): Float = ((y / unit - ROW_GONE) / (ROW_SEEN - ROW_GONE)).coerceIn(0f, 1f)
 
 // ───────────────────────────── Prime Video's motion ─────────────────────────────
 // Settings › Home › Motion › Prime Video. Measured from screen recordings of Prime Video on a TV (frame by frame): a
@@ -1178,6 +1128,12 @@ private fun HeroText(
     reason: String?,
     /** The words change in steps (the page fades them): no fade of their own here. */
     steps: Boolean = false,
+    /** What the words are of, when that's not the buttons' [item]: an app selected in the dock. */
+    of: HeroItem = item,
+    /** How much the buttons show, and the words. */
+    buttons: () -> Float = { 1f }, words: () -> Float = { 1f },
+    /** In the dock, an app with no title to show: its banner, or ([square]) the cover of the song it plays. */
+    art: androidx.compose.ui.graphics.ImageBitmap? = null, square: Boolean = false,
     modifier: Modifier,
 ) {
     val settings = app.settings
@@ -1192,51 +1148,43 @@ private fun HeroText(
     val backing = if (LocalHighContrast.current) Modifier.clip(RoundedCornerShape((Ds.R_PANEL * s).dp)).background(Color.Black.copy(alpha = 0.78f)).padding((8 * s).dp) else Modifier
     // High contrast: the solid backing clips what's in it, so it's as wide as the buttons' row (380 cut the last button,
     // "+ My Lis…"), and wider with a larger text size.
-    Column(modifier.padding(start = (EDGE * s).dp, bottom = (6 * s).dp).width((if (LocalHighContrast.current) 420 * textGrow() else 410f).let { (it * s).dp }).then(backing)) {
+    Column(modifier.padding(start = (EDGE * s).dp).width((if (LocalHighContrast.current) 420 * textGrow() else 450f).let { (it * s).dp }).then(backing)) {
         // In steps or Quick the page fades the words itself: only the current title's are drawn (an AnimatedContent with
         // no transition kept the old ones a frame longer, and a busy start-up left both on screen). All at once: they fade.
-        val words: @Composable (HeroItem) -> Unit = { it ->
-            Column {
-                // A small kind line over the logo ("SERIES", "FILM"), why it's here beside it, then the logo.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (it.type.equals("movie", true)) "FILM" else "SERIES", color = RED, fontSize = (7.5f * s).sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = (1.5f * s).sp)
-                    if (reason != null) Text("  ·  $reason", color = Color.White.copy(alpha = 0.8f), fontSize = (7.5f * s).sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.height((4 * s).dp))
-                Box(Modifier.flightEnd(home = true, key = it.key, scale = settings.titleScale * 0.9f)) { Title(it, settings.titleMode, settings.titleScale * 0.9f, s) }
-                Spacer(Modifier.height((10 * s).dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (it.rating.isNotBlank()) { ImdbBadge(it.rating, s); Spacer(Modifier.width((7 * s).dp)) }
-                    val facts = listOfNotNull(it.year.takeIf { y -> y.isNotBlank() }, it.runtime.takeIf { r -> r.isNotBlank() })
-                    if (facts.isNotEmpty()) Text(facts.joinToString("  ·  "), color = Color.White.copy(alpha = 0.85f), fontSize = (9 * s).sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.width((7 * s).dp))
-                    Text(if (it.type.equals("movie", true)) "Movie" else "Series", color = Color.White.copy(alpha = 0.85f), fontSize = (7.5f * s).sp,
-                        modifier = Modifier.border(0.8.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape((2.5f * s).dp)).padding(horizontal = (4 * s).dp, vertical = (0.5f * s).dp))
-                    if (it.genres.isNotEmpty()) {
-                        Spacer(Modifier.width((7 * s).dp))
-                        Text(it.genres.take(2).joinToString(" · "), color = Color.White.copy(alpha = 0.85f), fontSize = (9 * s).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (it.progress >= 0f && it.sub.isNotBlank()) {
+        val said: @Composable (HeroItem) -> Unit = { it ->
+            if (com.glasslauncher.tv.data.TopShelf.isDock(it)) DockWords(it, art, square, settings, s)
+            else Column {
+                // Why it's here, over the logo, when there's a reason.
+                if (reason != null) {
+                    Text(reason, color = Color.White.copy(alpha = 0.85f), fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height((6 * s).dp))
-                    Text("Continue  ·  ${it.sub}", color = Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.Medium)
+                }
+                Box(Modifier.flightEnd(home = true, key = it.key, scale = settings.titleScale * HERO_LOGO)) { Title(it, settings.titleMode, settings.titleScale * HERO_LOGO, s) }
+                Spacer(Modifier.height((13 * s).dp))
+                // One line: Drama · 2026 · 1h 52m, and its rating.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val facts = listOfNotNull(it.sub.takeIf { t -> it.progress >= 0f && t.isNotBlank() }?.let { t -> Lang.tr("Continue") + " " + t },
+                        it.genres.firstOrNull()?.takeIf { t -> t.isNotBlank() }?.let { t -> Lang.tr(t) } ?: Lang.tr(if (it.type.equals("movie", true)) "Movie" else "Series"),
+                        it.year.takeIf { t -> t.isNotBlank() }, it.runtime.takeIf { t -> t.isNotBlank() })
+                    RawText(facts.joinToString(" · "), color = Color.White, fontSize = (14 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (it.rating.isNotBlank() && it.rating != "0" && it.rating != "0.0") { Spacer(Modifier.width((10 * s).dp)); StarScore(it.rating, 14f, s) }
                 }
                 if (it.overview.isNotBlank()) {
-                    Spacer(Modifier.height((8 * s).dp))
-                    Text(it.overview, color = Color.White.copy(alpha = 0.82f), fontSize = (10 * s).sp, lineHeight = (14.5f * s).sp,
-                        maxLines = settings.synopsisLines.coerceIn(1, 5), overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height((6 * s).dp))
+                    RawText(it.overview, color = Color.White.copy(alpha = 0.95f), fontSize = (14 * s).sp, lineHeight = (20 * s).sp, fontWeight = FontWeight.Medium,
+                        maxLines = settings.synopsisLines.coerceIn(1, 5), overflow = TextOverflow.Ellipsis, modifier = Modifier.width((390 * s).dp))
                 }
             }
         }
-        if (steps) androidx.compose.runtime.key(item.key) { words(item) }
+        Box(Modifier.graphicsLayer { alpha = words() }) {
+        if (steps) androidx.compose.runtime.key(of.key) { said(of) }
         else AnimatedContent(
-            targetState = item, contentKey = { it.key },
+            targetState = of, contentKey = { it.key },
             transitionSpec = { fadeIn(tween(settings.transitionMs)) togetherWith fadeOut(tween((settings.transitionMs * 0.4f).toInt())) },
             label = "heroText",
-        ) { words(it) }
-        Spacer(Modifier.height((12 * s).dp))
+        ) { said(it) }
+        }
+        Spacer(Modifier.height((20 * s).dp))
         // Where else it's on: its page in Netflix, Prime Video, Disney+ or Apple TV, when this TV has the app.
         val ctx = LocalContext.current
         val link by produceState<StreamLinks.Link?>(null, item.id, item.platform) {
@@ -1249,80 +1197,123 @@ private fun HeroText(
         LaunchedEffect(onSvcBtn) { onSvc = onSvcBtn }
         // Play, then the title in its streaming app, and + to save it to your Library (✓ once it's there). ◀ on Play
         // and ▶ on + change the title.
-        Row(Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start).graphicsLayer { alpha = buttons() }, verticalAlignment = Alignment.CenterVertically) {
             val svc = link
-            HeroButton("Play", true, s, onPlayBtn,
+            HeroPlay(s, onPlayBtn,
                 Modifier.focusRequester(heroFocus).focusProperties { this.down = down; this.up = up; right = moreFocus }
                     .onFocusChanged { onPlayBtn = it.isFocused }
                     .tvPress(onLong = onArt, onKey = { ev -> if (ev.key == Key.DirectionLeft && ev.type == KeyEventType.KeyDown) { onPrev(); true } else back(ev) }, onClick = onPlay))
-            Spacer(Modifier.width((8 * s).dp))
-            HeroButton("More info", false, s, onMoreBtn,
+            Spacer(Modifier.width((10 * s).dp))
+            HeroRound("More info", INFO_PATH, s, onMoreBtn,
                 Modifier.focusRequester(moreFocus).focusProperties { this.down = down; this.up = up; left = heroFocus; right = if (svc != null) svcFocus else saveFocus }
                     .onFocusChanged { onMoreBtn = it.isFocused }
-                    .tvPress(onKey = back, onClick = onMore), info = true)
+                    .tvPress(onKey = back, onClick = onMore))
             if (svc != null) {
-                Spacer(Modifier.width((8 * s).dp))
-                HeroButton(svc.service, false, s, onSvcBtn,
+                Spacer(Modifier.width((10 * s).dp))
+                HeroRound(svc.service, "", s, onSvcBtn,
                     Modifier.focusRequester(svcFocus).focusProperties { this.down = down; this.up = up; left = moreFocus; right = saveFocus }
                         .onFocusChanged { onSvcBtn = it.isFocused }
                         .tvPress(onKey = back, onClick = {
                             openService(ctx, item, svc)
-                        }), info = true, iconPkg = svc.pkg)
+                        }), pkg = svc.pkg)
             }
-            Spacer(Modifier.width((8 * s).dp))
-            HeroButton(if (saved) "In My List" else "My List", false, s, onSaveBtn,
+            Spacer(Modifier.width((10 * s).dp))
+            HeroRound(if (saved) "In My List" else "My List", if (saved) CHECK_PATH else PLUS_PATH, s, onSaveBtn,
                 Modifier.focusRequester(saveFocus).focusProperties { this.down = down; this.up = up; left = if (svc != null) svcFocus else moreFocus }
                     .onFocusChanged { onSaveBtn = it.isFocused }
-                    .tvPress(onKey = { ev -> if (ev.key == Key.DirectionRight && ev.type == KeyEventType.KeyDown) { onNext(); true } else back(ev) }, onClick = onSave),
-                saved = saved)
+                    .tvPress(onKey = { ev -> if (ev.key == Key.DirectionRight && ev.type == KeyEventType.KeyDown) { onNext(); true } else back(ev) }, onClick = onSave))
         }
     }
 }
 
-/** Play (white, with its triangle) or + My Library (grey, ✓ when saved); the selected one grows and lights up. */
+private const val INFO_PATH = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5.5M12 7.5v.3"
+private const val PLUS_PATH = "M12 5v14M5 12h14"
+private const val CHECK_PATH = "M5 12.5l4.5 4.5L19 7.5"
+
+/** Play: a white pill with its triangle; selected, it grows. */
 @Composable
-private fun HeroButton(label: String, play: Boolean, s: Float, focused: Boolean, modifier: Modifier, saved: Boolean = false, info: Boolean = false, iconPkg: String? = null) {
-    val sc = liftOf(focused, 1.06f)
-    val bg = when {
-        focused -> Color.White
-        play -> Color.White.copy(alpha = 0.88f)
-        else -> Ds.Glass
-    }
-    val fg = if (focused || play) Ds.Ink else Color.White
+private fun HeroPlay(s: Float, focused: Boolean, modifier: Modifier) {
+    val sc = liftOf(focused, 1.07f)
     Row(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.clip(Ds.Pill).background(bg)
-            .padding(horizontal = (16 * s).dp, vertical = (7f * s).dp),
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc; if (focused) { shadowElevation = 14f * s; shape = Ds.Pill } }.clip(Ds.Pill)
+            // (Not selected, a little less than white: which one is can be told without its size, as with Reduce motion.)
+            .background(if (focused) Color.White else Color.White.copy(alpha = 0.78f)).height((40 * s).dp).padding(start = (19 * s).dp, end = (22 * s).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (play) PlayGlyph(Modifier.size((8.5f * s).dp), fg)
-        else if (info) Spacer(Modifier.width(0.dp))
-        else Canvas(Modifier.size((9 * s).dp)) {
-            val w = size.width; val h = size.height
-            val st = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.14f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-            val p = androidx.compose.ui.graphics.Path()
-            if (saved) { p.moveTo(w * 0.14f, h * 0.52f); p.lineTo(w * 0.40f, h * 0.78f); p.lineTo(w * 0.88f, h * 0.24f) }
-            else { p.moveTo(w * 0.5f, h * 0.1f); p.lineTo(w * 0.5f, h * 0.9f); p.moveTo(w * 0.1f, h * 0.5f); p.lineTo(w * 0.9f, h * 0.5f) }
-            drawPath(p, fg, style = st)
-        }
-        if (iconPkg != null) { ServiceIcon(iconPkg, s); Spacer(Modifier.width((6 * s).dp)) }
-        if (!info) Spacer(Modifier.width((6 * s).dp))
-        Text(label, color = fg, fontSize = (11 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        PlayGlyph(Modifier.size((11 * s).dp), Ds.Ink)
+        Spacer(Modifier.width((8 * s).dp))
+        Text("Play", color = Ds.Ink, fontSize = (15 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
-/** Which title of the big picture is on: a dash each, the current one long and bright. */
+/** A round button beside Play: its icon ([path], or the app's own for [pkg]); selected, white and larger. [label]: read out. */
 @Composable
-private fun Dashes(total: Int, current: Int, s: Float, modifier: Modifier) {
+private fun HeroRound(label: String, path: String, s: Float, focused: Boolean, modifier: Modifier, pkg: String? = null) {
+    val sc = liftOf(focused, 1.07f)
+    val said = Lang.tr(label)
+    Box(
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc; if (focused) { shadowElevation = 14f * s; shape = CircleShape } }.size((40 * s).dp).clip(CircleShape)
+            .background(if (focused) Color.White else Color(0xDB4A565D)).semantics { contentDescription = said },
+        contentAlignment = Alignment.Center,
+    ) { if (pkg != null) ServiceIcon(pkg, s * 1.5f) else LineIcon(path, Modifier.size((18 * s).dp), if (focused) Ds.Ink else Color.White) }
+}
+
+/** In the dock, over the picture: the title you were watching in that app and one line on it; or the app's own banner (a song's cover and name). */
+@Composable
+private fun DockWords(item: HeroItem, art: androidx.compose.ui.graphics.ImageBitmap?, square: Boolean, settings: com.glasslauncher.tv.data.Settings, s: Float) = Column {
+    val plain = item.background.isBlank()
+    if (plain && art != null) {
+        Box(Modifier.size(((if (square) 120 else 200) * s).dp, ((if (square) 120 else 113) * s).dp).clip(RoundedCornerShape((15 * s).dp)).background(Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(art, null, contentScale = if (square || art.width > art.height * 1.3f) ContentScale.Crop else ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.height((14 * s).dp))
+    }
+    if (!plain && item.logo.isNotBlank() && settings.titleMode != "text") Title(item, "logo", settings.titleScale * HERO_LOGO, s)
+    else if (!(plain && art != null && !square)) RawText(item.name, color = Color.White, fontSize = ((if (square) 26 else if (plain) 46 else 34) * s).sp, lineHeight = ((if (square) 30 else if (plain) 50 else 38) * s).sp,
+        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Spacer(Modifier.height((13 * s).dp))
+    RawText(if (plain && art != null && !square) item.name + "  ·  " + item.sub else item.sub, color = Color.White, fontSize = (15 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Which title of the big picture is on: a dot each, the current one long and white; in line with the buttons. */
+@Composable
+private fun Dots(total: Int, current: Int, s: Float, modifier: Modifier) {
     val max = 10
     val start = (current / max) * max
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy((3 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height((40 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in start until minOf(total, start + max)) {
             val on = i == current
-            val w by animateDpAsState(if (on) (16 * s).dp else (8 * s).dp, spring(0.8f, 500f), label = "dash")
-            Box(Modifier.width(w).height((2 * s).dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = if (on) 0.95f else 0.3f)))
+            val w by animateDpAsState(if (on) (22 * s).dp else (5 * s).dp, spring(0.8f, 500f), label = "dot")
+            Box(Modifier.width(w).height((5 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = if (on) 0.96f else 0.5f)))
         }
     }
 }
+
+/** ★ 8.6. */
+@Composable
+internal fun StarScore(rating: String, size: Float, s: Float) = Row(verticalAlignment = Alignment.CenterVertically) {
+    RawText("★", color = Color(0xFFF6B526), fontSize = (size * s).sp)
+    Spacer(Modifier.width((4 * s).dp))
+    RawText(rating, color = Color.White, fontSize = (size * s).sp, fontWeight = FontWeight.SemiBold)
+}
+
+/** For You's card: the title's wide picture with its lettering ([PosterShape.LARGE]), and [why] it's here. */
+@Composable
+private fun LargeCard(item: HeroItem, why: String, s: Float, modifier: Modifier, onFocused: () -> Unit, onOpen: () -> Unit, onHold: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val art = rememberPoster(item, PosterShape.LARGE, PosterArt.cornerOf(LARGE_W, LARGE_R))
+    Box(
+        modifier.width((LARGE_W * s).dp).height((LARGE_W * 9 / 16 * s).dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+            .tvPress(onLong = onHold, onKey = backKey(), onClick = onOpen).cardFocus(s, focused, LARGE_R, 1.035f).background(CARD).loadingSweep(art == null).watchedBar(item.key, s),
+    ) {
+        if (art != null) androidx.compose.foundation.Image(art, item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else RawText(item.name, color = Color.White, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.align(Alignment.BottomStart).padding(start = (18 * s).dp, end = (18 * s).dp, bottom = (38 * s).dp))
+        if (why.isNotEmpty()) RawText(why, color = Color.White, fontSize = (13 * s).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = (18 * s).dp, bottom = (15 * s).dp).width((225 * s).dp))
+    }
+}
+private const val LARGE_W = 320f
+private const val LARGE_R = 15f
 
 /** IMDb's yellow tag, then the rating. */
 @Composable
@@ -1872,150 +1863,6 @@ private fun SeeAllCard(s: Float, modifier: Modifier, high: Float, onOpen: () -> 
             Text("See all", color = Color.White, fontSize = (9 * s).sp, fontWeight = FontWeight.SemiBold)
             Text("in My List", color = Color.White.copy(alpha = 0.6f), fontSize = (6.5f * s).sp)
         }
-    }
-}
-
-// ───────────────────────────── apps ─────────────────────────────
-
-/**
- * Your apps in a grid, [perRow] to a row (Settings → Apps & icons), the Apps folder ("All apps", if shown) where you
- * put it: OK opens, hold OK for its options. [onRow] gives each row's top and bottom on the screen; [onFocusRow] the
- * row with the focus.
- */
-@Composable
-private fun AppsGrid(
-    app: GlassApp, s: Float, perRow: Int, appsFocus: FocusRequester, up: FocusRequester, below: FocusRequester, folderFocus: FocusRequester, tileFocus: HashMap<String, FocusRequester>,
-    movingPkg: String?, onMoveKey: (KeyEvent) -> Boolean, onMenu: (AppEntry) -> Unit, onFolder: () -> Unit, onFolderMenu: () -> Unit,
-    onRow: (Int, Float, Float) -> Unit, onFocusRow: (Int) -> Unit, inputs: InputsShown = InputsShown.With,
-    /** An app selected (null: the Apps folder), for Top Shelf. */
-    onAppFocus: (AppEntry?) -> Unit = {},
-) {
-    val ctx = LocalContext.current
-    val settings = app.settings
-    val allApps by app.apps.apps.collectAsState()
-    // Kids mode: only the apps chosen for it (hidden ones too, when chosen), and no Apps folder.
-    val kids = settings.kidsMode
-    val apps = remember(allApps, settings.dockOrder, settings.hiddenApps, settings.showMobileApps, kids, settings.kidsApps, inputs) {
-        val all = if (kids) settings.kidsApps.toSet().let { ok -> app.apps.ordered(includeHidden = true).filter { it.pkg in ok } } else app.apps.ordered()
-        when (inputs) {
-            InputsShown.With -> all
-            InputsShown.Without -> all.filterNot { com.glasslauncher.tv.data.Inputs.isInput(it.pkg) }
-            InputsShown.Only -> all.filter { com.glasslauncher.tv.data.Inputs.isInput(it.pkg) }
-        }
-    }
-    val tiles: List<AppEntry?> = remember(apps, settings.folderPos, settings.showFolder, kids, inputs) {
-        val p = settings.folderPos.let { if (it < 0 || it > apps.size) apps.size else it }
-        apps.toMutableList<AppEntry?>().apply { if (settings.showFolder && !kids && inputs != InputsShown.Only) add(p, null) }
-    }
-    // Moving an app: it keeps the focus at every step (laid out again in its new place).
-    LaunchedEffect(tiles, movingPkg) {
-        val p = movingPkg ?: return@LaunchedEffect
-        delay(30)
-        runCatching { (if (p == FOLDER_KEY) folderFocus else tileFocus[p])?.requestFocus() }
-    }
-    var last by remember { mutableStateOf<String?>(null) }
-    val keys = tiles.map { it?.pkg ?: FOLDER_KEY }
-    val entryKey = keys.firstOrNull { it == last } ?: keys.firstOrNull()
-    val n = perRow.coerceIn(APPS_MIN, APPS_MAX)
-    val rows = tiles.chunked(n)
-    val gap = (10 * s).dp
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = (EDGE * s).dp, vertical = (6 * s).dp)) {
-        val tileW = (maxWidth - gap * (n - 1)) / n
-        Column(Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
-            rows.forEachIndexed { r, row ->
-                Row(
-                    Modifier.onGloballyPositioned { c -> val y = c.positionInRoot().y; onRow(r, y, y + c.size.height) },
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    row.forEach { e ->
-                        val k = e?.pkg ?: FOLDER_KEY
-                        key(k) {
-                            val base = Modifier.then(if (k == entryKey) Modifier.focusRequester(appsFocus) else Modifier)
-                                .focusProperties { if (r == 0) this.up = up; if (r == rows.lastIndex) down = below }
-                                .onFocusChanged { if (it.isFocused) { last = k; onFocusRow(r); onAppFocus(e) } }
-                            if (e == null) AppTile(app, null, s, tileW, movingPkg == FOLDER_KEY, base.focusRequester(folderFocus), onMoveKey, onFolder, onFolderMenu)
-                            else AppTile(app, e, s, tileW, movingPkg == e.pkg, base.focusRequester(tileFocus.getOrPut(e.pkg) { FocusRequester() }), onMoveKey,
-                                { com.glasslauncher.tv.ui.AppLock.open(app, ctx, e) }, { onMenu(e) })
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The TV's inputs in the apps' grid: among the apps, left out (they have their own row), or alone (that row). */
-private enum class InputsShown { With, Without, Only }
-
-/** How many apps a row of the grid can hold (Settings → Apps & icons → Apps per row). */
-internal const val APPS_MIN = 3
-internal const val APPS_MAX = 8
-
-/** The Apps folder's place in the row (move mode). */
-internal const val FOLDER_KEY = "__apps_folder__"
-
-/** One app (or, for null, the Apps folder): its icon on a dark rounded plate, its name under it when selected. */
-@Composable
-private fun AppTile(
-    app: GlassApp, entry: AppEntry?, s: Float, width: androidx.compose.ui.unit.Dp, moving: Boolean, modifier: Modifier,
-    onMoveKey: (KeyEvent) -> Boolean, onClick: () -> Unit, onLong: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val back = backKey()
-    // The theme's own tile (Settings › Look: Still Glass glass, Frosted frosted, Black AMOLED black…), as the original
-    // Glassio's dock draws its icons; the corners as the selection's (cardFocus clips to the same).
-    val radius = Ds.R_CARD * s
-    // Only while it's on screen: Home is one long page, and every glass tile below the rows redrew its piece of the
-    // picture with each frame the page moved (half of Home's frames late on the TV with Still Glass).
-    var onScreen by remember { mutableStateOf(false) }
-    Column(Modifier.scrollInside(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier.width(width).height(width / 1.6f)
-                .onGloballyPositioned { c -> val b = c.boundsInWindow(); val seen = b.width > 0f && b.height > 0f; if (seen != onScreen) onScreen = seen }
-                .onFocusChanged { focused = it.isFocused }
-                .tvPress(onLong = onLong, onKey = { ev -> onMoveKey(ev) || back(ev) }, onClick = onClick)
-                .cardFocus(s, focused, 7f, if (moving) 1.08f else 1.05f)
-                // White tiles (Black on white): the selected one gets a dark ring. Lifted a little and a shade greyer, it
-                // was hard to pick out among the others.
-                .then(if (focused && app.settings.tileStyle == "bow") Modifier.border((2.2f * s).dp, Ds.Ink,
-                    RoundedCornerShape((Ds.R_CARD * s).dp)) else Modifier),
-            contentAlignment = Alignment.Center,
-        // Settings › Apps & icons › App tiles: Glass (live, the picture through) or Frosted (the theme's frosted plate,
-        // as the Apps folder draws many tiles: lighter for a slow TV).
-        ) { if (onScreen) TilePlate(app.settings.tileStyle, focused, s, radius.dp, flat = app.settings.appTiles != "glass") {
-            if (entry == null) {
-                val all by app.apps.apps.collectAsState()
-                val preview = remember(all, app.settings.dockOrder) { app.apps.ordered(includeHidden = true).take(6) }
-                Column(Modifier.fillMaxSize().padding((6 * s).dp), verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
-                    preview.chunked(3).forEach { row ->
-                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((3 * s).dp)) {
-                            row.forEach { e ->
-                                val art by produceState(app.apps.cachedArtwork(e), e.pkg, app.apps.artLook) { value = app.apps.artwork(e) }
-                                Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape((3 * s).dp)).background(Color.White.copy(alpha = 0.06f))) {
-                                    IconArt(art, "", app.settings.tileStyle, s * 0.35f)
-                                }
-                            }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                }
-            } else {
-                val art by produceState(app.apps.cachedArtwork(entry), entry.pkg, app.apps.artLook) { value = app.apps.artwork(entry) }
-                // Colour on focus (Settings › Apps & icons), as in the original Glassio's dock: the icons white at rest,
-                // the selected one in its own colours on the focus plate chosen.
-                if (app.settings.focusColor) {
-                    val lit = animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "appLit")
-                    // On white tiles (Black on white) the icons rest dark: white glyphs (HDMI…) were white on white.
-                    FocusColorArt(art, entry.label, s, lit, app.settings.focusPlate, restOnLight = app.settings.tileStyle == "bow")
-                } else IconArt(art, entry.label, app.settings.tileStyle, s)
-            }
-            if (moving) Text("◀ ▶ ▲ ▼  ·  OK", color = Color.White, fontSize = (7 * s).sp,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = (3 * s).dp).clip(RoundedCornerShape((4 * s).dp))
-                    .background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = (5 * s).dp, vertical = (1 * s).dp))
-        } }
-        Spacer(Modifier.height((5 * s).dp))
-        Text(if (entry == null) "All apps" else entry.label, color = Color.White.copy(alpha = if (focused) 0.95f else 0f), fontSize = (7.5f * s).sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(width), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

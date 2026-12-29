@@ -78,9 +78,9 @@ The rows show what is already done (Developer options on, USB debugging on, Glas
   a photo saved on the TV, a link to a PNG, your phone (Settings › Remote and devices › Phone remote), or back to the original.
 
 **Icon packs (all apps at once)**
-1. Install an Android TV / Projectivy icon pack from Google Play
-   (Settings › Home › Apps and icons › *Find icon packs on Google Play* opens the search). ADW / Nova / Blueprint packs work too.
-2. Settings › Home › Apps and icons › **Icon pack** → choose it. Every app takes the pack's icon; single apps can still be changed.
+1. The [Projectivy Icon Pack](https://github.com/SicMundus86/ProjectivyIconPack) by SicMundus86 is used by itself once it's on the TV: Settings › Home › Apps and icons › *Get the Projectivy icon pack* installs it.
+   For another, install any Android TV icon pack from Google Play (Settings › Home › Apps and icons › *Find icon packs on Google Play* opens the search). ADW / Nova / Blueprint packs work too.
+2. Settings › Home › Apps and icons › **Icon pack** → choose it, or *None* for the apps' own. Every app takes the pack's icon; single apps can still be changed.
 
 **Many icons from files**
 - Copy `<package>.png` files (for example `com.netflix.ninja.png`) into the icon folder shown in

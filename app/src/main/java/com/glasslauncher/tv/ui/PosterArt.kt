@@ -51,7 +51,9 @@ import java.io.File
 
 /** A poster's forms: upright, wide, and what goes over a wide picture that moves or is the card's own (with the genre and rating, or without: the card says something of its own there). */
 enum class PosterShape(val w: Int, val h: Int) {
-    TALL(330, 495), WIDE(640, 360), OVER(640, 360), OVER_BARE(640, 360);
+    TALL(330, 495), WIDE(640, 360), OVER(640, 360), OVER_BARE(640, 360),
+    /** For You's large card: its lettering at the left, room under it for why it's there; only the rating at the right. */
+    LARGE(640, 360);
     val wide: Boolean get() = this != TALL
     /** Nothing under it but what it's drawn over. */
     val clear: Boolean get() = this == OVER || this == OVER_BARE
@@ -245,7 +247,8 @@ object PosterArt {
         }
         // The line: genre | ★ rating. Under the logo in the middle; on a wide one at the bottom right.
         val lineY = h - w * (if (shape.wide) 0.06f else 0.135f)
-        val g = genre(item).let { if (it.isEmpty()) "" else Lang.tr(it) }; val rated = rating(item)
+        val large = shape == PosterShape.LARGE
+        val g = genre(item).let { if (it.isEmpty() || large) "" else Lang.tr(it) }; val rated = rating(item)
         if (shape != PosterShape.OVER_BARE && (g.isNotEmpty() || rated.isNotEmpty())) {
             val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold; textSize = w * (if (shape.wide) 0.045f else 0.073f); color = AColor.WHITE; setShadowLayer(4f, 0f, 1f, AColor.argb(140, 0, 0, 0)) }
             val room = w * (if (shape.wide) 0.42f else 0.88f)
@@ -266,7 +269,7 @@ object PosterArt {
         }
         // The service's logo over the title's, their middles in line; a name where there's no logo.
         if (ownName) {
-            val boxW = w * (if (shape.wide) 0.43f else 0.86f)
+            val boxW = w * (if (large) 0.5f else if (shape.wide) 0.43f else 0.86f)
             val name = title?.let { b -> picture(b, boxW, if (shape.wide) h * 0.27f else h * 0.19f, ink(b).second) }
                 ?: words(item.name, w * (if (shape.wide) 0.062f else 0.115f), boxW, 2, bold)
             val svc = if (!service) null else runCatching {
@@ -276,10 +279,10 @@ object PosterArt {
                 if (b != null && ink(b).first < 0.82f) picture(b, w * (if (shape.wide) 0.2f else 0.34f), w * (if (shape.wide) 0.058f else 0.1f), white = true)
                 else null
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
-            val foot = if (shape.wide) h - w * 0.055f else lineY - w * 0.13f
+            val foot = if (large) h * 0.79f else if (shape.wide) h - w * 0.055f else lineY - w * 0.13f
             val mid = if (shape.wide) w * 0.05f + maxOf(name.w, svc?.w ?: 0f) / 2f else w / 2f
-            name.draw(c, mid, foot - name.h)
-            svc?.draw?.invoke(c, mid, foot - name.h - w * (if (shape.wide) 0.024f else 0.045f) - svc.h)
+            name.draw(c, if (large) w * 0.056f + name.w / 2f else mid, foot - name.h)
+            svc?.draw?.invoke(c, if (large) w * 0.056f + svc.w / 2f else mid, foot - name.h - w * (if (shape.wide) 0.024f else 0.045f) - svc.h)
         }
         // The edge, in the picture's colour (brightened so it reads against the page).
         val tint = com.glasslauncher.tv.ui.BackdropTint.of(pic)

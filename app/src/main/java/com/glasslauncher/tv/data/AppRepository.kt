@@ -42,6 +42,7 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
                 if (pkg != null) {
                     cache.snapshot().keys.filter { it.endsWith("|$pkg") }.forEach { cache.remove(it) }
                     alive.keys.removeAll { it.endsWith("|$pkg") }
+                    packs.changed(pkg, settings.iconPack)
                 }
                 runCatching { reload() }.onFailure { Glog.w("The apps' list", it) }
             }, "apps-reload").apply { isDaemon = true }.start()
@@ -105,10 +106,10 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
         settings.dockOrder = order
     }
 
-    /** Moves an app by [delta] positions among the apps that are visible in the dock. */
-    fun moveVisible(pkg: String, delta: Int) {
+    /** Moves an app by [delta] positions among the apps shown beside it: [among], when the TV's inputs have a row of their own. */
+    fun moveVisible(pkg: String, delta: Int, among: (String) -> Boolean = { true }) {
         val full = ordered(includeHidden = true).map { it.pkg }.toMutableList()
-        val vis = ordered(includeHidden = false).map { it.pkg }
+        val vis = ordered(includeHidden = false).map { it.pkg }.filter(among)
         val i = vis.indexOf(pkg)
         if (i < 0) return
         val j = (i + delta).coerceIn(0, vis.lastIndex)
@@ -147,10 +148,10 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
 
     /** How wide an icon is kept: as wide as the widest tile shows it. */
     private val iconWidth: Int get() = android.content.res.Resources.getSystem().displayMetrics
-        .let { iconWidthFor(maxOf(it.widthPixels, it.heightPixels), settings.appsPerRow) }
+        .let { iconWidthFor(maxOf(it.widthPixels, it.heightPixels)) }
 
     /** What the icons are made from (the pack, your own, the tiles' size, the focus plate): another one, and they're made again. */
-    val artLook: String get() = "${settings.iconPack}|${icons.rev.intValue}|$iconWidth|${settings.focusColor && settings.focusPlate == "light"}"
+    val artLook: String get() = "${settings.iconPack}|${packs.rev.intValue}|${icons.rev.intValue}|$iconWidth|${settings.focusColor && settings.focusPlate == "light"}"
 
     private fun cacheKey(e: AppEntry) = "$artLook|${e.pkg}"
 
@@ -288,7 +289,7 @@ class AppRepository(private val ctx: Context, private val settings: Settings, pr
 }
 
 /**
- * How wide an icon is kept on a screen [screen] wide with [perRow] apps a row: a tile's share of it, the Apps folder's
- * six a row and Recents (a fifth of the screen) counted in; never over 640, what the banners are drawn at. Pure.
+ * How wide an icon is kept on a screen [screen] wide: Recents' share of it (a fifth), wider than the dock's tiles and the
+ * Apps folder's; never over 640, what the banners are drawn at. Pure.
  */
-internal fun iconWidthFor(screen: Int, perRow: Int): Int = (screen / perRow.coerceIn(1, 5)).coerceIn(160, 640)
+internal fun iconWidthFor(screen: Int): Int = (screen / 5).coerceIn(160, 640)

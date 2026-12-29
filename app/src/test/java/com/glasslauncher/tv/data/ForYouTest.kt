@@ -103,4 +103,18 @@ class ForYouTest {
         val pool = (1..30).map { title("t$it", listOf("Comedy")) }
         assertFalse(ForYou.pick(pool, t, emptySet()) != ForYou.pick(pool, t, emptySet()))
     }
+
+    @Test fun `each says what it's like, watched before saved`() {
+        val r = ForYou.reasons(listOf(title("x", listOf("Comedy")), title("y", listOf("Drama")), title("z", listOf("Western"))),
+            listOf(title("seen", listOf("Comedy"), at = now)), listOf(title("kept", listOf("Drama")), title("kept2", listOf("Comedy"))))
+        assertEquals(true to "seen", r["x"])
+        assertEquals(false to "kept", r["y"])
+        assertEquals(null, r["z"])
+    }
+
+    @Test fun `the reasons aren't all the same one`() {
+        val r = ForYou.reasons((1..4).map { title("x$it", listOf("Comedy")) }, listOf(title("a", listOf("Comedy"), at = now), title("b", listOf("Comedy"), at = now - day)), emptyList())
+        assertEquals(setOf("a", "b"), r.values.map { it.second }.toSet())
+        assertEquals("a", r["x1"]?.second)
+    }
 }

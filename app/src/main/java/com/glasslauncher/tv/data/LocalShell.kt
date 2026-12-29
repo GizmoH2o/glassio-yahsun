@@ -19,6 +19,10 @@ object LocalShell {
     }
 
     private var conn: Dadb? = null
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("glass_shell", Context.MODE_PRIVATE)
+
+    /** The TV's shell has answered before (the question was allowed): for things not worth asking it for. */
+    fun worked(ctx: Context): Boolean = prefs(ctx).getBoolean("worked", false)
 
     /**
      * A connection to the TV's adb. Reads give up after 45 s: while "Allow USB debugging?" waits for an answer the
@@ -73,9 +77,9 @@ object LocalShell {
      * Copies an APK to the TV and installs it from the shell. The install runs detached (it survives this app
      * being stopped for the update) and writes its answer to a file that is read back: a refusal is reported
      * ([InstallRefused]) instead of the update hanging on "Installing…". The connection and the copy have a time
-     * limit: a TV still asking "Allow USB debugging?" (or one that was refused) no longer waits for ever.
+     * limit ([reopen]: Glassio opens again after it, its own update): a TV still asking "Allow USB debugging?" (or one that was refused) no longer waits for ever.
      */
-    fun install(ctx: Context, apk: File, port: Int = 5555): Result<Unit> {
+    fun install(ctx: Context, apk: File, port: Int = 5555, reopen: Boolean = true): Result<Unit> {
         val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
         val remote = "/data/local/tmp/glass-update.apk"
         val log = "/data/local/tmp/glass-update.log"
@@ -91,9 +95,9 @@ object LocalShell {
                         // The compile comes after instead, with Glassio running (GlassApp's compile after an update).
                         val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
                         val isHome = ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
-                        val reopen = reopenCommand(ctx.packageName, com.glasslauncher.tv.MainActivity::class.java.name, isHome)
+                        val again = if (!reopen) "true" else reopenCommand(ctx.packageName, com.glasslauncher.tv.MainActivity::class.java.name, isHome)
                         val cmd = "rm -f $log; nohup sh -c 'pm install -r -d $remote > $log 2>&1; rm -f $remote; " +
-                            "grep -q Success $log && { $reopen; }' >/dev/null 2>&1 &"
+                            "grep -q Success $log && { $again; }' >/dev/null 2>&1 &"
                         val r = d.shell(cmd)
                         check(r.exitCode == 0) { r.allOutput.trim().ifBlank { "exit ${r.exitCode}" } }
                         d
@@ -127,7 +131,7 @@ object LocalShell {
                 check(res.exitCode == 0) { res.allOutput.trim().ifBlank { "exit ${res.exitCode}" } }
                 res.allOutput
             }
-            if (r.isSuccess) return r
+            if (r.isSuccess) { if (!worked(ctx)) { prefs(ctx).edit().putBoolean("worked", true).apply(); Inputs.changed.trySend(Unit) }; return r }
             if (attempt == 1) { Glog.w("TV adb shell", r.exceptionOrNull()); return r }
             runCatching { conn?.close() }; conn = null
         }

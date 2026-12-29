@@ -58,6 +58,9 @@ object LiveCards {
     /** What's on the channels of the cards. */
     @Volatile private var airings: Map<Int, LiveHome.Airing> = emptyMap()
 
+    /** When what's on that card's channel ends; null when the guide doesn't say. */
+    fun until(item: HeroItem): Long? = airings[item.id.removePrefix("ch:").toIntOrNull()]?.end?.takeIf { it > 0 }
+
     fun isLive(item: HeroItem) = item.platform == PLATFORM
 
     /** OK on a card: Live TV on its channel, or playing its recording, or its past show where you left it. */

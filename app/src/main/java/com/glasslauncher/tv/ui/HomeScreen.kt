@@ -461,10 +461,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
     val bellReq = remember { FocusRequester() }
     var folderMoving by remember { mutableStateOf<String?>(null) }
     val tileFocus = remember { HashMap<String, FocusRequester>() }
-    /** How far down the home page is (0..1): the clock, weather and settings button fade out under the rows. */
-    val pageDown = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    /** How far the home page has moved up, in px: the big picture goes up with it (Settings › Home › Going down the page). */
-    val pageOffset = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    /** How far into its rows the home page is, 0..1: the big picture softens behind them (Settings › Home › Going down the page). */
+    val pageSoft = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
 
     // The current backdrop as a small bitmap: every glass surface refracts it. The page backdrop only
     // switches once the glass copy is ready, and both crossfade together, so the glass never lags behind.
@@ -710,7 +708,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
         } else runCatching { ctx.startActivity(android.content.Intent(ctx, com.glasslauncher.tv.saver.ScreensaverActivity::class.java)) }
     }
 
-    // Moving an app in the grid: ◀ ▶ one place, ▲ ▼ a row; OK puts it down.
+    // Moving an app in the dock: ◀ ▶ one place; OK puts it down.
     val onMoveKey: (KeyEvent) -> Boolean = { ev ->
         val p = movingPkg
         if (p == null) false
@@ -718,13 +716,16 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             ev.isSelect -> { if (ev.type == KeyEventType.KeyUp) movingPkg = null; true }
             ev.key == Key.DirectionLeft || ev.key == Key.DirectionRight || ev.key == Key.DirectionUp || ev.key == Key.DirectionDown -> {
                 if (ev.type == KeyEventType.KeyDown) {
-                    val n = settings.appsPerRow.coerceIn(APPS_MIN, APPS_MAX)
-                    val delta = when (ev.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; Key.DirectionUp -> -n; else -> n }
-                    if (p == FOLDER) {
-                        val n = app.apps.ordered().size
-                        val cur = settings.folderPos.let { if (it < 0 || it > n) n else it }
-                        settings.folderPos = (cur + delta).coerceIn(0, n)
-                    } else app.apps.moveVisible(p, delta)
+                    // (The dock is one line: up and down do nothing.)
+                    val delta = when (ev.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                    // (Among those beside it: the inputs have a row of their own.)
+                    val input = com.glasslauncher.tv.data.Inputs.isInput(p)
+                    val beside: (String) -> Boolean = { !settings.inputsRow || com.glasslauncher.tv.data.Inputs.isInput(it) == input }
+                    if (delta == 0) Unit
+                    else if (p == FOLDER) {
+                        val room = minOf(app.apps.ordered().count { beside(it.pkg) }, settings.dockApps - if (settings.dockLive && settings.menuLive) 2 else 1)
+                        settings.folderPos = (dockFolderAt(settings.folderPos, room) + delta).coerceIn(0, room)
+                    } else app.apps.moveVisible(p, delta, beside)
                 }
                 true
             }
@@ -837,7 +838,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
             }) {
             if (!folderOpen && (screen != Screen.Title || primeNav && homeVisible) && !(tabOver && backdropCovered) && !kidsOwnHome && DebugHide.intValue and 1 == 0) PageBackdrop(prevBackdropS, shownBackdropS, slideDirS, mix, "fade", backdropSlide,
                 slowZoom = !motionOff && settings.slowZoom in setOf("hero", "both"),
-                lift = { if (onHome && settings.heroScroll == "away") pageOffset.floatValue else 0f }) {
+                heavyPrev = prevImgsS, heavyCur = backImgsS, clear = settings.heroScroll == "stay",
+                soft = { if (onHome) pageSoft.floatValue else 0f }) {
                 (if (trailerDrawn) 1f - trailerShown.value else 1f) * (if (viaTab && tabWay == TabMotion.CARRY) homePictureState.value else if (primeNav || viaTab) homeAlphaState.value else 1f)
             }
             }
@@ -894,12 +896,12 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     ), card = true) },
                     onLibrary = { onScreen(Screen.Library) },
                     onTrailer = { id, t -> trailer = id; trailerItem = t; trailerPlaying = false; if (id != null) trailerOver = false }, trailerOver = trailerOver,
-                    down = pageDown,
-                    pageOffset = pageOffset,
+                    soft = pageSoft,
                     tabFocus = tabFocus,
                     onTitle = openTitle,
                     restoreFocus = restoreFocus,
                     onToday = { onScreen(Screen.Today) },
+                    onLivePage = { onScreen(Screen.LiveTv) },
                 ) }
                 }
                 // What's left of the bar while you're down in the page: Settings › Home › Tabs and Control Center (TopBarRules).
@@ -912,7 +914,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     // Between Home and a tab the bar stays (this one goes, the tab page's is there at once, and back);
                     // elsewhere it goes and comes with Home.
                     val bar = if (screenIsTab(screen)) 0f else if (!primeNav || homeBarSolid[0]) 1f else homeAlphaState.value
-                    alpha = (1f - pageDown.floatValue) * bar
+                    alpha = bar
                 }) {
                     Box(Modifier.fillMaxWidth().topBarReveal(barShown, s)) {
                     // So the clock, tabs and weather read on a bright picture too.
@@ -1319,12 +1321,14 @@ private fun bakeBackdrop(src: ImageBitmap, w: Int, h: Int, hScrim: Boolean = tru
     val dst = android.graphics.RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
     c.drawBitmap(bmp, null, dst, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.DITHER_FLAG))
     val p = android.graphics.Paint(android.graphics.Paint.DITHER_FLAG)
-    p.shader = android.graphics.LinearGradient(0f, 0f, w * 0.62f, 0f, 0xE0000000.toInt(), 0x00000000, android.graphics.Shader.TileMode.CLAMP)
-    if (hScrim) c.drawRect(0f, 0f, w * 0.62f, h.toFloat(), p)
-    // The bottom shade, in the page's colour (BackdropTint) when it has one.
-    val floor = (tint ?: 0) and 0xFFFFFF
-    p.shader = android.graphics.LinearGradient(0f, h * 0.58f, 0f, h.toFloat(), floor, floor or 0xCC000000.toInt(), android.graphics.Shader.TileMode.CLAMP)
-    c.drawRect(0f, h * 0.58f, w.toFloat(), h.toFloat(), p)
+    // Apple TV's shades: from the left, over the words and well past them; and from the foot, in the page's colour (BackdropTint) when it has one.
+    fun ink(a: Float, rgb: Int = 0x060A0C) = ((a * 255).toInt() shl 24) or rgb
+    p.shader = android.graphics.LinearGradient(0f, 0f, w * 0.84f, 0f, intArrayOf(ink(0.76f), ink(0.56f), ink(0.26f), ink(0.07f), ink(0f)),
+        floatArrayOf(0f, 0.286f, 0.571f, 0.81f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    if (hScrim) c.drawRect(0f, 0f, w * 0.84f, h.toFloat(), p)
+    val floor = (tint ?: 0x060A0C) and 0xFFFFFF
+    p.shader = android.graphics.LinearGradient(0f, h * 0.54f, 0f, h.toFloat(), ink(0f, floor), ink(0.86f, floor), android.graphics.Shader.TileMode.CLAMP)
+    c.drawRect(0f, h * 0.54f, w.toFloat(), h.toFloat(), p)
     // Fully covered: marked opaque, so it is drawn without blending.
     out.setHasAlpha(false)
     return immutable(out).asImageBitmap()
@@ -1394,14 +1398,30 @@ private fun PageBackdrop(
     dir: androidx.compose.runtime.State<Int>, mix: androidx.compose.animation.core.Animatable<Float, *>, anim: String, slide: androidx.compose.runtime.State<Int>,
     /** Each picture slowly zooms in from the moment it comes in (Settings › Home › Slow zoom). */
     slowZoom: Boolean = false,
-    /** How far up the page has gone, px: the picture goes up with it (0: it stays). */
-    lift: () -> Float = { 0f },
+    /** Its softened copies (GlassCache's heavy one, as small as it's blurred), and how far they're in, 0..1: behind the page's rows. */
+    heavyPrev: androidx.compose.runtime.State<Triple<ImageBitmap, ImageBitmap, ImageBitmap>?>, heavyCur: androidx.compose.runtime.State<Triple<ImageBitmap, ImageBitmap, ImageBitmap>?>,
+    soft: () -> Float = { 0f },
+    /** It stays clear behind the rows, only darker. */
+    clear: Boolean = false,
     /** Sideways, px: the parallax as the selection moves (0: none). */
     opacity: () -> Float,
 ) {
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = opacity(); translationY = -lift() }) {
-        if (anim != "fade") SlideBackdrop(prev.value, cur.value, mix, dir.value, if (anim == "apple") SLIDE_APPLE else SLIDE_PUSH)
-        else FadeBackdrop(prev.value, cur.value, mix, slide.value, slowZoom)
+    // One or the other, but for the moment between them: a full-screen picture under another costs a TV its frame rate.
+    val softNow = androidx.compose.runtime.rememberUpdatedState(soft)
+    val some by remember { androidx.compose.runtime.derivedStateOf { softNow.value() > 0.001f } }
+    val all by remember { androidx.compose.runtime.derivedStateOf { softNow.value() > 0.999f } }
+    val soften = !clear && heavyCur.value != null
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = opacity() }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { if (!clear) { val k = 1f + 0.12f * soft(); scaleX = k; scaleY = k } }) {
+            if (!(all && soften)) {
+                if (anim != "fade") SlideBackdrop(prev.value, cur.value, mix, dir.value, if (anim == "apple") SLIDE_APPLE else SLIDE_PUSH)
+                else FadeBackdrop(prev.value, cur.value, mix, slide.value, slowZoom)
+            }
+            if (some && soften) Box(Modifier.fillMaxSize().graphicsLayer { alpha = soft(); compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }) {
+                FadeBackdrop(heavyPrev.value?.third, heavyCur.value?.third, mix, slide.value)
+            }
+        }
+        if (some) Box(Modifier.fillMaxSize().graphicsLayer { alpha = soft() }.background(if (LocalHighContrast.current) Color.Black.copy(alpha = 0.86f) else Color(0xFF080C0F).copy(alpha = 0.62f)))
     }
 }
 

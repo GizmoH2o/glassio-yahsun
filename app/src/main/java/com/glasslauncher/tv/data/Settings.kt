@@ -168,8 +168,8 @@ class Settings(private val ctx: Context) {
     /** Back on the home screen starts the screensaver (like Apple TV). */
     var backSaver: Boolean get() = b("backSaver", true); set(v) = putB("backSaver", v)
     var synopsisScale: Float get() = f("synopsisScale", 1.0f); set(v) = putF("synopsisScale", v.coerceIn(0.6f, 2.0f))
-    /** The big picture's summary, in lines: 3 by default (5 ran on and was cut mid-word; the title's page has it all). */
-    var synopsisLines: Int get() = i("synopsisLines", 3); set(v) = putI("synopsisLines", v.coerceIn(1, 8))
+    /** The big picture's summary, in lines: 2 by default, as on Apple TV (the title's page has it all). */
+    var synopsisLines: Int get() = i("synopsisLines", 2); set(v) = putI("synopsisLines", v.coerceIn(1, 8))
     /** window (dots on a pill) | liquid (liquid-glass drops, no pill) | progress | hidden */
     var dotsMode: String get() = s("dotsMode", "liquid"); set(v) = putS("dotsMode", v)
     /** apple (Apple TV: the new picture opens up from the side with parallax) | slide (push) | fade */
@@ -260,6 +260,8 @@ class Settings(private val ctx: Context) {
     var inputsDock: Boolean get() = b("inputsDock", true); set(v) = putB("inputsDock", v)
     /** Apps & icons › Inputs in their own row: Home shows the TV's inputs in a row of their own, apart from the apps. */
     var inputsRow: Boolean get() = b("inputsRow", true); set(v) = putB("inputsRow", v)
+    /** An input shows what's plugged into it by name, when the device tells the TV. */
+    var inputNames: Boolean get() = b("inputNames", true); set(v) = putB("inputNames", v)
     var sysIp: Boolean get() = b("sysIp", false); set(v) = putB("sysIp", v)
     var sysCpu: Boolean get() = b("sysCpu", false); set(v) = putB("sysCpu", v)
     var sysGpu: Boolean get() = b("sysGpu", false); set(v) = putB("sysGpu", v)
@@ -298,7 +300,7 @@ class Settings(private val ctx: Context) {
     /** Catalogs also come from the add-ons installed on the Stremio account (merged with the others, never twice). */
     var catalogsStremio: Boolean get() = b("catalogsStremio", false); set(v) = putB("catalogsStremio", v)
     var libraryToTrakt: Boolean get() = b("libraryToTrakt", true); set(v) = putB("libraryToTrakt", v)
-    /** Top Shelf, as on Apple TV: an app selected on Home shows its titles in a band above the apps. */
+    /** Top Shelf, as on Apple TV: an app selected in the dock fills the screen with what you were watching in it. */
     var topShelf: Boolean get() = b("topShelf", true); set(v) = putB("topShelf", v)
     /** Your apps on Home with a glass theme: glass (live glass, the picture through each tile, as the original Glassio's dock) | frosted (the theme's frosted plate, as the Apps folder: lighter for a slow TV) */
     var appTiles: String get() = s("appTiles", "glass"); set(v) = putS("appTiles", v)
@@ -341,6 +343,13 @@ class Settings(private val ctx: Context) {
         if (b("topBarAppleV1", false)) return
         putB("topAutoHide", true)
         putB("topBarAppleV1", true)
+    }
+
+    /** Home's rows as arranged before Continue watching came first (6.7): the old usual start becomes the new one, once. */
+    fun migrateHomeOrder() {
+        if (b("homeOrderV2", false)) return
+        if (homeOrder.isNotEmpty()) homeOrder = HomeRows.watchFirst(homeOrder)
+        putB("homeOrderV2", true)
     }
 
     fun migrateThemeEverywhere() {
@@ -467,8 +476,14 @@ class Settings(private val ctx: Context) {
     var homeAuto: Boolean get() = b("homeAuto", true); set(v) = putB("homeAuto", v)
     /** A poster rested on opens up into a wide card (picture, logo, details). */
     var homeExpand: Boolean get() = b("homeExpand", true); set(v) = putB("homeExpand", v)
-    /** How many apps a row of the home screen's apps grid holds. */
-    var appsPerRow: Int get() = i("appsPerRow", 5); set(v) = putI("appsPerRow", v.coerceIn(3, 8))
+    /** What comes first under the big picture: "apps" (the dock) | "watch" (Continue watching, the dock further down). */
+    var homeFirst: String get() = s("homeFirst", "apps"); set(v) = putS("homeFirst", v)
+    /** How many tiles Home's dock shows at once, Live TV and All apps counted. */
+    var dockApps: Int get() = i("dockApps", 7); set(v) = putI("dockApps", v.coerceIn(5, 9))
+    /** Live TV as the dock's first tile. */
+    var dockLive: Boolean get() = b("dockLive", true); set(v) = putB("dockLive", v)
+    /** For You's cards: "large" (wide, with why each is there) | "posters" (as the other rows). */
+    var forYouCards: String get() = s("forYouCards", "large"); set(v) = putS("forYouCards", v)
     /** The big picture at the top follows the title selected in the rows. */
     var homeFollow: Boolean get() = b("homeFollow", true); set(v) = putB("homeFollow", v)
     /** Continue Watching: row (its own row, Apple TV's) | first (at the start of the carousel) | mixed (among the catalogs) | off */
@@ -622,7 +637,7 @@ class Settings(private val ctx: Context) {
     var cardTrailerSound: Boolean get() = b("cardTrailerSound", true); set(v) = putB("cardTrailerSound", v)
     /** A slow zoom on the still pictures: "off" | "hero" (the big picture) | "cards" (an open poster card) | "both". */
     var slowZoom: String get() = s("slowZoom", "both"); set(v) = putS("slowZoom", v)
-    /** Going down the page, the big picture: "away" (scrolls up and off with the page) | "stay" (stays and darkens). */
+    /** Going down the page, the big picture: "away" (softens and grows a little behind the rows) | "stay" (stays clear, only darker). */
     var heroScroll: String get() = s("heroScroll", "away"); set(v) = putS("heroScroll", v)
     /** How long on a poster before it opens up, in ms. */
     var cardOpenMs: Int get() = i("cardOpenMs", 300); set(v) = putI("cardOpenMs", v)
@@ -756,8 +771,8 @@ class Settings(private val ctx: Context) {
     var genresScale: Float get() = f("genresScale", 0.8f); set(v) = putF("genresScale", v.coerceIn(0.6f, 2.0f))
     /** Opaque dark plate behind every icon, so transparent pack icons don't show the poster through. */
     var tileBacking: Boolean get() = b("tileBacking", true); set(v) = putB("tileBacking", v)
-    /** package name of the selected icon pack, "" = none */
-    var iconPack: String get() = s("iconPack", ""); set(v) = putS("iconPack", v)
+    /** Package name of the icon pack chosen, "" = none. Until you choose: Projectivy's, once it's on the TV. */
+    var iconPack: String get() = s("iconPack", IconPacks.PROJECTIVY); set(v) = putS("iconPack", v)
     /** Weather in the top bar: off | temp | condition | city | all */
     /** "off" | "temp" | "condition" (the sky too). The town was in it once ("city", "all"): not any more, the top bar keeps to what changes. */
     var weatherMode: String get() = when (val m = s("weatherMode", "off")) { "city" -> "temp"; "all" -> "condition"; else -> m }; set(v) = putS("weatherMode", v)

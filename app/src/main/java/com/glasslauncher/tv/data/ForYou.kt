@@ -52,4 +52,29 @@ object ForYou {
         }
         return (first + later).take(ROW)
     }
+
+    /**
+     * Why each of [row] is there, by its key: the title it's most like (most genres in common), from what you're
+     * [watching] (true: "Because you watched …"), else from what you [saved] (false: "More like …"). Among equals the
+     * latest watched, and one not named yet, so the row doesn't say the same all along. None in common: no reason. Pure.
+     */
+    fun reasons(row: List<HeroItem>, watching: List<HeroItem>, saved: List<HeroItem>): Map<String, Pair<Boolean, String>> {
+        val named = HashMap<String, Int>()
+        val seen = watching.sortedByDescending { it.watchedAt }.distinctBy { it.key }.map { it to words(it) }
+        val kept = saved.distinctBy { it.key }.map { it to words(it) }
+        fun best(h: HeroItem, of: List<Pair<HeroItem, Set<String>>>, least: Double): HeroItem? {
+            val g = words(h)
+            fun like(o: Set<String>) = if (g.isEmpty() || o.isEmpty()) 0.0 else g.count { it in o }.toDouble() / (g + o).size
+            return of.filter { it.first.key != h.key && it.first.name.isNotBlank() }.map { it.first to like(it.second) }.filter { it.second >= least }
+                .maxByOrNull { it.second - 0.15 * (named[it.first.key] ?: 0) }?.first
+        }
+        val out = HashMap<String, Pair<Boolean, String>>()
+        for (h in row) {
+            val w = best(h, seen, 0.3)
+            val from = w ?: best(h, kept, 0.3) ?: best(h, seen, 0.01) ?: best(h, kept, 0.01) ?: continue
+            named[from.key] = (named[from.key] ?: 0) + 1
+            out[h.key] = (seen.any { it.first.key == from.key }) to from.name
+        }
+        return out
+    }
 }

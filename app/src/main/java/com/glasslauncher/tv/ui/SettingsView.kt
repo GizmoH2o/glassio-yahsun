@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -414,16 +415,20 @@ private fun HomePreview(app: GlassApp, s: Float) {
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = (14 * s).dp, vertical = (12 * s).dp), verticalArrangement = Arrangement.Bottom) {
-        // (The accent where Home has it: the kind of title, and how far cards are watched.)
-        Text("FILM", color = accent, fontSize = (8.5f * s).sp, fontWeight = FontWeight.Bold, letterSpacing = (1.2f * s).sp)
         if (st.titleMode != "hidden") Text("Your title", color = Color.White, fontSize = ((13 + 9 * st.titleScale.coerceAtMost(1.4f)) * s).sp, fontWeight = FontWeight.Bold, maxLines = 1)
         for (n in 0 until st.synopsisLines.coerceAtMost(3)) Box(Modifier.padding(top = (4 * s).dp).width(((if (n % 2 == 0) 130 else 112) * s).dp).height((2.6f * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.42f)))
-        Text("Play", color = previewSelInk, fontSize = (10.5f * s).sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = (7 * s).dp).clip(Ds.Pill).background(previewSel).padding(horizontal = (11 * s).dp, vertical = (3.5f * s).dp))
-        Row(Modifier.padding(top = (9 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+        Row(Modifier.padding(top = (7 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+            Text("Play", color = previewSelInk, fontSize = (10.5f * s).sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(Ds.Pill).background(previewSel).padding(horizontal = (11 * s).dp, vertical = (3.5f * s).dp))
+            for (n in 0..1) Box(Modifier.size((20 * s).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.24f)))
+        }
+        // What's first under it (First under the picture): the apps' dock, or Continue watching's cards.
+        if (st.homeFirst == "watch") Row(Modifier.padding(top = (9 * s).dp), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
             for (n in 0..3) Box(Modifier.width((60 * s).dp).height((32 * s).dp).clip(RoundedCornerShape((5 * s).dp)).background(if (n == 0) previewSel else Color.White.copy(alpha = 0.2f))) {
                 if (n < 2) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (n == 0) 0.7f else 0.35f).height((2.5f * s).dp).background(accent))
             }
+        } else Row(Modifier.padding(top = (9 * s).dp).fillMaxWidth().clip(RoundedCornerShape((8 * s).dp)).background(Color.White.copy(alpha = 0.2f)).padding((5 * s).dp), horizontalArrangement = Arrangement.spacedBy((5 * s).dp)) {
+            for (n in 0 until st.dockApps) Box(Modifier.weight(1f).aspectRatio(1.67f).clip(RoundedCornerShape((4 * s).dp)).background(if (n == 0) previewSel else Color.White.copy(alpha = 0.26f)))
         }
     }
 }

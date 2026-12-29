@@ -17,7 +17,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Inputs can also sit in the dock as icons (pkg "input:…"), moved, hidden and given their own icon like apps.
  */
 object Inputs {
-    data class Input(val id: String, val label: String, val port: Int)
+    /** [what]: the device's kind as it says itself over HDMI-CEC ("sound", "box"), when its name came from there; else "". */
+    data class Input(val id: String, val label: String, val port: Int, val what: String = "")
+
+    /** Something was plugged in, woke up or went to sleep: the inputs are read again now, not in a few minutes. */
+    val changed = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
     const val PREFIX = "input:"
     val list = MutableStateFlow<List<Input>>(emptyList())
@@ -34,22 +38,47 @@ object Inputs {
     fun load(ctx: Context) {
         if (list.value.isNotEmpty()) return
         val saved = ctx.getSharedPreferences("glass_inputs", Context.MODE_PRIVATE).getString("list", "").orEmpty()
-        val l = saved.lines().mapNotNull { ln -> ln.split('\t').takeIf { it.size == 3 }?.let { Input(it[0], it[1], it[2].toIntOrNull() ?: 0) } }
+        val l = saved.lines().mapNotNull { ln -> ln.split('\t').takeIf { it.size >= 3 }?.let { Input(it[0], it[1], it[2].toIntOrNull() ?: 0, it.getOrElse(3) { "" }) } }
         if (l.isNotEmpty()) list.value = l
     }
 
     private fun save(ctx: Context, l: List<Input>) =
-        ctx.getSharedPreferences("glass_inputs", Context.MODE_PRIVATE).edit().putString("list", l.joinToString("\n") { "${it.id}\t${it.label}\t${it.port}" }).apply()
+        ctx.getSharedPreferences("glass_inputs", Context.MODE_PRIVATE).edit().putString("list", l.joinToString("\n") { "${it.id}\t${it.label}\t${it.port}\t${it.what}" }).apply()
 
     fun refresh(ctx: Context): List<Input> {
         load(ctx)
-        val found = runCatching { tvInputs(ctx) }.getOrDefault(emptyList()).ifEmpty { runCatching { cecDevices(ctx) }.getOrDefault(emptyList()) }
+        val found = runCatching { tvInputs(ctx).let { if (it.isEmpty()) it else withNames(ctx, it) } }.getOrDefault(emptyList()).ifEmpty { runCatching { cecDevices(ctx) }.getOrDefault(emptyList()) }
         // Nothing answering just now (the TV or the device waking up): the ones known stay.
         val l = found.ifEmpty { list.value }
         if (l != list.value) { list.value = l; save(ctx, l) } else if (found.isNotEmpty()) save(ctx, l)
         // Devices switched through the TV's shell: its quick connection is kept open, so a switch goes out at once.
         if (l.any { it.id.startsWith("cec:") }) LocalShell.warm(ctx)
         return l
+    }
+
+    /**
+     * The sockets with what's in them: many TVs (TCL) know it over HDMI-CEC but only tell apps "HDMI 3". Asked through the
+     * TV's debugging connection, and only once that's known to work: this never puts "Allow USB debugging?" on the screen.
+     */
+    private fun withNames(ctx: Context, ports: List<Input>): List<Input> {
+        if (!(ctx.applicationContext as com.glasslauncher.tv.GlassApp).settings.inputNames) return ports
+        val seen = if (LocalShell.worked(ctx)) cecDevices(ctx) else emptyList()
+        return named(ports, seen, list.value) { stateOf(ctx, PREFIX + it) }
+    }
+
+    /**
+     * [ports] named after the devices [seen] on them, a player before the soundbar it goes through. A device asleep isn't
+     * always seen: its name ([known]) stays until its socket is empty, or awake with something that doesn't say. Pure.
+     */
+    internal fun named(ports: List<Input>, seen: List<Input>, known: List<Input>, state: (String) -> Int?): List<Input> = ports.map { p ->
+        if (portOf(p.label) == null) return@map p      // named already: by the TV, or by you in its settings
+        val here = seen.filter { it.port == p.port && portOf(it.label) == null }
+        val dev = here.firstOrNull { it.what != "sound" } ?: here.firstOrNull()
+        if (dev != null) return@map p.copy(label = dev.label, what = dev.what)
+        val was = known.firstOrNull { it.id == p.id && it.what.isNotEmpty() } ?: return@map p
+        val now = state(p.id)
+        val gone = now == android.media.tv.TvInputManager.INPUT_STATE_DISCONNECTED || (now == android.media.tv.TvInputManager.INPUT_STATE_CONNECTED && seen.isNotEmpty())
+        if (gone) p else p.copy(label = was.label, what = was.what)
     }
 
     private fun tvInputs(ctx: Context): List<Input> {
@@ -61,20 +90,29 @@ object Inputs {
         ports.forEachIndexed { i, p ->
             val name = runCatching { p.loadCustomLabel(ctx)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() }
                 ?: runCatching { p.loadLabel(ctx).toString() }.getOrDefault("HDMI ${i + 1}")
+            // (Its own number: the TV lists them in any order.)
+            val port = portOf(runCatching { p.loadLabel(ctx).toString() }.getOrDefault("")) ?: portOf(name) ?: (i + 1)
             // The device answering on that port (CEC), by its own name; else the port itself.
             val child = hdmi.firstOrNull { it.parentId == p.id }
             if (child != null) {
                 val dev = runCatching { child.loadLabel(ctx).toString() }.getOrDefault(name).ifBlank { name }
-                out += Input("tv:${child.id}", dev, i + 1)
-            } else out += Input("tv:${p.id}", name, i + 1)
+                out += Input("tv:${child.id}", dev, port)
+            } else out += Input("tv:${p.id}", name, port)
         }
-        return out
+        return out.sortedBy { it.port }
     }
+
+    /** The socket a name gives: 2 for "HDMI 2", "HDMI2 (ARC)". Pure. */
+    internal fun portOf(name: String): Int? = Regex("(?i)hdmi\\s*(\\d)").find(name)?.groupValues?.get(1)?.toInt()
 
     private val devRe = Regex("""logical_address:\s*0x([0-9a-fA-F]+)\s+device_type:\s*(\d+).*?display_name:\s*(.*?)\s+power_status:.*?physical_address:\s*0x([0-9a-fA-F]+)""")
 
     private fun cecDevices(ctx: Context): List<Input> {
-        val out = LocalShell.run(ctx, "dumpsys hdmi_control").getOrNull() ?: return emptyList()
+        return cecList(LocalShell.run(ctx, "dumpsys hdmi_control").getOrNull() ?: return emptyList())
+    }
+
+    /** The devices in the TV's HDMI-CEC report, but for the TV and this box. Pure. */
+    internal fun cecList(out: String): List<Input> {
         // This box's own address (its "mDeviceInfo" line) and the TV (address 0) are left out.
         val own = Regex("""mDeviceInfo:.*?logical_address:\s*0x([0-9a-fA-F]+)""").find(out)?.groupValues?.get(1)?.toIntOrNull(16)
         val section = out.substringAfter("mDeviceInfos:", "").substringBefore("\n  m", "")
@@ -84,8 +122,39 @@ object Inputs {
             if (la == 0 || la == own || la == 15) return@mapNotNull null
             val port = (pa shr 12) and 0xF
             val name = m.groupValues[3].trim().ifBlank { "HDMI $port" }
-            Input("cec:$la:$pa", name, port)
+            Input("cec:$la:$pa", name, port, if (m.groupValues[2] == "5") "sound" else "box")
         }.distinctBy { it.id }.sortedBy { it.port }.toList()
+    }
+
+    /** What's at an input, by its name, else as the device says ([what]): "game", "box", "disc", "sound", "computer", or "plug" for the socket itself. Pure. */
+    fun kind(label: String, what: String = ""): String {
+        val l = label.lowercase()
+        // (Short ones only as words of their own: "PC", not "UPC".)
+        val words = l.split(Regex("[^a-z0-9]+")).toSet()
+        fun any(vararg w: String) = w.any { if (it.length <= 3) it in words else it in l }
+        return when {
+            any("playstation", "ps4", "ps5", "ps3", "xbox", "switch", "nintendo", "wii", "steam deck", "shield", "game") -> "game"
+            any("blu-ray", "bluray", "blu ray", "bd player", "dvd", "ubp", "bdp") -> "disc"
+            any("sound", "receiver", "avr", "denon", "marantz", "onkyo", "yamaha", "sonos", "arc", "bar") -> "sound"
+            any("pc", "laptop", "macbook", "computer", "mac mini", "windows", "desktop") -> "computer"
+            any("apple tv", "chromecast", "google tv", "roku", "fire tv", "box", "streamer", "sky", "stb", "mag", "tivo", "decoder", "cable") -> "box"
+            else -> what.ifEmpty { "plug" }
+        }
+    }
+
+    /** What the TV says of a socket: "Ready", "Asleep" (plugged in, off or on standby), "Nothing plugged in"; "" when it doesn't say. Pure. */
+    fun stateWords(state: Int?): String = when (state) {
+        android.media.tv.TvInputManager.INPUT_STATE_CONNECTED -> "Ready"
+        android.media.tv.TvInputManager.INPUT_STATE_CONNECTED_STANDBY -> "Asleep"
+        android.media.tv.TvInputManager.INPUT_STATE_DISCONNECTED -> "Nothing plugged in"
+        else -> ""
+    }
+
+    /** The state of the TV's own input [pkg] now; null for one on a box, or when it isn't known. */
+    fun stateOf(ctx: Context, pkg: String): Int? {
+        val id = pkg.removePrefix(PREFIX).takeIf { it.startsWith("tv:") }?.removePrefix("tv:") ?: return null
+        val tm = ctx.getSystemService(Context.TV_INPUT_SERVICE) as? android.media.tv.TvInputManager ?: return null
+        return runCatching { tm.getInputState(id) }.getOrNull()
     }
 
     /** Switches the screen to [id]. True when it was asked. */
