@@ -904,6 +904,7 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     restoreFocus = restoreFocus,
                     onToday = { onScreen(Screen.Today) },
                     onLivePage = { onScreen(Screen.LiveTv) },
+                    covered = { menuOpen || inboxOpen },
                 ) }
                 }
                 // What's left of the bar while you're down in the page: Settings › Home › Tabs and Control Center (TopBarRules).

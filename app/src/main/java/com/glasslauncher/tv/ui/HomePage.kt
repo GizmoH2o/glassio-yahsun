@@ -201,6 +201,8 @@ internal fun HomePage(
     onToday: () -> Unit = {},
     /** Live TV's page (the dock's Live TV, with nothing on to open). */
     onLivePage: () -> Unit = {},
+    /** True while Control Center or the notifications are over the page. */
+    covered: () -> Boolean = { false },
 ) {
     val settings = app.settings
     val ctx = LocalContext.current
@@ -785,6 +787,7 @@ internal fun HomePage(
                 } }
                 val pad = if (appleMotion()) 12f else 6f        // over and under a row's cards (CardRow)
                 /** A row's place on the page: the space over it, where it is, and gone once it's above the one you're in. */
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
                 @Composable fun Modifier.place(part: Part): Modifier {
                     val i = parts.indexOf(part)
                     val gap = if (i <= 1) 0f else if (parts[i - 1] == Part.Apps) DOCK_GAP else ROW_GAP - pad
@@ -795,6 +798,9 @@ internal fun HomePage(
                             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                         }
                         .onFocusChanged { if (it.hasFocus) inPart = part }
+                        // Control Center or the notifications over the page: no row takes the selection. (The page's own canFocus
+                        // stops at a row's focus group, so the dock got it as the profile button let go, and the picture changed.)
+                        .focusProperties { @Suppress("DEPRECATION") enter = { if (covered()) FocusRequester.Cancel else FocusRequester.Default } }
                 }
                 @Composable fun section(part: Part, title: String, note: String = "", content: @Composable () -> Unit) {
                     Column(Modifier.place(part)) {
