@@ -108,7 +108,9 @@ Twelve whole looks, from frosted glass to pure black or daylight, each shown on 
 |---|---|
 | **Eight pages of settings, with a live preview** of what each one does | **Control Center**: volume, sleep timer, inputs and looks, one press from Home |
 
-Live TV has 24 looks of its own, a dozen after well-known TV apps, and setups that change the look, guide, player and sound in one press.
+| ![Live TV's looks, each shown on your own channels](docs/screenshots/29-live-tv-looks.jpg) | ![Setups for match day, film night and more](docs/screenshots/33-setups.jpg) |
+|---|---|
+| **24 looks for Live TV**, a dozen after well-known TV apps, each shown on your own channels first | **Setups**: the look, guide, player and sound for match day or film night, in one press |
 
 <details>
 <summary><b>More screens</b></summary>
@@ -118,7 +120,7 @@ Live TV has 24 looks of its own, a dozen after well-known TV apps, and setups th
 |---|---|
 | ![Who's watching](docs/screenshots/11-whos-watching.jpg) | ![Now Playing](docs/screenshots/12-now-playing.jpg) |
 | ![Screensaver](docs/screenshots/13-screensaver.jpg) | ![Live TV's menu](docs/screenshots/28-live-tv-menu.jpg) |
-| ![Player](docs/screenshots/21-player.jpg) | ![The show on now and the player's settings, beside the picture](docs/screenshots/22-player-settings.jpg) |
+| ![Player](docs/screenshots/21-player.jpg) | ![Captions and sound, over the player's buttons](docs/screenshots/22-player-settings.jpg) |
 | ![Live TV settings](docs/screenshots/24-live-tv-settings.jpg) | ![Show page](docs/screenshots/27-show-page.jpg) |
 | ![Moments: the match on one line, with Play all moments](docs/screenshots/26-moments.jpg) | |
 
