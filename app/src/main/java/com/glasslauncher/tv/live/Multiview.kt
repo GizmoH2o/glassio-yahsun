@@ -1443,15 +1443,14 @@ internal class Multiview : Activity() {
                         val on = Ui.tr("Com som", "Sound on")
                         val pw = pill.measureText(on) + 30 * k
                         logo.set(r.left + 21 * k, r.top + 21 * k, r.left + 21 * k + pw, r.top + 21 * k + 42 * k)
-                        fill.color = LiveTheme.tile
-                        c.drawRoundRect(logo, 12 * k, 12 * k, fill)
+                        LiveFocus.plate(c, logo, 12 * k, k)
                         c.drawText(on, logo.left + 15 * k, logo.centerY() + Ui.halfCap(pill), pill)
                     }
                     if (b.status == "…") Ui.spinner(c, r.centerX(), r.centerY(), 24 * k,
                         SystemClock.uptimeMillis() / 1000f * 1.3f, frame)
                 }
                 if (i == focus) {       // the focus: a frame in the theme's color around it
-                    frame.color = LiveTheme.tile
+                    frame.color = LiveTheme.edgeOn()
                     r.inset(-2 * k, -2 * k)
                     c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), frame)
                 }
@@ -1514,7 +1513,7 @@ internal class Multiview : Activity() {
                     spinning = true
                 }
                 if (picking) {
-                    frame.color = LiveTheme.tile
+                    frame.color = LiveTheme.edgeOn()
                     r.inset(-3 * k, -3 * k)
                     c.drawRoundRect(r, round, round, frame)
                 }
@@ -1561,8 +1560,11 @@ internal class Multiview : Activity() {
                 val bw = pill.measureText(s) + 48 * k
                 val on = focused && i == at
                 logo.set(x, cy + 18 * k, x + bw, cy + 74 * k)
-                fill.color = if (on) LiveTheme.tile else 0xFF3A3A40.toInt()
-                c.drawRoundRect(logo, 28 * k, 28 * k, fill)
+                if (on) LiveFocus.plate(c, logo, 28 * k, k)
+                else {
+                    fill.color = 0xFF3A3A40.toInt()
+                    c.drawRoundRect(logo, 28 * k, 28 * k, fill)
+                }
                 val was = pill.color
                 pill.color = if (on) LiveTheme.ink else 0xFFF5F5F7.toInt()
                 c.drawText(s, x + 24 * k, logo.centerY() + Ui.halfCap(pill), pill)

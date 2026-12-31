@@ -193,8 +193,7 @@ internal class VodPanel(private val a: Activity, private val make: () -> List<Se
             if (rows.isNotEmpty()) {
                 r.set(x, plate.value * k, e, (plate.value + ROW) * k)
                 val rr = LiveTheme.button(r.height(), LiveTheme.rowRound(k, 18f)).coerceAtMost(LiveTheme.rowRound(k, 18f))
-                fill.color = LiveTheme.tile
-                c.drawRoundRect(r, rr, rr, fill)
+                LiveFocus.plate(c, r, rr, k)
             }
             var y = 0f
             var i = 0

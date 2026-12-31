@@ -150,8 +150,11 @@ internal class LiveTroubleCard(private val view: LiveView) {
             val bw = min(each, button.measureText(choices[i].text)) + 56 * k
             r.set(bx, y + 128 * k, bx + bw, y + 190 * k)
             val on = i == focus
-            fill.color = if (on) LiveTheme.tile else 0x2EFFFFFF
-            c.drawRoundRect(r, round, round, fill)
+            if (on) LiveFocus.plate(c, r, round, k)
+            else {
+                fill.color = 0x2EFFFFFF
+                c.drawRoundRect(r, round, round, fill)
+            }
             button.color = if (on) LiveTheme.ink else 0xFFFFFFFF.toInt()
             Marquee.line(c, choices[i].text, bx + 28 * k, r.centerY() + Ui.halfCap(button), bw - 56 * k, button, k, on)
             bx += bw + gap

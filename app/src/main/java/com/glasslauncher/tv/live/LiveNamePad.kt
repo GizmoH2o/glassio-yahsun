@@ -227,8 +227,11 @@ internal class LiveNamePad private constructor(c: Context, private val title: St
                     val index = if (row < ROWS - 1) row * COLS + i else CHARS + i
                     val on = key == index
                     if (on) r.inset(-4 * k, -4 * k)
-                    fill.color = if (on) LiveTheme.tile else if (index == DONE_KEY) 0x33FFFFFF else LiveTheme.surface
-                    c.drawRoundRect(r, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, fill)
+                    if (on) LiveFocus.plate(c, r, 16 * k * LiveTheme.round, k)
+                    else {
+                        fill.color = if (index == DONE_KEY) 0x33FFFFFF else LiveTheme.surface
+                        c.drawRoundRect(r, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, fill)
+                    }
                     val color = if (on) LiveTheme.ink else 0xD9FFFFFF.toInt()
                     val p = if (on) keyTextOn else keyText
                     keyTextOn.color = LiveTheme.ink

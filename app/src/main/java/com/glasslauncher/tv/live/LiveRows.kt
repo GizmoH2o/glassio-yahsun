@@ -56,7 +56,7 @@ internal abstract class LiveRows {
     protected fun changesHere(id: Int): Boolean = changes(id) || id == AUDIO_LANG_ROW || id == GUIDE_SHIFT_ROW || id == REWIND_ANY_ROW || id == ASK_PROFILE_ROW
 
     /** Settings that open something in Live TV: the designs with their pictures. */
-    protected fun opens(id: Int): Boolean = id == STYLE_ROW || id == MORNING_ROW || id == NIGHT_ROW || id == LATE_ROW || partOf(id) >= 0 || id == RESET_ROW || id == THEME_ROW && !ownColor()
+    protected fun opens(id: Int): Boolean = id == STYLE_ROW || id == SETUPS_ROW || id == MAKE_ROW || id == TIMES_ROW || id == RESET_ROW || id == THEME_ROW && !ownColor()
 
     /** Settings only the parents' PIN changes: a Kids profile can't loosen its own. */
     protected fun behindPin(id: Int): Boolean = id == AGE_ROW || id == UNRATED_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW
@@ -84,7 +84,7 @@ internal abstract class LiveRows {
             MATCH_ROW -> listOf(Ui.tr("Só ao vivo", "Live events only"), Ui.tr("Todas as exibições", "All airings"))
             GUIDE_FOCUS_ROW -> listOf(Ui.tr("Suave", "Soft"), Ui.tr("Cheio", "Filled"))
             GUIDE_LOGOS_ROW -> listOf(Ui.tr("Grandes", "Large"), Ui.tr("Pequenos", "Small"))
-            GUIDE_SIZE_ROW -> listOf(Ui.tr("Confortável", "Comfortable"), Ui.tr("Compacto", "Compact"))
+            GUIDE_SIZE_ROW -> names(LiveOptions.ROWS_LARGE + 1) { guideSizeName(it) }
             GUIDE_ALIGN_ROW -> listOf(Ui.tr("À esquerda", "Left"), Ui.tr("No centro", "Centered"))
             GUIDE_PANEL_ROW -> listOf(Ui.tr("Painel", "Panel"), Ui.tr("Lista", "List"))
             GUIDE_SEARCH_ROW -> listOf(Ui.tr("Tela cheia", "Full screen"), Ui.tr("Caixa simples", "Simple box"))
@@ -273,15 +273,14 @@ internal abstract class LiveRows {
             MATCH_NEWS_ROW -> Ui.tr("Intervalo e fim de jogo", "Half-time and full-time")
             RED_CARD_ROW -> Ui.tr("Cartões vermelhos", "Red cards")
             THEME_ROW -> Ui.tr("Cor do foco", "Focus color")
-            STYLE_ROW -> Ui.tr("Design", "Design")
-            NIGHT_ROW -> Ui.tr("Design à noite", "Design at night")
-            MORNING_ROW -> Ui.tr("Design de manhã", "Design in the morning")
-            LATE_ROW -> Ui.tr("Design de madrugada", "Design late at night")
-            CODE_ROW -> Ui.tr("Código do design", "Design code")
-            SAVE_DESIGN_ROW -> Ui.tr("Guardar este design", "Save this design")
-            MY_DESIGNS_ROW -> Ui.tr("Meus designs", "My designs")
-            COMMUNITY_ROW -> Ui.tr("Designs da comunidade", "Community designs")
-            COMMUNITY_ON_ROW -> Ui.tr("Mostrar os designs da comunidade", "Show community designs")
+            STYLE_ROW -> Ui.tr("Visual", "Look")
+            SETUPS_ROW -> Ui.tr("Conjuntos", "Setups")
+            MAKE_ROW -> Ui.tr("Faça o seu", "Make your own")
+            TIMES_ROW -> Ui.tr("Conforme a hora do dia", "By the time of day")
+            CODE_ROW -> Ui.tr("Código do visual", "Look code")
+            MY_DESIGNS_ROW -> Ui.tr("Meus visuais", "My looks")
+            COMMUNITY_ROW -> Ui.tr("Visuais da comunidade", "Community looks")
+            COMMUNITY_ON_ROW -> Ui.tr("Mostrar os visuais da comunidade", "Show community looks")
             RESET_ROW -> Ui.tr("Voltar ao padrão desta seção", "Reset this section")
             CHECK_ROW -> Ui.tr("Verificar a conexão", "Connection check")
             GUIDE_PAGE_ROW -> Ui.tr("Saúde do guia", "Guide health")
@@ -290,7 +289,6 @@ internal abstract class LiveRows {
             HEAD_START -> Ui.tr("Abertura", "Start-up")
             HEAD_PARENTAL -> Ui.tr("Controle dos pais", "Parental controls")
             HEAD_PROFILES -> Ui.tr("Perfis", "Profiles")
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> LiveTheme.partName(partOf(i))
             OPACITY_ROW -> Ui.tr("Fundo dos ajustes", "Settings background")
             TEXT_SCALE_ROW -> Ui.tr("Tamanho do texto", "Text size")
             HOME_GROUND_ROW -> Ui.tr("Imagem do Início atrás das páginas", "Home's picture behind pages")
@@ -427,7 +425,7 @@ internal abstract class LiveRows {
             GUIDE_LOGOS_ROW -> return if (LiveOptions.guideBigLogos(c)) Ui.tr("Grandes", "Large") else Ui.tr("Pequenos", "Small")
             GUIDE_GREY_ROW -> return onOff(LiveOptions.guideGrey(c))
             GUIDE_STATUS_ROW -> return onOff(LiveOptions.guideStatus(c))
-            GUIDE_SIZE_ROW -> return if (LiveOptions.guideCompact(c)) Ui.tr("Compacto", "Compact") else Ui.tr("Confortável", "Comfortable")
+            GUIDE_SIZE_ROW -> return guideSizeName(LiveOptions.guideRows(c))
             GUIDE_ALIGN_ROW -> return if (LiveOptions.guideLogosLeft(c)) Ui.tr("À esquerda", "Left") else Ui.tr("No centro", "Centered")
             CATCHUP_NEXT_ROW -> return catchupNextName(LiveOptions.catchupNext(c))
             ATTENTION_ROW -> return onOff(LiveOptions.attention(c))
@@ -493,14 +491,15 @@ internal abstract class LiveRows {
                 return n.toString() + "  ·  " + (if (bytes >= (1L shl 30)) String.format(Ui.locale(), "%.1f GB", bytes / (1L shl 30).toDouble())
                 else (bytes shr 20).toString() + " MB")
             }
-            THEME_ROW -> return if (ownColor()) LiveTheme.name(LiveTheme.current()) else Ui.tr("Do design", "From the design")
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> return LiveTheme.styleName(LiveTheme.customPart(partOf(i)))
-            STYLE_ROW -> return LiveTheme.styleName(LiveTheme.style())
-            NIGHT_ROW -> return if (LiveTheme.nightStyle() < 0) Ui.tr("O mesmo", "The same") else LiveTheme.styleName(LiveTheme.nightStyle())
-            MORNING_ROW -> return if (LiveTheme.morningStyle() < 0) Ui.tr("O mesmo", "The same") else LiveTheme.styleName(LiveTheme.morningStyle())
-            LATE_ROW -> return if (LiveTheme.lateStyle() < 0) Ui.tr("Como à noite", "Like the night") else LiveTheme.styleName(LiveTheme.lateStyle())
+            THEME_ROW -> return if (ownColor()) LiveTheme.name(LiveTheme.current()) else Ui.tr("Do visual", "From the look")
+            STYLE_ROW -> return lookName(c, LiveTheme.chosen(LiveTheme.DAY)!!)
+            SETUPS_ROW -> return LiveSetup.on(c)?.first?.name() ?: Ui.tr("Nenhum", "None")
+            TIMES_ROW -> {
+                val own = intArrayOf(LiveTheme.MORNING, LiveTheme.EVENING, LiveTheme.LATE).filter { LiveTheme.chosen(it) != null }
+                return if (own.isEmpty()) Ui.tr("O mesmo o dia todo", "The same all day") else own.joinToString(", ") { LiveLooks.partName(it) + ": " + lookName(c, LiveTheme.chosen(it)!!) }
+            }
+            MAKE_ROW -> return ""
             CODE_ROW -> return if (LiveTheme.style() == LiveTheme.CUSTOM) LiveTheme.code() else Ui.tr("Digitar um", "Type one in")
-            SAVE_DESIGN_ROW -> return ""
             MY_DESIGNS_ROW -> {
                 val n = LiveDesigns.mine(c).size
                 return if (n == 0) Ui.tr("Nenhum", "None") else n.toString()
@@ -855,38 +854,36 @@ internal abstract class LiveRows {
                     "← → to change it; the sample above shows how they look.")
                 TEXT_SCALE_ROW -> return Ui.tr("O texto de toda a TV ao vivo: como o Tamanho do texto do Glassio, ou o seu próprio. A TV ao vivo abre de novo com ele.",
                     "All of Live TV's text: like Glassio's Text size, or its own. Live TV opens again with it.")
-                HOME_GROUND_ROW -> return Ui.tr("O guia e as páginas da TV ao vivo sobre a mesma imagem suave do resto do Glassio. No design Tema do Glassio, com um tema de vidro.",
-                    "The guide and Live TV's pages over the same soft picture as the rest of Glassio. In the Glassio theme design, with a glass theme.")
-                HIGH_CONTRAST_ROW -> return Ui.tr("Sobre qualquer design: preto e sólido, bordas brancas, foco amarelo. Como o do Início, até ser escolhido aqui.",
-                    "Over any design: black and solid, white edges, a yellow focus. As Home's until it's chosen here.")
+                HOME_GROUND_ROW -> return Ui.tr("O guia e as páginas da TV ao vivo sobre a mesma imagem suave do resto do Glassio. No visual Tema do Glassio, com um tema de vidro.",
+                    "The guide and Live TV's pages over the same soft picture as the rest of Glassio. In the Glassio theme look, with a glass theme.")
+                HIGH_CONTRAST_ROW -> return Ui.tr("Sobre qualquer visual: preto e sólido, bordas brancas, foco amarelo. Como o do Início, até ser escolhido aqui.",
+                    "Over any look: black and solid, white edges, a yellow focus. As Home's until it's chosen here.")
                 OPACITY_ROW -> return Ui.tr("Quanto o canal aparece atrás: menos é mais transparente (← → para trocar).",
                     "How much the channel shows through: lower is clearer (← → to change it).")
-                CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> return LiveTheme.partAbout(partOf(id))
                 THEME_ROW -> return if (ownColor())
                     Ui.tr("A cor do foco e dos destaques na TV ao vivo (← → para trocar).",
                         "The color of the focus and the highlights in Live TV (← → to change it).")
-                else Ui.tr("Os outros designs têm o foco deles; o do Glassio (ou o Personalizado com o foco do Glassio) tem a cor que você escolhe.",
-                    "The other designs bring their own focus; Glassio's (or Custom with Glassio's focus) takes the color you pick.")
-                STYLE_ROW -> return LiveTheme.styleAbout(LiveTheme.style())
-                NIGHT_ROW -> return Ui.tr("Do pôr do sol ao nascer do sol, outro design (← → para trocar).",
-                    "From sunset to sunrise, another design (← → to change it).")
-                MORNING_ROW -> return Ui.tr("Do nascer do sol ao meio-dia, outro design (← → para trocar).",
-                    "From sunrise to noon, another design (← → to change it).")
-                LATE_ROW -> return Ui.tr("Da meia-noite ao nascer do sol, outro design (← → para trocar).",
-                    "From midnight to sunrise, another design (← → to change it).")
+                else Ui.tr("Os outros visuais têm a seleção deles; o Grafite (ou o seu, com a seleção do Grafite) tem a cor que você escolhe.",
+                    "The other looks bring their own selection; Graphite (or your own with Graphite's selection) takes the color you pick.")
+                STYLE_ROW -> return Ui.tr("Vinte e quatro visuais e os seus, cada um mostrado com o seu guia e o seu player antes de usar.",
+                    "Twenty-four looks and your own, each shown as your guide and your player before you use it.")
+                SETUPS_ROW -> return Ui.tr("Um visual e o jeito da TV ao vivo, ligados juntos: dia de jogo, noite de filme, crianças… Um aperto desfaz tudo.",
+                    "A look and how Live TV behaves, switched on together: match day, film night, children… One press undoes the whole thing.")
+                MAKE_ROW -> return Ui.tr("As cores de um visual, a seleção de outro, os cantos, as letras e as linhas de onde você quiser.",
+                    "One look's colors, another's selection, the corners, letters and rows from where you like.")
+                TIMES_ROW -> return Ui.tr("Um visual para a manhã, o dia, a noite e a madrugada. Muda entre um programa e outro.",
+                    "A look for the morning, the day, the night and late at night. It changes between shows.")
                 RESET_ROW -> return Ui.tr("Os ajustes desta seção como eram no começo (o PIN, as contas e as listas ficam).",
                     "This section's settings as they first were (your PIN, accounts and lists stay).")
-                SAVE_DESIGN_ROW -> return Ui.tr("Guarda o Personalizado com um nome, para voltar a ele ou compartilhar.",
-                    "Keeps your Custom design under a name, to go back to it or share it.")
-                MY_DESIGNS_ROW -> return Ui.tr("Seus designs guardados: usar, compartilhar com um QR code, renomear ou apagar.",
-                    "Your kept designs: use one, share it with a QR code, rename or delete it.")
-                COMMUNITY_ROW -> return Ui.tr("Designs escolhidos pelo Glassio Yahsun no GitHub: experimente ou guarde.",
-                    "Designs picked by Glassio Yahsun on GitHub: try one or keep it.")
+                MY_DESIGNS_ROW -> return Ui.tr("Seus visuais guardados: usar, compartilhar com um QR code, renomear ou apagar.",
+                    "Your kept looks: use one, share it with a QR code, rename or delete it.")
+                COMMUNITY_ROW -> return Ui.tr("Visuais escolhidos pelo Glassio Yahsun no GitHub: experimente ou guarde.",
+                    "Looks picked by Glassio Yahsun on GitHub: try one or keep it.")
                 COMMUNITY_ON_ROW -> return Ui.tr("Desligado, a lista não aparece e nada é buscado.", "Off, the list isn't shown and nothing is fetched.")
                 CODE_ROW -> return if (LiveTheme.style() == LiveTheme.CUSTOM)
-                    Ui.tr("O código do seu Personalizado: digite-o em outra TV para ter o mesmo. OK para digitar um.",
-                        "Your Custom design's code: type it on another TV to get the same. OK to type one in.")
-                else Ui.tr("OK para digitar o código de design de outra TV.", "OK to type a design code from another TV.")
+                    Ui.tr("O código do seu visual: digite-o em outra TV para ter o mesmo. OK para digitar um.",
+                        "Your look's code: type it on another TV to get the same. OK to type one in.")
+                else Ui.tr("OK para digitar o código de visual de outra TV.", "OK to type a look code from another TV.")
                 MATCH_ROW -> return Ui.tr("Quando o que você segue tem lembrete: só quando passa ao vivo, ou também nas reprises.",
                     "When what you follow gets a reminder: only when it's on live, or for replays too.")
                 CHECK_ROW -> return Ui.tr("Vinte segundos olhando o canal que está passando, e o que mudar se ele estiver parando.", "Twenty seconds watching what's playing, and what to change if it keeps stopping.")
@@ -1065,7 +1062,7 @@ internal abstract class LiveRows {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == LIVE_MATCHES_ROW || id == NEW_SHOWS_ROW || id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
             id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= NEXT_LINE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
-            id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
+            id == THEME_ROW ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == MOMENT_LENGTH_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
             id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == GROUP_SORT_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
@@ -1090,9 +1087,9 @@ internal abstract class LiveRows {
         this.on.restyle()
     }
 
-    protected fun sizeGuide(c: Context, compact: Boolean) {
-        LiveOptions.setGuideCompact(c, compact)
-        LiveGuideLayout.compact = compact
+    protected fun sizeGuide(c: Context, size: Int) {
+        LiveOptions.setGuideRows(c, size)
+        LiveGuideLayout.size = size
         on.restyle()
     }
 
@@ -1283,46 +1280,11 @@ internal abstract class LiveRows {
             }
             THEME_ROW -> {
                 if (!ownColor()) {
-                    on.flash(Ui.tr("Escolha o design Glassio, ou o foco do Glassio no Personalizado, para escolher uma cor",
-                        "Pick the Glassio design, or Glassio's focus in Custom, to choose a color"))
+                    on.flash(Ui.tr("Escolha o Grafite, ou a seleção do Grafite no seu visual, para escolher uma cor",
+                        "Pick Graphite, or Graphite's selection in a look of your own, to choose a color"))
                     return
                 }
                 LiveTheme.set(c, (LiveTheme.current() + dir + LiveTheme.COUNT) % LiveTheme.COUNT)
-                on.restyle()
-                announce()
-                return
-            }
-            STYLE_ROW -> {
-                LiveTheme.setStyle(c, LiveTheme.step(LiveTheme.style(), dir, false, LiveTheme.listed(false, LiveTheme.used())))
-                LiveTheme.applyFonts(c)
-                on.restyle()
-                announce()
-                return
-            }
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> {     // the next design for that part, in the lists' order, round
-                val part = partOf(focus)
-                val n = LiveTheme.SOURCES.size
-                LiveTheme.setCustomPart(c, part, LiveTheme.SOURCES[(LiveTheme.sourceIndex(LiveTheme.customPart(part)) + dir + n) % n])
-                restyled(c)
-                return
-            }
-            MORNING_ROW -> {
-                LiveTheme.setMorning(c, LiveTheme.step(LiveTheme.morningStyle(), dir, true, LiveTheme.listed(false, LiveTheme.used())))
-                LiveTheme.applyFonts(c)
-                on.restyle()
-                announce()
-                return
-            }
-            LATE_ROW -> {
-                LiveTheme.setLate(c, LiveTheme.step(LiveTheme.lateStyle(), dir, true, LiveTheme.listed(false, LiveTheme.used())))
-                LiveTheme.applyFonts(c)
-                on.restyle()
-                announce()
-                return
-            }
-            NIGHT_ROW -> {       // the same, or one of the designs in the lists' order, round
-                LiveTheme.setNight(c, LiveTheme.step(LiveTheme.nightStyle(), dir, true, LiveTheme.listed(false, LiveTheme.used())))
-                LiveTheme.applyFonts(c)
                 on.restyle()
                 announce()
                 return
@@ -1347,7 +1309,7 @@ internal abstract class LiveRows {
             GUIDE_LOGOS_ROW -> { guideLook(c, "guideBigLogos", !LiveOptions.guideBigLogos(c)); announce(); return }
             GUIDE_GREY_ROW -> { guideLook(c, "guideGrey", !LiveOptions.guideGrey(c)); announce(); return }
             GUIDE_STATUS_ROW -> { guideLook(c, "guideStatus", !LiveOptions.guideStatus(c)); announce(); return }
-            GUIDE_SIZE_ROW -> { sizeGuide(c, !LiveOptions.guideCompact(c)); announce(); return }
+            GUIDE_SIZE_ROW -> { sizeGuide(c, (LiveOptions.guideRows(c) + dir + LiveOptions.ROWS_LARGE + 1) % (LiveOptions.ROWS_LARGE + 1)); announce(); return }
             REMIND_WATCHING_ROW -> { LiveOptions.setRemindWatching(c, !LiveOptions.remindWatching(c)); announce(); return }
             SCORES_ROW -> { LiveOptions.setScores(c, !LiveOptions.scores(c)); announce(); return }
             SPOILER_GUARD_ROW -> { LiveOptions.setSpoilerGuard(c, !LiveOptions.spoilerGuard(c)); announce(); return }
@@ -1455,14 +1417,15 @@ internal abstract class LiveRows {
                 on.sortChanged()
             }
             2 -> {     // Guide
-                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "fastGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "dateTags", "kickTags", "premieres")
+                LiveOptions.forget(c, "guideHours", "pastDays", "fullGuide", "fastGuide", "daysAhead", "guideOnStart", "guideLogosLeft", "guideSoft", "guideBigLogos", "guideGrey", "guideStatus", "guideTags", "workOutRepeats", "correctTags", "dateTags", "kickTags", "premieres", "guideSize", "guideCompact")
                 on.restyle()
                 if (LiveOptions.guideShiftMinutes(c) != 0) shiftGuide(c, 0)
-                if (LiveOptions.guideCompact(c)) sizeGuide(c, false)
+                sizeGuide(c, LiveOptions.ROWS_LOOK)
                 on.guideReplaced()
             }
             DESIGN_SECTION -> {
                 LiveTheme.resetAll(c)
+                LiveSetup.forget(c)
                 LiveOptions.forget(c, "panelOpacity", "homeGround")
                 LiveTheme.groundOn = true
                 opacity = LiveOptions.panelOpacity(c)
@@ -1545,12 +1508,6 @@ internal abstract class LiveRows {
         internal const val SUBSCRIPTION_ROW = 46
         internal const val HEALTH_ROW = 47
         internal const val STYLE_ROW = 48
-        internal const val NIGHT_ROW = 49
-        internal const val CUSTOM_BG_ROW = 50
-        internal const val CUSTOM_ROUND_ROW = 51
-        internal const val CUSTOM_LAYOUT_ROW = 52
-        internal const val MORNING_ROW = 53
-        internal const val LATE_ROW = 54
         internal const val CODE_ROW = 55
         internal const val RESET_ROW = 56
         internal const val MATCH_ROW = 57
@@ -1568,9 +1525,6 @@ internal abstract class LiveRows {
         internal const val VOICE_ROW = 70
         internal const val GUIDE_ALIGN_ROW = 71
         internal const val LOGO_SOURCE_ROW = 73
-        internal const val CUSTOM_FOCUS_ROW = 74
-        internal const val CUSTOM_INFO_ROW = 75
-        internal const val CUSTOM_FONT_ROW = 76
         internal const val REWIND_ANY_ROW = 77
         internal const val KEEP_DAYS_ROW = 79
         internal const val KEEP_SHOW_ROW = 80
@@ -1608,7 +1562,6 @@ internal abstract class LiveRows {
         internal const val UNRATED_ROW = 213
         internal const val TEXT_SCALE_ROW = 214
         internal const val HIGH_CONTRAST_ROW = 215
-        internal const val SAVE_DESIGN_ROW = 216
         internal const val MY_DESIGNS_ROW = 217
         internal const val COMMUNITY_ROW = 218
         internal const val COMMUNITY_ON_ROW = 219
@@ -1670,6 +1623,9 @@ internal abstract class LiveRows {
         internal const val GROUP_SORT_ROW = 299
         internal const val LIVE_MATCHES_ROW = 300
         internal const val NEW_SHOWS_ROW = 301
+        internal const val SETUPS_ROW = 303
+        internal const val MAKE_ROW = 304
+        internal const val TIMES_ROW = 305
         internal const val HEAD_STREAM = 90
         internal const val HEAD_SOUND = 91
         internal const val HEAD_START = 92
@@ -1701,12 +1657,6 @@ internal abstract class LiveRows {
         internal val FORMATS = arrayOf(LiveOptions.AUTO, LiveOptions.TS, LiveOptions.HLS)
         /** Each section's settings (the remote's buttons have their own list). */
         internal const val KEYS_SECTION = 7
-        /** Design without Custom's own rows (the design isn't Custom). */
-        internal val THEME_PLAIN = intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, THEME_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW,
-            COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW,
-            HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW)
-
-        /** A section's rows (Custom's parts only while Custom is the design). */
         /** An M3U or MAG playlist in use: no subscription to show (set as the settings open). */
         internal var noSubscription = false
         internal var withoutSubscription: IntArray? = null
@@ -1717,30 +1667,12 @@ internal abstract class LiveRows {
                 if (withoutSubscription == null) withoutSubscription = Arrays.copyOfRange(rows, 1, rows.size)
                 return withoutSubscription!!
             }
-            if (LiveTheme.style() == LiveTheme.CUSTOM) {
-                // (One player for every design: no info bar to pick.)
-                return if (rows.contains(CUSTOM_INFO_ROW)) rows.filter { it != CUSTOM_INFO_ROW }.toIntArray() else rows
-            }
-            for (id in rows) if (id == CUSTOM_BG_ROW) return THEME_PLAIN
             return rows
         }
 
         /** Whether the focus color picked shows: the design's focus is Glassio's (Glassio, or Custom with Glassio's focus). */
         internal fun ownColor(): Boolean {
             return LiveTheme.style() == LiveTheme.ZERO || LiveTheme.style() == LiveTheme.CUSTOM && LiveTheme.customPart(LiveTheme.FOCUS) == LiveTheme.ZERO
-        }
-
-        /** The part of Custom row `id` picks (LiveTheme.COLORS…), -1: not one of them. */
-        internal fun partOf(id: Int): Int {
-            return when (id) {
-                CUSTOM_BG_ROW -> LiveTheme.COLORS
-                CUSTOM_FOCUS_ROW -> LiveTheme.FOCUS
-                CUSTOM_ROUND_ROW -> LiveTheme.CORNERS
-                CUSTOM_LAYOUT_ROW -> LiveTheme.GUIDE
-                CUSTOM_INFO_ROW -> LiveTheme.INFO
-                CUSTOM_FONT_ROW -> LiveTheme.LETTERS
-                else -> -1
-            }
         }
 
         internal val SECTION_ROWS: Array<IntArray> = arrayOf(
@@ -1751,8 +1683,7 @@ internal abstract class LiveRows {
                 RESET_ROW),
             intArrayOf(GUIDE_PAGE_ROW, GUIDE_SIZE_ROW, GUIDE_FOCUS_ROW, GUIDE_LOGOS_ROW, GUIDE_GREY_ROW, GUIDE_STATUS_ROW, TAGS_ROW, REPEATS_ROW, CORRECT_ROW, DATES_ROW, KICKS_ROW, FIRSTS_ROW, GUIDE_HOURS_ROW, PAST_DAYS_ROW, KEEP_PAST_ROW, CATCHUP_TABLE_ROW, MATCH_NAMES_ROW, HAND_GUIDES_ROW, GUIDE_PANEL_ROW, GUIDE_SEARCH_ROW, GUIDE_START_ROW, FULL_GUIDE_ROW, FAST_GUIDE_ROW, DAYS_AHEAD_ROW, GUIDE_SOURCE_ROW, GUIDE_SHIFT_ROW, GUIDE_NOW_ROW,
                 PREVIEW_CHANNEL_ROW, SMART_ROW, SMART_FOLLOW_ROW, SMART_NEW_ROW, SMART_ADD_ROW, RESET_ROW),
-            intArrayOf(STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW, CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, THEME_ROW, CUSTOM_ROUND_ROW,
-                CUSTOM_INFO_ROW, CUSTOM_FONT_ROW, CODE_ROW, SAVE_DESIGN_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
+            intArrayOf(STYLE_ROW, SETUPS_ROW, MAKE_ROW, TIMES_ROW, THEME_ROW, CODE_ROW, MY_DESIGNS_ROW, COMMUNITY_ROW, COMMUNITY_ON_ROW, OPACITY_ROW, HOME_GROUND_ROW, TEXT_SCALE_ROW, HIGH_CONTRAST_ROW, RESET_ROW),
             intArrayOf(REMIND_LEAD_ROW, REMIND_AUTO_ROW, SNOOZE_ROW, BEST_ROW, REMIND_WATCHING_ROW, SCHEDULE_ROW, SERIES_ROW, FOLLOW_ROW, MATCH_ROW, LIVE_MATCHES_ROW, NEW_SHOWS_ROW, UP_NEXT_ROW, SCORES_ROW, MATCH_CENTRE_ROW, SPOILER_GUARD_ROW, MOMENTS_TIMING_ROW, MOMENT_LENGTH_ROW, GOALS_ROW, CLOSE_GAMES_ROW, MATCH_NEWS_ROW, RED_CARD_ROW, ALERTS_QUIET_ROW,
                 RESET_ROW),
             intArrayOf(RECORD_EARLY_ROW, RECORD_LATE_ROW, RECORD_OFF_ROW, LIMIT_ROW, ATTENTION_ROW, MISSED_ROW, RECORD_LIST_ROW, SERIES_RECORD_ROW, RECORDINGS_ROW, PLACES_ROW, CLASHES_ROW, RECORD_DRIVE_ROW, BREAKS_ROW, BREAKS_AUTO_ROW, KEEP_DAYS_ROW, KEEP_SHOW_ROW, RESET_ROW),
@@ -1799,22 +1730,16 @@ internal abstract class LiveRows {
             }
         }
 
-        /** Design `d`'s lettering in `r`: a big "Aa" and a line of a guide, on the background in use. */
-        internal fun drawLettering(c: Context, cv: Canvas, r: RectF, d: Int, p: Paint) {
-            p.shader = null
-            p.color = LiveTheme.bg
-            cv.drawRect(r, p)
-            val family = LiveTheme.family(d)
-            p.color = LiveTheme.pg(0xFFF5F5F7.toInt())
-            p.typeface = Ui.sample(c, family, 600 + LiveTheme.bolder(d))
-            p.textSize = r.height() * 0.34f
-            cv.drawText("Aa", r.left + r.width() * 0.08f, r.top + r.height() * 0.5f, p)
-            p.color = LiveTheme.pg(0xB3FFFFFF.toInt())
-            p.typeface = Ui.sample(c, family, 400 + LiveTheme.bolder(d))
-            p.textSize = r.height() * 0.13f
-            cv.drawText(Ui.time(System.currentTimeMillis()) + "  " + Ui.tr("Notícias", "News"), r.left + r.width() * 0.08f,
-                r.top + r.height() * 0.78f, p)
-            p.typeface = null
+        /** Look `look`'s name (LiveTheme.chosen): a made one's own, where it was kept. */
+        internal fun lookName(c: Context, look: String): String =
+            if (look.length <= 2) LiveTheme.styleName(look.toInt()) else LiveDesigns.names(c)[look] ?: LiveTheme.styleName(LiveTheme.CUSTOM)
+
+        /** The guide's rows, in words. */
+        internal fun guideSizeName(s: Int): String = when (s) {
+            LiveOptions.ROWS_SMALL -> Ui.tr("Pequeno", "Small")
+            LiveOptions.ROWS_MEDIUM -> Ui.tr("Médio", "Medium")
+            LiveOptions.ROWS_LARGE -> Ui.tr("Grande", "Large")
+            else -> Ui.tr("Como o visual", "As the look has it")
         }
 
         /** How the folded groups are sorted, in words. */
@@ -1913,8 +1838,8 @@ internal abstract class LiveRows {
                     Ui.tr("Também nas reprises e destaques", "For replays and highlights too"))
                 GUIDE_FOCUS_ROW -> arrayOf(Ui.tr("Mais claro, com um contorno", "Lighter, with an outline"), Ui.tr("A ficha inteira na cor do tema", "The whole tile in the theme's color"))
                 GUIDE_LOGOS_ROW -> arrayOf(Ui.tr("O nome ao lado, em duas linhas", "The name beside it, on two lines"), Ui.tr("O nome numa linha", "The name on one line"))
-                GUIDE_SIZE_ROW -> arrayOf(Ui.tr("Linhas maiores, fáceis de ler de longe", "Bigger rows, easy to read from afar"),
-                    Ui.tr("Linhas menores: mais canais na tela", "Smaller rows: more channels on screen"))
+                GUIDE_SIZE_ROW -> arrayOf(Ui.tr("Cada visual tem o seu", "Each look has its own"), Ui.tr("Oito canais na tela", "Eight channels on screen"),
+                    Ui.tr("Seis canais na tela", "Six channels on screen"), Ui.tr("Quatro canais, fáceis de ler de longe", "Four channels, easy to read from afar"))
                 GUIDE_ALIGN_ROW -> arrayOf(Ui.tr("Logos e nomes alinhados à esquerda da coluna", "Logos and names lined up at the column's left"),
                     Ui.tr("Logos e nomes no meio da coluna", "Logos and names in the middle of the column"))
                 MULTI_OK_ROW -> arrayOf(Ui.tr("Voltar fecha a Multivisão", "Back closes Multiview"), Ui.tr("Voltar abre em tela cheia", "Back opens it full screen"))

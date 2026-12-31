@@ -9,22 +9,38 @@ import org.junit.Test
 class LiveDesignCodeTest {
     private fun parts() = (0 until LiveTheme.PARTS).map { LiveTheme.customPart(it) }
 
-    @Test fun eightDigitsComeBackTheSame() {
-        for (code in listOf("00000000", "00000006", "04127355", "12345678", "33787662")) {
-            assertTrue(code, LiveTheme.readCode(code))
+    @Test fun aLookComesBackTheSame() {
+        for (i in LiveTheme.SOURCES.indices) for (rows in listOf(LiveTheme.ZERO, LiveTheme.SLING, LiveTheme.EASY)) {
+            val n = LiveTheme.SOURCES.size
+            val parts = intArrayOf(LiveTheme.SOURCES[i], LiveTheme.SOURCES[(i * 5 + 3) % n], LiveTheme.SOURCES[(i * 7 + 1) % n], rows, 0, LiveTheme.SOURCES[(i * 3 + 2) % n], i % LiveTheme.COUNT)
+            val code = LiveTheme.codeOf(parts)
+            assertTrue(code, code.matches(Regex("\\d{8}")))
+            assertEquals(code, parts.toList(), LiveTheme.partsOf(code)!!.toList())
+            assertTrue(LiveTheme.readCode(code))
             assertEquals(LiveTheme.CUSTOM, LiveTheme.style())
             assertEquals(code, LiveTheme.code())
         }
     }
 
-    @Test fun eachPartFromAnyDesign() {
-        // Every part from every design but Custom, the focus color last.
+    @Test fun codesFromBeforeAreTheSameLook() {
+        // Six parts of thirteen designs: the guide's is now the size of its rows.
         assertTrue(LiveTheme.readCode("33787662"))
-        assertEquals(List(LiveTheme.PARTS) { LiveTheme.PLUTO }, parts())
+        assertEquals(listOf(LiveTheme.PLUTO, LiveTheme.PLUTO, LiveTheme.PLUTO, LiveTheme.ZERO, LiveTheme.PLUTO, LiveTheme.PLUTO), parts())
         assertEquals(LiveTheme.COUNT - 1, LiveTheme.current())
+        val now = LiveTheme.code()
+        assertTrue(LiveTheme.readCode(now))
+        assertEquals(LiveTheme.PLUTO, LiveTheme.customPart(LiveTheme.COLORS))
         assertTrue(LiveTheme.readCode("00000000"))
         assertEquals(List(LiveTheme.PARTS) { LiveTheme.ZERO }, parts())
         assertFalse(parts().contains(LiveTheme.CUSTOM))
+    }
+
+    /** A made look kept for the night has its own parts there, the day's stay. */
+    @Test fun partsToMakeAnotherFrom() {
+        assertEquals(List(LiveTheme.PARTS) { LiveTheme.ZERO }, LiveTheme.partsIn(LiveTheme.CINEMA.toString()).toList().take(LiveTheme.PARTS))
+        val easy = LiveTheme.partsIn(LiveTheme.EASY.toString())
+        assertEquals(LiveTheme.EASY, easy[LiveTheme.COLORS]); assertEquals(LiveTheme.EASY, easy[LiveTheme.GUIDE])
+        assertEquals(LiveTheme.SLING, LiveTheme.partsIn(LiveTheme.TELETEXT.toString())[LiveTheme.GUIDE])
     }
 
     @Test fun notCodes() {

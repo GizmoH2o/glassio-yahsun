@@ -188,7 +188,7 @@ internal object TestHook {
     @JvmStatic
     fun style(name: String?): Int {
         val names = arrayOf("zero", "apple", "youtube", "now", "sky", "sling", "hulu", "custom", "netflix", "prime", "disney", "max",
-            "plex", "pluto", "cinema")
+            "plex", "pluto", "cinema", "google", "broadcast", "scoreboard", "newspaper", "teletext", "aurora", "candle", "clear", "easy", "crayon")
         for (i in names.indices) if (names[i] == name) return i
         return -1
     }

@@ -97,12 +97,13 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         val tops = cats.tops
         groupRow(x0 + GP_RAIL * k, gGroupRow.value, top, view.focusRect)
         view.focusRect.right = dx - 24 * k
-        fill.color = if (gRail) LiveTheme.surface else LiveTheme.tile
+        fill.color = LiveTheme.surface
         val come = Ui.clamp(cats.slide.value)
         val inner = if (come < 0.995f) c.saveLayerAlpha(x0 + GP_RAIL * k, 0f, dx, h.toFloat(), Math.round(255 * come)) else c.save()
         c.clipRect(x0 + GP_RAIL * k, 0f, dx, h.toFloat())
         c.translate((1 - come) * cats.way * 40 * k, 0f)
-        c.drawRoundRect(view.focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
+        if (gRail) c.drawRoundRect(view.focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
+        else LiveFocus.plate(c, view.focusRect, 14 * k * LiveTheme.round, k)
         if (cats.inside) {      // the open group, and the way back
             val cy = (GR_TOP + 36 - top) * k
             val x = x0 + GP_RAIL * k + 28 * k
@@ -163,8 +164,7 @@ internal class LiveGuideGroups(view: LiveView) : LivePart(view) {
         if (gRail) {        // the focus, gliding between the items
             val fy = railY(gRailRow.value)
             r.set(x0 + 18 * k, fy - 38 * k, x0 + wide - 18 * k, fy + 38 * k)
-            fill.color = LiveTheme.tile
-            c.drawRoundRect(r, 20 * k * LiveTheme.round, 20 * k * LiveTheme.round, fill)
+            LiveFocus.plate(c, r, 20 * k * LiveTheme.round, k)
         }
         for (i in 0 until RAIL_ICONS.size) {
             val cy = railY(i.toFloat())

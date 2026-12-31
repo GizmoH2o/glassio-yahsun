@@ -682,8 +682,8 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             val ph = 40 * k * Ui.grown()
             val pw = pill.measureText(words) + 28 * k
             fill.shader = null
-            fill.color = LiveTheme.accent
-            pill.color = if (LiveTheme.strong(LiveTheme.accent)) WHITE else 0xFF1C1C1E.toInt()
+            fill.color = LiveTheme.live()
+            pill.color = if (LiveTheme.strong(LiveTheme.live())) WHITE else 0xFF1C1C1E.toInt()
             c.drawRoundRect(x, mid - ph / 2, x + pw, mid + ph / 2, 9 * k, 9 * k, fill)
             c.drawText(words, x + 14 * k, mid + Ui.halfCap(pill), pill)
             x += pw + 18 * k
@@ -730,9 +730,12 @@ internal class LiveOpening(view: LiveView) : LivePart(view) {
             val bw = tw + 108 * k
             to.set(bx, y, bx + bw, y + bh)
             fill.shader = null
-            fill.color = if (on) LiveTheme.tile else 0x29F5F5F7
             val r = LiveTheme.button(bh, 18 * k * LiveTheme.rounding())
-            c.drawRoundRect(to, r, r, fill)
+            if (on) LiveFocus.plate(c, to, r, k)
+            else {
+                fill.color = 0x29F5F5F7
+                c.drawRoundRect(to, r, r, fill)
+            }
             val ink = if (on) LiveTheme.ink else WHITE
             Symbols.draw(context, c, b.icon, bx + 47 * k, y + bh / 2, 28 * k, ink)
             label.color = ink

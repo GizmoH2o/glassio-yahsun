@@ -371,11 +371,12 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
                     val on = Math.max(0f, 1 - Math.abs(at.value - i))      // 1 on the focused one, gliding
                     val grow = on * 10 * k
                     tile.set(tx - grow, y - grow, tx + tw + grow, y + tileH + grow)
-                    fill.color = if (on > 0.01f) mix(LiveTheme.surface, LiveTheme.tile, on) else LiveTheme.surface
+                    fill.color = LiveTheme.surface
                     // Only words: a button, a pill as everywhere in Glassio.
                     val own = 26 * k * Math.min(1.3f, LiveTheme.round)
                     val tr = if (iconTiles) own else LiveTheme.button(tile.height(), own)
-                    c.drawRoundRect(tile, tr, tr, fill)
+                    if (on < 0.99f) c.drawRoundRect(tile, tr, tr, fill)
+                    LiveFocus.plate(c, tile, tr, k, on)
                     val text = labels[i]!!.toString()
                     if (isChecked(i)) {     // the current one: a check at the tile's corner
                         Symbols.draw(context, c, "check", tile.right - 26 * k, tile.top + 26 * k, 20 * k, LiveTheme.onTile(LiveTheme.pg(0xFFF5F5F7.toInt()), on))
@@ -407,14 +408,6 @@ internal class LiveSheet private constructor(c: Context, n: Int) : LiveDialog(c)
 
         private fun icons_(i: Int): String? {
             return icons!![i]
-        }
-
-        private fun mix(from: Int, to: Int, t: Float): Int {
-            val a = Math.round(((from ushr 24) and 0xFF) * (1 - t) + ((to ushr 24) and 0xFF) * t)
-            val r = Math.round(((from shr 16) and 0xFF) * (1 - t) + ((to shr 16) and 0xFF) * t)
-            val g = Math.round(((from shr 8) and 0xFF) * (1 - t) + ((to shr 8) and 0xFF) * t)
-            val b = Math.round((from and 0xFF) * (1 - t) + (to and 0xFF) * t)
-            return (a shl 24) or (r shl 16) or (g shl 8) or b
         }
 
         /** The space nearest the middle of `s` (-1: none). */

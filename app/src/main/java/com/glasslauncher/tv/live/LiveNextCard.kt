@@ -140,8 +140,11 @@ internal class LiveNextCard(private val view: android.view.View) {
             val round = LiveTheme.button(58 * k, LiveTheme.panelRound(14 * k))
             r.set(bx, y + 126 * k, bx + bw, y + 184 * k)
             val on = !high && i == focus
-            fill.color = if (on) LiveTheme.tile else 0x2EFFFFFF
-            c.drawRoundRect(r, round, round, fill)
+            if (on) LiveFocus.plate(c, r, round, k)
+            else {
+                fill.color = 0x2EFFFFFF
+                c.drawRoundRect(r, round, round, fill)
+            }
             button.color = if (on) LiveTheme.ink else 0xFFFFFFFF.toInt()
             c.drawText(t, bx + 24 * k, r.centerY() + Ui.halfCap(button), button)
             bx += bw + 12 * k

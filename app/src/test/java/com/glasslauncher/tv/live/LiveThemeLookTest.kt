@@ -32,22 +32,67 @@ class LiveThemeLookTest {
         assertEquals(true, LiveTheme.pageAppleOf(null))
     }
 
-    @Test fun `few designs up front, one in use always among them`() {
-        val first = LiveTheme.listed(false, intArrayOf(LiveTheme.CINEMA, -1, -1, -1)).toList()
-        assertEquals(listOf(LiveTheme.CINEMA, LiveTheme.ZERO, LiveTheme.APPLE, LiveTheme.YOUTUBE, LiveTheme.NETFLIX), first)
-        val sky = LiveTheme.listed(false, intArrayOf(LiveTheme.CINEMA, -1, LiveTheme.SKY, LiveTheme.CUSTOM)).toList()
-        assertEquals(true, LiveTheme.SKY in sky && LiveTheme.CUSTOM in sky)
-        assertEquals(first.size + 2, sky.size)
-        assertEquals(LiveTheme.STYLES, LiveTheme.listed(true, intArrayOf()).toSet().size)
+    @Test fun `every look is in the row once, the made one last`() {
+        assertEquals((0 until LiveTheme.STYLES).toSet(), LiveTheme.ORDER.toSet())
+        assertEquals(LiveTheme.STYLES, LiveTheme.ORDER.size)
+        assertEquals(LiveTheme.CUSTOM, LiveTheme.ORDER.last())
+        assertEquals(LiveTheme.STYLES, LiveLook.count)
+        assertEquals((LiveTheme.ORDER.toSet() - LiveTheme.CUSTOM - LiveTheme.CINEMA), LiveTheme.SOURCES.toSet())
     }
 
-    @Test fun `left and right go round the designs listed`() {
-        val list = LiveTheme.listed(false, intArrayOf())
-        assertEquals(LiveTheme.CINEMA, LiveTheme.step(LiveTheme.NETFLIX, 1, false, list))
-        assertEquals(LiveTheme.NETFLIX, LiveTheme.step(LiveTheme.CINEMA, -1, false, list))
-        assertEquals(-1, LiveTheme.step(LiveTheme.CINEMA, -1, true, list))
-        assertEquals(LiveTheme.CINEMA, LiveTheme.step(-1, 1, true, list))
-        assertEquals(LiveTheme.NETFLIX, LiveTheme.step(-1, -1, true, list))
+    private fun ratio(a: Int, b: Int): Float { val x = LiveTheme.luminance(a); val y = LiveTheme.luminance(b); return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f) }
+
+    @Test fun `every look's words read on its page, its shows and what's selected`() {
+        for (d in LiveTheme.SOURCES) {
+            val l = LiveLook.of(d)
+            for (ground in listOf(l.top, l.bg, LiveLook.solid(l.now, l.top), LiveLook.solid(l.later, l.bg), LiveLook.solid(l.past, l.bg))) {
+                assertEquals("words of $d", true, ratio(l.fg, ground) >= 4.5f)
+                assertEquals("quiet words of $d on ${Integer.toHexString(ground)}: ${ratio(l.fg2, ground)}", true, ratio(l.fg2, ground) >= 4.5f)
+            }
+            if (d == LiveTheme.ZERO) continue        // the colour picked
+            for (t in listOf(l.tile, l.tile2)) if (t != 0) assertEquals("selected in $d", true, ratio(l.ink, LiveLook.solid(t, l.bg)) >= 4.5f)
+            if (l.live != 0) assertEquals("LIVE in $d: ${ratio(l.liveInk, l.live)}", true, ratio(l.liveInk, l.live) >= 4.5f)
+        }
+    }
+
+    @Test fun `what's selected can be told from a show beside it`() {
+        for (d in LiveTheme.SOURCES) {
+            val l = LiveLook.of(d)
+            val plate = ratio(LiveLook.solid(l.tile, l.bg), LiveLook.solid(l.now, l.bg)) >= 3f
+            val mark = listOf(l.ring, l.bar, l.under).any { it != 0 && ratio(LiveLook.solid(it, l.bg), LiveLook.solid(l.now, l.bg)) >= 3f }
+            assertEquals("selected in $d", true, plate || mark)
+        }
+    }
+
+    @Test fun `a player's button shows on what's under it, its words on the button`() {
+        for (d in LiveTheme.SOURCES) {
+            val l = LiveLook.of(d)
+            if (d == LiveTheme.CLEAR || d == LiveTheme.NEWSPAPER) continue
+            val under = l.foot?.colors?.last() ?: l.bg
+            val b = PlayerLook.button(LiveLook.solid(l.now, l.top), under)
+            assertEquals("button of $d: ${ratio(b, under)}", true, ratio(b, under) >= 1.15f)
+            assertEquals("words on the button of $d", true, ratio(l.fg, b) >= 4.5f)
+        }
+    }
+
+    @Test fun `the look changes between shows, not in one`() {
+        val six = 18 * 3_600_000L
+        assertEquals(true, LiveTheme.mayChange(0, six))                  // nothing on
+        assertEquals(false, LiveTheme.mayChange(six - 1_800_000, six))   // began before
+        assertEquals(true, LiveTheme.mayChange(six, six))
+        assertEquals(true, LiveTheme.mayChange(six + 1_800_000, six))
+    }
+
+    @Test fun `the parts of the day`() {
+        val h = 3_600_000L
+        assertEquals(listOf(LiveTheme.LATE, LiveTheme.LATE, LiveTheme.MORNING, LiveTheme.DAY, LiveTheme.DAY, LiveTheme.EVENING, LiveTheme.EVENING),
+            listOf(0L, 6 * h - 1, 6 * h, 12 * h, 18 * h - 1, 18 * h, 24 * h - 1).map { LiveTheme.periodAt(it) })
+    }
+
+    @Test fun `the guide's rows - the look's own, or one size in all`() {
+        assertEquals(LiveLook.LARGE, LiveGuideLayout.rowsOf(LiveOptions.ROWS_LOOK, LiveLook.LARGE))
+        assertEquals(LiveLook.SMALL, LiveGuideLayout.rowsOf(LiveOptions.ROWS_SMALL, LiveLook.LARGE))
+        assertEquals(LiveLook.LARGE, LiveGuideLayout.rowsOf(LiveOptions.ROWS_LARGE, LiveLook.SMALL))
     }
 
     @Test fun `the accent's words read on dark and on light, one that does already stays`() {
@@ -80,14 +125,14 @@ class LiveThemeLookTest {
             LiveTheme.look = LiveTheme.LOOK_GLASS
             assertEquals(0xFFF5F5F7.toInt(), LiveTheme.fg())
             assertEquals(0xFFFFFFFF.toInt(), LiveTheme.fgOver())
-            // The other designs have a dark page whatever Home's look is: light words on it, always.
+            // The other designs have their own words whatever Home's look is.
             LiveTheme.look = LiveTheme.LOOK_LIGHT
             for (d in 0 until LiveTheme.STYLES) {
                 if (d == LiveTheme.CINEMA) continue
                 LiveTheme.test(d)
-                if (LiveTheme.lightPage()) continue
-                assertEquals("words of $d", 0xFFF5F5F7.toInt(), LiveTheme.fg())
-                assertEquals("quiet words of $d", 0xFFB3B3B8.toInt(), LiveTheme.fg2())
+                if (d == LiveTheme.CUSTOM) continue
+                assertEquals("words of $d", LiveLook.of(d).fg, LiveTheme.fg())
+                assertEquals("quiet words of $d", LiveLook.of(d).fg2, LiveTheme.fg2())
             }
         } finally {
             LiveTheme.look = LiveTheme.LOOK_GLASS

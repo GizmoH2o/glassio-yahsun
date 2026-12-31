@@ -975,7 +975,7 @@ These settings as they first were	Эти настройки, как были в�
 Back to how they first were: the player, the connection, sound and captions, and when Live TV opens	Как вначале: плеер, соединение, звук и субтитры, и когда открывается ТВ
 Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites	Как вначале: порядок каналов, их логотипы и значки, предложенные избранные
 Back to how it first was: the guide's look, times and tags	Как вначале: вид, время и метки программы
-Back to how it first was: Live TV's design	Как вначале: оформление ТВ
+Back to how it first was: Live TV's look	Как вначале: оформление ТВ
 Back to how they first were: reminders, match alerts and scores	Как вначале: напоминания, оповещения о матчах и счёт
 Back to how they first were: recording times and what's asked. Your recordings stay	Как вначале: время записи и вопросы. Ваши записи останутся
 Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays	Как вначале: возрастная блокировка, вопрос «Кто смотрит?» в ТВ и объём истории. PIN останется
@@ -1273,7 +1273,7 @@ Fewer settings	Меньше настроек
 Advanced	Дополнительно
 The rest of this page's settings	Остальные настройки этой страницы
 Player	Плеер
-Live TV design	Вид прямого эфира
+Live TV look	Вид прямого эфира
 Family & account	Семья и аккаунт
 Simple	Простой
 Sport fan	Спорт
@@ -1809,7 +1809,7 @@ By hours	По часам
 Light from	Светлая с
 Dark from	Тёмная с
 Live TV follows the theme	ТВ-каналы следуют теме
-Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	ТВ-каналы всегда в оформлении Glassio: вид темы (стекло, чёрная или светлая), белый выбор, скруглённые углы, тот же шрифт. Выкл: прежнее оформление
+Live TV in its Glassio theme look at every hour: Home's glass, black or light, white selection, round corners, the same lettering. Off: the look it had	ТВ-каналы всегда в оформлении Glassio: вид темы (стекло, чёрная или светлая), белый выбор, скруглённые углы, тот же шрифт. Выкл: прежнее оформление
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Микрофон пульта открывает поиск и слушает, отовсюду в Glassio и из ТВ-каналов («watch» и название канала по-прежнему включает его)
 Dialog style	Стиль окон
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Окна, поля ввода и сообщения, здесь и в ТВ-каналах. Современный: стеклянные листы и клавиатура Glassio. Классика: как раньше

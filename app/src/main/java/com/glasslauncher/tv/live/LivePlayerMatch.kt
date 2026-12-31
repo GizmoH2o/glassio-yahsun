@@ -305,9 +305,12 @@ internal class LivePlayerMatch(private val view: LiveView) {
             val wide = tab.measureText(words[i]) + 2 * pad
             r.set(x, TABS * k, x + wide, TABS * k + high)
             val on = i == section
-            fill.color = if (on) LiveTheme.tile else LiveTheme.pg(0x1AFFFFFF)
             val round = LiveTheme.button(high, LiveTheme.panelRound(16 * k))
-            c.drawRoundRect(r, round, round, fill)
+            if (on) LiveFocus.plate(c, r, round, k)
+            else {
+                fill.color = LiveTheme.pg(0x1AFFFFFF)
+                c.drawRoundRect(r, round, round, fill)
+            }
             if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
             tab.color = if (on) LiveTheme.ink else LiveTheme.fg()
             c.drawText(words[i], x + pad, r.centerY() + Ui.halfCap(tab), tab)
@@ -336,9 +339,8 @@ internal class LivePlayerMatch(private val view: LiveView) {
     private fun drawLine(c: Canvas, d: LiveMatchCentre.Data, e: LiveMatchCentre.Event, on: Boolean, left: Float, right: Float, y: Float, high: Float) {
         if (on) {
             r.set(left, y + 2 * k, right, y + high - 2 * k)
-            fill.color = LiveTheme.tile
             val round = LiveTheme.rowRound(k, 24f)
-            c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k)
             if (Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
         }
         val ink = if (on) LiveTheme.ink else LiveTheme.fg()
@@ -364,7 +366,7 @@ internal class LivePlayerMatch(private val view: LiveView) {
         soft.color = quiet
         Marquee.line(c, kindOf(e) + (if (e.score.isEmpty()) "" else ", " + e.score), x, cy + 32 * k, room, soft, k, on)
         LiveCrest.draw(c, view.context, if (e.home) d.homeLogo else d.awayLogo, if (e.home) d.home else d.away, if (e.home) d.homeColor else d.awayColor,
-            right - 50 * k, cy, 50 * k, if (on) LiveTheme.tile else LiveTheme.bg, redraw)
+            right - 50 * k, cy, 50 * k, if (on) LiveTheme.tileSolid() else LiveTheme.bg, redraw)
     }
 
     /** A goal's ball, a card, or a change's two arrows. */
@@ -539,9 +541,8 @@ internal class LivePlayerMatch(private val view: LiveView) {
         val words = showIt()
         val high = 72 * k
         r.set(left, y + 10 * k, left + tab.measureText(words) + 64 * k, y + 10 * k + high)
-        fill.color = LiveTheme.tile
         val round = LiveTheme.button(high, LiveTheme.panelRound(16 * k))
-        c.drawRoundRect(r, round, round, fill)
+        LiveFocus.plate(c, r, round, k)
         if (Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
         tab.color = LiveTheme.ink
         c.drawText(words, left + 32 * k, r.centerY() + Ui.halfCap(tab), tab)

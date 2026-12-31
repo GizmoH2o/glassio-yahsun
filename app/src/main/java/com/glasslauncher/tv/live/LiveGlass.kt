@@ -25,7 +25,7 @@ internal object LiveGlass {
     @JvmStatic
     fun card(c: Canvas, r: RectF, rr: Float, plain: Paint) {
         c.drawRoundRect(r, rr, rr, plain)
-        if (plain.color and 0x00FFFFFF == LiveTheme.tile and 0x00FFFFFF) return      // the one selected: its own colour
+        if (plain.color and 0x00FFFFFF == LiveTheme.tile and 0x00FFFFFF && !LiveTheme.clear()) return      // the one selected: its own colour
         val pic = LiveTheme.groundPicture() ?: return
         over(c, r, rr, pic, LiveTheme.glassStyle, plain.alpha)
     }

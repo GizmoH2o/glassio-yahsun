@@ -242,7 +242,7 @@ internal class PlayerLine(private val view: LiveView, private val live: Live, pr
             }
             fill.color = look.live()
             c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill)
-            lit.color = if (LiveTheme.luminance(look.live()) > 0.4f) 0xFF101214.toInt() else LiveTheme.readable(0xFFFFFFFF.toInt(), look.live())
+            lit.color = LiveTheme.liveInk()
             c.drawText(Ui.tr("AO VIVO", "LIVE"), pill, y + Ui.halfCap(lit), lit)
             if (moved) thumb(c, dot, y, rad, focused || p.to >= 0)
         } else {

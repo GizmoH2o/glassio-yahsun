@@ -1,6 +1,7 @@
 package com.glasslauncher.tv.live
 
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -301,12 +302,12 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             val focused = gChips && gChip == i
             if (focused) {
                 r.inset(-4 * k, -4 * k)
-                fill.color = LiveTheme.tile
+                LiveFocus.plate(c, r, r.height() / 2, k)
             } else {
                 fill.color = if (on) 0xFFF5F5F7.toInt() else 0x1FFFFFFF
+                fill.shader = null
+                c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill)
             }
-            fill.shader = null
-            c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill)
             gChip_text!!.color = if (focused) LiveTheme.ink else if (on) 0xFF1C1C1E.toInt() else 0xD9FFFFFF.toInt()
             c.drawText(name, r.centerX() - tw / 2, r.centerY() + Ui.halfCap(gChip_text!!), gChip_text!!)
             x += cw + 14 * k
@@ -502,17 +503,26 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         // Dark everywhere but the preview window, where the video shows through.
         preview.set(P_X * k, P_Y * k, (P_X + P_W) * k, (P_Y + P_H) * k)
         val resting = guideChannels()
-        live.aimPreview(if (!guideGroups.gGroups && view.closingTo < 0 && gRow < resting.size) resting[gRow] else null, preview)
+        val clear = LiveTheme.clear()      // the guide on the picture itself: no window for it
+        live.aimPreview(if (!clear && !guideGroups.gGroups && view.closingTo < 0 && gRow < resting.size) resting[gRow] else null, preview)
         c.save()
-        if (LiveTheme.cinema()) {       // its corners as round as the home screen's pictures
+        if (clear) {
+        } else if (LiveTheme.cinema()) {       // its corners as round as the home screen's pictures
             previewHole.rewind()
             previewHole.addRoundRect(preview, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), android.graphics.Path.Direction.CW)
             c.clipOutPath(previewHole)
         } else {
             c.clipOutRect(preview)
         }
-        LiveTheme.background(c, w, h, 1f)
+        if (clear && live.playing() != null) {
+            if (veilH != h) {
+                veilH = h
+                veil.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xB8060A0D.toInt(), 0xDB060A0D.toInt(), 0xF0060A0D.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            }
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), veil)
+        } else LiveTheme.background(c, w, h, 1f)
         c.restore()
+        if (LiveTheme.moves()) view.postInvalidateDelayed(250)
         val rows = guideChannels()
         val focus = if (gRow < rows.size) rows[gRow] else null
         val fp = if (focus == null) null else guideShows.programs(focus)
@@ -554,11 +564,11 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         c.restore()
         if (tagged) {
             fill.shader = null
-            fill.color = LiveTheme.accent
+            fill.color = LiveTheme.live()
             val mid = G_TIMES_BASE * k - Ui.halfCap(guideCells.gClock)
             c.drawRoundRect(tagX, mid - 18 * k, tagX + tagW, mid + 18 * k, 18 * k, 18 * k, fill)
             val was = guideCells.gClock.color
-            guideCells.gClock.color = WHITE
+            guideCells.gClock.color = LiveTheme.liveInk()
             c.drawText(tagText, tagX + 14 * k, G_TIMES_BASE * k, guideCells.gClock)
             guideCells.gClock.color = was
             // Its line between the rows; each show draws its own piece, under its name.
@@ -607,12 +617,15 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         }
         if (col < 0.99f && !c3 && rows.isNotEmpty()) {      // the channels' column has the focus: a red tile on the row
             view.focusRect.set((G_LOGO_X - 14) * k, fy, G_COL_R * k, fy + G_ROW_H * k)
-            fill.shader = null
-            fill.color = Ui.alpha(LiveTheme.tile, (1 - col) * away)
-            c.drawRoundRect(view.focusRect, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
+            LiveFocus.plate(c, view.focusRect, 14 * k * LiveTheme.round, k, (1 - col) * away)
         }
         val first = Math.max(0, Math.floor(gRowsTop.value.toDouble()).toInt())
         val last = Math.min(rows.size, first + G_ROWS + 2)
+        c.save()
+        if (clear && col > 0.5f && gHead == 0 && rows.isNotEmpty()) {     // its names are written once, on the plate: that's see-through
+            val x1 = Math.max(G_GRID_X * k, timeX(fA.value))
+            c.clipOutRect(x1, fy, Math.max(x1 + 12 * k, Math.min(G_GRID_R * k, timeX(fB.value)) - 9 * k), fy + G_ROW_H * k)
+        }
         val playing = live.playing()
         if (guideCells.bigLogos) guideCells.sameTag(rows)
         for (r in first until last) {
@@ -682,29 +695,33 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
                 view.drawReplay(c, mx, my, 10 * k * ms, LiveTheme.onTile(LiveTheme.pg(0xCCFFFFFF.toInt()), onTile))
                 my += gap
             }
-            if (Xtream.isFavorite(lineup, channel.id)) view.drawHeart(c, mx, my, 17 * k * ms, LiveTheme.accent)
+            if (Xtream.isFavorite(lineup, channel.id)) view.drawHeart(c, mx, my, 17 * k * ms, LiveTheme.live())
             guideCells.drawRowCells(c, channel, y, now, false)
         }
+        c.restore()
         // The programs' focus: one white tile gliding along the row and between rows, a little bigger, raised.
         if (col > 0.01f && rows.isNotEmpty()) {
             val x1 = Math.max(G_GRID_X * k, timeX(fA.value))
             val x2 = Math.min(G_GRID_R * k, timeX(fB.value)) - (if (c3) 9 else 6) * k
             view.focusRect.set(x1, fy, Math.max(x1 + 12 * k, x2), fy + G_ROW_H * k)
             fill.shader = null
-            fill.color = Ui.alpha(if (guideCells.softFocus) SOFT else LiveTheme.tile, col * away)
             if (LiveTheme.cinema() && gHead == 0) {     // lifted off the page, as a card on the home screen
                 view.focusRect.inset(-3 * k, -3 * k)
-                if (liftPaint == null) {
-                    liftPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-                    liftPaint!!.color = 0xFF000000.toInt()
+                if (!LiveTheme.clear()) {       // nothing of the show under it comes through
+                    if (liftPaint == null) {
+                        liftPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                        liftPaint!!.color = 0xFF000000.toInt()
+                    }
+                    if (LiveTheme.shadow == LiveLook.SOFT) SoftShadow.draw(c, view.focusRect, LiveTheme.cellRound(k), 26 * k, 10 * k, 0xA6000000.toInt())
+                    c.drawRoundRect(view.focusRect, LiveTheme.cellRound(k), LiveTheme.cellRound(k), liftPaint!!)
                 }
-                SoftShadow.draw(c, view.focusRect, LiveTheme.cellRound(k), 26 * k, 10 * k, 0xA6000000.toInt())
-                c.drawRoundRect(view.focusRect, LiveTheme.cellRound(k), LiveTheme.cellRound(k), liftPaint!!)
-                fill.color = Ui.alpha(if (guideCells.softFocus) SOFT else LiveTheme.tile, col * away)
             }
             val focusR = if (c3) LiveTheme.cellRound(k) else 10 * k * LiveTheme.round
-            c.drawRoundRect(view.focusRect, focusR, focusR, fill)
-            if (guideCells.softFocus) guideCells.drawOutline(c, view.focusRect, focusR, col * away)
+            if (guideCells.softFocus) {
+                fill.color = Ui.alpha(SOFT, col * away)
+                c.drawRoundRect(view.focusRect, focusR, focusR, fill)
+                guideCells.drawOutline(c, view.focusRect, focusR, col * away)
+            } else LiveFocus.plate(c, view.focusRect, focusR, k, col * away)
             if (col > 0.5f && gHead == 0) {    // the titles again over the red (where it covers them)
                 c.save()
                 c.clipRect(view.focusRect)
@@ -719,7 +736,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
         val nowX = timeX(minutes(now))
         if (!glass && nowX >= G_GRID_X * k && nowX <= G_GRID_R * k) {
             fill.shader = null
-            fill.color = LiveTheme.accent
+            fill.color = LiveTheme.live()
             c.drawRect(nowX - 1.25f * k, (G_TIMES_BASE + 17) * k, nowX + 1.25f * k, h.toFloat(), fill)
             if (c3) {       // the line alone
                 c.restoreToCount(save)
@@ -746,9 +763,9 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
 
     private fun drawHeadButton(c: Canvas, symbol: String, cx: Float, cy: Float, focused: Boolean) {
         fill.shader = null
-        fill.color = if (focused) LiveTheme.tile else LiveTheme.pg(0x1FFFFFFF)
+        fill.color = LiveTheme.pg(0x1FFFFFFF)
         val r = (if (focused) 23 else 20) * k
-        c.drawCircle(cx, cy, r, fill)
+        if (focused) LiveFocus.circle(c, cx, cy, r, k) else c.drawCircle(cx, cy, r, fill)
         Symbols.draw(context, c, symbol, cx, cy, 24 * k, if (focused) LiveTheme.ink else LiveTheme.pg(0xD9FFFFFF.toInt()))
     }
 
@@ -967,7 +984,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             guideCells.gLeft.color = LiveTheme.liveText()
         }
         val titleRoom = room - (if (badged) 140 * k else 0f) - gShift() * k
-        val drawn = guideCells.guideMarquee.draw(c, titleText, x, 126 * k, titleRoom, guideCells.gTitle!!, k)
+        val drawn = guideCells.guideMarquee.draw(c, LiveTheme.title(titleText ?: ""), x, 126 * k, titleRoom, guideCells.gTitle!!, k)
         if (badged) {
             guideCells.drawBadge(c, p!!, x + drawn + 20 * k, 126 * k - Ui.halfCap(guideCells.gTitle!!), false)
             guideCells.drawPendingBadge(c)
@@ -1004,13 +1021,16 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
     }
 
     private val previewHole = android.graphics.Path()
+    /** Dark over the picture that's playing (Only the picture). */
+    private val veil by lazy { Paint(Paint.DITHER_FLAG) }
+    private var veilH = 0
     var liftPaint: Paint? = null
 
     /** Under the playing channel's window, how far its current program is. */
     private fun drawPreviewFrame(c: Canvas, now: Long) {
         val playing = live.playing()
         fill.shader = null
-        if (LiveTheme.cinema() && playing != null) return      // the video alone
+        if (LiveTheme.cinema() && playing != null || LiveTheme.clear()) return      // the video alone
         if (playing == null) {
             fill.color = LiveTheme.card
             c.drawRoundRect(preview, 14 * k * LiveTheme.round, 14 * k * LiveTheme.round, fill)
@@ -1023,7 +1043,7 @@ internal class LiveGuidePage(view: LiveView) : LivePart(view) {
             val f = (now - p.start) / (p.end - p.start).toFloat()
             fill.color = 0x40FFFFFF
             c.drawRect(preview.left, preview.bottom + 4 * k, preview.right, preview.bottom + 9 * k, fill)
-            fill.color = if (LiveTheme.cinema()) LiveTheme.accent else LiveTheme.text
+            fill.color = if (LiveTheme.cinema()) LiveTheme.live() else LiveTheme.text
             c.drawRect(preview.left, preview.bottom + 4 * k, preview.left + preview.width() * Ui.clamp(f), preview.bottom + 9 * k, fill)
         }
     }

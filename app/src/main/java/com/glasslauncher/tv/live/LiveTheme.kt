@@ -44,7 +44,15 @@ internal object LiveTheme {
 
     /** The accent for words on the page: lighter (darker on the light look) where it couldn't be read as it is. */
     @JvmStatic
-    fun liveText(): Int = readable(accent, bg)
+    fun liveText(): Int = readable(live(), bg)
+
+    /** LIVE and what's on now: the design's own red, the profile's accent in Glassio's designs. */
+    @JvmStatic
+    fun live(): Int = if (highContrast || !::colorsOf.isInitialized || colorsOf.live == 0) accent else colorsOf.live
+
+    /** The words on it. */
+    @JvmStatic
+    fun liveInk(): Int = if (highContrast || !::colorsOf.isInitialized || colorsOf.live == 0) (if (luminance(live()) > 0.4f) 0xFF101214.toInt() else readable(0xFFFFFFFF.toInt(), live())) else colorsOf.liveInk
 
     /** `c`, moved towards white or black until it reads on `ground` (4.5 to 1). Pure. */
     @JvmStatic
@@ -125,7 +133,7 @@ internal object LiveTheme {
 
     /** The Glassio theme design itself. Others (Netflix…) keep their own sizes and edges without the Apple TV look. */
     @JvmStatic
-    fun ownDesign(): Boolean = part(COLORS) == CINEMA && cinema() && pills()
+    fun ownDesign(): Boolean = part(COLORS) == CINEMA && cinema() && part(CORNERS) == CINEMA
 
     /**
      * The Apple TV look in the Glassio theme design: tiles and panels without their light edge at rest, what's selected
@@ -136,35 +144,47 @@ internal object LiveTheme {
         return pageApple && cinema()
     }
 
-    /** Text on the page, the guide or a panel: near-black on the light look, else near-white. */
+    /** Text on the page, the guide or a panel: the design's (near-black on a light one). */
     @JvmStatic
     fun fg(): Int {
-        return if (lightPage()) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
+        if (highContrast) return 0xFFF5F5F7.toInt()
+        if (part(COLORS) == CINEMA) return if (lightPage()) 0xFF111114.toInt() else 0xFFF5F5F7.toInt()
+        return if (over) 0xFFF5F5F7.toInt() else colorsOf.fg
     }
 
     /** Quieter text on the page. */
     @JvmStatic
     fun fg2(): Int {
-        return if (lightPage()) 0xFF5A5A60.toInt() else 0xFFB3B3B8.toInt()
+        if (highContrast) return 0xFFB3B3B8.toInt()
+        if (part(COLORS) == CINEMA) return if (lightPage()) 0xFF5A5A60.toInt() else 0xFFB3B3B8.toInt()
+        return if (over) 0xFFB3B3B8.toInt() else colorsOf.fg2
     }
 
     /**
-     * A white (or see-through white) drawn on the page, the guide or a panel, for the look on screen: on the light look
-     * the same in near-black, so it reads on white; otherwise as it is. Colours that aren't white stay as they are.
+     * A white (or see-through white) drawn on the page, the guide or a panel, for the look on screen: on a light one
+     * the same in near-black, so it reads on white; in a design with words of its own colour, that; otherwise as it is.
+     * Colours that aren't white stay as they are.
      */
     @JvmStatic
     fun pg(c: Int): Int {
-        if (!lightPage()) return c
         val r = (c shr 16) and 255
         val g = (c shr 8) and 255
         val b = c and 255
-        if (r >= 0xE0 && g >= 0xE0 && b >= 0xE0) return (c and 0xFF000000.toInt()) or 0x111114
-        // A light grey (quieter text): the matching dark grey, as far from black as it was from white.
-        if (r >= 0xA0 && Math.abs(r - g) < 12 && Math.abs(r - b) < 12) {
-            val v = Math.max(0x10, 0xFF - r + 0x10)
-            return (c and 0xFF000000.toInt()) or (v shl 16) or (v shl 8) or v
+        val white = r >= 0xE0 && g >= 0xE0 && b >= 0xE0
+        val grey = !white && r >= 0xA0 && Math.abs(r - g) < 12 && Math.abs(r - b) < 12
+        if (!white && !grey) return c
+        val a = c and 0xFF000000.toInt()
+        if (!lightPage()) {
+            if (highContrast || over || part(COLORS) == CINEMA) return c
+            val faint = (c ushr 24) in 0x70..0xD8      // a quieter word, by being see-through
+            if (part(COLORS) == TELETEXT) return if (grey || faint) colorsOf.fg2 else a or (colorsOf.fg and 0x00FFFFFF)
+            return a or ((if (white) colorsOf.fg else colorsOf.fg2) and 0x00FFFFFF)
         }
-        return c
+        if (white) return a or (fg() and 0x00FFFFFF)
+        // A light grey (quieter text): the matching dark grey, as far from black as it was from white.
+        if (part(COLORS) == NEWSPAPER) return a or (fg2() and 0x00FFFFFF)
+        val v = Math.max(0x10, 0xFF - r + 0x10)
+        return a or (v shl 16) or (v shl 8) or v
     }
 
     /** Text over the video or a picture: always white. */
@@ -173,11 +193,18 @@ internal object LiveTheme {
         return 0xFFFFFFFF.toInt()
     }
 
-    /** The light look is on screen: the Glassio theme design is shown, and Glassio's theme is Black on white. */
+    /** A light page is on screen: the Glassio theme design with Glassio's Black on white, or Newspaper. */
     @JvmStatic
     fun lightPage(): Boolean {
-        return look == LOOK_LIGHT && part(COLORS) == CINEMA && !highContrast
+        if (highContrast || over) return false
+        return part(COLORS) == NEWSPAPER || look == LOOK_LIGHT && part(COLORS) == CINEMA
     }
+
+    /** Newspaper's own paper colour is under the words, not the light theme's grey. */
+    fun paper(): Boolean = part(COLORS) == NEWSPAPER
+
+    /** Inside [overVideo] with a light page on: everything but the player is dark there. */
+    private var over = false
 
     /** How many times the look was read: a view made with an older one has its texts' old colours (LiveView.styledWith). */
     @JvmField @Volatile var loads = 0
@@ -197,7 +224,9 @@ internal object LiveTheme {
     fun darkOver(): IntArray? {
         if (!lightPage()) return null
         overLight = true
-        val keep = intArrayOf(look, bg, bgTop, surface, card, panel, tile, ink, text, rim)
+        over = true
+        val keep = intArrayOf(look, bg, bgTop, surface, card, panel, tile, ink, text, rim, tile2)
+        tile2 = 0
         look = LOOK_GLASS
         bg = 0xFF0B0B0D.toInt(); bgTop = bg
         surface = 0x1FFFFFFF
@@ -210,7 +239,8 @@ internal object LiveTheme {
 
     fun putBack(k: IntArray) {
         overLight = false
-        look = k[0]; bg = k[1]; bgTop = k[2]; surface = k[3]; card = k[4]; panel = k[5]; tile = k[6]; ink = k[7]; text = k[8]; rim = k[9]
+        over = false
+        look = k[0]; bg = k[1]; bgTop = k[2]; surface = k[3]; card = k[4]; panel = k[5]; tile = k[6]; ink = k[7]; text = k[8]; rim = k[9]; tile2 = k[10]
     }
 
     private fun themeFile(c: Context): File {
@@ -267,33 +297,21 @@ internal object LiveTheme {
     const val PLEX = 12
     const val PLUTO = 13
     const val CINEMA = 14
-    const val STYLES = 15
+    const val GOOGLE = 15
+    const val BROADCAST = 16
+    const val SCOREBOARD = 17
+    const val NEWSPAPER = 18
+    const val TELETEXT = 19
+    const val AURORA = 20
+    const val CANDLE = 21
+    const val CLEAR = 22
+    const val EASY = 23
+    const val CRAYON = 24
+    const val STYLES = 25
 
     /** The styles in the order the lists show them: Custom last. */
-    private val ORDER = intArrayOf(CINEMA, ZERO, APPLE, YOUTUBE, NOW, SKY, SLING, HULU, NETFLIX, PRIME, DISNEY, MAX, PLEX, PLUTO, CUSTOM)
-
-    /** The designs shown first; the others under More designs. */
-    private val FRONT = intArrayOf(CINEMA, ZERO, APPLE, YOUTUBE, NETFLIX)
-
-    /** The designs a list shows, in the lists' order: the first few and those in use (`used`), or every one. Pure. */
-    @JvmStatic
-    fun listed(all: Boolean, used: IntArray): IntArray = ORDER.filter { all || it in FRONT || it in used }.toIntArray()
-
-    /** The designs set, for any time of the day. */
-    @JvmStatic
-    fun used(): IntArray = intArrayOf(style, night, morning, late)
-
-    /**
-     * The style before (-1) or after (1) `s` among those listed, round; with `orNone`, "the same" (-1) comes before the
-     * first. Pure.
-     */
-    @JvmStatic
-    fun step(s: Int, dir: Int, orNone: Boolean, list: IntArray): Int {
-        val n = list.size + (if (orNone) 1 else 0)
-        val at = list.indexOf(s) + (if (orNone) 1 else 0)
-        val next = ((at + dir) % n + n) % n - (if (orNone) 1 else 0)
-        return if (next < 0) -1 else list[next]
-    }
+    @JvmField val ORDER = intArrayOf(CINEMA, ZERO, APPLE, YOUTUBE, NETFLIX, PRIME, DISNEY, MAX, HULU, NOW, SKY, SLING, PLEX, PLUTO,
+        GOOGLE, BROADCAST, SCOREBOARD, NEWSPAPER, TELETEXT, AURORA, CANDLE, CLEAR, EASY, CRAYON, CUSTOM)
 
     /**
      * A design's parts. Custom takes each from the design picked for it: the colors (background, tiles, the guide's
@@ -310,7 +328,19 @@ internal object LiveTheme {
     const val PARTS = 6
 
     /** The designs a part can come from: all but Custom, in the lists' order. */
-    @JvmField val SOURCES = intArrayOf(ZERO, APPLE, YOUTUBE, NOW, SKY, SLING, HULU, NETFLIX, PRIME, DISNEY, MAX, PLEX, PLUTO)
+    @JvmField val SOURCES = intArrayOf(ZERO, APPLE, YOUTUBE, NOW, SKY, SLING, HULU, NETFLIX, PRIME, DISNEY, MAX, PLEX, PLUTO,
+        GOOGLE, BROADCAST, SCOREBOARD, NEWSPAPER, TELETEXT, AURORA, CANDLE, CLEAR, EASY, CRAYON)
+
+    /** A part `p` can come from: for the guide, one design for each size of its rows; else [SOURCES]. */
+    @JvmStatic
+    fun sources(p: Int): IntArray = if (p == GUIDE) ROW_SOURCES else SOURCES
+
+    /** Custom's rows: Graphite's (medium), Sling's (small), Easy to read's (large). */
+    private val ROW_SOURCES = intArrayOf(ZERO, SLING, EASY)
+
+    /** The guide's rows in the design on screen (LiveLook.SMALL…). */
+    @JvmStatic
+    fun rowSize(): Int = LiveLook.of(part(GUIDE)).rows
 
     /** Custom's parts: the design each comes from. */
     private val custom = IntArray(PARTS)
@@ -332,19 +362,18 @@ internal object LiveTheme {
         return custom[part]
     }
 
-    @JvmStatic
-    fun setCustomPart(c: Context, part: Int, design: Int) {
-        custom[part] = source(design)
-        use(current)
-        save(c)
-    }
-
     /** The design part `p` comes from on screen now (Custom's: the one picked for it; any other: itself). */
     @JvmStatic
     fun part(p: Int): Int {
         val s = effective()
-        return if (s == CUSTOM) custom[p] else s
+        return if (s == CUSTOM) mine()[p] else s
     }
+
+    /** The made look on screen: this part of the day's own, else the day's ([custom]). */
+    private fun mine(): IntArray = (if (preview >= 0 || test >= 0) null else own[whose(period)]) ?: custom
+
+    /** The made looks of the other parts of the day (their parts and the focus colour, as [partsOf]); null: the day's. */
+    private val own = arrayOfNulls<IntArray>(4)
 
     /**
      * Before designs, Custom had a background of its own (graphite, midnight blue, deep purple, forest, burgundy,
@@ -376,6 +405,7 @@ internal object LiveTheme {
         late = -1
         morning = late
         night = morning
+        own.fill(null)
         custom.fill(ZERO)
         tick(c)
         use(WHITE)
@@ -400,14 +430,34 @@ internal object LiveTheme {
     /** Quieter text on the focus. */
     @JvmStatic
     fun inkSoft(): Int {
-        return mix(ink, tile, 0.28f) or 0xFF000000.toInt()
+        return mix(ink, tileSolid(), 0.28f) or 0xFF000000.toInt()
     }
 
     /** The focus is much like the accent: what's in the accent on it (LIVE, a dot) takes the focus's text color. */
     @JvmStatic
     fun redFocus(): Boolean {
-        return near(tile, accent)
+        return near(tileSolid(), live())
     }
+
+    /** What's selected as it comes out on the page (a see-through one takes the page's colour). */
+    @JvmStatic
+    fun tileSolid(): Int = LiveLook.solid(tile, bg)
+
+    /** Round a picture that's selected: the design's outline, else the colour of what's selected. */
+    @JvmStatic
+    fun edgeOn(): Int = if (ring != 0) ring or 0xFF000000.toInt() else if (underline != 0) underline else tile
+
+    /** A heading as the design writes it: some in capitals. */
+    @JvmStatic
+    fun title(s: String): String = if (LiveLook.of(part(LETTERS)).caps) s.uppercase(Locale.getDefault()) else s
+
+    /** The guide stands on the picture that's playing, with no page and no plates (Only the picture). */
+    @JvmStatic
+    fun clear(): Boolean = part(COLORS) == CLEAR && !highContrast
+
+    /** The page's lights move (Aurora): draw it again now and then. */
+    @JvmStatic
+    fun moves(): Boolean = !highContrast && LiveLook.of(part(COLORS)).page?.moves == true && !Spring.still
 
     /** Two colors too alike for one to show on the other. Pure. */
     @JvmStatic
@@ -431,12 +481,13 @@ internal object LiveTheme {
     /** The focus is light: what's under it needs a dark plate (a white logo would vanish). */
     @JvmStatic
     fun lightFocus(): Boolean {
-        return ((tile shr 16) and 255) * 3 + ((tile shr 8) and 255) * 6 + (tile and 255) > 1700
+        val t = tileSolid()
+        return ((t shr 16) and 255) * 3 + ((t shr 8) and 255) * 6 + (t and 255) > 1700
     }
 
     /** A channel's logo on the focus gets a dark plate: on a light one, and on a strong colour (a logo has its own). */
     @JvmStatic
-    fun plateOnFocus(): Boolean = lightFocus() || strong(tile)
+    fun plateOnFocus(): Boolean = lightFocus() || strong(tileSolid())
 
     /** Red, green, blue…, rather than a grey or a tint. Pure. */
     @JvmStatic
@@ -477,6 +528,19 @@ internal object LiveTheme {
     @JvmField var rim = 0
     /** How round the corners are (1: Glassio's). */
     @JvmField var round = 1f
+    /** What's selected besides its colour (LiveFocus): a second colour, an outline, light or shadow, a bar, a line. */
+    @JvmField var tile2 = 0
+    @JvmField var tileDown = false
+    @JvmField var ring = 0
+    @JvmField var ringW = 0f
+    @JvmField var glow = 0
+    @JvmField var shadow = LiveLook.SOFT
+    @JvmField var bar = 0
+    @JvmField var barW = 0f
+    @JvmField var underline = 0
+    /** The design the colours come from. */
+    lateinit var colorsOf: LiveLook
+        private set
 
     /** A card's solid color (sheets, the PIN pad, dialogs): the style's surface over its background, opaque. */
     @JvmField var panel = 0xFF1C1C1F.toInt()
@@ -528,8 +592,10 @@ internal object LiveTheme {
      */
     @JvmStatic
     fun pills(): Boolean {
-        return part(CORNERS) == CINEMA
+        return LiveLook.of(part(CORNERS)).corner >= 14f
     }
+
+    private fun ownCorners(): Boolean = part(CORNERS) == CINEMA
 
     /** A button's or a chip's corner: half its height [h] in the design language, else the design's own [r]. */
     @JvmStatic
@@ -540,12 +606,12 @@ internal object LiveTheme {
     /** A card's corners: the style's roundness, a little less at the extremes (big cards look odd fully round). */
     @JvmStatic
     fun panelRound(r: Float): Float {
-        return r * Math.max(0.5f, Math.min(1.2f, round))
+        return r * Math.min(1.2f, round)
     }
 
     /** Glassio's own corners (ui/Design's R_SHEET and R_ROW, in 1920×1080), else the design's: a panel or a sheet. */
     @JvmStatic
-    fun sheetRound(k: Float, own: Float): Float = if (pills()) SHEET_PX * k else panelRound(own * k)
+    fun sheetRound(k: Float, own: Float): Float = if (ownCorners()) SHEET_PX * k else panelRound(own * k)
 
     /** Glassio's own numbers (ui/Design's Ds, HomePage's EDGE) in px of 1920: a test keeps the two the same. */
     const val SHEET_PX = 28f
@@ -554,7 +620,7 @@ internal object LiveTheme {
 
     /** A cell of the guide: rounder with the Apple TV look. */
     @JvmStatic
-    fun cellRound(k: Float): Float = if (appleGlass()) 22 * k * Math.min(1f, rounding()) else 15 * k * rounding()
+    fun cellRound(k: Float): Float = LiveLook.of(part(CORNERS)).corner * k
 
     /** Where a page ends at the right. */
     @JvmStatic
@@ -570,7 +636,7 @@ internal object LiveTheme {
 
     /** A row or a card on one. */
     @JvmStatic
-    fun rowRound(k: Float, own: Float): Float = if (pills()) ROW_PX * k else panelRound(own * k)
+    fun rowRound(k: Float, own: Float): Float = if (ownCorners()) ROW_PX * k else panelRound(own * k)
 
     @JvmStatic
     fun style(): Int {
@@ -596,52 +662,125 @@ internal object LiveTheme {
 
     /** The style shown in part `p` of the day. */
     @JvmStatic
-    fun styleAt(p: Int): Int {
-        if (p == LATE && late >= 0) return late
-        if ((p == LATE || p == EVENING) && night >= 0) return night
-        if (p == MORNING && morning >= 0) return morning
-        return style
+    fun styleAt(p: Int): Int = when (whose(p)) {
+        LATE -> late
+        EVENING -> night
+        MORNING -> morning
+        else -> style
     }
 
-    @JvmStatic
-    fun morningStyle(): Int {
-        return morning
+    /** The part of the day whose look shows in part `p`: its own when it has one, late at night the night's, else the day's. */
+    private fun whose(p: Int): Int = when {
+        p == LATE && late >= 0 -> LATE
+        (p == LATE || p == EVENING) && night >= 0 -> EVENING
+        p == MORNING && morning >= 0 -> MORNING
+        else -> DAY
     }
 
+    // MARK: - A look by its name: a design's number, or a made one's eight digits
+
+    /** The look chosen for part `p` of the day; null: none of its own. */
     @JvmStatic
-    fun lateStyle(): Int {
-        return late
+    fun chosen(p: Int): String? {
+        val s = when (p) { LATE -> late; EVENING -> night; MORNING -> morning; else -> style }
+        return if (s < 0) null else if (s != CUSTOM) s.toString() else own[p]?.let { codeOf(it) } ?: code()
     }
 
+    /** The look showing in part `p` of the day. */
     @JvmStatic
-    fun setMorning(c: Context, s: Int) {
-        morning = if (s < -1 || s >= STYLES) -1 else s
+    fun shownAt(p: Int): String = chosen(whose(p))!!
+
+    /** Look `look` from now on in part `p` of the day (null: none of its own), at once. False when it isn't one. */
+    @JvmStatic
+    fun choose(c: Context, p: Int, look: String?): Boolean {
+        var s = -1
+        if (look != null && look.length > 2) {
+            val parts = partsOf(look) ?: return false
+            s = CUSTOM
+            if (p == DAY) {
+                System.arraycopy(parts, 0, custom, 0, PARTS)
+                current = parts[PARTS]
+            } else own[p] = parts
+        } else {
+            if (look != null) s = look.toIntOrNull() ?: return false
+            if (s >= STYLES || s < 0 && p == DAY) return false
+            if (p != DAY) own[p] = null
+        }
+        when (p) { LATE -> late = s; EVENING -> night = s; MORNING -> morning = s; else -> style = s }
         tick(c)
         use(current)
         save(c)
+        return true
     }
+
+    /** Draws as look `look` would, then back to the one on screen. */
+    @JvmStatic
+    fun asLook(look: String, draw: Runnable) {
+        val parts = if (look.length > 2) partsOf(look) else null
+        if (parts == null) return asStyle(look.toIntOrNull() ?: ZERO, draw)
+        val was = custom.clone()
+        val color = current
+        System.arraycopy(parts, 0, custom, 0, PARTS)
+        current = parts[PARTS]
+        try {
+            asStyle(CUSTOM, draw)
+        } finally {
+            System.arraycopy(was, 0, custom, 0, PARTS)
+            use(color)
+        }
+    }
+
+    /** Look `look`'s parts (the designs they come from) and focus colour, to make another from; the Glassio theme's are Graphite's. */
+    @JvmStatic
+    fun partsIn(look: String): IntArray {
+        if (look.length > 2) partsOf(look)?.let { return it }
+        val d = source(look.toIntOrNull() ?: ZERO).let { if (it == CINEMA) ZERO else it }
+        return IntArray(PARTS + 1) { if (it == PARTS) current else if (it == GUIDE) rowSource(d) else d }
+    }
+
+    /** The part of the day the look on screen is for. */
+    @JvmStatic
+    fun partNow(): Int = period
+
+    /** All that was chosen here, to put back. */
+    @JvmStatic
+    fun kept(): String = text()
 
     @JvmStatic
-    fun setLate(c: Context, s: Int) {
-        late = if (s < -1 || s >= STYLES) -1 else s
-        tick(c)
-        use(current)
-        save(c)
+    fun putBack(c: Context, kept: String) {
+        try {
+            Xtream.write(file(c), kept)
+        } catch (e: IOException) {
+            AppLog.w("live: couldn't save the theme")
+        }
+        load(c)
     }
 
-    /** How many codes there are: each part one of SOURCES, then the focus color. */
-    private val CODES = Math.pow(SOURCES.size.toDouble(), PARTS.toDouble()).toLong() * COUNT
+    /** The parts a code has, each one of its [sources], then the focus colour. */
+    private val CODED = intArrayOf(COLORS, FOCUS, CORNERS, LETTERS, GUIDE)
+
+    /** Codes start here; under it, those from before (six parts, thirteen designs), still read. */
+    private const val CODE_FROM = 40_000_000L
+    private const val OLD_SOURCES = 13
+    private val OLD_CODES = Math.pow(OLD_SOURCES.toDouble(), PARTS.toDouble()).toLong() * COUNT
 
     /**
-     * A design to share: eight digits, Custom's parts and the focus color ("04127355"); typed on another TV, it makes
+     * A design to share: eight digits, Custom's parts and the focus color ("44127355"); typed on another TV, it makes
      * the same Custom design there.
      */
     @JvmStatic
-    fun code(): String {
+    fun code(): String = codeOf(custom + current)
+
+    /** The digits of parts `parts` and the focus colour after them. Pure. */
+    @JvmStatic
+    fun codeOf(parts: IntArray): String {
         var n: Long = 0
-        for (p in PARTS - 1 downTo 0) n = n * SOURCES.size + sourceIndex(custom[p])
-        return String.format(Locale.ROOT, "%08d", n * COUNT + current)
+        for (p in CODED.reversed()) n = n * sources(p).size + Math.max(0, sources(p).indexOf(if (p == GUIDE) rowSource(parts[p]) else parts[p]))
+        return String.format(Locale.ROOT, "%08d", CODE_FROM + n * COUNT + parts[PARTS])
     }
+
+    /** The one of [ROW_SOURCES] with design `d`'s size of rows. */
+    private fun rowSource(d: Int): Int = ROW_SOURCES.first { LiveLook.of(it).rows == LiveLook.of(d).rows }
 
     /** Whether `code` is a design (8 digits within the parts there are, or 4 from before designs). Pure. */
     @JvmStatic
@@ -662,14 +801,26 @@ internal object LiveTheme {
     fun partsOf(code: String?): IntArray? {
         if (code == null || !code.matches(Regex("\\d{8}"))) return null
         var n = java.lang.Long.parseLong(code)
-        if (n >= CODES) return null
         val out = IntArray(PARTS + 1)
+        if (n >= CODE_FROM) {
+            n -= CODE_FROM
+            out[PARTS] = (n % COUNT).toInt()
+            n /= COUNT
+            for (p in CODED) {
+                val from = sources(p)
+                out[p] = from[(n % from.size).toInt()]
+                n /= from.size
+            }
+            return if (n == 0L) out else null
+        }
+        if (n >= OLD_CODES) return null
         out[PARTS] = (n % COUNT).toInt()
         n /= COUNT
         for (p in 0 until PARTS) {
-            out[p] = SOURCES[(n % SOURCES.size).toInt()]
-            n /= SOURCES.size
+            out[p] = SOURCES[(n % OLD_SOURCES).toInt()]
+            n /= OLD_SOURCES
         }
+        out[GUIDE] = rowSource(out[GUIDE])
         return out
     }
 
@@ -718,14 +869,9 @@ internal object LiveTheme {
             if (b >= OLD_BG.size || r >= OLD_ROUND.size || l >= CUSTOM || f >= COUNT) return false
             fromOld(b, r, l)
         } else {
-            var n = java.lang.Long.parseLong(code)
-            if (n >= CODES) return false
-            f = (n % COUNT).toInt()
-            n /= COUNT
-            for (p in 0 until PARTS) {
-                custom[p] = SOURCES[(n % SOURCES.size).toInt()]
-                n /= SOURCES.size
-            }
+            val parts = partsOf(code) ?: return false
+            f = parts[PARTS]
+            System.arraycopy(parts, 0, custom, 0, PARTS)
         }
         style = CUSTOM
         use(f)
@@ -749,58 +895,33 @@ internal object LiveTheme {
         }
     }
 
-    /** Draws as Custom would with part `p` from design `d` (the pictures of Custom's choices), then back. */
-    @JvmStatic
-    fun asCustomPart(p: Int, d: Int, draw: Runnable) {
-        val was = custom[p]
-        custom[p] = source(d)
-        preview = CUSTOM
-        use(current)
-        LiveGuideLayout.applyLayout()
-        try {
-            draw.run()
-        } finally {
-            custom[p] = was
-            preview = -1
-            use(current)
-            LiveGuideLayout.applyLayout()
-        }
-    }
-
-    @JvmStatic
-    fun nightStyle(): Int {
-        return night
-    }
-
-    @JvmStatic
-    fun setNight(c: Context, s: Int) {
-        night = if (s < -1 || s >= STYLES) -1 else s
-        tick(c)
-        use(current)
-        save(c)
-    }
-
     /**
-     * Whether it just turned night or day (sunset and sunrise at the city set, else 6:00 and 18:00) and the style
-     * changed with it: the caller draws everything again.
+     * Whether another part of the day has begun (sunrise and sunset at 6:00 and 18:00: Glassio's weather has none) and
+     * the look changed with it: the caller draws everything again. `show`: when what's playing began (0: nothing is);
+     * the look changes between shows, never in the middle of one.
      */
     @JvmStatic
-    fun tick(c: Context): Boolean {
-        val before = effective()
+    @JvmOverloads
+    fun tick(c: Context, show: Long = 0L): Boolean {
+        val before = shownAt(period)
         if (night < 0 && morning < 0 && late < 0) {
             period = DAY
         } else {
-            // Glassio's weather has no sunrise and sunset: 6:00 and 18:00.
             val now = System.currentTimeMillis()
             val t = timeOfDay(now)
-            val rise = 6 * 60 * 60_000L
-            val set = 18 * 60 * 60_000L
-            period = if (t < rise) LATE else if (t >= set) EVENING else if (t < 12 * 60 * 60_000L) MORNING else DAY
+            if (!mayChange(show, now - t % (6 * 60 * 60_000L))) return false
+            period = periodAt(t)
         }
-        if (effective() == before) return false
+        if (shownAt(period) == before) return false
         use(current)
         return true
     }
+
+    /** The part of the day at `t` (ms since midnight): midnight to six is late, to noon the morning, to six the day. Pure. */
+    fun periodAt(t: Long): Int = when (t / (6 * 60 * 60_000L)) { 0L -> LATE; 1L -> MORNING; 2L -> DAY; else -> EVENING }
+
+    /** Whether the look may change now: nothing on, or a show that began in this part of the day (from `since`). Pure. */
+    fun mayChange(show: Long, since: Long): Boolean = show <= 0L || show >= since
 
     /** Time of day (ms since local midnight) of an instant. */
     private fun timeOfDay(at: Long): Long {
@@ -809,34 +930,19 @@ internal object LiveTheme {
         return ((c.get(Calendar.HOUR_OF_DAY) * 60L + c.get(Calendar.MINUTE)) * 60 + c.get(Calendar.SECOND)) * 1000L
     }
 
-    /**
-     * The lettering of the design on screen (Live TV's process only: these are Ui's faces): YouTube TV's, Prime
-     * Video's and Plex's Roboto, Netflix's a bold Roboto, Sling's narrower Roboto, Pluto TV's narrower and bolder, NOW's,
-     * Sky's, Hulu's and Max's Inter a weight bolder, Glassio's, Apple TV's and Disney+'s Inter as it is.
-     */
+    /** The lettering of the design on screen (Live TV's process only: these are Ui's faces), its headings' own too. */
     @JvmStatic
     fun applyFonts(c: Context) {
-        val d = part(LETTERS)
-        Ui.restyle(c, family(d), bolder(d))
+        val l = LiveLook.of(part(LETTERS))
+        Ui.restyle(c, l.family, l.bolder, l.head, l.headBolder)
     }
 
     /** Design `d`'s typeface family (null: Inter) and how much bolder than Inter's weights. */
     @JvmStatic
-    fun family(d: Int): String? {
-        return when (d) {
-            YOUTUBE, PRIME, PLEX, NETFLIX -> "sans-serif"
-            SLING, PLUTO -> "sans-serif-condensed"
-            else -> null
-        }
-    }
+    fun family(d: Int): String? = LiveLook.of(d).family
 
     @JvmStatic
-    fun bolder(d: Int): Int {
-        return when (d) {
-            NOW, SKY, HULU, MAX, NETFLIX, PLUTO -> 100
-            else -> 0
-        }
-    }
+    fun bolder(d: Int): Int = LiveLook.of(d).bolder
 
     @JvmStatic
     fun styleName(i: Int): String {
@@ -855,51 +961,50 @@ internal object LiveTheme {
             PLEX -> "Plex"
             PLUTO -> "Pluto TV"
             CINEMA -> Ui.tr("Tema do Glassio", "Glassio theme")
+            GOOGLE -> "Google TV"
+            BROADCAST -> Ui.tr("Telejornal", "Broadcast")
+            SCOREBOARD -> Ui.tr("Placar", "Scoreboard")
+            NEWSPAPER -> Ui.tr("Jornal", "Newspaper")
+            TELETEXT -> Ui.tr("Teletexto", "Teletext")
+            AURORA -> "Aurora"
+            CANDLE -> Ui.tr("Luz de velas", "Candlelight")
+            CLEAR -> Ui.tr("Só a imagem", "Only the picture")
+            EASY -> Ui.tr("Fácil de ler", "Easy to read")
+            CRAYON -> Ui.tr("Giz de cera", "Crayon")
             -1 -> Ui.tr("Desligado", "Off")
-            else -> "Glassio"
+            else -> Ui.tr("Grafite", "Graphite")
         }
     }
 
     /** What a design looks like, in a few words (the setting's line). */
     @JvmStatic
     fun styleAbout(i: Int): String {
-        val all = styleWords(i)
-        // Every design has the same player: what is said of its info bar is left out.
-        return if (all.contains("; ")) all.substringBefore("; ") + "." else all
-    }
-
-    private fun styleWords(i: Int): String {
         return when (i) {
-            CINEMA -> Ui.tr("Segue o tema do Glassio (vidro, preto ou claro): seleção branca, cantos redondos" + ".",
-                "Follows Glassio's theme (glass, black or light): a white selection, round corners" + ".")
-            APPLE -> Ui.tr("Vidro claro sobre azul profundo, foco branco, cantos bem redondos; a barra num cartão de vidro.",
-                "Clear glass over deep blue, a white focus, very round corners; the info bar on a floating glass card.")
-            YOUTUBE -> Ui.tr("Quase preto, foco branco, detalhes vermelhos, letras Roboto.",
-                "Near black, a white focus, red details, Roboto lettering.")
-            NOW -> Ui.tr("Preto e roxo, foco verde-água.",
-                "Black and purple, a teal focus.")
-            SKY -> Ui.tr("O azul do Sky Q, foco azul vivo, cantos retos; a barra numa faixa.",
-                "Sky Q's blue, a bright blue focus, square corners; the info bar on a band.")
-            SLING -> Ui.tr("Azul-marinho, foco amarelo, letras estreitas.",
-                "Navy, a yellow focus, narrow lettering.")
-            HULU -> Ui.tr("Preto, foco verde.",
-                "Black, a green focus.")
-            NETFLIX -> Ui.tr("Quase preto, foco vermelho, cantos quase retos, letras fortes; a barra com sombra à esquerda.",
-                "Near black, a red focus, nearly square corners, bold lettering; the info bar shaded from the left.")
-            PRIME -> Ui.tr("Azul-marinho profundo, foco azul vivo.",
-                "Deep navy, a bright blue focus.")
-            DISNEY -> Ui.tr("Azul-real que vira noite, vidro com borda clara, foco azul; a barra num cartão de vidro.",
-                "Royal blue into night, glass with a light edge, a blue focus; the info bar on a glass card.")
-            MAX -> Ui.tr("Preto que vira azul profundo, foco azul.",
-                "Black into deep blue, a blue focus.")
-            PLEX -> Ui.tr("Cinza-escuro, foco âmbar; a barra numa faixa.",
-                "Dark grey, an amber focus; the info bar on a band.")
-            PLUTO -> Ui.tr("Preto, foco amarelo, letras estreitas e fortes; a barra numa faixa.",
-                "Black, a yellow focus, narrow bold lettering; the info bar on a band.")
-            CUSTOM -> Ui.tr("O seu: cada parte de um design, em Mais opções.",
-                "Yours: each part from any design, under More options.")
-            else -> Ui.tr("O do Glassio: vidro claro sobre grafite, o foco na cor escolhida (branco).",
-                "Glassio's own: clear glass over graphite, the focus in the color you pick (white).")
+            CINEMA -> Ui.tr("O vidro do seu Início, preto ou claro. Muda quando o Início muda.", "Your Home's own glass, black or light. It changes when Home does.")
+            APPLE -> Ui.tr("Azul profundo atrás de placas foscas. A escolhida se ergue da página.", "Deep blue behind frosted plates. The selected one lifts off the page.")
+            YOUTUBE -> Ui.tr("Quase preto e plano. Um contorno branco, e vermelho só no que é ao vivo.", "Flat near-black. A white outline, and red only for what's live.")
+            NETFLIX -> Ui.tr("Preto, reto e discreto. Uma moldura branca se move; o vermelho marca onde você está.", "Black, square and quiet. A white frame moves; red marks how far you are.")
+            PRIME -> Ui.tr("Cinza-azulado profundo com contorno branco e linhas azuis.", "Deep blue-grey with a white outline and blue lines.")
+            DISNEY -> Ui.tr("Azul-meia-noite. O que está escolhido brilha.", "Midnight blue. What's selected glows.")
+            MAX -> Ui.tr("Preto que vira azul-violeta, com um degradê no que está escolhido.", "Black into violet blue, a gradient on what's selected.")
+            HULU -> Ui.tr("Luz verde sobre preto.", "Green light on black.")
+            NOW -> Ui.tr("Preto e roxo com a escolha em verde-água.", "Black and purple with a teal selection.")
+            SKY -> Ui.tr("Faixas azuis de ponta a ponta, como num aparelho da Sky.", "Bright blue bands, edge to edge, as on a Sky box.")
+            SLING -> Ui.tr("Azul-marinho com marcador amarelo e letras estreitas. Cabem mais canais.", "Navy with a yellow marker and narrow letters. More rows fit.")
+            PLEX -> Ui.tr("Cinza quente com uma borda âmbar.", "Warm grey with an amber edge.")
+            PLUTO -> Ui.tr("Preto e amarelo, letras pesadas, cantos retos.", "Black and yellow, heavy letters, straight corners.")
+            GOOGLE -> Ui.tr("Cinza-azulado suave com pílulas redondas.", "Soft blue-grey with round pills.")
+            BROADCAST -> Ui.tr("Como a tarja de um telejornal: uma faixa sólida, tiras brancas, uma aba vermelha.", "A news channel's lower third: a solid band, white strips, a red tab.")
+            SCOREBOARD -> Ui.tr("Verde de estádio e números acesos. Feito para um dia de jogos.", "Stadium green and lit numbers. Made for a day of matches.")
+            NEWSPAPER -> Ui.tr("Tinta no papel: claro, com manchetes serifadas.", "Ink on paper: a light look with serif headlines.")
+            TELETEXT -> Ui.tr("Página 100. Blocos, oito cores e um só tipo de letra.", "Page 100. Blocks, eight colors and one kind of letter.")
+            AURORA -> Ui.tr("Luz verde e violeta se move devagar atrás do guia.", "Green and violet light drifts slowly behind the guide.")
+            CANDLE -> Ui.tr("Para tarde da noite: quente, fraco, quase sem azul.", "Late at night: warm, dim, with hardly any blue in it.")
+            CLEAR -> Ui.tr("O guia flutua sobre o que está passando. Sem placas, só palavras e uma linha.", "The guide floats over what's playing. No plates, just words and a line.")
+            EASY -> Ui.tr("Preto e branco, extragrande, com uma grossa moldura amarela.", "Black and white, extra large, a thick yellow frame.")
+            CRAYON -> Ui.tr("Redondo, vivo e simpático. Para o perfil das crianças.", "Round, bright and friendly. For the children's profile.")
+            CUSTOM -> Ui.tr("O seu: cores, escolha, cantos, letras e linhas, cada um de onde você quiser.", "Yours: colors, selection, corners, letters and rows, each from where you like.")
+            else -> Ui.tr("Cinza-escuro discreto. Você escolhe a cor do que está selecionado.", "Quiet dark grey. You choose the color of what's selected.")
         }
     }
 
@@ -907,30 +1012,11 @@ internal object LiveTheme {
     @JvmStatic
     fun partName(p: Int): String {
         return when (p) {
-            FOCUS -> Ui.tr("Foco", "Focus")
+            FOCUS -> Ui.tr("Seleção", "Selection")
             CORNERS -> Ui.tr("Cantos", "Corners")
-            GUIDE -> Ui.tr("Guia", "Guide")
-            INFO -> Ui.tr("Barra de informações", "Info bar")
-            LETTERS -> Ui.tr("Letras", "Lettering")
+            GUIDE, INFO -> Ui.tr("Tamanho das linhas", "Row size")
+            LETTERS -> Ui.tr("Letras", "Letters")
             else -> Ui.tr("Cores", "Colors")
-        }
-    }
-
-    /** What a part is (its row's line). */
-    @JvmStatic
-    fun partAbout(p: Int): String {
-        return when (p) {
-            FOCUS -> Ui.tr("De qual design vem o foco e o texto nele; o do Glassio tem a cor do foco escolhida (← → para trocar).",
-                "Whose focus, and the text on it; Glassio's takes the focus color you pick (← → to change it).")
-            CORNERS -> Ui.tr("De qual design vem o quanto os blocos e o foco são redondos (← → para trocar).",
-                "Whose corners: how round the tiles and the focus are (← → to change it).")
-            GUIDE -> Ui.tr("De qual design vem o guia: onde ficam o vídeo e os detalhes, as linhas, as horas (← → para trocar).",
-                "Whose guide: where the video and the details are, the rows, the hours across (← → to change it).")
-            INFO -> Ui.tr("De qual design vem a barra que aparece sobre o canal ao assistir (← → para trocar).",
-                "Whose info bar, the one over the channel as you watch (← → to change it).")
-            LETTERS -> Ui.tr("De qual design vêm as letras (← → para trocar).", "Whose lettering (← → to change it).")
-            else -> Ui.tr("De qual design vêm o fundo, os blocos e as cores do guia (← → para trocar).",
-                "Whose background, tiles and guide colors (← → to change it).")
         }
     }
 
@@ -942,6 +1028,21 @@ internal object LiveTheme {
             groundPaint.alpha = Math.round(255 * Math.max(0f, Math.min(1f, alpha)))
             groundBox.set(0f, 0f, w.toFloat(), h.toFloat())
             c.drawBitmap(pic, null, groundBox, groundPaint)
+            return
+        }
+        val lit = if (highContrast) null else lights()
+        if (lit != null) {
+            groundPaint.alpha = Math.round(255 * Math.max(0f, Math.min(1f, alpha)))
+            groundBox.set(0f, 0f, w.toFloat(), h.toFloat())
+            if (moves()) {      // a little larger than the screen, drifting round it in forty seconds
+                val t = (android.os.SystemClock.uptimeMillis() % 40_000L) / 40_000.0 * 2 * Math.PI
+                groundBox.inset(-0.10f * w, -0.10f * h)
+                groundBox.offset((0.09 * w * Math.sin(t)).toFloat(), (0.08 * h * Math.cos(t)).toFloat())
+            }
+            c.save()
+            c.clipRect(0f, 0f, w.toFloat(), h.toFloat())
+            c.drawBitmap(lit, null, groundBox, groundPaint)
+            c.restore()
             return
         }
         if (bgTop == bg) {
@@ -958,6 +1059,19 @@ internal object LiveTheme {
         bgPaint!!.alpha = Math.round(255 * Math.max(0f, Math.min(1f, alpha)))
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint!!)
     }
+
+    /** The page's lights, painted once for the design the colours come from. */
+    private fun lights(): android.graphics.Bitmap? {
+        val d = part(COLORS)
+        if (litFor != d) {
+            litFor = d
+            lit = LiveLook.picture(LiveLook.of(d))
+        }
+        return lit
+    }
+
+    private var lit: android.graphics.Bitmap? = null
+    private var litFor = -1
 
     /** Settings › Home's picture behind pages (read as the theme is). */
     @JvmField var groundOn = true
@@ -1096,6 +1210,7 @@ internal object LiveTheme {
                     night = if (parts.size > 2) Integer.parseInt(parts[2].jtrim()) else -1
                     morning = if (parts.size > 7) Integer.parseInt(parts[6].jtrim()) else -1
                     late = if (parts.size > 7) Integer.parseInt(parts[7].jtrim()) else -1
+                    for (p in own.indices) own[p] = if (p > 0 && parts.size >= 8 + PARTS + p) partsOf(parts[7 + PARTS + p].jtrim()) else null
                     if (parts.size >= 8 + PARTS) {        // Custom's parts
                         for (p in 0 until PARTS) custom[p] = source(Integer.parseInt(parts[8 + p].jtrim()))
                     } else if (parts.size > 5) {      // saved before designs: its background, corners and layout
@@ -1146,6 +1261,7 @@ internal object LiveTheme {
             late = -1
             morning = late
             night = morning
+            own.fill(null)
             use(current)
             save(c)
         } else if (before.exists()) {
@@ -1165,20 +1281,18 @@ internal object LiveTheme {
         return style == CINEMA && night == -1 && morning == -1 && late == -1
     }
 
-    @JvmStatic
-    fun setStyle(c: Context, s: Int) {
-        style = if (s < 0 || s >= STYLES) ZERO else s
-        use(current)
-        save(c)
+    private fun text(): String {
+        // Places 3 to 5 were Custom's background, corners and layout before designs: kept, read only from old files.
+        val s = StringBuilder().append(current).append(',').append(style).append(',').append(night)
+            .append(",0,1,0,").append(morning).append(',').append(late)
+        for (p in 0 until PARTS) s.append(',').append(custom[p])
+        for (p in 1 until own.size) s.append(',').append(own[p]?.let { codeOf(it) } ?: "-")
+        return s.toString()
     }
 
     private fun save(c: Context) {
         try {
-            // Places 3 to 5 were Custom's background, corners and layout before designs: kept, read only from old files.
-            val s = StringBuilder().append(current).append(',').append(style).append(',').append(night)
-                .append(",0,1,0,").append(morning).append(',').append(late)
-            for (p in 0 until PARTS) s.append(',').append(custom[p])
-            Xtream.write(file(c), s.toString())
+            Xtream.write(file(c), text())
             loadedAt = file(c).lastModified()     // this process's own change
         } catch (e: IOException) {
             AppLog.w("live: couldn't save the theme")
@@ -1187,8 +1301,9 @@ internal object LiveTheme {
 
     private fun use(i: Int) {
         current = if (i < 0 || i >= COUNT) 0 else i
-        tile = TILES[current]
-        text = TEXTS[current]
+        val color = if (effective() == CUSTOM) mine().getOrNull(PARTS) ?: current else current
+        tile = TILES[color]
+        text = TEXTS[color]
         colors(part(COLORS))
         focus(part(FOCUS))
         round = corners(part(CORNERS))
@@ -1230,184 +1345,56 @@ internal object LiveTheme {
         railColor = 0xFF000000.toInt()
         column = 0xFF000000.toInt()
         pane = 0xFF000000.toInt()
+        tile2 = 0; ring = 0; glow = 0; bar = 0; underline = 0; shadow = LiveLook.SOFT
     }
 
     /** Design `d`'s colors: the background, the tiles at rest, the guide's programs, the glass edge. */
     private fun colors(d: Int) {
-        rim = 0
-        when (d) {
-            CINEMA -> {    // Glassio's theme: the glass looks near-black with a glass edge, Black black, Black on white light
-                if (look == LOOK_LIGHT) {
-                    bgTop = 0xFFF2F2F5.toInt(); bg = bgTop
-                    surface = 0x14000000
-                    cellNow = 0xFFFFFFFF.toInt()
-                    cellLater = 0xFFEAEAEE.toInt()
-                    cellPast = 0xFFDCDCE0.toInt()
-                    rim = 0x14000000
-                } else if (look == LOOK_BLACK) {
-                    bgTop = 0xFF000000.toInt(); bg = bgTop
-                    surface = 0x1FFFFFFF
-                    cellNow = 0xFF2A2A2F.toInt()
-                    cellLater = 0xFF1C1C1F.toInt()
-                    cellPast = 0xFF141416.toInt()
-                } else {
-                    bgTop = 0xFF0B0B0D.toInt(); bg = bgTop
-                    surface = 0x1FFFFFFF
-                    cellNow = 0xFF2A2A2F.toInt()
-                    cellLater = 0xFF1C1C1F.toInt()
-                    cellPast = 0xFF141416.toInt()
-                    rim = 0x1AFFFFFF
-                }
-            }
-            APPLE -> {     // Liquid Glass: light glass tiles with a bright edge over deep blue
-                bgTop = 0xFF1C2742.toInt()
-                bg = 0xFF06070B.toInt()
-                surface = 0x24FFFFFF
-                cellNow = 0x33FFFFFF
-                cellLater = 0x1FFFFFFF
-                cellPast = 0x0FFFFFFF
-                rim = 0x2EFFFFFF
-            }
-            YOUTUBE -> {   // flat near-black
-                bgTop = 0xFF0F0F0F.toInt(); bg = bgTop
-                surface = 0x1AFFFFFF
-                cellNow = 0xFF2A2A2A.toInt()
-                cellLater = 0xFF212121.toInt()
-                cellPast = 0xFF161616.toInt()
-            }
-            NOW -> {       // black into purple
-                bgTop = 0xFF1E1236.toInt()
-                bg = 0xFF050308.toInt()
-                surface = 0x1FFFFFFF
-                cellNow = 0xFF2B2245.toInt()
-                cellLater = 0xFF1F1933.toInt()
-                cellPast = 0xFF130F20.toInt()
-            }
-            SKY -> {       // Sky Q's blue
-                bgTop = 0xFF0E3270.toInt()
-                bg = 0xFF030B1F.toInt()
-                surface = 0x1F8FB8FF
-                cellNow = 0xFF1A3F7A.toInt()
-                cellLater = 0xFF12305F.toInt()
-                cellPast = 0xFF0A1C3C.toInt()
-            }
-            SLING -> {     // navy
-                bgTop = 0xFF0A1322.toInt(); bg = bgTop
-                surface = 0x1F9FB8E0
-                cellNow = 0xFF22324F.toInt()
-                cellLater = 0xFF19253D.toInt()
-                cellPast = 0xFF101929.toInt()
-            }
-            HULU -> {      // black
-                bgTop = 0xFF0B0C0F.toInt(); bg = bgTop
-                surface = 0x1AFFFFFF
-                cellNow = 0xFF262931.toInt()
-                cellLater = 0xFF1C1E23.toInt()
-                cellPast = 0xFF131418.toInt()
-            }
-            NETFLIX -> {   // near black
-                bgTop = 0xFF141414.toInt(); bg = bgTop
-                surface = 0x1AFFFFFF
-                cellNow = 0xFF2B2B2B.toInt()
-                cellLater = 0xFF222222.toInt()
-                cellPast = 0xFF181818.toInt()
-            }
-            PRIME -> {     // deep navy
-                bgTop = 0xFF1B2733.toInt()
-                bg = 0xFF0B1118.toInt()
-                surface = 0x1F9EC4E6
-                cellNow = 0xFF233140.toInt()
-                cellLater = 0xFF1A2632.toInt()
-                cellPast = 0xFF111A23.toInt()
-            }
-            DISNEY -> {    // royal blue into night, glass with a light edge
-                bgTop = 0xFF14307A.toInt()
-                bg = 0xFF040714.toInt()
-                surface = 0x24FFFFFF
-                cellNow = 0x33FFFFFF
-                cellLater = 0x1FFFFFFF
-                cellPast = 0x0FFFFFFF
-                rim = 0x33FFFFFF
-            }
-            MAX -> {       // black into deep blue
-                bgTop = 0xFF0B1650.toInt()
-                bg = 0xFF02040F.toInt()
-                surface = 0x1F94A8FF
-                cellNow = 0xFF1B2660.toInt()
-                cellLater = 0xFF141D4A.toInt()
-                cellPast = 0xFF0C1232.toInt()
-            }
-            PLEX -> {      // dark grey
-                bgTop = 0xFF2A2A2A.toInt()
-                bg = 0xFF141414.toInt()
-                surface = 0x1AFFFFFF
-                cellNow = 0xFF333333.toInt()
-                cellLater = 0xFF2A2A2A.toInt()
-                cellPast = 0xFF1E1E1E.toInt()
-            }
-            PLUTO -> {     // black
-                bgTop = 0xFF101010.toInt()
-                bg = 0xFF000000.toInt()
-                surface = 0x1AFFFFFF
-                cellNow = 0xFF262626.toInt()
-                cellLater = 0xFF1C1C1C.toInt()
-                cellPast = 0xFF121212.toInt()
-            }
-            else -> {        // Glassio: clear glass tiles with a light edge over graphite
-                bgTop = 0xFF2B2B30.toInt()
-                bg = 0xFF0E0E11.toInt()
-                surface = 0x24FFFFFF
-                cellNow = 0x33FFFFFF
-                cellLater = 0x1FFFFFFF
-                cellPast = 0x0FFFFFFF
-                rim = 0x2EFFFFFF
-            }
+        val l = LiveLook.of(d)
+        colorsOf = l
+        bgTop = l.top
+        bg = l.bg
+        surface = l.surface
+        cellNow = l.now
+        cellLater = l.later
+        cellPast = l.past
+        rim = l.rim
+        if (d != CINEMA || look == LOOK_GLASS) return
+        // Glassio's theme: the glass looks near-black with a glass edge, Black black, Black on white light.
+        if (look == LOOK_LIGHT) {
+            bgTop = 0xFFF2F2F5.toInt(); bg = bgTop
+            surface = 0x14000000
+            cellNow = 0xFFFFFFFF.toInt()
+            cellLater = 0xFFEAEAEE.toInt()
+            cellPast = 0xFFDCDCE0.toInt()
+            rim = 0x14000000
+        } else {
+            bgTop = 0xFF000000.toInt(); bg = bgTop
+            rim = 0
         }
     }
 
-    /** Design `d`'s focus, the text on it and its highlights (Glassio's: the focus color picked). */
+    /** What's selected in design `d`, the text on it and its highlights (Graphite's: the colour picked). */
     private fun focus(d: Int) {
-        when (d) {
-            APPLE -> { tile = 0xF2F5F5F7.toInt(); ink = 0xFF1C1C1E.toInt(); text = 0xFF64D2FF.toInt() }     // white
-            YOUTUBE -> { tile = 0xFFF1F1F1.toInt(); ink = 0xFF0F0F0F.toInt(); text = 0xFFFF4E45.toInt() }   // white, red
-            NOW -> { tile = 0xFF16C7B0.toInt(); ink = 0xFF041210.toInt(); text = 0xFF3FE0CB.toInt() }       // teal
-            SKY -> { tile = 0xFF1E7BF2.toInt(); ink = 0xFFF5F5F7.toInt(); text = 0xFF8EC0FF.toInt() }       // bright blue
-            SLING -> { tile = 0xFFFFC21A.toInt(); ink = 0xFF0A1322.toInt(); text = 0xFFFFC21A.toInt() }     // yellow
-            HULU -> { tile = 0xFF1CE783.toInt(); ink = 0xFF0B0C0F.toInt(); text = 0xFF1CE783.toInt() }      // green
-            NETFLIX -> { tile = 0xFFE50914.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFFFF3D47.toInt() }   // red
-            PRIME -> { tile = 0xFF1A98FF.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFF5AB4FF.toInt() }     // bright blue
-            DISNEY -> { tile = 0xFF0072D2.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFF6FC3FF.toInt() }    // Disney's blue
-            MAX -> { tile = 0xFF002BE7.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFF7D96FF.toInt() }       // Max's blue
-            PLEX -> { tile = 0xFFE5A00D.toInt(); ink = 0xFF1F1F1F.toInt(); text = 0xFFF0B429.toInt() }      // amber
-            PLUTO -> { tile = 0xFFFFF200.toInt(); ink = 0xFF000000.toInt(); text = 0xFFFFF200.toInt() }     // yellow
-            CINEMA -> {    // white (near-black on the light look); red only for what's live
-                if (look == LOOK_LIGHT) { tile = 0xFF111114.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFF3A3A40.toInt() }
-                else { tile = 0xFFFFFFFF.toInt(); ink = 0xFF0B0B0D.toInt(); text = 0xFFD0D0D4.toInt() }
-            }
-            else -> {      // the color picked; a light one (white) takes dark text on it
-                val lum = ((tile shr 16) and 255) * 3 + ((tile shr 8) and 255) * 6 + (tile and 255)
-                ink = if (lum > 1700) 0xFF1C1C1E.toInt() else 0xFFF5F5F7.toInt()
-            }
+        val l = LiveLook.of(d)
+        tile2 = l.tile2; tileDown = l.down
+        ring = l.ring; ringW = l.ringW
+        glow = l.glow; shadow = l.shadow
+        bar = l.bar; barW = l.barW
+        underline = l.under
+        if (d == ZERO) {      // a light one (white) takes dark text on it
+            val lum = ((tile shr 16) and 255) * 3 + ((tile shr 8) and 255) * 6 + (tile and 255)
+            ink = if (lum > 1700) 0xFF1C1C1E.toInt() else 0xFFF5F5F7.toInt()
+            return
         }
+        tile = l.tile; ink = l.ink; text = l.text
+        if (d == CINEMA && look == LOOK_LIGHT) { tile = 0xFF111114.toInt(); ink = 0xFFFFFFFF.toInt(); text = 0xFF3A3A40.toInt() }
+        // Highlights that would vanish on another design's page (Newspaper's black ones on a dark one, and the reverse).
+        if (part(COLORS) != d) text = readable(text, bg)
     }
 
-    /** How round design `d`'s corners are (1: about Glassio's home screen's lists). */
-    private fun corners(d: Int): Float {
-        return when (d) {
-            CINEMA -> 1.5f     // the design language: rounder, as the phone remote and the home screen
-            APPLE -> 1.8f
-            YOUTUBE -> 1.1f
-            NOW, HULU -> 1.3f
-            SKY -> 0.45f
-            SLING -> 0.8f
-            NETFLIX -> 0.55f
-            PRIME, MAX -> 0.9f
-            DISNEY -> 1.2f
-            PLEX -> 0.7f
-            PLUTO -> 0.6f
-            else -> 1.5f       // Glassio: round like the home screen's
-        }
-    }
+    /** How round design `d`'s corners are (1.25: the size the pages are written for). */
+    private fun corners(d: Int): Float = if (d == CINEMA) 1.5f else LiveLook.of(d).round()
 
     /** Between two opaque colors (`f` 0 is `a`). */
     private fun mix(a: Int, b: Int, f: Float): Int {

@@ -37,11 +37,20 @@ internal object LiveGuideLayout {
      * right, Disney+'s at the right with tall rows, Prime Video's at the left with the show's picture, Plex's small one
      * and three hours, Pluto TV's slim rows and an hour and a half).
      */
-    /** Compact guide rows (Settings > Guide > Guide size): set before applyLayout. */
+    /** The rows' size (Settings › Guide size): as the design has it, small, medium or large. Set before applyLayout. */
+    @JvmField var size = LiveOptions.ROWS_LOOK
+    /** What that comes to in the design on screen. */
     @JvmField var compact = false
+    @JvmField var large = false
+
+    /** The rows' size, of the setting's and the design's own (LiveLook.SMALL…). Pure. */
+    fun rowsOf(setting: Int, look: Int): Int = if (setting == LiveOptions.ROWS_LOOK) look else setting - 1
 
     @JvmStatic
     fun applyLayout() {
+        val rowsAre = rowsOf(size, LiveTheme.rowSize())
+        compact = rowsAre == LiveLook.SMALL
+        large = rowsAre == LiveLook.LARGE
         var px = 32f
         var pw = 640f
         var ph = 360f
@@ -104,7 +113,6 @@ internal object LiveGuideLayout {
         // The filters are gone: the time line sits under the video or the details, whichever ends lower.
         times = Math.max(chipY, P_Y + ph) + 50
         top = times + 28
-        if (compact) rowH = Math.round(rowH * 0.76f).toFloat()
         step = rowH + (if (LiveTheme.cinema()) 9 else 4)
         val c3 = LiveTheme.cinema()
         P_Y = if (c3) 45f else 24f
@@ -124,6 +132,8 @@ internal object LiveGuideLayout {
             G_GRID_X = 440f
             if (!compact) { rowH = 92f; step = 100f }
         }
+        if (compact) { rowH = 70f; step = 78f }       // eight channels
+        if (large) { rowH = 146f; step = 158f }       // four
         rows = Math.max(4, ((1080 - 12 - top) / step).toInt())
         P_X = px
         P_W = pw

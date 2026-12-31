@@ -365,7 +365,7 @@ internal class LiveMenu(c: Context, private val side: Int, private val page: Sup
         private fun ink(on: Boolean): Int = if (on) LiveTheme.ink else LiveTheme.pg(WHITE)
         /** Quieter words; on a colour, small ones stay solid. */
         private fun soft(on: Boolean): Int = if (!on) LiveTheme.pg(SOFT) else if (LiveTheme.lightFocus()) LiveTheme.inkSoft() else LiveTheme.ink
-        private fun red(on: Boolean): Int = if (on && LiveTheme.strong(LiveTheme.tile)) LiveTheme.ink else RED
+        private fun red(on: Boolean): Int = if (on && LiveTheme.strong(LiveTheme.tileSolid())) LiveTheme.ink else RED
 
         private fun drawPanel(c: Canvas) {
             val at = SystemClock.uptimeMillis()
@@ -431,9 +431,7 @@ internal class LiveMenu(c: Context, private val side: Int, private val page: Sup
         private fun plate(c: Canvas, round: Float) {
             val g = 3 * k * Ui.clamp(grow.value)
             r.inset(-g, -g)
-            fill.color = LiveTheme.tile
-            SoftShadow.draw(c, r, round, 22 * k, 8 * k, 0x73000000)
-            c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, shadow = true)
             r.inset(g, g)
         }
 

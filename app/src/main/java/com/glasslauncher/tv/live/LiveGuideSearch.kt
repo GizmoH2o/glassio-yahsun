@@ -423,8 +423,8 @@ internal class LiveGuideSearch(
             val mx = (PAGE_R - micW / 2) * k
             val my = r.centerY()
             val on = zone == BAR
-            fill.color = if (on) LiveTheme.tile else LiveTheme.surface
-            c.drawCircle(mx, my, (if (on) PAGE_BAR_H / 2 + 6 else PAGE_BAR_H / 2) * k, fill)
+            fill.color = LiveTheme.surface
+            if (on) LiveFocus.circle(c, mx, my, (PAGE_BAR_H / 2 + 6) * k, k) else c.drawCircle(mx, my, PAGE_BAR_H / 2 * k, fill)
             Symbols.draw(context, c, "mic", mx, my, 36 * k, if (on) LiveTheme.ink else 0xCCFFFFFF.toInt())
         }
 
@@ -443,8 +443,11 @@ internal class LiveGuideSearch(
                     val index = if (row < ROWS - 1) row * COLS + i else CHARS + i
                     val on = zone == KEYS && key == index
                     if (on) r.inset(-4 * k, -4 * k)
-                    fill.color = if (on) LiveTheme.tile else if (row == ROWS - 1) LiveTheme.surface else 0x0DFFFFFF
-                    c.drawRoundRect(r, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, fill)
+                    if (on) LiveFocus.plate(c, r, 16 * k * LiveTheme.round, k)
+                    else {
+                        fill.color = if (row == ROWS - 1) LiveTheme.surface else 0x0DFFFFFF
+                        c.drawRoundRect(r, 16 * k * LiveTheme.round, 16 * k * LiveTheme.round, fill)
+                    }
                     val color = if (on) LiveTheme.ink else 0xD9FFFFFF.toInt()
                     val p = if (on) keyTextOn else keyText
                     keyTextOn.color = LiveTheme.ink
@@ -493,8 +496,7 @@ internal class LiveGuideSearch(
                 if (focused) {
                     val grow = 8 * k * Ui.clamp(plate.value)
                     r.inset(-grow, -grow / 2)
-                    fill.color = LiveTheme.tile
-                    c.drawRoundRect(r, 18 * k * LiveTheme.round, 18 * k * LiveTheme.round, fill)
+                    LiveFocus.plate(c, r, 18 * k * LiveTheme.round, k)
                 } else if (current) {
                     fill.color = LiveTheme.surface
                     c.drawRoundRect(r, 18 * k * LiveTheme.round, 18 * k * LiveTheme.round, fill)

@@ -15,6 +15,7 @@ import com.glasslauncher.tv.live.LiveGuideLayout.G_LOGO_X
 import com.glasslauncher.tv.live.LiveGuideLayout.G_MINUTES
 import com.glasslauncher.tv.live.LiveGuideLayout.G_ROW_H
 import com.glasslauncher.tv.live.LiveGuideLayout.compact
+import com.glasslauncher.tv.live.LiveGuideLayout.large
 import com.glasslauncher.tv.live.LiveView.Companion.SOFT
 import com.glasslauncher.tv.live.LiveView.Companion.WHITE
 import com.glasslauncher.tv.live.LiveView.Companion.accent
@@ -30,7 +31,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
 
         /** NEW: Glassio 3's is the same red as on Home. */
         private fun newTag(): Int {
-            return if (LiveTheme.cinema()) LiveTheme.accent else TAG_NEW
+            return if (LiveTheme.cinema()) LiveTheme.live() else TAG_NEW
         }
     }
 
@@ -69,7 +70,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     private fun readGuideLook() {
         val c = context
         val c3 = LiveTheme.cinema()
-        softFocus = c3 && LiveOptions.guideSoft(c) && !LiveTheme.highContrast
+        softFocus = LiveTheme.part(LiveTheme.COLORS) == LiveTheme.CINEMA && LiveTheme.part(LiveTheme.FOCUS) == LiveTheme.CINEMA && LiveOptions.guideSoft(c) && !LiveTheme.highContrast
         bigLogos = c3 && !compact && LiveOptions.guideBigLogos(c) && LiveOptions.channelMark(c) != LiveOptions.MARK_NUMBER
         greyRows = LiveOptions.guideGrey(c)
         statusLine = LiveOptions.guideStatus(c)
@@ -93,7 +94,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     }
 
     fun drawOutline(c: Canvas, r: RectF, rr: Float, a: Float) {
-        outline.color = Ui.alpha(LiveTheme.tile, a)
+        outline.color = Ui.alpha(LiveTheme.edgeOn(), a)
         val `in` = 1.5f * k
         c.drawRoundRect(r.left + `in`, r.top + `in`, r.right - `in`, r.bottom - `in`, rr - `in`, rr - `in`, outline)
     }
@@ -139,19 +140,21 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         readGuideLook()
         if (LiveTheme.cinema()) {
             val s3 = if (compact) 0.92f else 1f
+            // (Lettering has a smallest size: the large rows' is given whole.)
+            fun of(size: Float, big: Float) = if (large) big * k else size * s3 * k
             gTitle = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(WHITE))
             gClock = Ui.text(Ui.semibold, 19.5f * k, LiveTheme.pg(WHITE))
             gMeta = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4.toInt()))
             gAboutPaint = TextPaint(Ui.text(Ui.regular, 21 * k, LiveTheme.pg(0xFFB3B3B8.toInt())))
             view.guidePage.gEpisode = Ui.text(Ui.medium, 21 * k, LiveTheme.pg(0xFFD0D0D4.toInt()))
-            gCell = Ui.text(Ui.medium, 21 * s3 * k, LiveTheme.pg(WHITE))
-            gCellOn = Ui.text(Ui.medium, 21 * s3 * k, LiveTheme.ink)
+            gCell = Ui.text(Ui.medium, of(21f, 34f), LiveTheme.pg(WHITE))
+            gCellOn = Ui.text(Ui.medium, of(21f, 34f), LiveTheme.ink)
             gTimeText = Ui.numbers(Ui.medium, 19.5f * k, LiveTheme.pg(0xFFB3B3B8.toInt()))
             gLeft = Ui.text(Ui.semibold, 18 * k, LiveTheme.liveText())
             gLeft.letterSpacing = 0.08f
-            gName = Ui.text(Ui.semibold, 21 * s3 * k, LiveTheme.pg(WHITE))
-            gSub = Ui.text(Ui.regular, 18 * s3 * k, LiveTheme.pg(0xFFB3B3B8.toInt()))
-            gSubOn = Ui.text(Ui.regular, 18 * s3 * k, LiveTheme.inkSoft())
+            gName = Ui.text(Ui.semibold, of(21f, 29f), LiveTheme.pg(WHITE))
+            gSub = Ui.text(Ui.regular, of(18f, 27f), LiveTheme.pg(0xFFB3B3B8.toInt()))
+            gSubOn = Ui.text(Ui.regular, of(18f, 27f), LiveTheme.inkSoft())
             makeGuideRest()
             return
         }
@@ -160,7 +163,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         gMeta = Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF.toInt()))
         gAboutPaint = TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0x99FFFFFF.toInt())))
         view.guidePage.gEpisode = Ui.text(Ui.medium, 27 * k, LiveTheme.pg(0xE6FFFFFF.toInt()))
-        val cs = if (compact) 0.88f else 1f     // compact rows: smaller lettering in the grid
+        val cs = if (compact) 0.88f else if (large) 1.34f else 1f     // compact rows: smaller lettering in the grid
         gCell = Ui.text(Ui.regular, 26 * cs * k, LiveTheme.pg(0xCCFFFFFF.toInt()))
         gCellOn = Ui.text(Ui.medium, 26 * cs * k, LiveTheme.ink)      // over the focus
         gTimeText = Ui.numbers(Ui.regular, 27 * k, LiveTheme.pg(0xB3FFFFFF.toInt()))
@@ -173,7 +176,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
 
     /** What's the same in every design's guide. */
     private fun makeGuideRest() {
-        val cs = if (compact) 0.88f else 1f
+        val cs = if (compact) 0.88f else if (large) 1.34f else 1f
         val top = LiveTheme.bgTop      // the picture fades into the page's own background
         view.guidePage.artFadeLeft = LinearGradient(ART_X * k, 0f, (ART_X + 420) * k, 0f, top, top and 0x00FFFFFF, Shader.TileMode.CLAMP)
         view.guidePage.artFadeDown = LinearGradient(0f, (ART_H - 150) * k, 0f, ART_H * k, top and 0x00FFFFFF, top, Shader.TileMode.CLAMP)
@@ -201,8 +204,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             drawSoft(c, view.guidePage.cell, rr, onTile)
             drawOutline(c, view.guidePage.cell, rr, onTile)
         } else if (onTile > 0.01f) {
-            fill.color = Ui.alpha(LiveTheme.tile, onTile)
-            c.drawRoundRect(view.guidePage.cell, rr, rr, fill)
+            LiveFocus.plate(c, view.guidePage.cell, rr, k, onTile)
         }
         val on = onTile > 0.5f && !softFocus
         if (bigLogos) {
@@ -234,7 +236,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         Marquee.line(c, view.nameOf(channel), nx, base, right - nx, gName, k, on)
         gSub.color = LiveTheme.pg(0xFFB3B3B8.toInt())
         if (!second) return
-        val my = cy + 21 * k
+        val my = cy + (if (large) 29 else 21) * k
         var mx = x
         if (!tag.isEmpty()) {
             LiveCountry.label(gSub, view.tagPaint)
@@ -276,7 +278,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             view.drawLogoBare(c, channel, markBox, 1f, false, false)      // another source's, else its letters
         }
         val ink = if (on) LiveTheme.ink else LiveTheme.pg(0xFFFFFFFF.toInt())
-        val sub = if (on) LiveTheme.inkSoft() else 0xFFB3B3B8.toInt()
+        val sub = if (on) LiveTheme.inkSoft() else LiveTheme.fg2()
         val x = markBox.right + 12 * k
         val room = view.guidePage.cell.right - 10 * k - x
         val l = linesOf(channel, room)
@@ -333,9 +335,10 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             fill.shader = null
             fill.color = LiveTheme.cell(color)
             c.drawRoundRect(view.guidePage.cell, LiveTheme.cellRound(k), LiveTheme.cellRound(k), fill)
+            if (LiveTheme.part(LiveTheme.COLORS) != LiveTheme.CINEMA) LiveTheme.rim(c, view.guidePage.cell, LiveTheme.cellRound(k), (if (large) 3f else 1.5f) * k)
             // The time now, over the tile and under its name.
             if (nowLine > view.guidePage.cell.left && nowLine < view.guidePage.cell.right) {
-                fill.color = LiveTheme.accent
+                fill.color = LiveTheme.live()
                 c.drawRect(nowLine - 1.25f * k, view.guidePage.cell.top, nowLine + 1.25f * k, view.guidePage.cell.bottom, fill)
             }
         }
@@ -359,7 +362,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
         val kind = if (repeat) null else score ?: LiveTags.text(tag)
         var times = if (glass) p.sub else Ui.time(p.start) + " – " + Ui.time(p.end)
         val alone = glass && kind == null && times.isEmpty()
-        val base = if (alone) view.guidePage.cell.centerY() + Ui.halfCap(tp) else view.guidePage.cell.centerY() - 5 * k * Ui.grown()
+        val base = if (alone) view.guidePage.cell.centerY() + Ui.halfCap(tp) else view.guidePage.cell.centerY() - (if (large) 7 else 5) * k * Ui.grown()
         val fits = tp.breakText(title!!, true, titleRoom, null)
         if (fits < Math.min(title.length, 3)) return
         val tw: Float
@@ -388,7 +391,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             if (beside) drawRepeat(c, tx, mid, sp.color)
         }
         if (alone) return
-        val line = view.guidePage.cell.centerY() + 22 * k * Ui.grown()     // larger text: further apart, not into each other
+        val line = view.guidePage.cell.centerY() + (if (large) 34 else 22) * k * Ui.grown()     // larger text: further apart, not into each other
         if (kind == null) {
             // A repeat's mark after them, never in their place: a tile too narrow for both goes without it.
             val rw = if (repeat && !beside && room > repeatWidth() + 90 * k) repeatWidth() + 10 * k else 0f
@@ -410,7 +413,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             val quiet = tag != 1 && tag != 2 && tag != 4 && tag != LiveTags.PREMIERE_TAG && tag != LiveTags.FINALE_TAG      // a repeat, a match that's over: grey, on the focus's white too
             fill.color = if (tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG) TAG_FIRST else if (!quiet) accent(ink) else if (ink) 0x26000000 else LiveTheme.pg(0x59FFFFFF)
             c.drawRoundRect(badgeRect, 5 * k, 5 * k, fill)
-            gBadge.color = if (tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG) LiveTheme.pg(WHITE) else if (quiet && ink) LiveTheme.ink else if (!quiet && ink && LiveTheme.redFocus()) LiveTheme.tile else LiveTheme.pg(WHITE)
+            gBadge.color = if (tag == LiveTags.PREMIERE_TAG || tag == LiveTags.FINALE_TAG) LiveTheme.pg(WHITE) else if (quiet && ink) LiveTheme.ink else if (!quiet && ink && LiveTheme.redFocus()) LiveTheme.tileSolid() else if (!quiet) LiveTheme.liveInk() else LiveTheme.pg(WHITE)
             c.drawText(kind, bx + 7 * k, mid + Ui.halfCap(gBadge), gBadge)
             gBadge.color = LiveTheme.pg(WHITE)
         }
@@ -529,7 +532,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
     fun drawPendingBadge(c: Canvas) {
         if (pendingBadge == 0) return
         fill.shader = null
-        fill.color = if (pendingBadge == 2) LiveTheme.accent else if (pendingBadge == 3) TAG_FIRST else newTag()
+        fill.color = if (pendingBadge == 2) LiveTheme.live() else if (pendingBadge == 3) TAG_FIRST else newTag()
         c.drawRoundRect(badgeRect, 6 * k, 6 * k, fill)
         c.drawText(pendingBadgeText, badgeRect.left + 10 * k, badgeRect.centerY() + Ui.halfCap(gBadge), gBadge)
         pendingBadge = 0
@@ -595,7 +598,7 @@ internal class LiveGuideCells(view: LiveView) : LivePart(view) {
             } else if (tagText != null) {
                 badgeRect.set(tx, mid - 12 * k * Math.min(1f, rs + 0.1f), tx + tagW, mid + 12 * k * Math.min(1f, rs + 0.1f))
                 fill.shader = null
-                fill.color = if (tag == 1 || tag == 4) LiveTheme.accent else if (tag == 2) newTag() else if (tag >= LiveTags.PREMIERE_TAG) TAG_FIRST else if (LiveTheme.cinema()) LiveTheme.pg(0x59FFFFFF) else TAG_REPEAT
+                fill.color = if (tag == 1 || tag == 4) LiveTheme.live() else if (tag == 2) newTag() else if (tag >= LiveTags.PREMIERE_TAG) TAG_FIRST else if (LiveTheme.cinema()) LiveTheme.pg(0x59FFFFFF) else TAG_REPEAT
                 c.drawRoundRect(badgeRect, 5 * k, 5 * k, fill)
                 c.drawText(tagText, tx + 7 * k, mid + Ui.halfCap(gBadge), gBadge)
                 tx += tagW + 10 * k

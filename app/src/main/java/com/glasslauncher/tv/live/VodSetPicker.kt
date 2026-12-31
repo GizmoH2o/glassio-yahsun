@@ -237,8 +237,11 @@ internal class VodSetPicker private constructor(
             r.set(right - w, y - 34 * k, right, y + 34 * k)
             val round = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
             if (on > 0.01f) SoftShadow.draw(c, r, round, 24 * k * on, 8 * k * on, Ui.alpha(0xFF000000.toInt(), 0.5f * on))
-            fill.color = if (on > 0.5f) LiveTheme.tile else REST
-            c.drawRoundRect(r, round, round, fill)
+            if (on > 0.5f) LiveFocus.plate(c, r, round, k)
+            else {
+                fill.color = REST
+                c.drawRoundRect(r, round, round, fill)
+            }
             pill.color = if (on > 0.5f) LiveTheme.ink else -1
             pillOn.color = pill.color
             c.drawText(a, r.left + 28 * k, y + Ui.halfCap(pill), pill)
@@ -303,7 +306,7 @@ internal class VodSetPicker private constructor(
             val f = near * (1 - Ui.clamp(top.value))
             if (f > 0.01f) {
                 ring.strokeWidth = 6 * k
-                ring.color = Ui.alpha(LiveTheme.tile, f)
+                ring.color = Ui.alpha(LiveTheme.edgeOn(), f)
                 r.inset(-3 * k, -3 * k)
                 c.drawRoundRect(r, round + 3 * k, round + 3 * k, ring)
             }

@@ -410,8 +410,7 @@ internal class VodPause(private val view: VodOverlay, private val live: VodPlaye
             r.set(x * k, top * k, (x + w) * k, (top + ROW_H) * k)
             val round = LiveTheme.rowRound(k, 32f)
             SoftShadow.draw(c, r, round, 48 * k * f, 16 * k * f, Ui.alpha(0xFF000000.toInt(), 0.5f * f))
-            fill.color = Ui.alpha(LiveTheme.tile, f)
-            c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, f)
         }
         val px = x + PAD * f
         val py = top + PAD * f

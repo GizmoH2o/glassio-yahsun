@@ -56,7 +56,7 @@ object SettingsPages {
             Group("Guide", listOf("Guide health", "Days ahead in the guide", "Guide sources", "Guide size", "Past days to keep in the guide"), preview = Preview.GUIDE),
             Group("Channels", listOf("Hidden categories", "Sort channels", "Country tags", "Favorites order", "Channel logos"), preview = Preview.GUIDE),
             Group("Recordings", listOf("Recorded shows", "Start recordings", "Keep recording", "Delete old recordings", "Record to a USB drive")),
-            Group("Live TV design", listOf("Live TV follows the theme", "Design", "Design at night", "My designs", "Community designs"), listOf(LOOK, LIVE), preview = Preview.GUIDE),
+            Group("Live TV look", listOf("Live TV follows the theme", "Look", "Setups", "Make your own", "By the time of day", "Focus color", "My looks", "Community looks"), listOf(LOOK, LIVE), preview = Preview.GUIDE),
             Group("When Live TV opens", listOf("Open when the TV starts", "Open when the TV wakes up", "Live TV opens on", "Loading screen", "Previews on the home screen"), listOf(LIVE, HOME)),
         )),
         Page("Sport and alerts", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z", Preview.NONE, listOf(
@@ -132,7 +132,7 @@ object SettingsPages {
                 "Navigation sounds", "Dialog style", "Colour from the picture"),
             "Clock and weather" to listOf("Now playing in the top bar"),
             "Buttons" to listOf("Remote guide", "Live TV's buttons", "Hold Back for Home"),
-            "Live TV design" to listOf("Live TV follows the theme"),
+            "Live TV look" to listOf("Live TV follows the theme"),
             "Posters and cards" to listOf("People's pages"),
             "Search" to listOf("Search keyboard", "Browse by genre", "Glassio's listening screen", "Search from Live TV", "Mic opens Glassio's search"),
             "Player" to listOf("Keep the channel playing"),
@@ -214,7 +214,7 @@ object SettingsPages {
         LiveRows.LOCKED_ROW, LiveRows.LOCK_ADULT_ROW, LiveRows.AGE_ROW, LiveRows.UNRATED_ROW -> "Locked channels and shows"
         LiveRows.PROFILES_ROW, LiveRows.ASK_PROFILE_ROW -> "Profiles"
         LiveRows.EXPORT_ROW, LiveRows.IMPORT_ROW -> BACKUP
-        else -> when (section) { 0 -> "Player"; 1 -> "Channels"; 2 -> "Guide"; 3 -> "Live TV design"; 4 -> "Alerts and scores"; 5 -> "Recordings"; 6 -> "Kids limits"; else -> "Playlists" }
+        else -> when (section) { 0 -> "Player"; 1 -> "Channels"; 2 -> "Guide"; 3 -> "Live TV look"; 4 -> "Alerts and scores"; 5 -> "Recordings"; 6 -> "Kids limits"; else -> "Playlists" }
     }
 
     /** What Live TV's Reset of [section] puts back (LiveRows.reset). */
@@ -222,7 +222,7 @@ object SettingsPages {
         0 -> "Back to how they first were: the player, the connection, sound and captions, and when Live TV opens"
         1 -> "Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites"
         2 -> "Back to how it first was: the guide's look, times and tags"
-        3 -> "Back to how it first was: Live TV's design"
+        3 -> "Back to how it first was: Live TV's look"
         4 -> "Back to how they first were: reminders, match alerts and scores"
         5 -> "Back to how they first were: recording times and what's asked. Your recordings stay"
         6 -> "Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays"

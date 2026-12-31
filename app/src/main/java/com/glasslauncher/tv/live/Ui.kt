@@ -66,13 +66,13 @@ internal object Ui {
      * weight (+100: a step bolder). Live TV's styles use it; its own process only.
      */
     @JvmStatic
-    fun restyle(c: Context, family: String?, bolder: Int) {
+    fun restyle(c: Context, family: String?, bolder: Int, head: String? = family, headBolder: Int = bolder) {
         synchronized(this) {
             val a = c.assets
             thin = face(a, family, 32, 200 + bolder)
             light = face(a, family, 32, 300 + bolder)
-            displayMedium = face(a, family, 32, 500 + bolder)
-            displaySemibold = face(a, family, 32, 600 + bolder)
+            displayMedium = face(a, head, 32, 500 + headBolder)
+            displaySemibold = face(a, head, 32, 600 + headBolder)
             regular = face(a, family, 14, 400 + bolder)
             medium = face(a, family, 14, 500 + bolder)
             semibold = face(a, family, 14, 600 + bolder)

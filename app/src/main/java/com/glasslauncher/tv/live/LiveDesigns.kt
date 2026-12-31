@@ -32,7 +32,7 @@ internal object LiveDesigns {
 
     private fun tidyName(name: String?): String {
         var n = if (name == null) "" else name.jtrim().replace(SPACES, " ")
-        if (n.isEmpty()) n = "My design"
+        if (n.isEmpty()) n = "My look"
         return if (n.length > 40) n.substring(0, 40) else n
     }
 
@@ -64,8 +64,11 @@ internal object LiveDesigns {
     fun add(json: String?, name: String?, code: String): String? {
         if (!LiveTheme.validCode(code)) return null
         val list = parse(json)
-        if (list.size >= MAX) return null
-        list.add(Design(tidyName(name), code, ""))
+        val named = tidyName(name)
+        val at = list.indexOfFirst { it.name.equals(named, true) }      // the same name: made again
+        if (at >= 0) list[at] = Design(list[at].name, code, "")
+        else if (list.size >= MAX) return null
+        else list.add(Design(named, code, ""))
         return write(list)
     }
 
@@ -126,6 +129,9 @@ internal object LiveDesigns {
             return parse(read(file(c)))
         }
     }
+
+    /** Each one's name by its code, in today's digits. */
+    fun names(c: Context): Map<String, String> = mine(c).mapNotNull { d -> LiveTheme.partsOf(d.code)?.let { LiveTheme.codeOf(it) to d.name } }.toMap()
 
     private fun save(c: Context, json: String) {
         try {
@@ -194,20 +200,20 @@ internal object LiveDesigns {
     @JvmStatic
     fun apply(c: Context, code: String?): String {
         val k = if (code == null) "" else code.replace(NOT_DIGITS, "")
-        if (!LiveTheme.validCode(k)) throw IllegalArgumentException("That isn't a design code (8 digits)")
+        if (!LiveTheme.validCode(k)) throw IllegalArgumentException("That isn't a look code (8 digits)")
         synchronized(LiveTheme::class.java) {
             LiveTheme.load(c)
             LiveTheme.useCode(c, k)
         }
         c.sendBroadcast(Intent(THEME).setPackage(c.packageName))
-        return "Design $k is on: Live TV shows it"
+        return "Look $k is on: Live TV shows it"
     }
 
     /** The small page a shared QR code opens: the design's name, its colors and its code. */
     @JvmStatic
     fun page(code: String?, name: String?): String {
         val k = if (code == null) "" else code.replace(NOT_DIGITS, "")
-        if (!LiveTheme.validCode(k)) return "<!doctype html><meta charset=utf-8><p>Not a design code."
+        if (!LiveTheme.validCode(k)) return "<!doctype html><meta charset=utf-8><p>Not a look code."
         val s = LiveTheme.swatch(k)
         val sw = StringBuilder()
         val what = arrayOf("Background", "Panels", "Guide", "Focus", "On the focus", "Highlights")
@@ -217,14 +223,14 @@ internal object LiveDesigns {
                 .append("\"></i>").append(what[i]).append("</div>")
             i++
         }
-        var n = if (name == null || name.jtrim().isEmpty()) "A Glassio design" else name.jtrim()
+        var n = if (name == null || name.jtrim().isEmpty()) "A Glassio look" else name.jtrim()
         n = n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         if (n.length > 60) n = n.substring(0, 60)
         return "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>" + n +
             "</title><style>body{margin:0;background:#0b0b0d;color:#fff;font:16px/1.5 -apple-system,Roboto,sans-serif}main{max-width:520px;margin:0 auto;padding:24px 16px}" +
             "h1{font-size:24px;margin:0 0 4px}.c{font:700 34px monospace;letter-spacing:.12em;margin:18px 0}.s{display:flex;align-items:center;gap:10px;margin:6px 0;color:#b3b3b8}" +
             ".s i{width:44px;height:28px;border-radius:8px;border:1px solid #333;display:inline-block}p{color:#b3b3b8}</style></head><body><main><h1>" + n +
-            "</h1><p>A Live TV design for Glassio Yahsun.</p>" + sw + "<div class=c>" + k.substring(0, 4) + " " + k.substring(4) +
-            "</div><p>On your TV: Settings › Live TV › Live TV design › Design code, and type these 8 digits. Or paste them in Apply a design on your TV's phone page.</p></main></body></html>"
+            "</h1><p>A Live TV look for Glassio Yahsun.</p>" + sw + "<div class=c>" + k.substring(0, 4) + " " + k.substring(4) +
+            "</div><p>On your TV: Settings › Live TV › Live TV look › Look code, and type these 8 digits. Or paste them in Apply a look on your TV's phone page.</p></main></body></html>"
     }
 }

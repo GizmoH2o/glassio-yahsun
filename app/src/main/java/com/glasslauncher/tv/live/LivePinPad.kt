@@ -225,9 +225,12 @@ internal class LivePinPad private constructor(
                 r.set(x, y, x + KEY_W * k, y + KEY_H * k)
                 val on = i == focus
                 if (on) r.inset(-4 * k, -4 * k)
-                fill.color = if (on) LiveTheme.tile else LiveTheme.surface
                 val kr = LiveTheme.rowRound(k, 20f)
-                c.drawRoundRect(r, kr, kr, fill)
+                if (on) LiveFocus.plate(c, r, kr, k)
+                else {
+                    fill.color = LiveTheme.surface
+                    c.drawRoundRect(r, kr, kr, fill)
+                }
                 val key = KEYS[i]
                 val color = if (on) LiveTheme.ink else 0xD9FFFFFF.toInt()
                 if (key == "del") {

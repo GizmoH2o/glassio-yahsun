@@ -166,8 +166,7 @@ internal class PlayerTracks(private val view: LiveView, private val live: Live) 
         val rr = LiveTheme.panelRound(18 * k)
         if (at[col] >= 0) {
             r.set(x(fx.value), list + fy.value * ROW * k, x(fx.value) + inner * k, list + (fy.value + 1) * ROW * k)
-            fill.color = look.focus
-            c.drawRoundRect(r, rr, rr, fill)
+            look.focusPlate(c, r, rr, k)
         }
         for (i in 0..1) {
             val x0 = x(i.toFloat()) + 24 * k

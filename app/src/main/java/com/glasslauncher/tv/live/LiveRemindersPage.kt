@@ -277,10 +277,10 @@ internal class LiveRemindersPage(c: Context, private val view: LiveView) : LiveD
                 val dark = on && !soft
                 r.set(PAGE_X * k, top * k, PAGE_R * k, (top + ROW) * k)
                 val rr = 16 * k * LiveTheme.round
-                fill.color = if (on) (if (soft) 0xFF3A3A40.toInt() else LiveTheme.tile) else LiveTheme.cell(LiveTheme.cellLater)
-                c.drawRoundRect(r, rr, rr, fill)
+                fill.color = if (on && soft) 0xFF3A3A40.toInt() else LiveTheme.cell(LiveTheme.cellLater)
+                if (on && !soft) LiveFocus.plate(c, r, rr, k) else c.drawRoundRect(r, rr, rr, fill)
                 if (on && soft) {
-                    line.color = LiveTheme.tile
+                    line.color = LiveTheme.edgeOn()
                     c.drawRoundRect(r, rr, rr, line)
                 }
                 name.color = if (dark) LiveTheme.ink else LiveTheme.pg(0xFFF5F5F7.toInt())

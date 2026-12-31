@@ -212,7 +212,8 @@ internal class LiveChooser private constructor(
                 r.set((x - grow) * k, (y - grow) * k, (x + tw + grow) * k, (y + th + grow) * k)
                 c.save()
                 fill.color = if (picture == null) (if (on) tile else surface or 0x14000000) else 0xFF1C1C1E.toInt()
-                c.drawRoundRect(r, 16 * k * round, 16 * k * round, fill)
+                if (own && on && picture == null) LiveFocus.plate(c, r, 16 * k * round, k)
+                else c.drawRoundRect(r, 16 * k * round, 16 * k * round, fill)
                 clip.reset()       // the picture inside the tile's rounded corners
                 clip.addRoundRect(r, 16 * k * round, 16 * k * round, Path.Direction.CW)
                 c.clipPath(clip)
@@ -233,7 +234,7 @@ internal class LiveChooser private constructor(
                     LiveTheme.drawRim(c, r, 16 * k * round, ring)
                 }
                 if (on && picture != null) {
-                    ring.color = tile        // the focus around the picture, in the style's color
+                    ring.color = if (own) LiveTheme.edgeOn() else tile        // the focus around the picture, in the style's color
                     ring.strokeWidth = 5 * k
                     c.drawRoundRect(r, (16 * round + 2) * k, (16 * round + 2) * k, ring)
                 }

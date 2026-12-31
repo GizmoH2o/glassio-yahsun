@@ -75,7 +75,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         private const val SERIES = 8
         private const val CHECK = 11
         private const val GUIDE_PAGE = 12
-        private const val GALLERY = 13
+        private const val LOOKS = 13
         private const val BUTTONS = 14
         private const val HIDDEN_CHANNELS = 15
     }
@@ -98,19 +98,22 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val c = context()
         shiftGuide(c, LiveOptions.step(LiveOptions.GUIDE_SHIFTS, LiveOptions.guideShiftMinutes(c), dir))
     })
-    private val gallery: LiveSettingsGallery = LiveSettingsGallery(view, home, object : LiveSettingsGallery.Host {
-        override fun use(style: Int) {
-            val c = context()
-            LiveTheme.setStyle(c, style)
-            restyled(c)
+    private val looks = LiveLooks(view, live, object : LiveLooks.Host {
+        override fun restyled() {
+            restyled(context())
             view.invalidate()
         }
 
-        override fun timeRow(row: Int) {
-            choose(context(), if (row == 0) MORNING_ROW else if (row == 1) NIGHT_ROW else LATE_ROW)
+        override fun behaves(changed: Set<String>) {
+            val c = context()
+            LiveGuideLayout.size = LiveOptions.guideRows(c)
+            if ("nightSound" in changed) live.setNightSound(LiveOptions.nightSound(c))
+            if (changed.any { it.startsWith("cc") }) view.subtitles.captionsChanged()
+            if ("buffer" in changed || "passthrough" in changed) live.playbackChanged()
+            if ("subtitles" in changed) live.setSubtitlesOn(LiveOptions.subtitles(c))
+            if ("smartChannels" in changed || "smartFollowing" in changed) live.relist()
+            restyled(c)
         }
-
-        override fun moreOptions() = back()      // they're where it was opened from
     })
     /** In the favorites' order: the focused one is picked up (↑ ↓ move it). */
     private var carrying = false
@@ -131,7 +134,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private lateinit var valueOn: Paint
     private lateinit var hint: Paint
     private lateinit var fill: Paint
-    private lateinit var glow: Paint
     private lateinit var railLabel: Paint
     private lateinit var detailTitle: Paint
     private lateinit var previewLabel: Paint
@@ -151,7 +153,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         k = scale
         home.size(scale)
         pages.size(scale)
-        gallery.size(scale)
+        looks.size(scale)
         frame()
         panelTitle = Ui.text(Ui.displaySemibold, 36 * k, LiveTheme.pg(WHITE))
         panelText = TextPaint(Ui.text(Ui.regular, 27 * k, LiveTheme.pg(0xF2FFFFFF.toInt())))
@@ -169,8 +171,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         valueOn.textAlign = Paint.Align.RIGHT
         hint = Ui.text(Ui.regular, 24 * k, LiveTheme.pg(0xB3FFFFFF.toInt()))
         fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        glow.color = WHITE
         railLabel = Ui.text(Ui.semibold, 28 * k, LiveTheme.pg(WHITE))
         detailTitle = Ui.text(Ui.displaySemibold, 54 * k, LiveTheme.pg(WHITE))
         detailText = TextPaint(Ui.text(Ui.regular, 29 * k, LiveTheme.pg(0xCCFFFFFF.toInt())))
@@ -183,14 +183,14 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
 
     /** The gap in the background for the live window, where this screen has it. */
     private fun frame() {
-        val box = if (screen == GALLERY) LiveSettingsGallery.BOX else floatArrayOf(WIN_X, WIN_Y, WIN_W, WIN_H)
-        windowBox.set(box[0] * k, box[1] * k, (box[0] + box[2]) * k, (box[1] + box[3]) * k)
+        windowBox.set(WIN_X * k, WIN_Y * k, (WIN_X + WIN_W) * k, (WIN_Y + WIN_H) * k)
+        if (screen == LOOKS && !looks.hole(windowBox)) windowBox.setEmpty()
         window.reset()
         window.addRoundRect(windowBox, 20 * k, 20 * k, Path.Direction.CW)
     }
 
     fun step(dt: Float): Boolean {
-        return row.step(dt) or scroll.step(dt)
+        return row.step(dt) or scroll.step(dt) or looks.step(dt)
     }
 
     // MARK: - The lists
@@ -351,12 +351,12 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val c = context()
         val list = LiveDesigns.mine(c)
         if (list.isEmpty()) {
-            view.notices.flash(Ui.tr("Nenhum ainda: guarde um com Guardar este design", "None yet: keep one with Save this design"))
+            view.notices.flash(Ui.tr("Nenhum ainda: faça um em Faça o seu", "None yet: make one in Make your own"))
             return
         }
         val names = arrayOfNulls<String>(list.size)
         for (i in names.indices) names[i] = list[i].name + "  ·  " + list[i].code
-        LiveSheet.menu(c).setTitle(Ui.tr("Meus designs", "My designs")).setItems(names, DialogInterface.OnClickListener { d, i -> designMenu(i, list[i]) }).asList().show()
+        LiveSheet.menu(c).setTitle(Ui.tr("Meus visuais", "My looks")).setItems(names, DialogInterface.OnClickListener { d, i -> designMenu(i, list[i]) }).asList().show()
     }
 
     private fun designMenu(i: Int, d: LiveDesigns.Design) {
@@ -403,7 +403,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val pad = Math.round(24 * c.resources.displayMetrics.density)
         qr.setPadding(pad, pad, pad, pad)
         LiveTheme.dialog(c).setTitle(name + "  ·  " + code.substring(0, 4) + " " + code.substring(4))
-            .setMessage(if (ip != null) Ui.tr("Leia com o celular: abre a página do design.", "Scan it with your phone: it opens the design's page.")
+            .setMessage(if (ip != null) Ui.tr("Leia com o celular: abre a página do visual.", "Scan it with your phone: it opens the look's page.")
             else Ui.tr("Leia com o celular, ou digite o código na outra TV.", "Scan it with your phone, or type the code on the other TV."))
             .setView(qr).setPositiveButton("OK", null).show()
     }
@@ -411,15 +411,15 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun communityDesigns() {
         val c = context()
         if (!LiveOptions.communityDesigns(c)) {
-            view.notices.flash(Ui.tr("Ligue Mostrar os designs da comunidade primeiro", "Turn on Show community designs first"))
+            view.notices.flash(Ui.tr("Ligue Mostrar os visuais da comunidade primeiro", "Turn on Show community looks first"))
             return
         }
-        view.notices.flash(Ui.tr("Lendo os designs da comunidade…", "Reading the community designs…"))
+        view.notices.flash(Ui.tr("Lendo os visuais da comunidade…", "Reading the community looks…"))
         Thread({
             val list = LiveDesigns.community(c)
             view.post {
                 if (list.isEmpty()) {
-                    view.notices.flash(Ui.tr("Não deu para ler os designs da comunidade agora", "Couldn't read the community designs just now"))
+                    view.notices.flash(Ui.tr("Não deu para ler os visuais da comunidade agora", "Couldn't read the community looks just now"))
                     return@post
                 }
                 val names = arrayOfNulls<String>(list.size)
@@ -427,13 +427,13 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                     val d = list[i]
                     names[i] = d.name + (if (d.author.isEmpty()) "" else "  ·  " + d.author)
                 }
-                LiveSheet.menu(c).setTitle(Ui.tr("Designs da comunidade", "Community designs")).setItems(names, DialogInterface.OnClickListener { dlg, i ->
+                LiveSheet.menu(c).setTitle(Ui.tr("Visuais da comunidade", "Community looks")).setItems(names, DialogInterface.OnClickListener { dlg, i ->
                     val d = list[i]
-                    LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Guardar em Meus designs", "Keep in My designs"),
+                    LiveSheet.menu(c).setTitle(d.name).setItems(arrayOf(Ui.tr("Usar", "Use"), Ui.tr("Guardar em Meus visuais", "Keep in My looks"),
                         Ui.tr("Compartilhar", "Share")), DialogInterface.OnClickListener { dlg2, which ->
                         if (which == 0) useDesign(d.code, d.name)
-                        else if (which == 1) view.notices.flash(if (LiveDesigns.keep(c, d.name, d.code)) Ui.tr("Guardado em Meus designs", "Kept in My designs")
-                        else Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
+                        else if (which == 1) view.notices.flash(if (LiveDesigns.keep(c, d.name, d.code)) Ui.tr("Guardado em Meus visuais", "Kept in My looks")
+                        else Ui.tr("Meus visuais está cheio (20): apague um", "My looks is full (20): delete one"))
                         else shareDesign(d.name, d.code)
                     }).show()
                 }).asList().show()
@@ -446,6 +446,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     fun draw(c: Canvas, a: Float, w: Int, h: Int) {
         val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
         c.translate(-(1 - a) * 40 * k, 0f)
+        if (screen == LOOKS) frame()
         val framed = screen != CHECK && screen != GUIDE_PAGE && screen != ONE
         c.save()       // the style's background, as see-through as set; in a section, around the live window
         if (framed) c.clipOutPath(window)
@@ -455,11 +456,11 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         c.restore()
         fill.shader = null
         // (On Home's picture, already dark, only as much as the channel shows through.)
-        fill.color = if (LiveTheme.lightPage()) 0xF5F2F2F5.toInt() else if (LiveTheme.hasGround()) Ui.alpha(0xB3000000.toInt(), 1 - opacity / 100f) else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
+        fill.color = if (LiveTheme.lightPage()) (if (LiveTheme.paper()) Ui.alpha(LiveTheme.bg, 0.96f) else 0xF5F2F2F5.toInt()) else if (LiveTheme.hasGround()) Ui.alpha(0xB3000000.toInt(), 1 - opacity / 100f) else 0xB3000000.toInt()      // whatever's playing stays behind, dim enough to read over
         c.drawRect(-90 * k, 0f, w + 90 * k, h.toFloat(), fill)
         c.restore()
-        if (screen == GALLERY) {
-            drawGallery(c)
+        if (screen == LOOKS) {
+            looks.draw(c)
             c.restoreToCount(save)
             return
         }
@@ -485,11 +486,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         }
         rowRect(row.value, focusRect)
         grow(focusRect)
-        glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
-        if (n > 0) {
-            SoftShadow.draw(c, focusRect, LiveTheme.rowRound(k, 16f), 26 * k, 10 * k, 0x80000000.toInt())
-            c.drawRoundRect(focusRect, LiveTheme.rowRound(k, 16f), LiveTheme.rowRound(k, 16f), glow)
-        }
+        if (n > 0) LiveFocus.plate(c, focusRect, LiveTheme.rowRound(k, 16f), k, shadow = true)
         labelOn.color = LiveTheme.ink
         valueOn.color = Ui.alpha(LiveTheme.ink, 0.92f)
         c.save()
@@ -504,18 +501,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         drawPanel(c, n)
         c.restoreToCount(save)
         if (XmltvStore.running()) view.postInvalidateDelayed(500)   // the full guide's progress moves on
-    }
-
-    private fun drawGallery(c: Canvas) {
-        if (live.playing() == null) {
-            fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xFF000000.toInt()
-            c.drawRoundRect(windowBox, 20 * k, 20 * k, fill)
-        }
-        val p = view.playingShow()
-        val ch = live.playing()
-        val show = if (p != null) p.title else if (ch != null) view.nameOf(ch) else Ui.tr("TV ao vivo", "Live TV")
-        val sub = if (p == null) "" else Ui.time(p.start) + " – " + Ui.time(p.end)
-        gallery.draw(c, windowBox, show, sub, arrayOf(rowValue(MORNING_ROW), rowValue(NIGHT_ROW), rowValue(LATE_ROW)))
     }
 
     /** The remote, the button being set lit, in the column's place. */
@@ -550,11 +535,10 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         val on = id == slot
         val rad = (if (color != 0) 22 else 34) * k
         if (on) {
-            fill.color = LiveTheme.tile
-            c.drawCircle(x, y, rad + 8 * k, fill)
+            LiveFocus.circle(c, x, y, rad + 8 * k, k)
         }
-        fill.color = if (color != 0) color else if (on) LiveTheme.tile else 0xFF3A3A40.toInt()
-        c.drawCircle(x, y, rad, fill)
+        fill.color = if (color != 0) color else 0xFF3A3A40.toInt()
+        if (color != 0 || !on) c.drawCircle(x, y, rad, fill)
         if (mark.isEmpty()) return
         labelOn.color = if (on) LiveTheme.ink else LiveTheme.pg(WHITE)
         c.drawText(mark, x - labelOn.measureText(mark) / 2, y + Ui.halfCap(labelOn), labelOn)
@@ -622,6 +606,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
 
     /** The setting by itself: its name, what it does and how it is, in the middle; what it asks or says comes over it. */
     private fun drawOne(c: Canvas) {
+        if (one == MY_DESIGNS_ROW || one == COMMUNITY_ROW) return        // its list says it, in the same place
         val cx = c.width / 2f / c.width * 1920 * k
         val y = 430 * k
         heading.textAlign = Paint.Align.CENTER
@@ -678,6 +663,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
 
     /** Back: putting down what's being moved, then to where it was opened from. */
     fun back() {
+        if (screen == LOOKS && looks.back()) return
         if (screen == ORDER && carrying) saveOrder()
         view.closeSettings()
     }
@@ -726,8 +712,8 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
             else if (code == KeyEvent.KEYCODE_DPAD_LEFT) back()
             return
         }
-        if (screen == GALLERY) {
-            gallery.key(code)
+        if (screen == LOOKS) {
+            looks.key(code)
             return
         }
         if (screen == CHECK) {
@@ -814,7 +800,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         carrying = false
         panelShown = null
         frame()
-        live.setWindow(if (next == ONE || next == CHECK || next == GUIDE_PAGE) null else if (screen == GALLERY) LiveSettingsGallery.BOX else floatArrayOf(WIN_X, WIN_Y, WIN_W, WIN_H))
+        if (next != LOOKS) live.setWindow(if (next == ONE || next == CHECK || next == GUIDE_PAGE) null else floatArrayOf(WIN_X, WIN_Y, WIN_W, WIN_H))
         focus = Math.max(0, Math.min(at, count() - 1))
         top = 0
         aim(true)
@@ -833,76 +819,6 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
         if (snap) {
             row.snap(focus.toFloat())
             scroll.snap(top.toFloat())
-        }
-    }
-
-    /** The designs for row `id`, each with its picture: the first few and those in use, More designs last; `all`: every one. */
-    private fun chooseStyle(c: Context, id: Int, all: Boolean) {
-        // The times of day start with "the same" (the style shown before them then).
-        val inherit = if (id == LATE_ROW) (if (LiveTheme.nightStyle() >= 0) LiveTheme.nightStyle() else LiveTheme.style()) else LiveTheme.style()
-        val listed = LiveTheme.listed(all, LiveTheme.used())
-        val styles = (if (id == STYLE_ROW) listOf() else listOf(-1)) + listed.toList() + (if (all) listOf() else listOf(MORE_DESIGNS))
-        val labels = arrayOfNulls<String>(styles.size)
-        val about = arrayOfNulls<String>(styles.size)
-        for (i in styles.indices) {
-            val s = styles[i]
-            labels[i] = if (s == MORE_DESIGNS) Ui.tr("Mais designs", "More designs")
-                else if (s < 0) (if (id == LATE_ROW) Ui.tr("Como à noite", "Like the night") else Ui.tr("O mesmo", "The same")) else LiveTheme.styleName(s)
-            about[i] = if (s == MORE_DESIGNS) moreDesigns() else if (s < 0) "" else LiveTheme.styleAbout(s)
-        }
-        val chosen = if (id == STYLE_ROW) LiveTheme.style() else if (id == MORNING_ROW) LiveTheme.morningStyle()
-            else if (id == NIGHT_ROW) LiveTheme.nightStyle() else LiveTheme.lateStyle()
-        // Three designs a row, big enough to see each one's guide; the rows scroll.
-        LiveChooser.show(c, rowLabel(id), labels, about, Math.max(0, styles.indexOf(chosen)), 3, 16 / 9f, LiveChooser.Picture { cv, r, i ->
-            val s = styles[i]
-            if (s == MORE_DESIGNS) LiveSettingsGallery.drawMore(cv, r)
-            else LiveTheme.asStyle(if (s < 0) inherit else s, Runnable { view.drawStylePreview(cv, r.left, r.top, r.width()) })
-        }, LiveChooser.Picked { i ->
-            val s = styles[i]
-            if (s == MORE_DESIGNS) {
-                view.post { chooseStyle(c, id, true) }
-                return@Picked
-            }
-            if (id == STYLE_ROW) LiveTheme.setStyle(c, s)
-            else if (id == MORNING_ROW) LiveTheme.setMorning(c, s)
-            else if (id == NIGHT_ROW) LiveTheme.setNight(c, s)
-            else LiveTheme.setLate(c, s)
-            restyled(c)
-        })
-    }
-
-    /** ← → (and OK) step the row's value: playback ones start the player again with it; sorts re-sort the lists. */
-    /**
-     * OK on a theme setting: all its choices at once, each with its picture (LiveChooser), instead of stepping through
-     * them with ← →. False for the other rows.
-     */
-    private fun choose(c: Context, id: Int): Boolean {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        when (id) {
-            STYLE_ROW, MORNING_ROW, NIGHT_ROW, LATE_ROW -> {
-                chooseStyle(c, id, false)
-                return true
-            }
-            CUSTOM_BG_ROW, CUSTOM_FOCUS_ROW, CUSTOM_ROUND_ROW, CUSTOM_LAYOUT_ROW, CUSTOM_INFO_ROW, CUSTOM_FONT_ROW -> {
-                // Every design for that part, each picture Custom with it: the guide (colors, focus, corners, guide),
-                // or a line of the lettering.
-                val part = partOf(id)
-                val labels = arrayOfNulls<String>(LiveTheme.SOURCES.size)
-                for (i in labels.indices) labels[i] = LiveTheme.styleName(LiveTheme.SOURCES[i])
-                LiveChooser.show(c, rowLabel(id), labels, LiveTheme.sourceIndex(LiveTheme.customPart(part)), 3, 16 / 9f,
-                    LiveChooser.Picture { cv, r, i ->
-                        LiveTheme.asCustomPart(part, LiveTheme.SOURCES[i], Runnable {
-                            if (part == LiveTheme.LETTERS) drawLettering(c, cv, r, LiveTheme.SOURCES[i], p)
-                            else view.drawStylePreview(cv, r.left, r.top, r.width())
-                        })
-                    },
-                    LiveChooser.Picked { i ->
-                        LiveTheme.setCustomPart(c, part, LiveTheme.SOURCES[i])
-                        restyled(c)
-                    })
-                return true
-            }
-            else -> return false
         }
     }
 
@@ -951,12 +867,15 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     private fun activate() {
         val c = context()
         if (screen == ONE) leaveWhenDone()
-        if (screen == ONE && one == STYLE_ROW) {
-            gallery.open()
-            show(GALLERY, 0)
-            return
+        if (screen == ONE) {
+            val page = when (one) { STYLE_ROW -> LiveLooks.CHOOSE; SETUPS_ROW -> LiveLooks.SETUPS; MAKE_ROW -> LiveLooks.MAKE; TIMES_ROW -> LiveLooks.TIMES; else -> -1 }
+            if (page >= 0) {
+                view.removeCallbacks(leaving)
+                show(LOOKS, 0)
+                looks.open(page)
+                return
+            }
         }
-        if (screen == ONE && choose(c, one)) return
         if (screen == SERIES) {     // stop it
             LiveSeries.remove(c, series[focus])
             view.notices.flash(Ui.tr("Série parada", "Series stopped"))
@@ -1193,27 +1112,15 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
                 else view.askPin({ live.unlock(); show(LOCKED, 0) }, null)
             }
             HEALTH_ROW -> healthList(c)
-            SAVE_DESIGN_ROW -> {
-                if (LiveTheme.style() != LiveTheme.CUSTOM) {
-                    view.notices.flash(Ui.tr("Escolha Personalizado (ou um código de design) primeiro", "Choose Custom (or a design code) first"))
-                } else {
-                    val code = LiveTheme.code()
-                    LiveNamePad.ask(c, Ui.tr("Nome do design", "Name this design"), "", LiveNamePad.Done { name ->
-                        if (LiveDesigns.keep(c, name, code)) view.notices.flash(Ui.tr("Guardado em Meus designs", "Kept in My designs"))
-                        else view.notices.flash(Ui.tr("Meus designs está cheio (20): apague um", "My designs is full (20): delete one"))
-                        view.invalidate()
-                    })
-                }
-            }
             MY_DESIGNS_ROW -> myDesigns()
             COMMUNITY_ROW -> communityDesigns()
             CODE_ROW ->      // another TV's design, by its code
-                LivePinPad.askNumber(c, Ui.tr("Código do design", "Design code"), Ui.tr("Os 8 números de outra TV", "The 8 digits from another TV"), LivePinPad.Done { typed ->
+                LivePinPad.askNumber(c, Ui.tr("Código do visual", "Look code"), Ui.tr("Os 8 números de outra TV", "The 8 digits from another TV"), LivePinPad.Done { typed ->
                     if (!LiveTheme.useCode(c, typed)) return@Done false
                     LiveTheme.applyFonts(c)
                     view.restyle()
                     showRow(CODE_ROW)      // Custom's rows came in above it: the focus stays on it
-                    view.notices.flash(Ui.tr("Design da outra TV aplicado", "The other TV's design is on"))
+                    view.notices.flash(Ui.tr("Visual da outra TV aplicado", "The other TV's look is on"))
                     true
                 })
             SUBSCRIPTION_ROW -> {
@@ -1412,7 +1319,7 @@ internal class LiveSettings(private val view: LiveView, private val live: Live) 
     /** TalkBack reads the focused row and its value. */
     override fun announce() {
         if (screen == ONE) { LiveSpeech.say(view, rowLabel(one)); return }
-        if (count() == 0 || screen == CHECK || screen == GUIDE_PAGE || screen == GALLERY) return
+        if (count() == 0 || screen == CHECK || screen == GUIDE_PAGE || screen == LOOKS) return
         LiveSpeech.say(view, label(focus) + ", " + value(focus))
     }
 }

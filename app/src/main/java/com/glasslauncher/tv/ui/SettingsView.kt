@@ -473,6 +473,7 @@ private fun HomePreview(app: GlassApp, s: Float) {
 private fun GuidePreview(live: List<LiveRow>?, s: Float) {
     fun at(id: Int) = live?.firstOrNull { it.id == id }?.at ?: 0
     val compact = at(LiveRows.GUIDE_SIZE_ROW) == 1
+    val large = at(LiveRows.GUIDE_SIZE_ROW) == 3
     val small = at(LiveRows.GUIDE_LOGOS_ROW) == 1
     val filled = at(LiveRows.GUIDE_FOCUS_ROW) == 1
     val grey = live?.firstOrNull { it.id == LiveRows.GUIDE_GREY_ROW }?.on == true
@@ -481,8 +482,8 @@ private fun GuidePreview(live: List<LiveRow>?, s: Float) {
             val t = remember { System.currentTimeMillis().let { it - it % 1_800_000L } }
             for (n in 0..2) RawText(Dates.time(t + n * 1_800_000L), color = Color.White.copy(alpha = 0.6f), fontSize = (8.5f * s).sp, maxLines = 1)
         }
-        val h = if (compact) 18 else 25
-        for (n in 0 until (if (compact) 6 else 4)) Row(Modifier.fillMaxWidth().height((h * s).dp), horizontalArrangement = Arrangement.spacedBy((4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+        val h = if (compact) 18 else if (large) 38 else 25
+        for (n in 0 until (if (compact) 6 else if (large) 3 else 4)) Row(Modifier.fillMaxWidth().height((h * s).dp), horizontalArrangement = Arrangement.spacedBy((4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width((52 * s).dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 val tint = if (grey) Color(0xFF8A93A0) else listOf(Color(0xFF4B82C4), Color(0xFFC0713C), Color(0xFF7A59B0), Color(0xFF3F9A6B))[n % 4]
                 Box(Modifier.width(((if (small) 24 else 38) * s).dp).height(((h - (if (small) 9 else 5)) * s).dp).clip(RoundedCornerShape((4 * s).dp)).background(tint))

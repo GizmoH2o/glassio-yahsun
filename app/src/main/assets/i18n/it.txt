@@ -974,7 +974,7 @@ These settings as they first were	Queste impostazioni com'erano all'inizio
 Back to how they first were: the player, the connection, sound and captions, and when Live TV opens	Come all'inizio: il player, la connessione, audio e sottotitoli, e quando si apre la TV in diretta
 Back to how they first were: how channels are sorted, their logos and badges, and suggested favorites	Come all'inizio: l'ordine dei canali, loghi e badge, e i preferiti suggeriti
 Back to how it first was: the guide's look, times and tags	Come all'inizio: aspetto, orari ed etichette della guida
-Back to how it first was: Live TV's design	Come all'inizio: il design della TV in diretta
+Back to how it first was: Live TV's look	Come all'inizio: il design della TV in diretta
 Back to how they first were: reminders, match alerts and scores	Come all'inizio: promemoria, avvisi delle partite e risultati
 Back to how they first were: recording times and what's asked. Your recordings stay	Come all'inizio: i tempi di registrazione e cosa viene chiesto. Le registrazioni restano
 Back to how they first were: Lock shows rated, Live TV's Ask who's watching and how much history is kept. The PIN stays	Come all'inizio: il blocco per età, la domanda su chi guarda nella TV in diretta e quanta cronologia si tiene. Il PIN resta
@@ -1272,7 +1272,7 @@ Fewer settings	Meno impostazioni
 Advanced	Avanzate
 The rest of this page's settings	Le altre impostazioni di questa pagina
 Player	Player
-Live TV design	Aspetto della TV in diretta
+Live TV look	Aspetto della TV in diretta
 Family & account	Famiglia e account
 Simple	Semplice
 Sport fan	Tifoso
@@ -1808,7 +1808,7 @@ By hours	A ore
 Light from	Chiaro dalle
 Dark from	Scuro dalle
 Live TV follows the theme	TV in diretta segue il tema
-Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had	TV in diretta con lo stile Glassio a ogni ora: l'aspetto del tema (vetro, nero o chiaro), selezione bianca, angoli tondi, stesso carattere. Disattivo: lo stile che aveva
+Live TV in its Glassio theme look at every hour: Home's glass, black or light, white selection, round corners, the same lettering. Off: the look it had	TV in diretta con lo stile Glassio a ogni ora: l'aspetto del tema (vetro, nero o chiaro), selezione bianca, angoli tondi, stesso carattere. Disattivo: lo stile che aveva
 The remote's microphone opens Search and listens, from anywhere in Glassio and from Live TV ("watch" and a channel still tunes it)	Il microfono del telecomando apre la ricerca e ascolta, da ogni punto di Glassio e da TV in diretta («watch» e un canale lo sintonizza ancora)
 Dialog style	Stile delle finestre
 Pop-ups, text boxes and notices, here and in Live TV. Modern: glass sheets, Glassio's own keyboard. Classic: as before	Finestre, caselle di testo e avvisi, qui e in TV in diretta. Moderno: lastre di vetro e la tastiera di Glassio. Classico: come prima

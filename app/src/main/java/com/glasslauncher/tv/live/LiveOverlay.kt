@@ -330,7 +330,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     private lateinit var badge: Paint
     private lateinit var clockPaint: Paint
     private lateinit var fill: Paint
-    private lateinit var glow: Paint
     private lateinit var cardTitle: Paint
     private val fit = TextPaint()
     private lateinit var look: PlayerLook
@@ -395,8 +394,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         clockPaint.textAlign = Paint.Align.RIGHT
         clockPaint.setShadowLayer(8 * k, 0f, 2 * k, 0xCC000000.toInt())
         fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        glow.color = WHITE
         stroke = Paint(Paint.ANTI_ALIAS_FLAG)
         stroke.style = Paint.Style.STROKE
         stroke.strokeCap = Paint.Cap.ROUND
@@ -846,7 +843,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val parts = titleParts(whole)
         val isMatch = parts[0].isNotEmpty() && LiveHome.teamsKey(parts[1]) != null
         if (sides != null) drawSides(c, sides, x, (NAME_Y - 26 - 36 * more) * k, room)
-        else Marquee.line(c, if (isMatch) parts[1] else whole, x, (NAME_Y - 36 * more) * k, room, name, k, true)
+        else Marquee.line(c, LiveTheme.title(if (isMatch) parts[1] else whole), x, (NAME_Y - 36 * more) * k, room, name, k, true)
 
         val words = ArrayList<String>()
         if (sides != null) words.addAll(sides.facts)
@@ -924,7 +921,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         if (color == 0) look.plate(c, r, half, k, fill)
         else {
             fill.color = color
-            c.drawRoundRect(r, half, half, fill)
+            if (on) look.focusPlate(c, r, half, k) else c.drawRoundRect(r, half, half, fill)
         }
         state.color = ink
         c.drawText(text, x + 18 * k, mid + Ui.halfCap(state), state)
@@ -967,9 +964,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
         if (focused) {
             r.set(focusX.value * k, top, (focusX.value + focusW.value) * k, top + ht)
-            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-            fill.color = look.focus
-            c.drawRoundRect(r, round, round, fill)
+            look.focusPlate(c, r, round, k, shadow = true)
         }
         for (i in 0 until count) {
             val b = buttons[i]
@@ -1073,7 +1068,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val ahead = p != null && p.start > now
         n.show = (if (p == null) view.nameOf(ch) else p.title) ?: ""
         n.tag = if (ahead) Ui.tr("DEPOIS", "LATER") else Ui.tr("AO VIVO", "LIVE")
-        n.tagColor = if (ahead) 0x59F5F5F7 else LiveTheme.accent
+        n.tagColor = if (ahead) 0x59F5F5F7 else LiveTheme.live()
         n.pictured = LiveOptions.infoPicture(live)
         if (p != null) {
             val known = LiveTmdb.of(live, p, again)
@@ -1156,7 +1151,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val base = 880 * k
         val wide = badge.measureText(said) + 24 * k
         r.set(left, base - Ui.halfCap(meta) - 20 * k, left + wide, base - Ui.halfCap(meta) + 20 * k)
-        fill.color = if (past || behind) 0x59F5F5F7 else LiveTheme.accent
+        fill.color = if (past || behind) 0x59F5F5F7 else LiveTheme.live()
         val round = LiveTheme.panelRound(8 * k)
         c.drawRoundRect(r, round, round, fill)
         c.drawText(said, left + 12 * k, r.centerY() + Ui.halfCap(badge), badge)
@@ -1393,9 +1388,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         r.set(x, y, x + width, y + height)
         val rr = LiveTheme.button(height, LiveTheme.panelRound(14 * k))
         if (on) {
-            glow.color = LiveTheme.tile
-            SoftShadow.draw(c, r, rr, 24 * k, 8 * k, 0x80000000.toInt())
-            c.drawRoundRect(r, rr, rr, glow)
+            LiveFocus.plate(c, r, rr, k, shadow = true)
         } else {
             fill.color = 0x24F5F5F7
             c.drawRoundRect(r, rr, rr, fill)
@@ -1423,9 +1416,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (on) {
                 // (Prime Video's motion: no growing; the outline, below.)
                 if (!Prefs.primeMotion()) c.scale(LiveTheme.LIFT, LiveTheme.LIFT, r.centerX(), r.centerY())
-                glow.color = LiveTheme.tile
-                SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-                c.drawRoundRect(r, round, round, glow)
+                LiveFocus.plate(c, r, round, k, shadow = true)
             } else {
                 fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()
                 LiveGlass.card(c, r, round, fill)

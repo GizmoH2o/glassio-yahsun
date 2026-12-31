@@ -313,8 +313,9 @@ internal class VodPicker private constructor(
             val from = x0 - pillScroll.value * k
             r.set(from + pillL.value * k, top, from + pillR.value * k, top + h)
             val round = LiveTheme.button(h, LiveTheme.panelRound(14 * k))
-            fill.color = blend(REST, LiveTheme.tile, on)
-            c.drawRoundRect(r, round, round, fill)
+            fill.color = REST
+            if (on < 1f) c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, on)
             // The names around the plate, and in its own colour the part that's on it: gliding, it changes them as it passes.
             clip.rewind()
             clip.addRoundRect(r, round, round, Path.Direction.CW)
@@ -411,7 +412,7 @@ internal class VodPicker private constructor(
             val f = near * on
             if (f > 0.01f) {
                 ring.strokeWidth = 6 * k
-                ring.color = Ui.alpha(LiveTheme.tile, f)
+                ring.color = Ui.alpha(LiveTheme.edgeOn(), f)
                 r.inset(-3 * k, -3 * k)
                 c.drawRoundRect(r, round + 3 * k, round + 3 * k, ring)
             }
@@ -457,14 +458,6 @@ internal class VodPicker private constructor(
             }
         }
 
-        private fun blend(from: Int, to: Int, f: Float): Int {
-            if (f <= 0f) return from
-            if (f >= 1f) return to
-            val g = if (from ushr 24 == 0) to and 0xFFFFFF else from      // (from nothing: the same colour, fading in)
-            var out = 0
-            for (s in intArrayOf(24, 16, 8, 0)) out = out or (Math.round(((g ushr s) and 255) + (((to ushr s) and 255) - ((g ushr s) and 255)) * f) shl s)
-            return out
-        }
     }
 
     companion object {

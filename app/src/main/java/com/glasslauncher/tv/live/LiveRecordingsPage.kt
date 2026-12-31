@@ -888,8 +888,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             val bh = 76 * k * g
             val by = top + 208 * k * g
             val round = LiveTheme.button(bh, 18 * k * LiveTheme.rounding())
-            fill.color = LiveTheme.tile
-            c.drawRoundRect(mid - gw / 2 - 40 * k, by, mid + gw / 2 + 40 * k, by + bh, round, round, fill)
+            LiveFocus.plate(c, RectF(mid - gw / 2 - 40 * k, by, mid + gw / 2 + 40 * k, by + bh), round, k)
             c.drawText(go, mid - gw / 2, by + bh / 2 + Ui.halfCap(button), button)
         }
 
@@ -897,8 +896,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
         private fun drawPlate(c: Canvas, at: RectF, round: Float, on: Float) {
             fill.color = LiveTheme.pg(0x24FFFFFF)
             if (on < 1f) c.drawRoundRect(at, round, round, fill)
-            fill.color = Ui.alpha(LiveTheme.tile, on)
-            if (on > 0f) c.drawRoundRect(at, round, round, fill)
+            LiveFocus.plate(c, at, round, k, on)
         }
 
         private fun bar(c: Canvas, x: Float, y: Float, w: Float, part: Float, ink: Int, done: Int) {
@@ -1028,7 +1026,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
                 }
                 if (barred) {
                     val bw = 120 * k
-                    bar(c, end - bw, mid + 19 * k * Ui.grown(), bw, m.bar, ink, if (near > 0.5f && !LiveTheme.redFocus()) LiveTheme.accent else ink)
+                    bar(c, end - bw, mid + 19 * k * Ui.grown(), bw, m.bar, ink, if (near > 0.5f && !LiveTheme.redFocus()) LiveTheme.live() else ink)
                     wide = Math.max(wide, bw)
                 }
                 end -= wide + 22 * k
@@ -1091,8 +1089,7 @@ internal class LiveRecordingsPage(c: Context, private val view: LiveView, privat
             val y0 = y1 - actScroll.value * ACT
             if (on > 0f) {
                 r.set(x - 12 * k, (y0 + actPlate.value * ACT) * k, x + SIDE * k, (y0 + actPlate.value * ACT + ACT) * k)
-                fill.color = Ui.alpha(LiveTheme.tile, on)
-                c.drawRoundRect(r, LiveTheme.rowRound(k, 22f), LiveTheme.rowRound(k, 22f), fill)
+                LiveFocus.plate(c, r, LiveTheme.rowRound(k, 22f), k, on)
             }
             for (i in acts.indices) {
                 val y = y0 + i * ACT

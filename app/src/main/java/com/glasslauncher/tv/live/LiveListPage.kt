@@ -424,8 +424,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         fill.shader = null
         fill.color = LiveTheme.pg(0x24FFFFFF)
         if (on < 1f) c.drawRoundRect(at, round, round, fill)
-        fill.color = Ui.alpha(LiveTheme.tile, on)
-        if (on > 0f) c.drawRoundRect(at, round, round, fill)
+        LiveFocus.plate(c, at, round, k, on)
     }
 
     private fun drawChannels(c: Canvas, list: List<Xtream.Channel>) {
@@ -488,9 +487,12 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             r.set(x, y, x + w1, y + high)
             val focus = i == part && onParts && column == 1
             fill.shader = null
-            fill.color = if (focus) LiveTheme.tile else if (i == part) LiveTheme.pg(0x3DFFFFFF) else LiveTheme.pg(0x1AFFFFFF)
             val round = LiveTheme.button(high, 28 * k)
-            c.drawRoundRect(r, round, round, fill)
+            if (focus) LiveFocus.plate(c, r, round, k)
+            else {
+                fill.color = if (i == part) LiveTheme.pg(0x3DFFFFFF) else LiveTheme.pg(0x1AFFFFFF)
+                c.drawRoundRect(r, round, round, fill)
+            }
             sub.color = if (focus) LiveTheme.ink else LiveTheme.fg()
             c.drawText(names[i], x + pad, r.centerY() + Ui.halfCap(sub), sub)
             x += w1 + gap
@@ -537,7 +539,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
             fill.shader = null
             fill.color = Ui.alpha(ink, 0.22f)
             c.drawRoundRect(end - bw, by, end, by + 6 * k, 3 * k, 3 * k, fill)
-            fill.color = if (near > 0.5f && !LiveTheme.redFocus()) LiveTheme.accent else ink
+            fill.color = if (near > 0.5f && !LiveTheme.redFocus()) LiveTheme.live() else ink
             c.drawRoundRect(end - bw, by, end - bw + Math.max(6 * k, bw * Ui.clamp((now - p.start) / Math.max(1L, p.end - p.start).toFloat())), by + 6 * k, 3 * k, 3 * k, fill)
             end -= Math.max(bw, time.measureText(left)) + 22 * k
         }
@@ -628,8 +630,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         if (on > 0f) {
             r.set(x - 12 * k, (y0 + laterPlate.value * LATER) * k, x + SIDE * k, (y0 + laterPlate.value * LATER + LATER) * k)
             fill.shader = null
-            fill.color = Ui.alpha(LiveTheme.tile, on)
-            c.drawRoundRect(r, LiveTheme.rowRound(k, 22f), LiveTheme.rowRound(k, 22f), fill)
+            LiveFocus.plate(c, r, LiveTheme.rowRound(k, 22f), k, on)
         }
         val from = Math.max(first, Math.floor(laterScroll.value.toDouble()).toInt())
         for (i in from until list.size) {
@@ -653,7 +654,7 @@ internal class LiveListPage(view: LiveView) : LivePart(view) {
         var end = x + (SIDE - 24) * k
         val key = (p.via ?: channel).id.toString() + ":" + p.start
         if (guideShows.recorded.contains(key)) {
-            fill.color = if (near > 0.5f && LiveTheme.redFocus()) ink else LiveTheme.accent
+            fill.color = if (near > 0.5f && LiveTheme.redFocus()) ink else LiveTheme.live()
             c.drawCircle(end - 10 * k, cy, 8 * k, fill)
             end -= 38 * k
         }

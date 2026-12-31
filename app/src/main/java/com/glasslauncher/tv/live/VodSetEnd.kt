@@ -174,8 +174,11 @@ internal class VodSetEnd(private val view: View) {
             val br = LiveTheme.button(r.height(), LiveTheme.panelRound(16 * k))
             val on = i == focus
             if (on) SoftShadow.draw(c, r, br, 24 * k, 8 * k, 0x80000000.toInt())
-            fill.color = if (on) LiveTheme.tile else 0xF04A4A4F.toInt()
-            c.drawRoundRect(r, br, br, fill)
+            if (on) LiveFocus.plate(c, r, br, k)
+            else {
+                fill.color = 0xF04A4A4F.toInt()
+                c.drawRoundRect(r, br, br, fill)
+            }
             button.color = if (on) LiveTheme.ink else WHITE
             c.drawText(names[i], x + 40 * k, r.centerY() + Ui.halfCap(button), button)
             x += wides[i] + 16 * k

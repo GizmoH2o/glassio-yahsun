@@ -224,8 +224,7 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             if (on) {
                 r.set(x - 24 * k, mid - 30 * k, x + tw + 24 * k, mid + 30 * k)
                 val round = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
-                fill.color = look.focus
-                c.drawRoundRect(r, round, round, fill)
+                look.focusPlate(c, r, round, k)
             } else if (here) {
                 fill.color = look.ink
                 c.drawRoundRect(x, mid + 27 * k, x + tw, mid + 31 * k, 2 * k, 2 * k, fill)
@@ -277,14 +276,14 @@ internal class LiveRail(private val view: LiveView, private val live: Live) {
             val y = top + ht - 8 * k
             fill.color = if (art == null) look.track else 0x4DF5F5F7
             c.drawRect(left, y, left + wd, top + ht, fill)
-            fill.color = LiveTheme.accent
+            fill.color = LiveTheme.live()
             c.drawRect(left, y, left + wd * Ui.clamp((now - p.start) / Math.max(1L, p.end - p.start).toFloat()), top + ht, fill)
             c.restore()
         }
         if (on && prime) Prefs.primeOutline(c, r, rr, k)
         else if (g > 0.01f && !prime) {
             r.inset(-2.5f * k, -2.5f * k)
-            look.outline(c, r, rr + 2.5f * k, Ui.alpha(look.focus, Ui.clamp(g)), 5 * k)
+            look.outline(c, r, rr + 2.5f * k, Ui.alpha(look.focusEdge, Ui.clamp(g)), 5 * k)
         }
         c.restore()
         val lower = 14 * (Ui.grown() - 1) * k

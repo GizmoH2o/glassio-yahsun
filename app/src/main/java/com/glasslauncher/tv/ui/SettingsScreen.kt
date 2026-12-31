@@ -1916,7 +1916,7 @@ fun SettingsScreen(app: GlassApp, initialCat: Int, onClose: () -> Unit) {
                     add(Adjust("  · Dark from", "", { hm(st.autoDarkFrom) }, { st.autoDarkFrom = st.autoDarkFrom + it * 30 }))
                 }
                 add(Toggle("Reduce motion", "No lift, slide or zoom; simple fades only", { st.reduceMotion }, { st.reduceMotion = it; com.glasslauncher.tv.live.LiveHome.setReduceMotion(ctx, it) }))
-                add(Toggle("Live TV follows the theme", "Live TV in its Glassio theme design at every hour: the theme's look (glass, black or light), white selection, round corners, the same lettering. Off: the design it had",
+                add(Toggle("Live TV follows the theme", "Live TV in its Glassio theme look at every hour: Home's glass, black or light, white selection, round corners, the same lettering. Off: the look it had",
                     { LiveLook.on.value ?: com.glasslauncher.tv.live.LiveHome.matchesGlassio(ctx).also { LiveLook.on.value = it } },
                     { com.glasslauncher.tv.live.LiveHome.setMatchGlassio(ctx, it); LiveLook.on.value = it }))
                 add(Toggle("Landing page", "As Glassio starts: checks that everything works, then Home opens by itself. Off: straight to Home", { st.landingPage }, { st.landingPage = it }))

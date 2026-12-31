@@ -354,7 +354,7 @@ internal class LiveShowPage(
             aboutPaint = TextPaint(Ui.text(Ui.regular, 28 * k, soft))
             ring.style = Paint.Style.STROKE
             ring.strokeWidth = 6 * k
-            ring.color = LiveTheme.tile
+            ring.color = LiveTheme.edgeOn()
             about = null
             aboutKey = ""
             shadedFor = 0
@@ -387,7 +387,7 @@ internal class LiveShowPage(
             shadedFor = bg
             val rgb = bg and 0x00FFFFFF
             fun a(v: Float) = (Math.round(255 * v) shl 24) or rgb
-            shadeLeft.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(a(0.96f), a(0.88f), a(0f)), floatArrayOf(0f, 0.34f, 0.7f), Shader.TileMode.CLAMP)
+            shadeLeft.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(a(0.96f), a(0.88f), a(0f)), if (LiveTheme.lightPage()) floatArrayOf(0f, 0.56f, 0.86f) else floatArrayOf(0f, 0.34f, 0.7f), Shader.TileMode.CLAMP)
             shadeBottom.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(a(0f), a(0f), a(0.94f), a(1f)), floatArrayOf(0f, 0.38f, 0.72f, 1f), Shader.TileMode.CLAMP)
         }
 
@@ -571,7 +571,7 @@ internal class LiveShowPage(
         /** What the show is right now: on, soon, later or over; and in which colour. */
         private fun state(now: Long): Pair<String, Int> {
             if (show.start <= now && show.end > now) return (if (LiveTags.tag(show, LiveOptions.guideTags(context)) == LiveTags.LIVE_TAG) LiveTags.text(LiveTags.LIVE_TAG)!!
-                else Ui.tr("AGORA", "ON NOW")) to LiveTheme.accent
+                else Ui.tr("AGORA", "ON NOW")) to LiveTheme.live()
             if (show.end <= now) return Ui.tr("Exibido", "Aired") to 0
             val m = LiveShowRules.minutesTo(show.start, now)
             return (if (m < 0) day(show.start) else Ui.tr("Em ", "In ") + (if (m >= 60) (m / 60).toString() + (if (Ui.ru) " ч " else "h ") else "") +
@@ -706,14 +706,17 @@ internal class LiveShowPage(
                 val bw = buttonWidth(i, bh)
                 val on = focused && i == button
                 box.set(bx, y, bx + bw, y + bh)
-                fill.color = if (on) LiveTheme.tile else LiveTheme.pg(0x29FFFFFF)
                 val r = LiveTheme.button(bh, 18 * k * LiveTheme.rounding())
-                c.drawRoundRect(box, r, r, fill)
+                if (on) LiveFocus.plate(c, box, r, k)
+                else {
+                    fill.color = LiveTheme.pg(0x29FFFFFF)
+                    c.drawRoundRect(box, r, r, fill)
+                }
                 val round = LiveShowRules.round(icons[i])
                 val ink = if (on) LiveTheme.ink else label.color
                 val shown = if (round) Ui.clamp(open[i].value) else 1f
                 val ix = bx + bh / 2 + (49 * k - bh / 2) * shown
-                Symbols.draw(context, c, icons[i], ix, y + bh / 2, 30 * k, if (icons[i] == "record") (if (on && LiveTheme.strong(LiveTheme.tile).not() || LiveTheme.lightPage() && !on) 0xFFC9252D.toInt() else 0xFFFF6961.toInt()) else ink)
+                Symbols.draw(context, c, icons[i], ix, y + bh / 2, 30 * k, if (icons[i] == "record") (if (on && LiveTheme.strong(LiveTheme.tileSolid()).not() || LiveTheme.lightPage() && !on) 0xFFC9252D.toInt() else 0xFFFF6961.toInt()) else ink)
                 if (shown > 0.05f) {
                     val p = if (on) labelOn else label
                     c.save()
@@ -825,7 +828,7 @@ internal class LiveShowPage(
                 box.inset(-110 * k, -62 * k)
             }
             if (on) {
-                ring.color = LiveTheme.tile
+                ring.color = LiveTheme.edgeOn()
                 box.inset(-5 * k, -5 * k)
                 c.drawRoundRect(box, round + 5 * k, round + 5 * k, ring)
                 box.inset(5 * k, 5 * k)

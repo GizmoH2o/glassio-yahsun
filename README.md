@@ -108,7 +108,7 @@ Twelve whole looks, from frosted glass to pure black or daylight, each shown on 
 |---|---|
 | **Eight pages of settings, with a live preview** of what each one does | **Control Center**: volume, sleep timer, inputs and looks, one press from Home |
 
-Live TV can also take the look of a dozen well-known TV apps.
+Live TV has 24 looks of its own, a dozen after well-known TV apps, and setups that change the look, guide, player and sound in one press.
 
 <details>
 <summary><b>More screens</b></summary>

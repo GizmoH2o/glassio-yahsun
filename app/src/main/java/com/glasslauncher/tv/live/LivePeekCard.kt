@@ -42,7 +42,6 @@ internal class LivePeekCard(private val view: LiveView) {
     private val src = Rect()
     private val clip = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val lift = Paint(Paint.ANTI_ALIAS_FLAG)
     private val art = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private lateinit var heading: Paint
     private lateinit var meta: Paint
@@ -118,9 +117,7 @@ internal class LivePeekCard(private val view: LiveView) {
     }
 
     private fun focusFill(c: Canvas, round: Float) {
-        lift.color = LiveTheme.tile
-        SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-        c.drawRoundRect(r, round, round, lift)
+        LiveFocus.plate(c, r, round, k, shadow = true)
     }
 
     /** The show's picture, filling its place; the channel's logo while there's none. */
@@ -196,7 +193,7 @@ internal class LivePeekCard(private val view: LiveView) {
     }
 
     /** A recording's red; on a strong focus colour (Netflix's own red) the words' colour, which shows there. */
-    private fun red(on: Boolean): Int = if (on && LiveTheme.strong(LiveTheme.tile)) LiveTheme.ink else RED
+    private fun red(on: Boolean): Int = if (on && LiveTheme.strong(LiveTheme.tileSolid())) LiveTheme.ink else RED
 
     private fun drawLater(c: Canvas, one: Later, from: Float, wide: Float, on: Boolean) {
         r.set(from * k, LATER_Y * k, (from + wide) * k, (LATER_Y + LATER_H) * k)

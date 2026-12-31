@@ -290,8 +290,11 @@ open class RecordOffActivity : Activity() {
                 val t = if (i == 0) name(0) + "  ·  " + s else name(i)
                 val bw = button.measureText(if (i == 0) name(0) + "  ·  8" else t) + 64 * k
                 r.set(x, cardBottom - 108 * k, x + bw, cardBottom - 40 * k)
-                fill.color = if (i == focus) LiveTheme.tile else 0x2EFFFFFF
-                c.drawRoundRect(r, 34 * k, 34 * k, fill)
+                if (i == focus) LiveFocus.plate(c, r, 34 * k, k)
+                else {
+                    fill.color = 0x2EFFFFFF
+                    c.drawRoundRect(r, 34 * k, 34 * k, fill)
+                }
                 val p = if (i == focus) buttonOn else button
                 c.drawText(t, r.centerX(), r.centerY() + Ui.halfCap(p), p)
                 x += bw + 20 * k

@@ -24,9 +24,7 @@ internal class LiveSettingsCards {
         val rr = LiveTheme.rowRound(k, radius)
         if (on) {
             box.inset(-5 * k, -5 * k)
-            fill.color = LiveTheme.tile
-            SoftShadow.draw(c, box, rr, 24 * k, 10 * k, 0x80000000.toInt())
-            c.drawRoundRect(box, rr, rr, fill)
+            LiveFocus.plate(c, box, rr, k, shadow = true)
             box.inset(5 * k, 5 * k)
             return
         }

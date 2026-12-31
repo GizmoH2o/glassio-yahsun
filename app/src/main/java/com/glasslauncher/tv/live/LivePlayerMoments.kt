@@ -239,11 +239,11 @@ internal class LivePlayerMoments(private val view: LiveView) {
         val cx = x * k
         val cy = MARK_Y * k
         if (on) {
-            fill.color = if (below) 0x57F5F5F7 else LiveTheme.tile
-            c.drawCircle(cx, cy, MARK / 2 * k, fill)
+            fill.color = 0x57F5F5F7
+            if (below) c.drawCircle(cx, cy, MARK / 2 * k, fill) else LiveFocus.circle(c, cx, cy, MARK / 2 * k, k)
         }
         LiveCrest.draw(c, view.context, if (at.home) m.homeLogo else m.awayLogo, if (at.home) m.home else m.away, if (at.home) m.homeColor else m.awayColor,
-            cx, cy, 50 * k, if (on && !below) LiveTheme.tile else 0xFF10171B.toInt(), redraw)
+            cx, cy, 50 * k, if (on && !below) LiveTheme.tileSolid() else 0xFF10171B.toInt(), redraw)
         if (at.kind == LiveMoments.RED) LivePlayerMatch.card(c, fill, true, cx + 24 * k, cy + 18 * k, 28 * k)
     }
 
@@ -252,11 +252,9 @@ internal class LivePlayerMoments(private val view: LiveView) {
         val left = cardX.value * k
         r.set(left, CARD_Y * k, left + CARD_W * k, (CARD_Y + CARD_H) * k)
         val round = LiveTheme.sheetRound(k, 28f)
-        if (on) {
-            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-            fill.color = LiveTheme.tile
-        } else fill.color = LiveTheme.cardOverVideo()
-        LiveGlass.card(c, r, round, fill)
+        fill.color = LiveTheme.cardOverVideo()
+        if (!on || LiveTheme.clear()) LiveGlass.card(c, r, round, fill)
+        if (on) LiveFocus.plate(c, r, round, k, shadow = true)
         if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
         else if (!on) LiveTheme.rim(c, r, round, 1.5f * k)
         val ink = if (on) LiveTheme.ink else TEXT
@@ -282,8 +280,9 @@ internal class LivePlayerMoments(private val view: LiveView) {
             val on = below && i == min(pressed, row.size - 1)
             r.set(x, BUTTON_Y * k, x + wide, BUTTON_Y * k + high)
             val round = LiveTheme.button(high, LiveTheme.panelRound(16 * k))
-            fill.color = if (on) LiveTheme.tile else LiveTheme.cardOverVideo()
-            LiveGlass.card(c, r, round, fill)
+            fill.color = LiveTheme.cardOverVideo()
+            if (!on || LiveTheme.clear()) LiveGlass.card(c, r, round, fill)
+            if (on) LiveFocus.plate(c, r, round, k)
             if (on && Prefs.primeMotion()) Prefs.primeOutline(c, r, round, k)
             button.color = if (on) LiveTheme.ink else TEXT
             c.drawText(words, x + 30 * k, r.centerY() + Ui.halfCap(button), button)

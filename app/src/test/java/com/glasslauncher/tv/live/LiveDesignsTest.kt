@@ -20,7 +20,7 @@ class LiveDesignsTest {
 
     @Test fun `a code's parts and focus color`() {
         val p = LiveTheme.partsOf("01439179")!!          // Cinema Red
-        assertEquals(listOf(LiveTheme.YOUTUBE, LiveTheme.NETFLIX, LiveTheme.NETFLIX, LiveTheme.YOUTUBE, LiveTheme.NETFLIX, LiveTheme.ZERO, 0), p.toList())
+        assertEquals(listOf(LiveTheme.YOUTUBE, LiveTheme.NETFLIX, LiveTheme.NETFLIX, LiveTheme.ZERO, LiveTheme.NETFLIX, LiveTheme.ZERO, 0), p.toList())
         assertNull(LiveTheme.partsOf("99999999"))
     }
 
@@ -41,7 +41,12 @@ class LiveDesignsTest {
         repeat(LiveDesigns.MAX) { j = LiveDesigns.add(j, "D$it", "00201123")!! }
         assertNull(LiveDesigns.add(j, "One more", "00201123"))
         assertEquals(40, LiveDesigns.parse(LiveDesigns.add("[]", "x".repeat(80), "00201123")!!)[0].name.length)
-        assertEquals("My design", LiveDesigns.parse(LiveDesigns.add("[]", "  ", "00201123")!!)[0].name)
+        assertEquals("My look", LiveDesigns.parse(LiveDesigns.add("[]", "  ", "00201123")!!)[0].name)
+    }
+
+    @Test fun `the same name again is that one made again`() {
+        val j = LiveDesigns.add(LiveDesigns.add("[]", "Mine", "00201123")!!, "mine", "01439179")!!
+        assertEquals(listOf("Mine" to "01439179"), LiveDesigns.parse(j).map { it.name to it.code })
     }
 
     @Test fun `a bad code isn't kept`() {

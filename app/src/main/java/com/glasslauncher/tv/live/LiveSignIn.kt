@@ -39,7 +39,6 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
         LiveTheme.overVideo { page(c) }
         view.labelOn.color = LiveTheme.ink      // (shared with other pages: back to the look's own)
         view.numberOn.color = Ui.alpha(LiveTheme.ink, 0.8f)
-        view.glow.color = LiveTheme.tile
     }
 
     private fun page(c: Canvas) {
@@ -81,11 +80,9 @@ internal class LiveSignIn(view: LiveView) : LivePart(view) {
         val fy = top + sField.value * step
         view.focusRect.set(left, fy, right, fy + rowH)
         grow(view.focusRect, GROW / 2)
-        view.glow.color = LiveTheme.tile      // the focus in the theme's color, its text in the style's ink
         val near = Ui.clamp(sField.value - (rows - 2))      // on its way to the button, its corners grow to the pill's
         val round = row + (LiveTheme.button(view.focusRect.height(), 18 * k) - row) * near
-        SoftShadow.draw(c, view.focusRect, round, 26 * k, 10 * k, 0x80000000.toInt())
-        c.drawRoundRect(view.focusRect, round, round, view.glow)
+        LiveFocus.plate(c, view.focusRect, round, k, shadow = true)
         view.labelOn.color = LiveTheme.ink
         view.numberOn.color = Ui.alpha(LiveTheme.ink, 0.8f)
         for (pass in 0 until 2) {

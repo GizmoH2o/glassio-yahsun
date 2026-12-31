@@ -497,8 +497,7 @@ internal class LiveBoxPicker(
             val round = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
             fill.color = LiveTheme.surface
             c.drawRoundRect(r, round, round, fill)
-            fill.color = Ui.alpha(LiveTheme.tile, on)
-            if (on > 0f) c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, on)
             for (i in 0..groups.size) {
                 val y = y0 + i * GROUP
                 if (y > 1080 || y + GROUP < TOP - 12) continue
@@ -534,7 +533,7 @@ internal class LiveBoxPicker(
             val base = HEAD * k + Ui.halfCap(big)
             val room = (LiveTheme.right() - LEFT - 180) * k
             val was = big.color
-            fill.color = LiveTheme.accent
+            fill.color = LiveTheme.live()
             if (query.isEmpty()) {
                 c.drawRect(x, HEAD * k - 24 * k, x + 4 * k, HEAD * k + 24 * k, fill)
                 big.color = LiveTheme.fg2()
@@ -561,8 +560,11 @@ internal class LiveBoxPicker(
                 val y = TOP + (if (last) 6 else i / 6) * (KEY + KEY_GAP)
                 r.set(x * k, y * k, (x + w) * k, (y + KEY) * k)
                 val on = i == key && side == Side.KEYS
-                fill.color = if (on) LiveTheme.tile else LiveTheme.surface
-                c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                if (on) LiveFocus.plate(c, r, 18 * k * LiveTheme.rounding(), k)
+                else {
+                    fill.color = LiveTheme.surface
+                    c.drawRoundRect(r, 18 * k * LiveTheme.rounding(), 18 * k * LiveTheme.rounding(), fill)
+                }
                 val ink = if (on) LiveTheme.ink else LiveTheme.fg()
                 when (all[i]) {
                     SPACE -> {
@@ -609,8 +611,7 @@ internal class LiveBoxPicker(
             }
             if (on > 0f) {
                 r.set(x0 * k, (y0 + plate.value * ROW) * k, right * k, (y0 + plate.value * ROW + ROW - ROW_GAP) * k)
-                fill.color = Ui.alpha(LiveTheme.tile, on)
-                c.drawRoundRect(r, round, round, fill)
+                LiveFocus.plate(c, r, round, k, on)
             }
             val now = System.currentTimeMillis()
             for (i in maxOf(0, first)..minOf(end, list.size - 1))

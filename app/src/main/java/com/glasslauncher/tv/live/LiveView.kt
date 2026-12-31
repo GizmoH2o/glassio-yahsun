@@ -125,7 +125,7 @@ internal class LiveView(a: Live) : View(a) {
 
         /** What's red on the screens: on a red focus, the focus's text color. */
         fun accent(onFocus: Boolean): Int {
-            return if (onFocus && LiveTheme.redFocus()) LiveTheme.ink else LiveTheme.accent
+            return if (onFocus && LiveTheme.redFocus()) LiveTheme.ink else LiveTheme.live()
         }
 
         /** The keys with a long press while watching (TiviMate's): they act when let go, or held, at once. */
@@ -318,7 +318,6 @@ internal class LiveView(a: Live) : View(a) {
     lateinit var numberOn: Paint
     private lateinit var pillText: Paint
     lateinit var fill: Paint
-    lateinit var glow: Paint
     private lateinit var spinner: Paint
     lateinit var line: Paint
     private lateinit var typed: Paint
@@ -859,9 +858,6 @@ internal class LiveView(a: Live) : View(a) {
         pillText.letterSpacing = 0.08f
         fit = TextPaint()
         fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        // The focus: white with a soft shadow below (it "rises").
-        glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        glow.color = WHITE
         spinner = Paint(Paint.ANTI_ALIAS_FLAG)
         spinner.style = Paint.Style.STROKE
         spinner.strokeCap = Paint.Cap.ROUND
@@ -2131,75 +2127,6 @@ internal class LiveView(a: Live) : View(a) {
             .setNegativeButton(Ui.tr("Cancelar", "Cancel"), null)
             .setIcons("exit", "close")
             .show()
-    }
-
-    private var mini: Paint? = null
-    private val miniRect = RectF()
-
-    /**
-     * The guide in miniature, as the style on screen draws it (Settings > Style): its background, where the video and
-     * the details are, the filters, the rows and the focus, at `width` from (left, top). Bars stand for the text.
-     */
-    fun drawStylePreview(c: Canvas, left: Float, top: Float, width: Float) {
-        if (mini == null) mini = Paint(Paint.ANTI_ALIAS_FLAG)
-        val mini = mini!!
-        val s = width / 1920f
-        val rr = 10 * LiveTheme.round
-        c.save()
-        c.translate(left, top)
-        c.scale(s, s)
-        miniRect.set(0f, 0f, 1920f, 1080f)
-        c.clipRect(miniRect)
-        LiveTheme.background(c, 1920, 1080, 1f)
-        // The video and its progress.
-        mini.color = 0xFF000000.toInt()
-        miniRect.set(P_X, P_Y, P_X + P_W, P_Y + P_H)
-        c.drawRoundRect(miniRect, 14f, 14f, mini)
-        mini.color = LiveTheme.text
-        c.drawRect(P_X, P_Y + P_H + 4, P_X + P_W * 0.4f, P_Y + P_H + 12, mini)
-        // The details: title, time, synopsis.
-        val ix = G_INFO_X
-        val iw = Math.min(G_INFO_R - G_INFO_X, 1100f)
-        mini.color = LiveTheme.pg(0xF2FFFFFF.toInt())
-        c.drawRoundRect(ix, 66f, ix + iw * 0.5f, 110f, 12f, 12f, mini)
-        mini.color = LiveTheme.pg(0x80FFFFFF.toInt())
-        c.drawRoundRect(ix, 140f, ix + iw * 0.35f, 164f, 10f, 10f, mini)
-        for (i in 0 until G_ABOUT_LINES) c.drawRoundRect(ix, 196f + i * 40, ix + iw * (if (i == G_ABOUT_LINES - 1) 0.6f else 0.95f), 216f + i * 40, 8f, 8f, mini)
-        // The rows: a logo, the name, the programs; the focus on the fourth row's first one.
-        val cell = (G_GRID_R - G_GRID_X) / (G_MINUTES / 30f)
-        mini.color = LiveTheme.text
-        c.drawRect(G_GRID_X + cell * 0.4f, G_TIMES_BASE + 10, G_GRID_X + cell * 0.4f + 4, 1080f, mini)
-        for (r in 0 until G_ROWS) {
-            val y = G_TOP + r * G_ROW_STEP
-            if (y > 1080) break
-            val colMid = (G_LOGO_X + G_COL_R - G_MARKS_W) / 2
-            mini.color = LiveTheme.surface
-            c.drawRoundRect(colMid - 60, y + 8, colMid + 60, y + G_ROW_H - 30, 10f, 10f, mini)
-            mini.color = if (r == 3) LiveTheme.text else LiveTheme.pg(0x99FFFFFF.toInt())
-            c.drawRoundRect(colMid - 70, y + G_ROW_H - 20, colMid + 70, y + G_ROW_H - 10, 5f, 5f, mini)
-            var x = G_GRID_X
-            var i = 0
-            while (x < G_GRID_R - 20) {
-                val cw = cell * (if ((r + i) % 3 == 0) 2 else 1) - 4
-                val right = Math.min(G_GRID_R, x + cw)
-                val focus = r == 3 && i == 0
-                mini.color = if (focus) LiveTheme.tile else LiveTheme.cell(if (i == 0) LiveTheme.cellNow else LiveTheme.cellLater)
-                miniRect.set(x, y, right, y + G_ROW_H)
-                c.drawRoundRect(miniRect, rr, rr, mini)
-                mini.color = if (focus) LiveTheme.ink else LiveTheme.pg(0xB3FFFFFF.toInt())
-                c.drawRoundRect(x + 20, y + G_ROW_H / 2 - 9, x + Math.min(cw - 40, 220f), y + G_ROW_H / 2 + 9, 8f, 8f, mini)
-                x += cw + 4
-                i++
-            }
-        }
-        c.restore()
-        // Its frame.
-        mini.style = Paint.Style.STROKE
-        mini.strokeWidth = 2 * k
-        mini.color = 0x33FFFFFF
-        miniRect.set(left, top, left + width, top + width * 9 / 16)
-        c.drawRoundRect(miniRect, 12 * k, 12 * k, mini)
-        mini.style = Paint.Style.FILL
     }
 
     /** The style changed: its layout, lettering and colors, everywhere at once (the video moves with the guide's). */

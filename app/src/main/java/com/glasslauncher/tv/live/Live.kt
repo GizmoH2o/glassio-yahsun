@@ -645,7 +645,7 @@ internal class Live : Activity() {
         LiveTheme.load(this)
         Ui.init(this)
         LiveTheme.applyFonts(this)     // the style's lettering and layout (Live TV's process only)
-        LiveGuideLayout.compact = LiveOptions.guideCompact(this)
+        LiveGuideLayout.size = LiveOptions.guideRows(this)
         LiveGuideLayout.applyLayout()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         root = FrameLayout(this)
@@ -1174,6 +1174,10 @@ internal class Live : Activity() {
             }
             if (i.hasExtra("opening")) {      // the opening screen in a state of its own: slow, fail, first, hold, arrive, off
                 view.opening.test(i.getStringExtra("opening")!!)
+                return
+            }
+            if (i.hasExtra("settingsrow")) {      // that setting, as Home's Settings opens it
+                view.openSettingsFromHome(3, i.getIntExtra("settingsrow", -1))
                 return
             }
             if (i.hasExtra("standin")) {      // a plain picture behind everything, for capturing screens
@@ -3216,7 +3220,7 @@ internal class Live : Activity() {
             val tickUp = SystemClock.uptimeMillis()
             if (tickUp - themeTick > 60_000) {      // sunset or sunrise: the night style on or off
                 themeTick = tickUp
-                if (LiveTheme.tick(this@Live)) {
+                if (LiveTheme.tick(this@Live, if (player?.playWhenReady == true) view.playingShow()?.start ?: 0L else 0L)) {
                     LiveTheme.applyFonts(this@Live)
                     view.restyle()
                 }
@@ -4590,6 +4594,7 @@ internal class Live : Activity() {
             return
         }
         // In the guide's window always all of it; full screen, as picked (Picture: fit, zoom or stretch).
+        val preview = preview && !LiveTheme.clear()      // (Only the picture: the guide is over all of it)
         val mode = if (preview || settingsWindow != null || beside != null || match != null || small) FIT else aspectMode()
         var vw = sw
         var vh = Math.round(sw / aspect)

@@ -1034,14 +1034,30 @@ internal object LiveOptions {
         sp(c).edit().putInt("channelMark", mark).apply()
     }
 
-    @JvmStatic
-    fun guideCompact(c: Context): Boolean {
-        return sp(c).getBoolean("guideCompact", false)
-    }
+    /** The guide's rows: as the look has them, or small, medium or large in every look. */
+    const val ROWS_LOOK = 0
+    const val ROWS_SMALL = 1
+    const val ROWS_MEDIUM = 2
+    const val ROWS_LARGE = 3
 
     @JvmStatic
-    fun setGuideCompact(c: Context, on: Boolean) {
-        sp(c).edit().putBoolean("guideCompact", on).apply()
+    fun guideRows(c: Context): Int = sp(c).getInt("guideSize", if (sp(c).getBoolean("guideCompact", false)) ROWS_SMALL else ROWS_LOOK).coerceIn(ROWS_LOOK, ROWS_LARGE)
+
+    @JvmStatic
+    fun setGuideRows(c: Context, size: Int) = sp(c).edit().remove("guideCompact").putInt("guideSize", size).apply()
+
+    /** What's under `keys` (null: as it first is), to put back; and those put in: true/false, a number or words. */
+    fun raw(c: Context, keys: Collection<String>): Map<String, Any?> = sp(c).all.let { all -> keys.associateWith { all[it] } }
+
+    fun putRaw(c: Context, values: Map<String, Any?>) {
+        val e = sp(c).edit()
+        for ((k, v) in values) when (v) {
+            null -> e.remove(k)
+            is Boolean -> e.putBoolean(k, v)
+            is Int -> e.putInt(k, v)
+            else -> e.putString(k, v.toString())
+        }
+        e.commit()     // now: the caller reads them again right after
     }
 
     /** The guide offsets on offer, in minutes: three hours either way, by half hours. */
@@ -1607,6 +1623,10 @@ internal object LiveOptions {
     private fun flag(c: Context, name: String): File {
         return File(c.applicationContext.filesDir, name)
     }
+
+    /** What a file turns off by being there ("live-scores-off"). */
+    fun offFile(c: Context, name: String): Boolean = flag(c, name).exists()
+    fun setOffFile(c: Context, name: String, off: Boolean) = setFlag(c, name, off)
 
     private fun setFlag(c: Context, name: String, on: Boolean) {
         val f = flag(c, name)

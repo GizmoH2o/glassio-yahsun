@@ -1058,7 +1058,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
             c.restore()
             if (near > 0.01f) {
                 line.strokeWidth = 6 * k
-                line.color = Ui.alpha(LiveTheme.tile, near)
+                line.color = Ui.alpha(LiveTheme.edgeOn(), near)
                 r.inset(-3 * k, -3 * k)
                 c.drawRoundRect(r, round + 3 * k, round + 3 * k, line)
             }
@@ -1103,9 +1103,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         }
         if (row == BUTTONS) {
             r.set(focusL.value * k, top, focusR.value * k, top + h)
-            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-            fill.color = LiveTheme.tile
-            c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, shadow = true)
         }
         for (i in buttons.indices) {
             val l = x(i)
@@ -1163,9 +1161,7 @@ internal class VodOverlay(private val live: VodPlayer) : View(live) {
         c.translate((1 - a) * 40 * k, 0f)
         val round = LiveTheme.button(r.height(), LiveTheme.panelRound(14 * k))
         if (on) {
-            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
-            fill.color = LiveTheme.tile
-            c.drawRoundRect(r, round, round, fill)
+            LiveFocus.plate(c, r, round, k, shadow = true)
         } else plate(c, round)
         skipText.color = if (on) LiveTheme.ink else WHITE
         val share = skipShare()

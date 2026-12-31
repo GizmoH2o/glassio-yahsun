@@ -243,11 +243,10 @@ internal class LiveProfilesPage(c: Context, private val view: LiveView, private 
                 }
                 c.drawCircle(cx, cy, r, fill)
                 if (add && lift) {      // see-through, its own shadow darkened it: it takes the focus' color, as every button
-                    fill.color = Ui.alpha(LiveTheme.tile, on)
-                    c.drawCircle(cx, cy, r, fill)
+                    LiveFocus.circle(c, cx, cy, r, k, on)
                 }
                 if (on > 0.01f && !lift) {
-                    ring.color = Ui.alpha(LiveTheme.tile, on)     // the focus in the style's color
+                    ring.color = Ui.alpha(LiveTheme.edgeOn(), on)     // the focus in the style's color
                     c.drawCircle(cx, cy, r + 10 * k, ring)
                 }
                 if (add) {

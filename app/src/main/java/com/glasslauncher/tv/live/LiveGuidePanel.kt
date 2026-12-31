@@ -355,8 +355,7 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                 if (on) {
                     val grow = 8 * k * Ui.clamp(plate.value)
                     r.inset(-grow, -grow / 2)
-                    fill.color = LiveTheme.tile
-                    c.drawRoundRect(r, 18 * k * LiveTheme.round, 18 * k * LiveTheme.round, fill)
+                    LiveFocus.plate(c, r, 18 * k * LiveTheme.round, k)
                 }
                 val ink = if (on) LiveTheme.ink else 0xE6FFFFFF.toInt()
                 val soft = if (on) (LiveTheme.ink and 0x00FFFFFF) or 0x99000000.toInt() else 0x80FFFFFF.toInt()
@@ -393,8 +392,11 @@ internal class LiveGuidePanel(c: Context, private val spec: Spec) : LiveDialog(c
                 val w = t.measureText(text) + 112 * k
                 r.set(px, bottom - PAGE_PILL_H * k, px + w, bottom)
                 if (on) r.inset(-4 * k, -4 * k)
-                fill.color = if (on) LiveTheme.tile else 0x1FFFFFFF
-                c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill)
+                if (on) LiveFocus.plate(c, r, r.height() / 2, k)
+                else {
+                    fill.color = 0x1FFFFFFF
+                    c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill)
+                }
                 Symbols.draw(context, c, if (p == SEARCH) "search" else if (p == TYPE) "edit" else "history", r.left + 46 * k, r.centerY(), 26 * k,
                     if (on) LiveTheme.ink else 0xD9FFFFFF.toInt())
                 c.drawText(text, r.left + 76 * k, r.centerY() + Ui.halfCap(t), t)
