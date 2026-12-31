@@ -1003,6 +1003,8 @@ Stream format	Формат потока
 Stream health	Состояние каналов
 OK opens on	OK открывает
 Stream details on the bar	Сведения о потоке на панели
+Next show on the timeline	Следующая передача на шкале
+OK confirms going back	OK подтверждает перемотку назад
 Help when a channel keeps stopping	Помощь, когда канал прерывается
 Audio language	Язык аудио
 Captions	Субтитры

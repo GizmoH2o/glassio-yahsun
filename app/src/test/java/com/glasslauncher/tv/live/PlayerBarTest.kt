@@ -4,18 +4,30 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayerBarTest {
+    private fun live(chosen: Int, play: Boolean = false, can: (Int) -> Boolean = { true }) =
+        LiveOverlay.bar(LiveOverlay.BAR, chosen, false, false, false, false, play) { can(it) }.toList()
+
     @Test fun theChosenOnesInTheirOrderThenMore() {
-        val row = LiveOverlay.liveBar(LiveOverlay.BAR_DEFAULT, false) { true }.toList()
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.RECORD, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.LAST, LiveOverlay.MATCH, LiveOverlay.MORE), row)
+        assertEquals(listOf(LiveOverlay.MATCH, LiveOverlay.MOMENTS, LiveOverlay.START_OVER, LiveOverlay.RECORD, LiveOverlay.AUDIO, LiveOverlay.MORE), live(LiveOverlay.BAR_DEFAULT))
     }
 
     @Test fun notWhatTheChannelHasnt() {
-        val row = LiveOverlay.liveBar(LiveOverlay.BAR_DEFAULT, true) { it == LiveOverlay.AUDIO || it == LiveOverlay.SOURCE }.toList()
-        assertEquals(listOf(LiveOverlay.PLAY, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.MORE), row)
+        assertEquals(listOf(LiveOverlay.PLAY, LiveOverlay.AUDIO, LiveOverlay.MORE), live(LiveOverlay.BAR_DEFAULT, true) { it == LiveOverlay.AUDIO || it == LiveOverlay.SOURCE })
     }
 
     @Test fun noneChosenIsStillMore() {
-        assertEquals(listOf(LiveOverlay.MORE), LiveOverlay.liveBar(0, false) { true }.toList())
+        assertEquals(listOf(LiveOverlay.MORE), live(0))
+    }
+
+    @Test fun behindLiveGoToLiveIsFirst() {
+        val row = LiveOverlay.bar(LiveOverlay.BAR, 1 shl LiveOverlay.AUDIO, true, true, false, false, false) { true }.toList()
+        assertEquals(listOf(LiveOverlay.LIVE, LiveOverlay.SPEED, LiveOverlay.AUDIO, LiveOverlay.MORE), row)
+    }
+
+    @Test fun aPastShowHasItsOwn() {
+        fun past(next: Boolean, match: Boolean) = LiveOverlay.bar(LiveOverlay.BAR, 0, true, false, true, next, false) { match }.toList()
+        assertEquals(listOf(LiveOverlay.LIVE, LiveOverlay.START_OVER, LiveOverlay.NEXT, LiveOverlay.MATCH, LiveOverlay.MOMENTS, LiveOverlay.AUDIO, LiveOverlay.MORE), past(true, true))
+        assertEquals(listOf(LiveOverlay.LIVE, LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.MORE), past(false, false))
     }
 
     @Test fun theLastOnesThatDontFitGoUnderMore() {
@@ -49,15 +61,6 @@ class PlayerBarTest {
         assertEquals(1 shl LiveOverlay.AUDIO, LiveOverlay.chosen(1 shl LiveOverlay.AUDIO))       // Channels turned off: Source stays off
         assertEquals(LiveOverlay.BAR_DEFAULT, LiveOverlay.chosen(LiveOverlay.BAR_DEFAULT))
         assertEquals(listOf(LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.LAST), LiveOverlay.order("8,7,16").take(3))
-    }
-
-    @Test fun aPastShowsSourceAndMoreWhereTheresRoom() {
-        val row = { intArrayOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.LIVE) }
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.SOURCE, LiveOverlay.MORE, LiveOverlay.LIVE),
-            LiveOverlay.withMore(row(), true, { 100f }, 10f, 540f).toList())
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.MORE, LiveOverlay.LIVE),
-            LiveOverlay.withMore(row(), true, { 100f }, 10f, 539f).toList())
-        assertEquals(row().toList(), LiveOverlay.withMore(row(), true, { 100f }, 10f, 400f).toList())
     }
 
     @Test fun aMatchsCompetitionAboveIt() {

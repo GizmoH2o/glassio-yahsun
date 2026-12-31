@@ -1110,6 +1110,7 @@ internal class Live : Activity() {
                 return
             }
             if (i.hasExtra("textscale")) {      // Live TV's text size (100, 115, 130), Live TV opened again
+                AppLog.w("live: text size was " + LiveOptions.textChoice(this@Live))
                 LiveOptions.setTextScale(this@Live, i.getIntExtra("textscale", 100))
                 Ui.textScale = LiveOptions.textScale(this@Live)
                 recreate()
@@ -1250,6 +1251,10 @@ internal class Live : Activity() {
             }
             if (i.getBooleanExtra("upnext", false)) {     // the Up next card, on whatever's on
                 view.testUpNext()
+                return
+            }
+            if (i.hasExtra("stays")) {      // the player up for so many seconds
+                view.overlay.testStays = i.getIntExtra("stays", 0)
                 return
             }
             val sample = i.getIntExtra("moments", -1)
@@ -4452,6 +4457,17 @@ internal class Live : Activity() {
         skipOn = catchup
         main.removeCallbacks(applySkip)
         main.post(applySkip)
+    }
+
+    /** There at once, and playing: into the past show, or the TV's buffer from its oldest (the player's line, with OK). */
+    fun goTo(to: Long) {
+        if (player == null || shift == null && catchup == null) return
+        skipTo = Math.max(0, to)
+        skipOn = if (shift != null) shift else catchup
+        if (rolling) atLive = false
+        main.removeCallbacks(applySkip)
+        applySkip.run()
+        if (paused()) togglePause()
     }
 
     /** The skips pressed, done: a seek, the stream again from the minute when it can't seek, or live at the end. */

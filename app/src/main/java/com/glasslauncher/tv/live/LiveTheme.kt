@@ -59,7 +59,7 @@ internal object LiveTheme {
         return to
     }
 
-    private fun luminance(c: Int): Float {
+    fun luminance(c: Int): Float {
         fun part(v: Int): Double { val x = v / 255.0; return if (x <= 0.03928) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4) }
         return (0.2126 * part((c shr 16) and 255) + 0.7152 * part((c shr 8) and 255) + 0.0722 * part(c and 255)).toFloat()
     }
@@ -191,8 +191,12 @@ internal object LiveTheme {
         try { draw() } finally { if (keep != null) putBack(keep) }
     }
 
+    /** Inside [overVideo] with the light look on: the live player is light there too ([PlayerLook]). */
+    @JvmField var overLight = false
+
     fun darkOver(): IntArray? {
         if (!lightPage()) return null
+        overLight = true
         val keep = intArrayOf(look, bg, bgTop, surface, card, panel, tile, ink, text, rim)
         look = LOOK_GLASS
         bg = 0xFF0B0B0D.toInt(); bgTop = bg
@@ -205,6 +209,7 @@ internal object LiveTheme {
     }
 
     fun putBack(k: IntArray) {
+        overLight = false
         look = k[0]; bg = k[1]; bgTop = k[2]; surface = k[3]; card = k[4]; panel = k[5]; tile = k[6]; ink = k[7]; text = k[8]; rim = k[9]
     }
 

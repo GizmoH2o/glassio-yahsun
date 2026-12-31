@@ -1231,10 +1231,9 @@ internal class LiveView(a: Live) : View(a) {
         drawBadge(c, channel, if (left && logo(channel.logo) == null) tileBox else box, alpha)
     }
 
-    /** The logo alone, no resolution badge on it: where the badge goes beside the name and country instead. */
-    fun drawLogoBare(c: Canvas, channel: Xtream.Channel, box: RectF, alpha: Float, onLight: Boolean, left: Boolean) {
-        drawLogoOnly(c, channel, box, alpha, onLight, left)
-    }
+    /** The logo alone, no resolution badge on it: where the badge goes beside the name and country instead. Where it ends. */
+    fun drawLogoBare(c: Canvas, channel: Xtream.Channel, box: RectF, alpha: Float, onLight: Boolean, left: Boolean, close: Boolean = false): Float =
+        drawLogoOnly(c, channel, box, alpha, onLight, left, close)
 
     /** The channel's resolution badge text, "" when unknown or Resolution badges is off (LiveBadge). */
     fun badgeOf(channel: Xtream.Channel?): String? {
@@ -1256,7 +1255,7 @@ internal class LiveView(a: Live) : View(a) {
         return LiveBadge.drawInline(c, t, x, baseline, text, k)
     }
 
-    private fun drawLogoOnly(c: Canvas, channel: Xtream.Channel, box: RectF, alpha: Float, onLight: Boolean, left: Boolean) {
+    private fun drawLogoOnly(c: Canvas, channel: Xtream.Channel, box: RectF, alpha: Float, onLight: Boolean, left: Boolean, close: Boolean = false): Float {
         var box = box
         var b = logo(channel.logo)
         // Another source's logo that can't be had (gone from its site): the provider's own.
@@ -1267,6 +1266,11 @@ internal class LiveView(a: Live) : View(a) {
             box = tileBox
         }
         fill.shader = null
+        if (close && b != null && onLight && !LiveLogos.isDark(b)) {      // the tile only as wide as the logo
+            val across = Math.min(box.width(), (box.height() - 12 * k) * b.width / b.height + 12 * k)
+            tileBox.set(box.left, box.top, box.left + across, box.bottom)
+            box = tileBox
+        }
         if (b == null || onLight && !LiveLogos.isDark(b)) {
             // On the white focus: a dark tile (a white logo would vanish; a dark one shows on the white); else the style's card.
             fill.color = Ui.alpha(if (onLight) 0xFF2C2C2E.toInt() else LiveTheme.card, alpha)
@@ -1290,12 +1294,13 @@ internal class LiveView(a: Live) : View(a) {
             fill.alpha = Math.round(255 * alpha)
             c.drawBitmap(b, null, logoRect, fill)
             fill.alpha = 255
-            return
+            return if (onLight && !LiveLogos.isDark(b)) box.right else logoRect.right
         }
         val letters = initials(channel.name)
         pillText.alpha = Math.round(0xB3 * alpha)
         c.drawText(letters, box.centerX() - pillText.measureText(letters) / 2, box.centerY() + Ui.halfCap(pillText), pillText)
         pillText.alpha = 255
+        return box.right
     }
 
     val logoRect = RectF()
@@ -1989,7 +1994,7 @@ internal class LiveView(a: Live) : View(a) {
             else ->
                 return false
         }
-        showBanner(live.playing())
+        overlay.show(true)      // the player: where it is on the line, and that it's paused
         return true
     }
 
@@ -2368,6 +2373,37 @@ internal class LiveView(a: Live) : View(a) {
         return true
     }
 
+    /** To that moment of the channel playing live, from its catch-up (the player's line); says why when it doesn't go there. */
+    fun goBackTo(at: Long) {
+        val ch = live.playing() ?: return
+        val now = System.currentTimeMillis()
+        val to = Math.min(at, now - 60_000)      // the minute being made isn't in the catch-up yet
+        val list = guideShows.programs(ch)
+        val i = if (list == null) -1 else programAt(list, to)
+        val p = if (i >= 0) list!![i] else aroundNow(ch, now)
+        if (ch.archive <= 0 || p.start < catchupFrom(ch, now)) {
+            notices.flash(Ui.tr("Este programa não está na reprise", "This program isn't in the catch-up"))
+            return
+        }
+        live.playCatchup(ch, p, Math.max(0L, to - p.start))
+    }
+
+    /** How far back the catch-up goes for what's on `ch` now, 0 for nowhere. */
+    fun catchupReach(ch: Xtream.Channel, now: Long): Long {
+        if (ch.archive <= 0) return 0
+        val start = (onNow(ch, now) ?: aroundNow(ch, now)).start
+        return if (start < catchupFrom(ch, now)) 0 else start
+    }
+
+    /** A channel without a guide: an hour around now stands in for the show. */
+    private fun aroundNow(ch: Xtream.Channel, now: Long): Xtream.Program {
+        val p = Xtream.Program()
+        p.start = (now - HOUR) / 60_000 * 60_000
+        p.end = p.start + 2 * HOUR
+        p.title = ch.name ?: ""
+        return p
+    }
+
     /** A channel's picture is on its way (the screen's black, its name on it). */
     fun tuningNow(): Boolean {
         return mode == WATCH && dip.target > 0.5f
@@ -2380,7 +2416,7 @@ internal class LiveView(a: Live) : View(a) {
         return if (past) p.start else 0
     }
 
-    /** ◀ ▶ on the player's bar: `ms` back or ahead; live, back into the catch-up (ahead is live already). */
+    /** The remote's ⏪, and ◀ ▶ where the player's line can't go: `ms` back or ahead; live, back into the catch-up (ahead is live already). */
     fun seek(ms: Long) {
         if (live.catchup() != null || live.shifted()) {
             if (!live.skip(ms)) notices.flash(Ui.tr("Este programa não deixa voltar nem avançar", "This program can't skip back or ahead"))
@@ -2394,7 +2430,7 @@ internal class LiveView(a: Live) : View(a) {
     /**
      * ◀ (or ⏪) on a live channel with catch-up: back into it, a minute or so before now. Not just the 10 seconds: the
      * provider keeps its catch-up a minute at a time, and the one being made isn't there yet (it would end at once,
-     * back to live). A channel without a guide: an hour around now stands in for the show.
+     * back to live).
      */
     private fun rewindLive() {
         val ch = live.playing()
@@ -2409,13 +2445,7 @@ internal class LiveView(a: Live) : View(a) {
             return
         }
         val now = System.currentTimeMillis()
-        var p = onNow(ch, now)
-        if (p == null) {
-            p = Xtream.Program()
-            p.start = (now - HOUR) / 60_000 * 60_000
-            p.end = p.start + 2 * HOUR
-            p.title = ch.name!!
-        }
+        val p = onNow(ch, now) ?: aroundNow(ch, now)
         if (p.start < catchupFrom(ch, now)) {
             notices.flash(Ui.tr("Este programa não está na reprise", "This program isn't in the catch-up"))
             return

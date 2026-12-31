@@ -212,23 +212,6 @@ class LivePlayerRulesTest {
         assertEquals(LiveHighlights.GONE, LiveHighlights.after(100_000, 550_500, 640_500))
     }
 
-    // The row of tabs: live, and its own for a past show.
-
-    @Test fun `a past show has the skips, then Moments, Audio and Back to live`() {
-        val tabs = LiveOverlay.tabs(true, false).toList()
-        assertEquals(listOf(LiveOverlay.SKIP_BACK, LiveOverlay.SKIP_AHEAD, LiveOverlay.MOMENTS, LiveOverlay.AUDIO, LiveOverlay.LIVE), tabs)
-    }
-
-    @Test fun `the new bar has Start over and Next show, and no skip tabs`() {
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.NEXT, LiveOverlay.MATCH, LiveOverlay.MOMENTS, LiveOverlay.AUDIO, LiveOverlay.LIVE),
-            LiveOverlay.pastTabs(true, true, true).toList())
-        assertEquals(listOf(LiveOverlay.START_OVER, LiveOverlay.AUDIO, LiveOverlay.LIVE), LiveOverlay.pastTabs(false, false, false).toList())
-    }
-
-    @Test fun `no match means no Moments tab`() {
-        assertFalse(LiveOverlay.tabs(false, false).contains(LiveOverlay.MOMENTS))
-    }
-
     // Catch-up says how long ago the show was.
 
     @Test fun `days ago counts calendar days, not hours`() {

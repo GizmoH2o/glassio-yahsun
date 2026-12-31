@@ -1002,6 +1002,8 @@ Stream format	Formato del vídeo
 Stream health	Salud de los canales
 OK opens on	OK se abre en
 Stream details on the bar	Detalles de la señal en la barra
+Next show on the timeline	Próximo programa en la línea de tiempo
+OK confirms going back	OK confirma al retroceder
 Help when a channel keeps stopping	Ayuda cuando un canal se para mucho
 Audio language	Idioma del audio
 Captions	Subtítulos

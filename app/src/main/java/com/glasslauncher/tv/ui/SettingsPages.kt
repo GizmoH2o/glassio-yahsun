@@ -51,7 +51,7 @@ object SettingsPages {
         Page("Live TV", "M4 7h16v12H4zM8 3l4 4 4-4", Preview.PLAYER, listOf(
             Group("Playlists", listOf("Playlists", "Add a playlist", "Subscription", "Warn before switching")),
             Group("Connection", listOf("Connection check", "Buffer", "Live reserve", "Stream format", "Stream health")),
-            Group("Player", listOf("Player buttons", "OK opens on", "Stream details on the bar", "Help when a channel keeps stopping", "Keep the channel playing"), listOf(LIVE, LOOK), preview = Preview.PLAYER),
+            Group("Player", listOf("Player buttons", "OK opens on", "Stream details on the bar", "Next show on the timeline", "OK confirms going back", "Help when a channel keeps stopping", "Keep the channel playing"), listOf(LIVE, LOOK), preview = Preview.PLAYER),
             Group("Sound and captions", listOf("Audio language", "Captions", "Size", "Audio passthrough"), preview = Preview.PLAYER),
             Group("Guide", listOf("Guide health", "Days ahead in the guide", "Guide sources", "Guide size", "Past days to keep in the guide"), preview = Preview.GUIDE),
             Group("Channels", listOf("Hidden categories", "Sort channels", "Country tags", "Favorites order", "Channel logos"), preview = Preview.GUIDE),

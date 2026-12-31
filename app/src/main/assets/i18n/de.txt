@@ -1003,6 +1003,8 @@ Stream format	Stream-Format
 Stream health	Stream-Zustand
 OK opens on	OK öffnet bei
 Stream details on the bar	Signaldetails in der Leiste
+Next show on the timeline	Nächste Sendung auf der Zeitleiste
+OK confirms going back	OK bestätigt das Zurückgehen
 Help when a channel keeps stopping	Hilfe, wenn ein Sender oft stoppt
 Audio language	Audiosprache
 Captions	Untertitel

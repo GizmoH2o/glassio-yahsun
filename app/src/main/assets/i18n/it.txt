@@ -1002,6 +1002,8 @@ Stream format	Formato del flusso
 Stream health	Stato dei flussi
 OK opens on	OK si apre su
 Stream details on the bar	Dettagli del segnale sulla barra
+Next show on the timeline	Prossimo programma sulla linea del tempo
+OK confirms going back	OK conferma il ritorno indietro
 Help when a channel keeps stopping	Aiuto quando un canale si ferma spesso
 Audio language	Lingua audio
 Captions	Sottotitoli

@@ -906,14 +906,14 @@ internal class LiveShowPage(
          * size of the line it sits in. Returns where it ends.
          */
         @JvmStatic
-        fun drawImdb(c: Canvas, score: String, x: Float, baseline: Float, size: Float, k: Float): Float {
+        fun drawImdb(c: Canvas, score: String, x: Float, baseline: Float, size: Float, k: Float, ink: Int = LiveTheme.pg(0xFFFFFFFF.toInt())): Float {
             IMDB_WORD.typeface = Ui.semibold; IMDB_WORD.isFakeBoldText = true
             IMDB_WORD.textSize = size * 0.68f
             IMDB_WORD.color = 0xFF000000.toInt()
             IMDB_BOX.color = 0xFFF5C518.toInt()
             IMDB_SCORE.typeface = Ui.semibold
             IMDB_SCORE.textSize = size
-            IMDB_SCORE.color = LiveTheme.pg(0xFFFFFFFF.toInt())
+            IMDB_SCORE.color = ink
             val padX = 6 * k
             val w = IMDB_WORD.measureText("IMDb") + padX * 2
             val cap = size * 0.72f

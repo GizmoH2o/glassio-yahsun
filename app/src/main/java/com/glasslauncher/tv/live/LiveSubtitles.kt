@@ -48,7 +48,7 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
     /** They have their own letters and colours; the captions' size is theirs too. */
     private fun drawPictures(c: Canvas) {
         val scale = LiveOptions.CC_SIZES[LiveOptions.ccSize(context)] / LiveOptions.CC_SIZES[1]
-        val floor = if (view.menus.beside()) BESIDE * k else if (view.overlay.tall()) 500 * k else h.toFloat()
+        val floor = if (view.menus.beside()) BESIDE * k else if (view.overlay.tall()) view.overlay.floor() * k else h.toFloat()
         val at = LiveSubtitlePlace.places(pictures.map { it.part }, view.live.videoPlace(), w.toFloat(), h.toFloat(), scale, floor)
         for (i in at.indices) {
             r.set(at[i][0], at[i][1], at[i][2], at[i][3])
@@ -75,7 +75,7 @@ internal class LiveSubtitles(view: LiveView) : LivePart(view) {
             return
         }
         if (subtitleLayout == null) subtitleLayout = captions.layout(subtitle, k, if (beside) ROOM - 120 else WIDE)
-        captions.draw(c, subtitleLayout!!, cx, if (over) BESIDE * k else if (view.overlay.tall()) 500 * k else if (view.highlights.carded()) 780 * k else h - 64 * k, k)
+        captions.draw(c, subtitleLayout!!, cx, if (over) BESIDE * k else if (view.overlay.tall()) view.overlay.floor() * k else if (view.highlights.carded()) 780 * k else h - 64 * k, k)
     }
 
     /** A sample of the captions as set (the settings' Captions), centered on cx, its last line at `bottom`. */

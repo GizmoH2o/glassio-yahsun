@@ -69,7 +69,6 @@ internal abstract class LiveRows {
         return when (id) {
             OK_OPENS_ROW -> listOf(Ui.tr("Barra", "Bar"), Ui.tr("Botões", "Buttons"))
             STREAM_LINE_ROW -> names(3) { streamLineName(it) }
-            TITLE_ROW -> listOf(Ui.tr("Duas linhas", "Two lines"), Ui.tr("Rolando", "Scroll"))
             SPEED_ROW -> names(3) { speedName(it) }
             RESERVE_ROW -> LiveOptions.RESERVES.map { if (it == 0) Ui.tr("Desligada", "Off") else "$it s" }
             PLAYER_STAYS_ROW -> LiveOptions.STAYS.map { "$it s" }
@@ -89,7 +88,6 @@ internal abstract class LiveRows {
             GUIDE_ALIGN_ROW -> listOf(Ui.tr("À esquerda", "Left"), Ui.tr("No centro", "Centered"))
             GUIDE_PANEL_ROW -> listOf(Ui.tr("Painel", "Panel"), Ui.tr("Lista", "List"))
             GUIDE_SEARCH_ROW -> listOf(Ui.tr("Tela cheia", "Full screen"), Ui.tr("Caixa simples", "Simple box"))
-            PLAYER_LOGO_ROW -> listOf(Ui.tr("No centro, fixo", "Centered, steady"), Ui.tr("Junto ao texto", "With the text"))
             CATCHUP_NEXT_ROW -> names(3) { catchupNextName(it) }
             MULTI_OK_ROW -> listOf(Ui.tr("Tela cheia", "Full screen"), Ui.tr("Escolher o canal", "Pick a channel"))
             MISSED_ROW -> names(3) { missedName(it) }
@@ -161,10 +159,10 @@ internal abstract class LiveRows {
             OPENING_ROW -> Ui.tr("Tela de abertura", "Loading screen")
             CHANGE_ROW -> Ui.tr("Tela ao trocar de canal", "Loading screen between channels")
             TUNE_CARD_ROW -> Ui.tr("Cartão do canal ao sintonizar", "Channel card after tuning")
-            PAST_BUTTONS_ROW -> Ui.tr("Os mesmos botões nas reprises", "Same buttons on past shows")
             SPEED_ROW -> Ui.tr("Alcançar o ao vivo mais rápido", "Catch up faster")
             RESERVE_ROW -> Ui.tr("Reserva ao vivo", "Live reserve")
-            TITLE_ROW -> Ui.tr("Títulos longos", "Long titles")
+            NEXT_LINE_ROW -> Ui.tr("Próximo programa na linha do tempo", "Next show on the timeline")
+            SEEK_OK_ROW -> Ui.tr("OK confirma ao voltar", "OK confirms going back")
             PLAYER_STAYS_ROW -> Ui.tr("O player fica na tela", "Player stays up")
             HIDE_ALL_ROW -> Ui.tr("Ocultar em todo lugar", "Hide everywhere")
             TAGS_ROW -> Ui.tr("Etiquetas do guia", "Guide tags")
@@ -214,7 +212,6 @@ internal abstract class LiveRows {
             GUIDE_STATUS_ROW -> Ui.tr("Linha de estado do guia", "Guide status line")
             GUIDE_SIZE_ROW -> Ui.tr("Tamanho do guia", "Guide size")
             GUIDE_ALIGN_ROW -> Ui.tr("Logos e nomes no guia", "Logos and names in the guide")
-            PLAYER_LOGO_ROW -> Ui.tr("Logo no player", "Logo in the player")
             CATCHUP_NEXT_ROW -> Ui.tr("A seguir nas reprises", "Up next on catch-up")
             ATTENTION_ROW -> Ui.tr("Problemas em Gravações", "Problems in Recordings")
             PLACES_ROW -> Ui.tr("Continuar gravações de onde parou", "Resume recordings")
@@ -333,8 +330,9 @@ internal abstract class LiveRows {
         when (i) {
             PLAYER_BUTTONS_ROW -> return Integer.bitCount(LiveOptions.playerButtons(c)).toString() + Ui.tr(" escolhidos", " chosen") + "  ›"
             OK_OPENS_ROW -> return if (LiveOptions.okOnBar(c)) Ui.tr("Barra", "Bar") else Ui.tr("Botões", "Buttons")
-            STREAM_LINE_ROW -> return streamLineName(LiveOptions.streamDetails(c))
-            TITLE_ROW -> return if (LiveOptions.titleLines(c)) Ui.tr("Duas linhas", "Two lines") else Ui.tr("Rolando", "Scroll")
+            STREAM_LINE_ROW -> return streamLineName(LiveOptions.streamBadges(c))
+            NEXT_LINE_ROW -> return onOff(LiveOptions.timelineNext(c))
+            SEEK_OK_ROW -> return onOff(LiveOptions.seekOk(c))
             SETTINGS_TRAY_ROW -> return onOff(LiveOptions.settingsTray(c))
             INFO_PICTURE_ROW -> return onOff(LiveOptions.infoPicture(c))
             TROUBLE_ROW -> return onOff(LiveOptions.troubleHelp(c))
@@ -343,7 +341,6 @@ internal abstract class LiveRows {
             OPENING_ROW -> return onOff(LiveOptions.openingScreen(c))
             CHANGE_ROW -> return onOff(LiveOptions.changeScreen(c))
             TUNE_CARD_ROW -> return onOff(LiveOptions.tuneCard(c))
-            PAST_BUTTONS_ROW -> return onOff(LiveOptions.pastButtons(c))
             SPEED_ROW -> return speedName(LiveOptions.catchUpSpeed(c))
             RESERVE_ROW -> return if (LiveOptions.liveReserve(c) == 0) Ui.tr("Desligada", "Off") else LiveOptions.liveReserve(c).toString() + " s"
             PLAYER_STAYS_ROW -> return LiveOptions.playerStays(c).toString() + " s"
@@ -432,8 +429,6 @@ internal abstract class LiveRows {
             GUIDE_STATUS_ROW -> return onOff(LiveOptions.guideStatus(c))
             GUIDE_SIZE_ROW -> return if (LiveOptions.guideCompact(c)) Ui.tr("Compacto", "Compact") else Ui.tr("Confortável", "Comfortable")
             GUIDE_ALIGN_ROW -> return if (LiveOptions.guideLogosLeft(c)) Ui.tr("À esquerda", "Left") else Ui.tr("No centro", "Centered")
-            PLAYER_LOGO_ROW -> return if (LiveOptions.playerLogoSteady(c)) Ui.tr("No centro, fixo", "Centered, steady")
-            else Ui.tr("Junto ao texto", "With the text")
             CATCHUP_NEXT_ROW -> return catchupNextName(LiveOptions.catchupNext(c))
             ATTENTION_ROW -> return onOff(LiveOptions.attention(c))
             PLACES_ROW -> return onOff(LiveOptions.recordPlaces(c))
@@ -646,12 +641,14 @@ internal abstract class LiveRows {
 
     /** What setting `id` does. */
     protected fun hintRow(id: Int): String {
-        if (id == PLAYER_BUTTONS_ROW) return Ui.tr("Os botões da barra ao vivo. Os outros ficam nos menus: em ••• e segurando OK.", "The buttons on the live bar. The others are in the menus: under ••• and by holding OK.")
+        if (id == PLAYER_BUTTONS_ROW) return Ui.tr("Os botões sob a linha do tempo, os que couberem. Os outros ficam nos menus: em Mais e segurando OK.", "The buttons under the timeline, as many as fit. The others are in the menus: under More and by holding OK.")
         if (id == OK_OPENS_ROW) return Ui.tr("Na barra, um segundo OK pausa. Nos botões, ▲ vai para a barra.", "On the bar, a second OK pauses. On the buttons, ▲ goes to the bar.")
-        if (id == STREAM_LINE_ROW) return Ui.tr("A resolução, os quadros e o som: em palavras sob o título, ou como selos ao lado do canal. Desligado: só no menu ••• (Canal e sinal).",
-            "The resolution, frame rate and sound: in words under the title, or as badges beside the channel. Off: only in the ••• menu (Channel and stream).")
-        if (id == TITLE_ROW) return Ui.tr("Um título longo em duas linhas, a competição de um jogo acima dele; ou numa linha que rola.",
-            "A long title on two lines, a match's competition above it; or on one line that scrolls across.")
+        if (id == STREAM_LINE_ROW) return Ui.tr("Selos ao lado do nome do canal: só a resolução, ou também os quadros e o som. Desligado: só no menu Mais (Canal e sinal).",
+            "Badges beside the channel's name: only the resolution, or the frame rate and sound too. Off: only in the More menu (Channel and stream).")
+        if (id == NEXT_LINE_ROW) return Ui.tr("O que vem depois, no fim da linha do tempo do player. Desligado: a linha é só do programa.",
+            "What's on after, at the end of the player's timeline. Off: the line is all this show's.")
+        if (id == SEEK_OK_ROW) return Ui.tr("◀ ▶ na linha do tempo escolhem o momento e a TV segue; OK vai para ele, Voltar cancela. Desligado: vai sozinho quando você para.",
+            "◀ ▶ on the timeline choose the moment while the TV plays on; OK goes there, Back cancels. Off: it goes there by itself when you stop.")
         if (id == SETTINGS_TRAY_ROW) return Ui.tr("O azul do controle, assistindo: legendas, som, imagem, fonte e timer ao lado da imagem. Desligado, abre os Ajustes.",
             "The remote's blue button while watching: captions, sound, picture, source and sleep timer beside the picture. Off, it opens Settings.")
         if (id == INFO_PICTURE_ROW) return Ui.tr("No alto do menu de um programa e nos canais que ▲ ▼ mostram; o logo do canal quando o programa não tem foto.",
@@ -663,7 +660,6 @@ internal abstract class LiveRows {
         if (id == OPENING_ROW) return Ui.tr("Ao entrar na TV ao vivo: o que está passando, com o nome se enchendo até a imagem chegar.", "Going into Live TV: what's on, its name filling up until the picture comes.")
         if (id == CHANGE_ROW) return Ui.tr("Ao trocar de canal: o que está passando no novo, com o nome se enchendo até a imagem chegar.", "Changing channels: what's on the new one, its name filling up until the picture comes.")
         if (id == TUNE_CARD_ROW) return Ui.tr("No canto, por um instante, quando a imagem chega.", "In the corner, for a moment, once the picture comes.")
-        if (id == PAST_BUTTONS_ROW) return Ui.tr("Canais e Mais também numa reprise, numa gravação e atrás do ao vivo.", "Channels and More on a past show, a recording and behind live too.")
         if (id == SPEED_ROW) return Ui.tr("Atrás do ao vivo, 1,25× até alcançá-lo. Não funciona com a reprodução em túnel nem com Dolby enviado direto.", "Behind live, 1.25× until you're on. Not with Tunneled playback, nor with Dolby sent straight out.")
         if (id == RESERVE_ROW) return Ui.tr("Se o canal ficar sem imagem, espera juntar isto antes de continuar; Ir ao vivo também deixa isto de folga. Mais: menos paradas, um pouco mais atrás do ao vivo.",
             "When a channel runs out, it waits for this much before going on; Go live leaves this much too. More: fewer stops, a little further behind on.")
@@ -790,8 +786,6 @@ internal abstract class LiveRows {
                     "Some TVs stop recording minutes after they turn off: a black screen lets the recording finish.")
                 CATCHUP_NEXT_ROW -> return Ui.tr("No fim de uma reprise ou gravação: o próximo programa, num aviso no canto ou no painel grande.",
                     "At the end of catch-up or a recording: the next show, in a corner card or the full panel.")
-                PLAYER_LOGO_ROW -> return Ui.tr("Fixo no centro do seu espaço, ou centrado no texto ao lado (mexe quando há pouco texto).",
-                    "Steady in the middle of its space, or centered on the text beside it (it moves when there's little text).")
                 CHANNEL_MARK_ROW -> return Ui.tr("No guia. A lista de canais tem os dois, ou só o número. Digitar um número no controle continua funcionando.",
                     "In the guide. The channel list has both, or the number alone. Typing a number on the remote still works.")
                 LOGO_SOURCE_ROW -> return Ui.tr("De onde vêm os logos; os outros completam os que faltam. Base pública: iptv-org, logos nítidos de mais de 30 mil canais.",
@@ -994,7 +988,8 @@ internal abstract class LiveRows {
             OPENING_ROW -> LiveOptions.openingScreen(c)
             CHANGE_ROW -> LiveOptions.changeScreen(c)
             TUNE_CARD_ROW -> LiveOptions.tuneCard(c)
-            PAST_BUTTONS_ROW -> LiveOptions.pastButtons(c)
+            NEXT_LINE_ROW -> LiveOptions.timelineNext(c)
+            SEEK_OK_ROW -> LiveOptions.seekOk(c)
             HIDE_ALL_ROW -> LiveOptions.hideEverywhere(c)
             REPEATS_ROW -> LiveOptions.workOutRepeats(c)
             CORRECT_ROW -> LiveOptions.correctTags(c)
@@ -1069,11 +1064,11 @@ internal abstract class LiveRows {
     protected fun changes(id: Int): Boolean {
         return id >= 0 && id <= PREVIEW_ROW && id != GUIDE_SOURCE_ROW && id != GUIDE_NOW_ROW || id == REMIND_LEAD_ROW || id == REMIND_AUTO_ROW ||
             id == LIVE_MATCHES_ROW || id == NEW_SHOWS_ROW || id == MATCH_NEWS_ROW || id == RED_CARD_ROW || id == RECORD_EARLY_ROW || id == RECORD_LATE_ROW || id == KEEP_DAYS_ROW || id == KEEP_SHOW_ROW || id == HIDE_NO_GUIDE_ROW ||
-            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= TITLE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
+            id == KEEP_PAST_ROW || id == BREAKS_ROW || id == BREAKS_AUTO_ROW || id == PREVIEW_CHANNEL_ROW || id == MULTI_CHIP_ROW || id == MULTI_OK_ROW || id == MULTI_FREEZE_ROW || id == SUGGEST_ROW || id >= SNOOZE_ROW && id <= NEXT_LINE_ROW && id != PLAYER_BUTTONS_ROW || id == CLOSE_GAMES_ROW || id == ALERTS_QUIET_ROW || id == MATCH_CENTRE_ROW || id == SMART_ROW || id == SMART_FOLLOW_ROW || id == SMART_NEW_ROW || id == CATCHUP_TABLE_ROW || id == MATCH_NAMES_ROW || id == FAST_GUIDE_ROW || id == DATES_ROW || id == KICKS_ROW || id == HD_TWINS_ROW || id == AVOID_BAD_ROW || id == BRIDGE_ROW || id == GROW_ROW || id == INFO_PICTURE_ROW || id == SETTINGS_TRAY_ROW || id == CLASHES_ROW || id == RECORD_DRIVE_ROW ||
             id == THEME_ROW || id == STYLE_ROW || id == NIGHT_ROW || id >= CUSTOM_BG_ROW && id <= LATE_ROW || partOf(id) >= 0 ||
             id == HISTORY_ROW || id == OPACITY_ROW || id == TEXT_SCALE_ROW || id == HIGH_CONTRAST_ROW || id == HOME_GROUND_ROW || id >= CC_ON_ROW && id <= CC_COLOR_ROW || id == HOME_ROW ||
             id == AGE_ROW || id == KIDS_LIMIT_ROW || id == KIDS_BEDTIME_ROW || id == KIDS_AGE_ROW || id == MATCH_ROW || id == REMIND_WATCHING_ROW || id == GUIDE_SIZE_ROW || id == GUIDE_FOCUS_ROW || id == GUIDE_LOGOS_ROW || id == GUIDE_GREY_ROW || id == GUIDE_STATUS_ROW || id == SCORES_ROW || id == SPOILER_GUARD_ROW || id == MOMENTS_TIMING_ROW || id == MOMENT_LENGTH_ROW || id == UP_NEXT_ROW || id == GOALS_ROW ||
-            id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == GROUP_SORT_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == PLAYER_LOGO_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
+            id == COUNTRY_ROW || id == OPENING_ROW || id == CHANGE_ROW || id == BY_COUNTRY_ROW || id == FOLD_ROW || id == GROUP_SORT_ROW || id == JOIN_ROW || id == VOICE_ROW || id == VOICE_COMMANDS_ROW || id == RES_BADGE_ROW || id == GUIDE_SEARCH_ROW || id == GUIDE_PANEL_ROW || id == UNRATED_ROW || id == COMMUNITY_ON_ROW || id == GUIDE_ALIGN_ROW || id == CATCHUP_NEXT_ROW || id == RECORD_OFF_ROW || id == LIMIT_ROW || id == ATTENTION_ROW || id == PLACES_ROW || id == MISSED_ROW || id == LOGO_SOURCE_ROW || id == CHANNEL_MARK_ROW
     }
 
     /** A theme choice made: lettering, layout and colors again, and the row reads it out. */
@@ -1134,8 +1129,9 @@ internal abstract class LiveRows {
             PREVIEW_CHANNEL_ROW -> { LiveOptions.setChannelPreview(c, !LiveOptions.channelPreview(c)); announce(); return }
             MULTI_OK_ROW -> { LiveOptions.setMultiOkFull(c, !LiveOptions.multiOkFull(c)); announce(); return }
             OK_OPENS_ROW -> { LiveOptions.setFlagOption(c, "okOnBar", !LiveOptions.okOnBar(c)); announce(); return }
-            STREAM_LINE_ROW -> { LiveOptions.setStreamDetails(c, (LiveOptions.streamDetails(c) + dir + 3) % 3); announce(); return }
-            TITLE_ROW -> { LiveOptions.setFlagOption(c, "titleScroll", LiveOptions.titleLines(c)); announce(); return }
+            STREAM_LINE_ROW -> { LiveOptions.setStreamBadges(c, (LiveOptions.streamBadges(c) + dir + 3) % 3); announce(); return }
+            NEXT_LINE_ROW -> { LiveOptions.setFlagOption(c, "timelineNext", !LiveOptions.timelineNext(c)); announce(); return }
+            SEEK_OK_ROW -> { LiveOptions.setFlagOption(c, "seekOk", !LiveOptions.seekOk(c)); announce(); return }
             SETTINGS_TRAY_ROW -> { LiveOptions.setFlagOption(c, "settingsTray", !LiveOptions.settingsTray(c)); announce(); return }
             INFO_PICTURE_ROW -> { LiveOptions.setFlagOption(c, "infoPicture", !LiveOptions.infoPicture(c)); announce(); return }
             TROUBLE_ROW -> { LiveOptions.setFlagOption(c, "troubleHelp", !LiveOptions.troubleHelp(c)); announce(); return }
@@ -1144,7 +1140,6 @@ internal abstract class LiveRows {
             OPENING_ROW -> { LiveOptions.setFlagOption(c, "openingScreen", !LiveOptions.openingScreen(c)); announce(); return }
             CHANGE_ROW -> { LiveOptions.setFlagOption(c, "changeScreen", !LiveOptions.changeScreen(c)); announce(); return }
             TUNE_CARD_ROW -> { LiveOptions.setFlagOption(c, "tuneCard", !LiveOptions.tuneCard(c)); announce(); return }
-            PAST_BUTTONS_ROW -> { LiveOptions.setFlagOption(c, "pastButtons", !LiveOptions.pastButtons(c)); announce(); return }
             SPEED_ROW -> { LiveOptions.setCatchUpSpeed(c, (LiveOptions.catchUpSpeed(c) + dir + 3) % 3); announce(); return }
             RESERVE_ROW -> { LiveOptions.setLiveReserve(c, LiveOptions.step(LiveOptions.RESERVES, LiveOptions.liveReserve(c), dir)); announce(); return }
             PLAYER_STAYS_ROW -> { LiveOptions.setPlayerStays(c, LiveOptions.step(LiveOptions.STAYS, LiveOptions.playerStays(c), dir)); announce(); return }
@@ -1208,7 +1203,6 @@ internal abstract class LiveRows {
             LIMIT_ROW -> { LiveOptions.setStreamLimit(c, Math.floorMod(LiveOptions.streamLimit(c) + dir, 3)); announce(); return }
             RECORD_OFF_ROW -> { LiveOptions.setRecordOff(c, Math.floorMod(LiveOptions.recordOff(c) + dir, 3)); announce(); return }
             CATCHUP_NEXT_ROW -> { LiveOptions.setCatchupNext(c, Math.floorMod(LiveOptions.catchupNext(c) + dir, 3)); announce(); return }
-            PLAYER_LOGO_ROW -> { LiveOptions.setPlayerLogoSteady(c, !LiveOptions.playerLogoSteady(c)); on.invalidate(); announce(); return }
             LOGO_SOURCE_ROW -> { setLogoSource(c, (LiveOptions.logoSource(c) + dir + 3) % 3); announce(); return }
             CHANNEL_MARK_ROW -> { LiveOptions.setChannelMark(c, (LiveOptions.channelMark(c) + dir + 3) % 3); on.invalidate(); announce(); return }
             VOICE_ROW -> { LiveOptions.setVoiceChannels(c, !LiveOptions.voiceChannels(c)); announce(); return }
@@ -1444,7 +1438,7 @@ internal abstract class LiveRows {
                 LiveOptions.forget(c, "format", "buffer", "liveReserve", "growReserve", "rewindAny", "bridgeDrops", "frameRate", "passthrough", "audioLanguage", "tunneling", "merge")
                 on.playbackChanged()
                 on.relist()
-                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "titleScroll", "infoPicture", "settingsTray", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "openingScreen", "changeScreen", "tuneCard", "pastButtons")
+                LiveOptions.forget(c, "playerButtons", "okOnBar", "streamLine", "streamDetails", "streamBadges", "timelineNext", "seekOk", "infoPicture", "settingsTray", "troubleHelp", "playerStays", "playerOrder", "rewindInto", "catchUpSpeed", "smallPicture", "openingScreen", "changeScreen", "tuneCard")
                 LiveOptions.forget(c, "multiOkFull", "multiFreeze", "catchupNext", "homeOnStart", "ccSize", "ccColor", "ccStyle")
                 LiveOptions.setStartOnBoot(c, false)
                 LiveOptions.setStartOnWake(c, false)
@@ -1469,7 +1463,7 @@ internal abstract class LiveRows {
             }
             DESIGN_SECTION -> {
                 LiveTheme.resetAll(c)
-                LiveOptions.forget(c, "panelOpacity", "playerLogoSteady", "homeGround")
+                LiveOptions.forget(c, "panelOpacity", "homeGround")
                 LiveTheme.groundOn = true
                 opacity = LiveOptions.panelOpacity(c)
                 LiveTheme.applyFonts(c)
@@ -1573,7 +1567,6 @@ internal abstract class LiveRows {
         internal const val COUNTRY_ROW = 69
         internal const val VOICE_ROW = 70
         internal const val GUIDE_ALIGN_ROW = 71
-        internal const val PLAYER_LOGO_ROW = 72
         internal const val LOGO_SOURCE_ROW = 73
         internal const val CUSTOM_FOCUS_ROW = 74
         internal const val CUSTOM_INFO_ROW = 75
@@ -1656,9 +1649,9 @@ internal abstract class LiveRows {
         internal const val REWIND_INTO_ROW = 265
         internal const val SMALL_PIC_ROW = 268
         internal const val TUNE_CARD_ROW = 269
-        internal const val PAST_BUTTONS_ROW = 270
         internal const val RESERVE_ROW = 271
-        internal const val TITLE_ROW = 272
+        internal const val NEXT_LINE_ROW = 272
+        internal const val SEEK_OK_ROW = 267
         internal const val INFO_PICTURE_ROW = 277
         internal const val FAST_GUIDE_ROW = 278
         internal const val SETTINGS_TRAY_ROW = 279
@@ -1751,7 +1744,7 @@ internal abstract class LiveRows {
         }
 
         internal val SECTION_ROWS: Array<IntArray> = arrayOf(
-            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, TITLE_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, CHANGE_ROW, TUNE_CARD_ROW, PAST_BUTTONS_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
+            intArrayOf(HEAD_STREAM, CHECK_ROW, FORMAT_ROW, BUFFER_ROW, RESERVE_ROW, GROW_ROW, REWIND_ANY_ROW, BRIDGE_ROW, PLAYER_BUTTONS_ROW, OK_OPENS_ROW, SETTINGS_TRAY_ROW, STREAM_LINE_ROW, NEXT_LINE_ROW, SEEK_OK_ROW, INFO_PICTURE_ROW, TROUBLE_ROW, PLAYER_STAYS_ROW, REWIND_INTO_ROW, SPEED_ROW, SMALL_PIC_ROW, CHANGE_ROW, TUNE_CARD_ROW, CATCHUP_NEXT_ROW, FRAME_RATE_ROW, TUNNELING_ROW, MULTI_CHIP_ROW, MULTI_OK_ROW, MULTI_FREEZE_ROW, MERGE_ROW, HD_TWINS_ROW, AVOID_BAD_ROW, SEPARATE_ROW, HEALTH_ROW,
                 HEAD_SOUND, PASSTHROUGH_ROW, AUDIO_LANG_ROW, CC_ON_ROW, CC_SIZE_ROW, CC_STYLE_ROW, CC_COLOR_ROW,
                 HEAD_START, BOOT_ROW, WAKE_ROW, OPENING_ROW, PREVIEW_ROW, RESET_ROW),
             intArrayOf(SUGGEST_ROW, CHANNEL_SORT_ROW, CATEGORY_SORT_ROW, BY_COUNTRY_ROW, FOLD_ROW, GROUP_SORT_ROW, JOIN_ROW, CHANNEL_MARK_ROW, RES_BADGE_ROW, LOGO_SOURCE_ROW, COUNTRY_ROW, VOICE_ROW, VOICE_COMMANDS_ROW, HIDE_NO_GUIDE_ROW, HISTORY_ROW, CLEAR_HISTORY_ROW, HIDDEN_ROW, HIDE_ALL_ROW, HIDDEN_CHANNELS_ROW, ORDER_ROW,
@@ -1837,7 +1830,7 @@ internal abstract class LiveRows {
         }
 
         internal fun streamLineName(how: Int): String =
-            if (how == LiveOptions.DETAILS_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.DETAILS_WORDS) Ui.tr("Sob o título", "Under the title") else Ui.tr("Selos na linha", "Badges on the line")
+            if (how == LiveOptions.BADGES_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.BADGES_ONE) Ui.tr("Só a resolução", "Resolution only") else Ui.tr("Todos os selos", "All badges")
 
         internal fun speedName(how: Int): String =
             if (how == LiveOptions.SPEED_OFF) Ui.tr("Desligado", "Off") else if (how == LiveOptions.SPEED_ALWAYS) Ui.tr("Sempre", "Always") else Ui.tr("Só o botão", "Button only")
@@ -1924,8 +1917,6 @@ internal abstract class LiveRows {
                     Ui.tr("Linhas menores: mais canais na tela", "Smaller rows: more channels on screen"))
                 GUIDE_ALIGN_ROW -> arrayOf(Ui.tr("Logos e nomes alinhados à esquerda da coluna", "Logos and names lined up at the column's left"),
                     Ui.tr("Logos e nomes no meio da coluna", "Logos and names in the middle of the column"))
-                PLAYER_LOGO_ROW -> arrayOf(Ui.tr("Sempre no mesmo lugar, centrado", "Always in the same place, centered"),
-                    Ui.tr("Centrado no título e na sinopse ao lado", "Centered on the title and synopsis beside it"))
                 MULTI_OK_ROW -> arrayOf(Ui.tr("Voltar fecha a Multivisão", "Back closes Multiview"), Ui.tr("Voltar abre em tela cheia", "Back opens it full screen"))
                 MISSED_ROW -> arrayOf(Ui.tr("Oferece na página Gravações", "Offers it on the Recordings page"),
                     Ui.tr("Grava da reprise quando há um canal livre", "Records it from catch-up when there's a stream"),

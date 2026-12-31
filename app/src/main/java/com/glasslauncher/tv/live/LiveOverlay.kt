@@ -1,6 +1,5 @@
 package com.glasslauncher.tv.live
 
-import android.content.DialogInterface
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -10,7 +9,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
-import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.KeyEvent
@@ -18,16 +16,17 @@ import java.text.SimpleDateFormat
 import java.util.Arrays
 import java.util.Calendar
 import java.util.Date
-import java.util.function.IntConsumer
 import java.util.function.IntPredicate
 import java.util.function.LongConsumer
 
 /**
- * What's playing, over the video: the channel and the clock at the top; at the bottom LIVE (or CATCH-UP), the score and
- * what the stream is, the show's big title, its times, a bar across the width and round buttons at the
- * right of the title, and the channels' row at the foot (LiveRail). The rest is in a menu at the right (LiveMenus), its settings too. A new channel only brings a small banner; near a show's end, a card says what's next. Every design
- * shares this layout: its colors, focus, corners and lettering are its own.
- * It slides up and fades in on a spring, one focus glides between the tabs, and it goes by itself a few seconds after
+ * What's playing, over the lower part of the picture: the channel, the show's name in big plain words (a match: its teams
+ * and the score) and what there is to know of it; the schedule as a line (PlayerLine); under it buttons with their names;
+ * and ▼ from those, the channels (LiveRail) in place of it all. Captions and sound are in a small panel over the buttons
+ * (PlayerTracks), the rest in the menu at the right (LiveMenus). A new channel only brings a small banner; near a show's
+ * end, a card says what's next. Every design and look shares this layout: its colors, focus, corners and lettering are
+ * its own (PlayerLook).
+ * It slides up and fades in on a spring, one focus glides between the buttons, and it goes by itself a few seconds after
  * the last key (not while a past program is paused, or a card is open).
  * Measurements in a 1920×1080 space (k = width / 1920).
  */
@@ -41,8 +40,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         const val START_OVER = 5
         const val AUDIO = 8
         const val MOMENTS = 9
-        const val SKIP_BACK = 11
-        const val SKIP_AHEAD = 12
         const val MATCH = 13
         const val NEXT = 14
         const val RECORD = 15
@@ -58,10 +55,10 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         /** What Source took the place of (the channels are always at the foot of the player), in what was saved. */
         private const val WAS_CHANNELS = 7
         /** What can be on the live bar (Player buttons), in its order there; what isn't is in the menus. */
-        @JvmField val BAR = intArrayOf(START_OVER, RECORD, AUDIO, SOURCE, LAST, MATCH, MOMENTS, FAVORITE, SLEEP, PICTURE, MULTI, GUIDE)
+        @JvmField val BAR = intArrayOf(MATCH, MOMENTS, START_OVER, RECORD, AUDIO, SOURCE, LAST, FAVORITE, SLEEP, PICTURE, MULTI, GUIDE)
         val SIZES = arrayOf("S", "M", "L", "XL")
 
-        const val BAR_DEFAULT = 1 shl START_OVER or (1 shl RECORD) or (1 shl AUDIO) or (1 shl SOURCE) or (1 shl LAST) or (1 shl MATCH)
+        const val BAR_DEFAULT = 1 shl MATCH or (1 shl MOMENTS) or (1 shl START_OVER) or (1 shl RECORD) or (1 shl AUDIO)
 
         /** The buttons saved (a bit each), Source where Channels was. Pure. */
         @JvmStatic
@@ -88,64 +85,40 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return o
         }
 
-        /** `row` of a past show (Back to live at its end) with Source and More before that, the ones there's room for. Pure. */
-        @JvmStatic
-        fun withMore(row0: IntArray, source: Boolean, width: Width, gap: Float, room: Float): IntArray {
-            var row = row0
-            var all = -gap
-            for (b in row) all += width.of(b) + gap
-            for (add in intArrayOf(SOURCE, MORE)) {
-                if (add == SOURCE && (!source || all + width.of(SOURCE) + width.of(MORE) + 2 * gap > room)) continue
-                if (all + width.of(add) + gap > room) continue
-                all += width.of(add) + gap
-                val with = Arrays.copyOf(row, row.size + 1)
-                with[row.size] = row[row.size - 1]
-                with[row.size - 1] = add
-                row = with
-            }
-            return row
-        }
-
-        /** How much higher it all stands for the channel row; the round buttons. */
-        private const val JOINED_LIFT = 188f
-        private const val ROUND = 76f
-        private const val ROUND_GAP = 16f
-        private const val ROUND_ROOM = 960f
         const val JOIN_SCORE = 0
-        const val JOIN_BUTTONS = 1
-        const val JOIN_BAR = 2
+        const val JOIN_BAR = 1
+        const val JOIN_BUTTONS = 2
         const val JOIN_ROW = 3
 
-        /** Where ▲ ▼ go from [at]; the same place: nowhere. Pure. */
+        /** Where ▲ ▼ go from [at]: the score's button, the line, the buttons, the channels; the same place: nowhere. Pure. */
         @JvmStatic
         fun joinedStep(at: Int, down: Boolean, score: Boolean, bar: Boolean): Int = when {
-            down && at == JOIN_SCORE -> JOIN_BUTTONS
-            down && at == JOIN_BUTTONS -> if (bar) JOIN_BAR else JOIN_ROW
+            down && at == JOIN_SCORE -> if (bar) JOIN_BAR else JOIN_BUTTONS
+            down && at == JOIN_BAR -> JOIN_BUTTONS
             down -> JOIN_ROW
-            at == JOIN_ROW -> if (bar) JOIN_BAR else JOIN_BUTTONS
-            at == JOIN_BAR -> JOIN_BUTTONS
-            at == JOIN_BUTTONS && score -> JOIN_SCORE
+            at == JOIN_ROW -> JOIN_BUTTONS
+            at == JOIN_BUTTONS && bar -> JOIN_BAR
+            (at == JOIN_BUTTONS || at == JOIN_BAR) && score -> JOIN_SCORE
             else -> at
         }
 
-        /** A past show's lines stand this much higher: the skip's label goes between them and the bar. */
-        private const val PAST_LIFT = 38f
         /** On a later show (◀ ▶ in the peek) it stays up longer, to read it (Back closes it). */
         private const val PEEK_LATER_MS = 20_000L
         private const val BRIEF_MS = 3500L
         private val X: Float get() = LiveTheme.edge()
         private val R: Float get() = LiveTheme.right()
-        private const val GAP = 12f
-        private const val TOP_Y = 668f
-        private const val TITLE_Y = 748f
-        private const val SUB_Y = 800f
-        private const val BAR_Y = 880f
-        private const val LABEL_Y = 920f
-        private const val TAB_H = 64f
+        /** The buttons, as on demand's (VodOverlay): their top, how tall, the space between and at each end. */
+        private const val ROW_Y = 962f
+        private const val BUTTON = 76f
+        private const val GAP = 16f
+        private const val PAD = 32f
+        private const val ICON_ROOM = 50f
+        /** From the line up: what there is to know, the name (their baselines), the middle of the channel's line. */
+        private const val FACTS_Y = 808f
+        private const val NAME_Y = 736f
+        private const val CHANNEL_Y = 626f
         private const val INK = 0xFF1C1C1E.toInt()
         private const val WHITE = 0xFFF5F5F7.toInt()
-        private const val SCORE = 0xE6202A36.toInt()       // the score's pill: dark, the white numbers on it
-        private const val MARK = 0xFFFFB340.toInt()        // a goal or a card on the bar
 
         private fun nowIndex(list: List<Xtream.Program>?): Int {
             if (list == null) return -1
@@ -154,20 +127,27 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return -1
         }
 
-        /** The live row: Play when there's no bar for that, those chosen (a bit each) that can, More. Pure. */
+        /**
+         * The buttons: `back`, Go to live first; `speed`, to catch up. A show that's over (`past`): Start over, the next one,
+         * its match, Captions and sound. Else Play when there's no line for that, those chosen (a bit each) that can. More
+         * at the end. Pure.
+         */
         @JvmStatic
-        fun liveBar(chosen: Int, play: Boolean, can: IntPredicate): IntArray {
-            return liveBar(BAR, chosen, play, can)
-        }
-
-        @JvmStatic
-        fun liveBar(order: IntArray, chosen: Int, play: Boolean, can: IntPredicate): IntArray {
-            val row = IntArray(BAR.size + 2)
-            var n = 0
-            if (play) row[n++] = PLAY
-            for (b in order) if ((chosen and (1 shl b)) != 0 && can.test(b)) row[n++] = b
-            row[n++] = MORE
-            return Arrays.copyOf(row, n)
+        fun bar(order: IntArray, chosen: Int, back: Boolean, speed: Boolean, past: Boolean, next: Boolean, play: Boolean, can: IntPredicate): IntArray {
+            val row = ArrayList<Int>()
+            if (back) row.add(LIVE)
+            if (speed) row.add(SPEED)
+            if (past) {
+                row.add(START_OVER)
+                if (next) row.add(NEXT)
+                for (b in intArrayOf(MATCH, MOMENTS)) if (can.test(b)) row.add(b)
+                row.add(AUDIO)
+            } else {
+                if (play) row.add(PLAY)
+                for (b in order) if ((chosen and (1 shl b)) != 0 && can.test(b)) row.add(b)
+            }
+            row.add(MORE)
+            return row.toIntArray()
         }
 
         /** `row` (More at its end) without its last ones that don't fit in `room`. Pure. */
@@ -185,44 +165,13 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             return row
         }
 
-        /** The new bar's tabs: ◀ ▶ on the line skip, so there are none for that. Pure. */
-        @JvmStatic
-        fun pastTabs(next: Boolean, moments: Boolean, centre: Boolean): IntArray {
-            val row = IntArray(6)
-            var n = 0
-            row[n++] = START_OVER
-            if (next) row[n++] = NEXT
-            if (centre) row[n++] = MATCH
-            if (moments) row[n++] = MOMENTS
-            row[n++] = AUDIO
-            row[n++] = LIVE
-            return Arrays.copyOf(row, n)
-        }
-
-        /** A past show's tabs: the skips first, Back to live at the far right; `centre`: a match with details to read. Pure. */
-        @JvmStatic
-        fun tabs(moments: Boolean, centre: Boolean): IntArray {
-            val row = IntArray(6)
-            var n = 0
-            row[n++] = SKIP_BACK
-            row[n++] = SKIP_AHEAD
-            if (centre) row[n++] = MATCH
-            if (moments) row[n++] = MOMENTS
-            row[n++] = AUDIO
-            row[n++] = LIVE
-            return Arrays.copyOf(row, n)
-        }
-
-        private const val ICON = 30f
-        private const val ICON_ROOM = 46f
-
         /** A button's name (the settings' Player buttons too). */
         @JvmStatic
         fun barName(b: Int): String {
             return when (b) {
-                AUDIO -> Ui.tr("Áudio e legendas", "Audio & Subtitles")
+                AUDIO -> Ui.tr("Legendas e som", "Captions and sound")
                 MOMENTS -> Ui.tr("Momentos", "Moments")
-                MATCH -> Ui.tr("Partida", "Match")
+                MATCH -> Ui.tr("Detalhes da partida", "Match details")
                 RECORD -> Ui.tr("Gravar", "Record")
                 SOURCE -> Ui.tr("Fonte", "Source")
                 LAST -> Ui.tr("Último canal", "Last channel")
@@ -297,11 +246,10 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
     }
 
-    private val titleMarquee = Marquee()
     private var healthFor: Xtream.Channel? = null
     private var scoreFor: Xtream.Program? = null
     private var scoreTitle = ""
-    private var scoreLine: String? = null
+    private var score: LiveScores.Score? = null
     private var scoreAt: Long = 0
     private var healthAt: Long = 0
     private var unstable = false
@@ -314,21 +262,24 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     private val buttons = IntArray(18)
     private var count = 0
     private var focus = 0
-    /** The first tab at the row's right end (Start over, Back to live), `count` for none. */
-    private var rightFrom = 0
     /** Just tuned: the small banner, not the whole overlay. */
     private var brief = false
     private val moments: LivePlayerMoments = LivePlayerMoments(view)
     private val centre: LivePlayerMatch = LivePlayerMatch(view)
     private val peekPlace: LivePeekCard = LivePeekCard(view)
     private val rail: LiveRail = LiveRail(view, live)
+    private val tracks: PlayerTracks = PlayerTracks(view, live)
+    private val line: PlayerLine = PlayerLine(view, live) {
+        lastKey = SystemClock.uptimeMillis()
+        rebuild()
+    }
+    /** How far the channels are up, in place of the rest. */
+    private val rise = Spring.enter()
     /** The match the show is (LiveMoments), found by its title; which show was asked to show it. */
     private var match: LiveMoments.Match? = null
     private var matchFor: Xtream.Program? = null
     private var matchAt: Long = 0
     private var revealed = ""
-    private lateinit var bubble: Paint
-    private lateinit var thumbTime: Paint
     /** Up next: the show (null: none, or not live); its bell. */
     private var upNext: Xtream.Program? = null
     private var upNextBell = false
@@ -382,7 +333,18 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     private lateinit var glow: Paint
     private lateinit var cardTitle: Paint
     private val fit = TextPaint()
+    private lateinit var look: PlayerLook
+    private lateinit var name: Paint
+    private lateinit var channel: Paint
+    private lateinit var facts: Paint
+    private lateinit var label: Paint
+    private lateinit var state: Paint
+    private lateinit var team: Paint
+    private lateinit var points: Paint
     private lateinit var topShade: Shader
+    /** Under the player, and stronger under the channels. */
+    private lateinit var foot: Shader
+    private lateinit var rowShade: Shader
     private lateinit var bottomShade: Shader
     private val r = RectF()
     private val box = RectF()
@@ -395,7 +357,24 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         moments.size(scale)
         centre.size(scale)
         peekPlace.size(scale, width, height)
-        rail.size(scale)
+        look = PlayerLook.now()
+        rail.size(scale, look)
+        tracks.size(scale, look)
+        line.size(scale, look)
+        name = look.over(Ui.text(Ui.displaySemibold, 76 * k, look.ink), 12 * k)
+        channel = look.over(Ui.text(Ui.semibold, 28 * k, look.ink), 7 * k)
+        facts = look.over(Ui.text(Ui.medium, 30 * k, look.ink), 7 * k)
+        label = Ui.text(Ui.semibold, 28 * k, look.ink)
+        state = Ui.text(Ui.semibold, 25 * k, look.focusInk)
+        if (count > 0) {        // another look's letters: the highlight where its button is now
+            focusX.snap(buttonX(focus))
+            focusW.snap(buttonW(focus))
+        }
+        team = look.over(Ui.text(Ui.displaySemibold, 52 * k, look.ink), 10 * k)
+        points = look.over(Ui.numbers(Ui.displaySemibold, 92 * k, look.ink), 12 * k)
+        points.textAlign = Paint.Align.CENTER
+        foot = look.shade(h.toFloat(), 90 * k * (Ui.grown() - 1))
+        rowShade = LinearGradient(0f, 0.32f * h, 0f, h.toFloat(), intArrayOf(0, Ui.alpha(look.under(), 0.5f), look.under()), floatArrayOf(0f, 0.3f, 0.8f), Shader.TileMode.CLAMP)
         if (!checking) {
             checking = true
             view.postDelayed(check, 5000)
@@ -412,11 +391,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         small.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
         badge = Ui.text(Ui.semibold, 22 * k, 0xFFFFFFFF.toInt())
         badge.letterSpacing = 0.04f
-        bubble = Ui.text(Ui.semibold, 26 * k, INK)
-        thumbTime = Ui.numbers(Ui.semibold, 26 * k, 0xFFFFFFFF.toInt())
-        thumbTime.textAlign = Paint.Align.CENTER
-        thumbTime.setShadowLayer(7 * k, 0f, 2 * k, 0xCC000000.toInt())
-        clockPaint = Ui.numbers(Ui.displaySemibold, 46 * k, WHITE)
+        clockPaint = Ui.numbers(Ui.displaySemibold, 36 * k, WHITE)
         clockPaint.textAlign = Paint.Align.RIGHT
         clockPaint.setShadowLayer(8 * k, 0f, 2 * k, 0xCC000000.toInt())
         fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -425,7 +400,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         stroke = Paint(Paint.ANTI_ALIAS_FLAG)
         stroke.style = Paint.Style.STROKE
         stroke.strokeCap = Paint.Cap.ROUND
-        topShade = LinearGradient(0f, 0f, 0f, 240 * k, 0xD9000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        topShade = LinearGradient(0f, 0f, 0f, 240 * k, 0xA6000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
         cardShade = LinearGradient(0f, 480 * k, 0f, h.toFloat(), intArrayOf(0x00000000, 0xB8000000.toInt(), 0xEB000000.toInt()),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         alsoHead = Ui.text(Ui.semibold, 26 * k, WHITE)
@@ -458,8 +433,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             showing = false
         }
         if (!showing) {
-            focus = if (count > 1 && (buttons[1] == SKIP_AHEAD || buttons[0] == RECORD)) 1 else 0      // never on Record: an OK too many
-            if (pastShow() && count > 1 && buttons[1] == NEXT) focus = 1       // not on Start over: a ▼ OK too many would lose the place
+            focus = if (count > 1 && buttons[0] == RECORD) 1 else 0      // never on Record: an OK too many
             focusX.snap(buttonX(focus))
             focusW.snap(buttonW(focus))
             armed = user
@@ -477,6 +451,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     /** Just tuned: the small banner for a moment; the whole overlay stays if it's up and in use. */
     fun brief() {
         view.menus.channelChanged()
+        if (line.aiming()) line.cancel()        // that was the other channel's
+        tracks.close()
         if (showing && !brief) {
             show(false)
             return
@@ -556,16 +532,20 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         moments.close()
         centre.close()
         rail.close()
+        tracks.close()
+        if (line.aiming()) line.cancel()
         onScore = false
         view.invalidate()
     }
 
-    /** Back: an open card or the rail closes, back to the tabs; else it all goes. */
+    /** Back: going along the line, it stays where it was; an open card or the channels close, back to the buttons; else it all goes. */
     fun back() {
         lastKey = SystemClock.uptimeMillis()
         if (centre.open()) centre.close()        // (over Moments, when it came from there)
         else if (moments.open()) moments.close()
+        else if (tracks.open()) tracks.close()
         else if (rail.open()) rail.close()
+        else if (line.aiming()) line.cancel()
         else hide()
         view.invalidate()
     }
@@ -586,23 +566,23 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         return showing && !brief
     }
 
+    /** How low what's over the video can stand clear of it (the captions), in the 1920 space. */
+    fun floor(): Float = if (tracks.open()) tracks.top() - 24 else if (rail.open()) 560f - 60 * (Ui.grown() - 1)
+        else if (line.aiming()) 730f - 40 * (Ui.grown() - 1) else CHANNEL_Y - 56 - 112 * (Ui.grown() - 1)
+
     fun step(dt: Float): Boolean {
-        val hold = if (brief) BRIEF_MS else if (peek != null && peekAhead > 0) PEEK_LATER_MS else LiveOptions.playerStays(live) * 1000L
+        val hold = if (brief) BRIEF_MS else if (peek != null && peekAhead > 0) PEEK_LATER_MS else if (testStays > 0) testStays * 1000L else LiveOptions.playerStays(live) * 1000L
         val paused = !brief && (live.catchup() != null || live.shifted()) && live.paused()
-        if (showing && SystemClock.uptimeMillis() - lastKey > hold && !paused && !view.menus.beside() && !moments.open() && !centre.open() && !rail.open()) hide()
+        if (showing && SystemClock.uptimeMillis() - lastKey > hold && !paused && !view.menus.beside() && !moments.open() && !centre.open() && !rail.open() && !tracks.open() && !line.aiming()) hide()
         live.setMatch(if (centre.open() && view.watching()) LivePlayerMatch.window() else null)
         live.setSmall(view.menus.beside() && LiveOptions.smallPicture(live))
         if (brief && showing && view.tuningNow()) {     // its name is in the middle meanwhile
             if (LiveOptions.tuneCard(live)) lastKey = SystemClock.uptimeMillis()
             else hide()
         }
-        if (joined()) {
-            val up = if (armed || rail.open()) 1f else 0f
-            if (up > 0 && rise.target != up) rail.ready()
-            rise.target = up
-            if (appear.value <= 0.004f) rise.snap(up)
-        }
-        val moving = appear.step(dt) or rise.step(dt) or focusX.step(dt) or focusW.step(dt) or moments.step(dt) or centre.step(dt) or rail.step(dt)
+        rise.target = if (rail.open()) 1f else 0f
+        if (appear.value <= 0.004f) rise.snap(rise.target)
+        val moving = appear.step(dt) or rise.step(dt) or focusX.step(dt) or focusW.step(dt) or moments.step(dt) or centre.step(dt) or rail.step(dt) or tracks.step(dt) or line.step(dt)
         if (!showing && !moving && appear.value <= 0.004f) {     // gone (settled, not on a bounce): the peek with it
             peek = null
             peekAhead = 0
@@ -611,34 +591,19 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         return moving
     }
 
-    /** The tabs for what's playing, then at the right end Start over, or Back to live on a past program. */
+    /** The buttons for what's playing: those there's room for beside Channels, the others under More. */
     private fun rebuild() {
         val ch = live.playing()
-        val hasMoments = match != null && !match!!.moments.isEmpty()
-        val hasCentre = match != null && !match!!.event.isEmpty() && LiveOptions.matchCentre(live)
-        var row: IntArray? = if (pastShow()) pastTabs(live.hasFollowing(), hasMoments, hasCentre)
-            else if (live.shifted()) tabs(hasMoments, hasCentre)
-            else null
         recNow = view.recordingNow()
         favNow = ch != null && Xtream.isFavorite(view.lineup(), ch.id)
-        if (row == null) row = fit(liveBar(LiveOptions.playerOrder(live), LiveOptions.playerButtons(live), !view.canSeek() && ch != null, IntPredicate { can(it) }), Width { widthOf(it) }, if (joined()) ROUND_GAP else GAP, if (joined()) ROUND_ROOM else R - X)
-        else {
-            if (live.shifted() && LiveOptions.catchUpSpeed(live) != LiveOptions.SPEED_OFF && (live.canSpeed() || live.speeding())) {
-                val with = IntArray(row.size + 1)       // after the skips
-                System.arraycopy(row, 0, with, 0, 2)
-                with[2] = SPEED
-                System.arraycopy(row, 2, with, 3, row.size - 2)
-                row = with
-            }
-            if (LiveOptions.pastButtons(live)) row = withMore(row, can(SOURCE), Width { widthOf(it) }, if (joined()) ROUND_GAP else GAP, if (joined()) ROUND_ROOM else R - X)
-        }
+        val past = live.catchup()
+        val over = past != null && !line.read(System.currentTimeMillis()).clock
+        val speed = live.shifted() && LiveOptions.catchUpSpeed(live) != LiveOptions.SPEED_OFF && (live.canSpeed() || live.speeding())
+        val row = fit(bar(LiveOptions.playerOrder(live), LiveOptions.playerButtons(live), (past != null || live.shifted()) && !live.asLive(), speed,
+            over, over && live.hasFollowing(), !view.canSeek() && ch != null, IntPredicate { can(it) }), Width { widthOf(it) }, GAP, R - X - channelsW() - 40)
         val was = if (count > 0) buttons[focus] else 0
         count = row.size
-        rightFrom = count
-        for (i in 0 until count) {
-            buttons[i] = row[i]
-            if (row[i] == LIVE) rightFrom = i      // at the far right
-        }
+        for (i in 0 until count) buttons[i] = row[i]
         for (i in 0 until count) if (buttons[i] == was) focus = i       // the same one, wherever it is now
         // The focus goes where its tab is now (the row changes between live and a past program).
         focus = Math.min(focus, count - 1)
@@ -670,45 +635,19 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         return live.catchup() != null && !live.shifted()
     }
 
-    private fun buttonW(i: Int): Float {
-        return pillWidth(i)
-    }
+    private fun buttonW(i: Int): Float = widthOf(buttons[i])
 
     private fun buttonX(i: Int): Float {
-        val joined = joined()
-        if (joined || i >= rightFrom) {
-            val gap = if (joined) ROUND_GAP else GAP
-            var x = if (joined) R else R
-            for (j in count - 1 downTo i) x -= buttonW(j) + (if (j < count - 1) gap else 0f)
-            return x
-        }
         var x = X
         for (j in 0 until i) x += buttonW(j) + GAP
         return x
     }
 
-    private var pillText: Paint? = null
+    /** In the 1920 space. */
+    private fun widthOf(b: Int): Float = if (!::label.isInitialized) BUTTON else label.measureText(name(b)) / k + 2 * PAD + ICON_ROOM
 
-    /**
-     * In every look: the buttons round, at the right of the show's name; the progress line under both; under it the
-     * channel row, once the buttons take keys. All of it rises for the row ([rise], 0..1).
-     */
-    private fun joined(): Boolean = peek == null
-    private val rise = Spring.select()
-
-    /** A tab's width in the 1920 space: its longest name, so it doesn't change size as it changes state. */
-    private fun pillWidth(i: Int): Float {
-        return widthOf(buttons[i])
-    }
-
-    private fun widthOf(b: Int): Float {
-        if (joined() && !icon(b).isEmpty()) return ROUND
-        if (pillText == null) pillText = Ui.text(Ui.semibold, 29f, WHITE)
-        pillText!!.textSize = 29f
-        var wd = pillText!!.measureText(name(b, false))
-        if (b == PLAY) wd = Math.max(wd, pillText!!.measureText(name(PLAY, true)))
-        return wd + 56 + (if (icon(b).isEmpty()) 0f else ICON_ROOM)
-    }
+    /** The channels' word at the right end of the buttons, with its arrow. */
+    private fun channelsW(): Float = if (!::label.isInitialized) 0f else label.measureText(Ui.tr("Canais", "Channels")) / k + 42
 
     /** Its picture, "" for none ("…": More's dots). */
     fun icon(b: Int): String {
@@ -718,6 +657,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             MOMENTS -> "sparkles"
             MATCH -> "trophy"
             NEXT -> "chevron_right"
+            PLAY -> if (live.paused()) "play" else "pause"
             LIVE -> "live_tv"
             RECORD -> if (recNow) "stop" else "record"
             LAST -> "swap"
@@ -733,15 +673,13 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
     }
 
-    /** A tab's name ([other]: its other state, for measuring). */
-    private fun name(b: Int, other: Boolean): String {
+    /** A button's name. */
+    private fun name(b: Int): String {
         return when (b) {
             RECORD -> if (recNow) Ui.tr("Parar de gravar", "Stop recording") else barName(b)
-            NEXT -> Ui.tr("Próximo programa", "Next show")
-            SKIP_BACK -> "◀ " + (if (live.minuteSkips()) "1 min" else "10 s")
-            SKIP_AHEAD -> (if (live.minuteSkips()) "1 min" else "30 s") + " ▶"
-            PLAY -> if (live.paused() != other) Ui.tr("Continuar", "Play") else Ui.tr("Pausar", "Pause")
-            LIVE -> if (live.shifted()) Ui.tr("Ir ao vivo", "Go live") else Ui.tr("Voltar ao vivo", "Back to live")
+            NEXT -> if (live.catchup()?.sub.isNullOrEmpty()) Ui.tr("Próximo programa", "Next show") else Ui.tr("Próximo episódio", "Next episode")
+            PLAY -> if (live.paused()) Ui.tr("Continuar", "Play") else Ui.tr("Pausar", "Pause")
+            LIVE -> Ui.tr("Ir para o ao vivo", "Go to live")
             SPEED -> if (live.speeding()) Ui.tr("Velocidade normal", "Normal speed") else Ui.tr("Alcançar a 1,25×", "Catch up at 1.25×")
             else -> barName(b)
         }
@@ -766,35 +704,13 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         val ch: Xtream.Channel = live.playing() ?: return false
         val past: Xtream.Program? = live.catchup()
         val behind = live.shifted()     // live TV paused, or playing behind
-        val list: List<Xtream.Program>? = view.guideShows.programsOf(ch)
-        var onNow: Xtream.Program? = null
-        var next: Xtream.Program? = null
-        if (list != null) {
-            for (i in list.indices) {
-                val p = list[i]
-                if (p.start <= now && p.end > now) {
-                    onNow = p
-                    if (i + 1 < list.size) next = list[i + 1]
-                }
-            }
-        }
-        val shown: Xtream.Program? = past ?: onNow
-        val plain = past == null && !behind
-        // A long title on two lines (a match's competition above it, smaller), everything above it that much higher.
-        val head: String? = if (shown == null || shown.title.isEmpty()) ch.name else shown.title
-        var extra = 0f
-        if (LiveOptions.titleLines(live)) {
-            titleLayout(head!!)
-            extra = titleExtra
-        } else {
-            titleLines = null
-        }
-        if ((if (plain) next else null) !== upNext) {
-            upNext = if (plain) next else null
+        val p = line.read(now)
+        val shown: Xtream.Program? = p.shown()
+        val next = if (past == null && !behind && !p.whole) p.next else null
+        if (next !== upNext) {
+            upNext = next
             upNextAt = 0
         }
-        val joined = joined()
-        val lift = if (joined) JOINED_LIFT * k * Ui.clamp(rise.value) else 0f
         val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
         if (brief) {
             if (!view.tuningNow()) drawBrief(c, ch, shown, past != null, now, (1 - a) * (1 - a))
@@ -822,46 +738,25 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             if (showing) view.postInvalidateDelayed(1000 - now % 1000)
             return false
         }
-        if (past == null) shade(c, topShade, 0f, 0f, w.toFloat(), 240 * k)
-        c.translate(0f, -lift - extra)
-        shade(c, bottomShade, 0f, 480 * k, w.toFloat(), h + lift + extra)
-        c.translate(0f, lift + extra)
-        if (past == null) drawTop(c, ch, now)
-        // Only as the buttons take keys: the bar shown by itself keeps its times and Up next there.
-        if (joined) rail.drawUnder(c, Ui.clamp(rise.value))
-        c.translate(0f, (1 - a) * (1 - a) * 60 * k - lift)
-
-        // LIVE (or what it is instead), the score, then what the stream is.
-        val raise = if (past != null) PAST_LIFT else 0f
-        var x = X * k
-        val y = (TOP_Y - raise) * k - extra
-        var pill = if (past == null) Ui.tr("AO VIVO", "LIVE") else if (live.recorded()) Ui.tr("GRAVADO", "RECORDED") else Ui.tr("REPRISE", "CATCH-UP")
-        if (live.paused()) pill = Ui.tr("PAUSADO", "PAUSED")
-        else if (behind) pill = Ui.tr("ATRASADO", "BEHIND") + " −" + LiveView.clock(live.behind())
-        val lit = past == null && !behind && !live.paused()
-        x = drawPill(c, pill, x, y, if (lit) LiveTheme.accent else if (past != null) LiveTheme.tile else (LiveTheme.text and 0x00FFFFFF) or 0x59000000,
-            if (past != null && !lit) LiveTheme.ink else 0xFFFFFFFF.toInt(), true) + 16 * k
-        if (past != null) {        // when it was, and where
-            val `when` = LiveCatchup.dayName(past.start, now) + " " + Ui.time(past.start) + "  ·  " + view.nameWithCountry(ch)
-            Marquee.line(c, `when`, x, y, 760 * k, small, k)
-            x += Math.min(760 * k, small.measureText(`when`)) + 16 * k
+        val up1 = Ui.clamp(rise.value)
+        shade(c, topShade, 0f, 0f, w.toFloat(), 240 * k)
+        shade(c, foot, 0f, 0f, w.toFloat(), h.toFloat())
+        if (up1 > 0.004f) {
+            fill.color = Ui.alpha(0xFF000000.toInt(), up1)
+            fill.shader = rowShade
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), fill)
+            fill.shader = null
         }
-        if (past == null) {     // the channel, its logo first, on the same line
-            val mid = y - Ui.halfCap(meta)
-            box.set(x, mid - 22 * k, x + 78 * k, mid + 22 * k)
-            view.drawLogoBare(c, ch, box, 1f, false, true)
-            x += 78 * k + 14 * k
-            x = drawNameAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + view.nameOf(ch), view.tagOf(ch), if (LiveOptions.streamLine(live)) "" else view.badgeOf(ch), x, y, 760 * k) + 20 * k
-        }
+        drawTop(c, ch, now)
         // A followed team's match on live: its score (Live scores), looked up again every second.
         if (shown !== scoreFor || up - scoreAt > 1000) {
             if (shown !== scoreFor) scoreTitle = if (shown == null) "" else Xtream.fold(shown.title)
             scoreFor = shown
             scoreAt = up
             val s = if (past == null && LiveOptions.scores(live)) LiveScores.get(live).forTitle(scoreTitle) else null
-            scoreLine = if (s == null || s.state == "pre") null else s.line()
+            score = if (s == null || s.state == "pre") null else s
         }
-        if (shown !== matchFor || up - matchAt > 5000) {        // the match this show is, for Moments
+        if (shown !== matchFor || up - matchAt > 5000) {        // the match this show is, for its score and Moments
             val changed = shown !== matchFor
             matchFor = shown
             matchAt = up
@@ -876,248 +771,232 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 rebuild()
             }
         }
+        if (upNext != null && (upNextAt == 0L || up - upNextAt > 1000)) {
+            upNextAt = up
+            upNextBell = LiveSchedule.has(live, LiveSchedule.REMIND, ch.id, upNext!!.start)
+        }
         val hidden = matchHidden(shown, past != null)
-        val m = match
-        if (past != null && m != null) {       // a button: OK shows it, and hides it again
-            val on = armed() && onScore
-            x = drawPill(c, if (hidden) Ui.tr("Placar escondido", "Score hidden") else m.result() + " · FT", x, y,
-                if (on) LiveTheme.tile else SCORE, if (on) LiveTheme.ink else 0xFFFFFFFF.toInt(), true) + 14 * k
-        } else if (scoreLine != null) {
-            x = drawPill(c, scoreLine!!, x, y, SCORE, true) + 14 * k
-        }
-        if (shown !== ratedFor || (ratedAge < 0 && up - ratedAt > 2000)) {     // its rating: the guide's, else TMDB's
-            ratedFor = shown
-            ratedAt = up
-            ratedAge = LiveTmdb.rating(live, shown, null)
-        }
-        if (past == null && (ratedAge > 0 || ratedAge == LiveRating.NONE && shown != null && live.lockAge() > 0)) {
-            x = LiveBadge.one(c, LiveRating.label(ratedAge, true), x + 2 * k, y - Ui.halfCap(small), 36 * k, small.color, k) + 10 * k     // "12+"; "No rating" under the lock
-        }
-        // Trouble first (it matters more than the quality tags), then the tags that fit.
-        if (ch !== healthFor || up - healthAt > 3000) {
-            healthFor = ch
-            healthAt = up
-            unstable = ch.id > 0 && LiveHealth.recent(live, ch.id, 10 * 60_000L) > 0
-        }
-        if (unstable) x = drawPill(c, Ui.tr("INSTÁVEL", "UNSTABLE"), x, y, 0xCCC77800.toInt(), false) + 10 * k
-        if (past == null && LiveOptions.streamDetails(live) == LiveOptions.DETAILS_BADGES) {        // what the stream is
-            LiveBadge.row(c, live.badges(), x + 2 * k, y - Ui.halfCap(small), (if (joined) buttonX(0) - 40 else R) * k, 36 * k, small.color, k)
-        }
-
-        // What TMDB knows of the show: IMDb's rating, a picture (asked for once; a redraw when it comes).
-        val known = if (shown == null) null else LiveTmdb.of(live, shown, Runnable { view.postInvalidate() })
-        val textR = if (joined) buttonX(0) - 40 else R
-        // The show's title, big (its words, not its logo): on two lines, or scrolling across.
-        if (titleLines != null) drawTitle(c, (TITLE_Y - raise) * k)
-        else titleMarquee.draw(c, head, X * k, (TITLE_Y - raise) * k, (textR - X) * k, title, k)
-
-        // How far it is: the show on now, or the past show's position.
-        var f = 0f
-        var at: Long = 0
-        var length: Long = 0
-        var base = Long.MIN_VALUE
-        var rightText = ""
-        var startText = ""
-        var endText = ""
-        if (past != null) {
-            at = live.position()
-            length = live.length()
-            f = if (length > 0) Ui.clamp(at / length.toFloat()) else 0f
-            // How far in is on the line's two ends; paused, when it would end.
-            rightText = if (live.paused() && length > at) Ui.tr("Termina às ", "Ends ") + Ui.time(now + length - at) +
-                Ui.tr(" se continuar agora", " if you resume now") else ""
-        } else if (behind) {        // the buffer from its oldest to now; how far behind live
-            at = live.position()
-            length = live.length()
-            f = if (length > 0) Ui.clamp(at / length.toFloat()) else 0f
-            rightText = if (live.paused() && live.behind() < 2000) Ui.tr("Pausado", "Paused") else ""      // how far behind: on its pill
-            if (live.speeding()) rightText += (if (rightText.isEmpty()) "" else "  ·  ") + Ui.tr("ao vivo de novo em ", "live again in ") + Math.max(1, Math.round(live.behind() * 4 / 60_000f)) + Ui.min()
-            if (onNow != null && live.rolling() && now - length >= onNow.start - 15_000_000L && now - live.behind() >= onNow.start) {
-                base = now - length - onNow.start      // the buffer's start, in the show
-                at = now - live.behind() - onNow.start
-                length = onNow.end - onNow.start
-                f = Ui.clamp(at / Math.max(1L, length).toFloat())
-                startText = Ui.time(onNow.start)
-                endText = Ui.time(onNow.end)
-            }
-        } else if (onNow != null) {
-            f = Ui.clamp((now - onNow.start) / (onNow.end - onNow.start).toFloat())
-            rightText = LiveView.minutesLeft(Math.max(1L, Math.round((onNow.end - now) / 60_000.0)).toInt())
-            startText = Ui.time(onNow.start)
-            endText = Ui.time(onNow.end)
-            at = now - onNow.start
-            length = onNow.end - onNow.start
-        }
-
-        // Under the title: the episode, the times, how long is left.
-        val ep = LiveEpisode.of(live, shown, true, Runnable { view.postInvalidate() })
-        val sub = StringBuilder()
-        if (ep != null && !ep.label().isEmpty()) sub.append(ep.label())
-        if (shown != null && past == null) sub.append(if (sub.length > 0) "  ·  " else "").append(Ui.time(shown.start)).append(" – ").append(Ui.time(shown.end))
-        if (!rightText.isEmpty()) sub.append(if (sub.length > 0) "  ·  " else "").append(rightText)
-        if (past == null && LiveOptions.streamDetails(live) == LiveOptions.DETAILS_WORDS && !live.badges().isEmpty()) {
-            sub.append(if (sub.length > 0) "  ·  " else "").append(TextUtils.join(" · ", live.badges()))
-        }
-        var subX = X * k
-        if (known != null && !known.imdb.isEmpty()) subX = LiveShowPage.drawImdb(c, known.imdb, subX, (SUB_Y - raise) * k, meta.textSize * 0.9f, k) + 18 * k
-        Marquee.line(c, sub.toString(), subX, (SUB_Y - raise) * k, textR * k - subX, meta, k, true)
-
-        // The bar, its marks, the place in it, and where stacked skips will land.
-        var target = live.skipTarget()
-        if (target >= 0) {      // while skips are stacked the thumb stays where it is; the ring goes
-            at = live.skipStart()
-            if (base != Long.MIN_VALUE) {
-                at = Math.max(0L, at + base)
-                target = Math.max(0L, target + base)
-            }
-            f = if (length > 0) Ui.clamp(at / length.toFloat()) else 0f
-        }
-        val barY = BAR_Y * k
-        var barL = X * k
-        var barR = R * k
-        val fresh = past != null
-        if (fresh) {        // the time gone, the line, the time left (where the skips will land, as they're pressed)
-            val gone = LiveView.clock(at)
-            val remains = "−" + LiveView.clock(Math.max(0L, length - (if (target >= 0) target else at)))
-            val sideW = thumbTime.measureText(if (length >= 3600_000L) "−0:00:00" else "−00:00") + 28 * k
-            val was = thumbTime.textAlign
-            thumbTime.textAlign = Paint.Align.LEFT
-            c.drawText(gone, barL, barY + Ui.halfCap(thumbTime), thumbTime)
-            thumbTime.textAlign = Paint.Align.RIGHT
-            c.drawText(remains, barR, barY + Ui.halfCap(thumbTime), thumbTime)
-            thumbTime.textAlign = was
-            barL += sideW
-            barR -= sideW
-        }
-        val line = plain || base != Long.MIN_VALUE
-        val rewind = if (line && onNow != null) view.rewindFrom(ch, onNow, now) else 0L
-        val buffer = if (line && onNow != null) view.bufferFrom(now) else 0L
-        val focused = armed() && onBar && !(joined && rail.open())
-        val half = 5 * k
-        fill.color = 0x42F5F5F7
-        c.drawRoundRect(barL, barY - half, barR, barY + half, half, half, fill)
-        if (past != null || behind || onNow != null) {
-            val end = barL + (barR - barL) * f
-            // Live, when ◀ doesn't go back to its start: the part before fainter.
-            var from = if (rewind > 0 && onNow != null && length > 0) Math.min(end, barL + (barR - barL) * Ui.clamp((rewind - onNow.start) / length.toFloat())) else barL
-            if (from > barL + 2 * half) {
-                fill.color = 0x59F5F5F7
-                c.drawRoundRect(barL, barY - half, end, barY + half, half, half, fill)
-            }
-            val kept = if (buffer > 0 && rewind > 0 && length > 0) Math.min(end, barL + (barR - barL) * Ui.clamp((buffer - onNow!!.start) / length.toFloat())) else from
-            if (kept > from + 2 * half) {       // the provider's catch-up, softer than what's on the TV
-                fill.color = 0xA6F5F5F7.toInt()
-                c.drawRoundRect(from, barY - half, end, barY + half, half, half, fill)
-                from = kept
-            }
-            if (base != Long.MIN_VALUE) {       // to live, and where live is
-                val lv = barL + (barR - barL) * Ui.clamp((now - onNow!!.start) / Math.max(1L, length).toFloat())
-                fill.color = 0x80F5F5F7.toInt()
-                c.drawRect(end, barY - half, lv, barY + half, fill)
-                fill.color = LiveTheme.accent
-                c.drawRect(lv - 2 * k, barY - 10 * k, lv + 2 * k, barY + 10 * k, fill)
-            }
-            fill.color = LiveTheme.text
-            c.drawRoundRect(from, barY - half, Math.max(from + 2 * half, end), barY + half, half, half, fill)
-            if (match != null && !hidden && length > 0) {
-                fill.color = MARK
-                for (mo in match!!.moments) {
-                    if (mo.at > length) continue
-                    val mx = barL + (barR - barL) * mo.at / length
-                    c.drawRoundRect(mx - 6 * k, barY - 12 * k, mx + 6 * k, barY + 12 * k, 6 * k, 6 * k, fill)
-                }
-            }
-            if (target >= 0 && length > 0) drawSpan(c, target, length, end, barL, barR, barY)
-            fill.color = WHITE
-            glow.color = WHITE       // the tabs leave it in the focus color
-            if (focused) {
-                r.set(end - 16 * k, barY - 16 * k, end + 16 * k, barY + 16 * k)
-                SoftShadow.draw(c, r, 16 * k, 24 * k, 8 * k, 0x80000000.toInt())
-                c.drawCircle(end, barY, 16 * k, glow)
-            } else c.drawCircle(end, barY, 13 * k, fill)
-            if (target >= 0 && length > 0) {
-                drawTarget(c, target, at, length, past, barL, barR, barY)
-            } else if (fresh) {
-                // (its time is at the line's end)
-            } else if (past != null) {
-                drawBubble(c, Ui.tr("Agora", "Now") + " " + Ui.time(past.start + at), end, barL, barR, barY)
-            } else {       // the time at the thumb
-                val tx = Math.max(barL + 60 * k, Math.min(barR - 60 * k, end))
-                c.drawText(Ui.time(now - (if (behind) live.behind() else 0L)), tx, barY - 34 * k, thumbTime)
-            }
-        }
-        small.textAlign = Paint.Align.LEFT
-        val labelY = LABEL_Y * k
-        // How far back it goes: under the bar at its left, where that is (in place of when the show began).
-        val back = target < 0 && !fresh && past == null && (base != Long.MIN_VALUE || !behind) && rewind > 0 && now - rewind > 30_000
-        if (back) startText = "◀ " + Ui.tr("Volta até ", "Rewind to ") + Ui.time(rewind)
-        if (!startText.isEmpty()) c.drawText(startText, barL, labelY, small)
-        val hint = if (fresh) "" else if (target >= 0) Ui.tr("Parou de apertar? Vai para aqui em 1 s", "Stopped pressing? It jumps here in 1 s")
-            else if (past != null || behind && base == Long.MIN_VALUE) Ui.tr("◀ ▶ some os saltos", "◀ ▶ add up skips")
-            else if (back) "" else if (focused) Ui.tr("◀ Voltar", "◀ Rewind") else ""
-        small.textAlign = Paint.Align.CENTER
-        c.drawText(hint, (barL + barR) / 2, labelY, small)
-        small.textAlign = Paint.Align.RIGHT
-        if (!endText.isEmpty()) c.drawText(endText, barR, labelY, small)
-        small.textAlign = Paint.Align.LEFT
-
-        drawTabs(c, TITLE_Y - 18 - raise)
-        if (upNext != null) drawUpNextWords(c, ch, up)
+        val aimed = line.share()
+        val panel = tracks.share()
+        c.translate(0f, (1 - a) * (1 - a) * 60 * k)
+        c.save()
+        c.translate(0f, -40 * up1 * k)
+        part(c, (1 - aimed) * (1 - panel) * (1 - up1)) { drawShow(c, ch, p, hidden, now, up) }
+        part(c, (1 - panel) * (1 - up1)) { line.draw(c, p, armed() && onBar && !tracks.open() && !rail.open(), if (hidden) null else match, upNext != null && upNextBell) }
+        part(c, (1 - aimed) * (1 - up1)) { drawButtons(c) }
+        c.restore()
+        tracks.draw(c)
+        rail.draw(c, up1)
         c.restoreToCount(save)
         if (showing) view.postInvalidateDelayed(1000 - now % 1000)
         return false
     }
 
-    /** A long title's lines (null: it scrolls), the line above it (a match's competition, "" none), how much higher it all goes. */
-    private var titleLines: StaticLayout? = null
-    private var titleOf = ""
-    private var titleKicker = ""
-    private var titleExtra = 0f
-    private var titleFor = -1f
-    private var titleRoom = -1f
-    private val titleFit = TextPaint()
+    /** A part of it, as solid as [a]. */
+    private inline fun part(c: Canvas, a: Float, draw: () -> Unit) {
+        if (a <= 0.004f) return
+        val save = if (a < 0.995f) c.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), Math.round(255 * a)) else c.save()
+        draw()
+        c.restoreToCount(save)
+    }
 
-    private fun titleLayout(head: String) {
-        val room = if (joined()) buttonX(0) - 40 else R
-        if (head == titleOf && titleFor == k && titleRoom == room && titleLines != null) return
-        titleRoom = room
-        titleOf = head
-        titleFor = k
-        val parts = titleParts(head)
-        titleKicker = parts[0]
-        val width = Math.max(1, Math.round((room - X) * k))
-        titleFit.set(title)
-        titleFit.setShadowLayer(10 * k, 0f, 3 * k, 0xB3000000.toInt())
-        var l = lines(parts[1], width)
-        if (l.lineCount > 2 || l.lineCount == 2 && l.getEllipsisCount(1) > 0) {       // a little smaller first
-            titleFit.textSize = title.textSize * 0.82f
-            l = lines(parts[1], width)
+    /** Two sides of a match, in the name's place. */
+    private class Sides(@JvmField val home: String, @JvmField val away: String, @JvmField val homeIn: String, @JvmField val awayIn: String,
+                        @JvmField val homeLogo: String, @JvmField val awayLogo: String, @JvmField val homeColor: Int, @JvmField val awayColor: Int,
+                        @JvmField val score: String, @JvmField val facts: List<String>)
+
+    /** The match on, null when it isn't one (or it would be spoiled). Played late, the score is the one it had then. */
+    private fun sides(p: PlayerLine.Place, hidden: Boolean): Sides? {
+        val shown = p.shown()
+        if (shown == null || hidden) return null
+        val cards = LiveMatchArt.on(live)
+        if (cards) LiveMatchArt.keepFresh(live, Runnable { view.postInvalidate() })
+        val card = if (cards) LiveMatchCards.find(shown.title, shown.start) else null
+        val m = match
+        if (m != null && m.homeName.isNotEmpty() && m.awayName.isNotEmpty()) {
+            val into = if (p.clock) p.at - shown.start else p.at
+            val seen = if (p.behind) LiveMoments.seen(m, into) else m.moments
+            val s = score
+            val fresh = !p.behind && p.past == null && s != null && s.home == m.home && s.away == m.away
+            val last = seen.lastOrNull { it.kind == LiveMoments.GOAL }
+            val h = if (fresh) s!!.homeScore else if (p.behind) last?.homeScore ?: 0 else m.homeScore
+            val g = if (fresh) s!!.awayScore else if (p.behind) last?.awayScore ?: 0 else m.awayScore
+            val clock = if (p.past != null && !p.behind) "FT" else if (p.behind) "" else if (fresh) s!!.clock else if (card != null && card.state != "pre") card.clock else ""
+            val goals = seen.filter { it.kind == LiveMoments.GOAL && it.player.isNotEmpty() }.joinToString(", ") { it.player + " " + it.base + (if (it.extra > 0) "+" + it.extra else "") + "'" }
+            return Sides(m.homeName, m.awayName, m.home, m.away, m.homeLogo, m.awayLogo, m.homeColor, m.awayColor,
+                if (p.clock && into < m.kickOff) "v" else "$h – $g", listOf(clock, card?.league ?: "", goals))
         }
-        titleLines = l
-        val line = if (l.lineCount > 1) (l.getLineBottom(0) - l.getLineTop(0)).toFloat() else 0f
-        // (Larger text: the line above the name stands that much higher, clear of the channel's.)
-        titleExtra = line + (if (titleKicker.isEmpty()) 0f else 50 * k * Ui.grown() + 64 * k * (Ui.grown() - 1))
+        // The other sports, as Match cards has them: live only.
+        if (card == null || card.quiet || !card.drawable() || p.past != null || p.behind || card.state == "post") return null
+        return Sides(card.homeName, card.awayName, card.home, card.away, card.homeLogo, card.awayLogo, card.homeColor, card.awayColor,
+            if (card.state == "pre") "v" else card.homeScore.toString() + " – " + card.awayScore,
+            listOf(if (card.state == "pre") card.pill() else card.clock, card.league))
     }
 
-    private fun lines(s: String, width: Int): StaticLayout {
-        return StaticLayout.Builder.obtain(s, 0, s.length, titleFit, width).setMaxLines(2)
-            .setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(0f, 0.95f).build()
+    /** The channel, the show's name (or the match) and what there is to know of it, over the line. */
+    private fun drawShow(c: Canvas, ch: Xtream.Channel, p: PlayerLine.Place, hidden: Boolean, now: Long, up: Long) {
+        val more = Ui.grown() - 1
+        val shown = p.shown()
+        val x = X * k
+        val room = (R - X) * k
+        val sides = sides(p, hidden)
+        drawChannel(c, ch, p, sides != null, hidden, (CHANNEL_Y - 112 * more) * k, now, up)
+        // "Competition: A v B": the match is its name, the competition is said under it.
+        val whole = if (shown == null || shown.title.isEmpty()) view.nameOf(ch) else shown.title
+        val parts = titleParts(whole)
+        val isMatch = parts[0].isNotEmpty() && LiveHome.teamsKey(parts[1]) != null
+        if (sides != null) drawSides(c, sides, x, (NAME_Y - 26 - 36 * more) * k, room)
+        else Marquee.line(c, if (isMatch) parts[1] else whole, x, (NAME_Y - 36 * more) * k, room, name, k, true)
+
+        val words = ArrayList<String>()
+        if (sides != null) words.addAll(sides.facts)
+        else {
+            if (isMatch) words.add(parts[0])
+            val ep = LiveEpisode.of(live, shown, true, Runnable { view.postInvalidate() })
+            if (ep != null) words.add(ep.label())
+        }
+        val left = p.end - p.at
+        if (p.ofShow || !p.clock) {
+            if (live.paused()) words.add(Ui.tr("Termina às ", "Ends ") + Ui.time(now + left) + Ui.tr(" se continuar agora", " if you resume now"))
+            else if (!p.clock) words.add(Ui.tr("Termina às ", "Ends ") + Ui.time(now + left))
+            else words.add(LiveView.minutesLeft(Math.max(1L, Math.round(left / 60_000.0)).toInt()))
+        }
+        if (live.speeding()) words.add(Ui.tr("ao vivo de novo em ", "live again in ") + Math.max(1, Math.round(live.behind() * 4 / 60_000f)) + Ui.min())
+        val y = FACTS_Y * k
+        var fx = x
+        if (shown !== ratedFor || (ratedAge < 0 && up - ratedAt > 2000)) {     // its rating: the guide's, else TMDB's
+            ratedFor = shown
+            ratedAt = up
+            ratedAge = LiveTmdb.rating(live, shown, null)
+        }
+        // What TMDB knows of the show: IMDb's rating, a picture (asked for once; a redraw when it comes).
+        val known = if (shown == null || sides != null) null else LiveTmdb.of(live, shown, Runnable { view.postInvalidate() })
+        if (known != null && !known.imdb.isEmpty()) fx = LiveShowPage.drawImdb(c, known.imdb, fx, y, facts.textSize * 0.9f, k, look.ink) + 18 * k
+        if (sides == null && (ratedAge > 0 || ratedAge == LiveRating.NONE && shown != null && live.lockAge() > 0)) {
+            fx = LiveBadge.one(c, LiveRating.label(ratedAge, true), fx, y - Ui.halfCap(facts), 36 * k * (1 + more), look.ink, k) + 18 * k     // "12+"; "No rating" under the lock
+        }
+        Marquee.line(c, LiveMenus.words(*words.toTypedArray()), fx, y, x + room - fx, facts, k, true)
     }
 
-    /** The title's lines, its last on `baseline`; the competition above them. */
-    private fun drawTitle(c: Canvas, baseline: Float) {
-        val tl = titleLines!!
-        val last = tl.lineCount - 1
-        val top = baseline - tl.getLineBaseline(last)
-        c.save()
-        c.translate(X * k, top)
-        tl.draw(c)
-        c.restore()
-        if (titleKicker.isEmpty()) return
-        val was = small.color
-        small.color = 0xD9FFFFFF.toInt()
-        Marquee.line(c, titleKicker, X * k, top + tl.getLineTop(0) + 4 * k, (R - X) * k, small, k, true)
-        small.color = was
+    /** Its logo, number and name, what the stream is, and how it's played: paused, behind live, when it was. */
+    private fun drawChannel(c: Canvas, ch: Xtream.Channel, p: PlayerLine.Place, scored: Boolean, hidden: Boolean, mid: Float, now: Long, up: Long) {
+        val y = mid + Ui.halfCap(channel)
+        val right = R * k
+        var x = X * k
+        box.set(x - 6 * k, mid - 27 * k, x + 96 * k, mid + 27 * k)
+        x = view.drawLogoBare(c, ch, box, 1f, look.light, true, true) + 18 * k
+        val line = (if (ch.num > 0) ch.num.toString() + "  " else "") + view.nameOf(ch)
+        val tag = view.tagOf(ch)
+        LiveCountry.label(channel, tagLabel)
+        x += Marquee.line(c, line, x, y, 620 * k, channel, k)
+        if (tag.isNotEmpty()) x = LiveCountry.drawTag(c, tag, x + 12 * k, y, channel, tagLabel, k)
+        val how = LiveOptions.streamBadges(live)
+        if (how != LiveOptions.BADGES_OFF) {
+            val all = live.badges()
+            val one = view.badgeOf(ch).orEmpty().ifEmpty { all.firstOrNull() ?: "" }
+            val tall = 36 * k * Ui.grown()
+            for (b in if (how == LiveOptions.BADGES_ALL && all.isNotEmpty()) all else listOf(one)) if (b.isNotEmpty() && x < right - 700 * k) x = LiveBadge.one(c, b, x + 14 * k, mid, tall, look.ink, k)
+        }
+        x += 20 * k
+        val past = p.past
+        val said = ArrayList<String>()
+        if (live.paused()) said.add(Ui.tr("Pausado", "Paused"))
+        if (p.behind && p.late() >= (if (live.paused()) 60_000 else 5_000)) said.add(PlayerLine.late(p.late()))
+        if (past != null && !p.clock) said.add((if (live.recorded()) Ui.tr("Gravado", "Recorded") + ", " else "") + LiveCatchup.dayName(past.start, now) + ", " + Ui.time(past.start))
+        if (said.isNotEmpty()) x = pill(c, said.joinToString(", "), x, mid, look.ink, if (look.light) WHITE else INK, false) + 14 * k
+        if (past != null && match != null) {       // a button: OK shows the score, and hides it again
+            val on = armed() && onScore
+            x = pill(c, if (hidden) Ui.tr("Placar escondido", "Score hidden") else Ui.tr("Esconder placar", "Hide score"), x, mid, if (on) look.focus else 0, if (on) look.focusInk else look.ink, on) + 14 * k
+        } else if (!scored && score != null && !p.behind) x = pill(c, score!!.line(), x, mid, 0, look.ink, false) + 14 * k
+        if (ch !== healthFor || up - healthAt > 3000) {
+            healthFor = ch
+            healthAt = up
+            unstable = ch.id > 0 && LiveHealth.recent(live, ch.id, 10 * 60_000L) > 0
+        }
+        if (unstable) pill(c, Ui.tr("Instável", "Unstable"), x, mid, 0xFFC77800.toInt(), 0xFF1A1206.toInt(), false)
+    }
+
+    /** Words on a pill in `color` (0: a button's plate) at x; returns where it ends. */
+    private fun pill(c: Canvas, text: String, x: Float, mid: Float, color: Int, ink: Int, on: Boolean): Float {
+        val half = 22 * k * Ui.grown()
+        r.set(x, mid - half, x + state.measureText(text) + 36 * k, mid + half)
+        if (on) SoftShadow.draw(c, r, half, 18 * k, 6 * k, 0x80000000.toInt())
+        if (color == 0) look.plate(c, r, half, k, fill)
+        else {
+            fill.color = color
+            c.drawRoundRect(r, half, half, fill)
+        }
+        state.color = ink
+        c.drawText(text, x + 18 * k, mid + Ui.halfCap(state), state)
+        return r.right
+    }
+
+    /** The two crests with their names, the score between. */
+    private fun drawSides(c: Canvas, s: Sides, x0: Float, mid: Float, room: Float) {
+        val crest = 96 * k
+        val gap = 28 * k
+        val between = points.measureText(s.score) + 2 * 42 * k
+        val each = (room - between - 2 * (crest + gap)) / 2
+        fun fits(name: String): Boolean = team.measureText(name) <= each
+        val short = !fits(s.home) || !fits(s.away)
+        val home = if (short && s.homeIn.isNotEmpty()) s.homeIn else s.home
+        val away = if (short && s.awayIn.isNotEmpty()) s.awayIn else s.away
+        val ground = if (look.light) 0xFFF6F7F9.toInt() else 0xFF14181B.toInt()
+        val base = mid + Ui.halfCap(team)
+        val redraw = Runnable { view.postInvalidate() }
+        var x = x0
+        LiveCrest.draw(c, view.context, s.homeLogo, s.homeIn, s.homeColor, x + crest / 2, mid, crest, ground, redraw)
+        x += crest + gap
+        x += Marquee.line(c, home, x, base, each, team, k, true)
+        c.drawText(s.score, x + between / 2, mid + Ui.halfCap(points), points)
+        x += between
+        x += Marquee.line(c, away, x, base, each, team, k, true) + gap
+        LiveCrest.draw(c, view.context, s.awayLogo, s.awayIn, s.awayColor, x + crest / 2, mid, crest, ground, redraw)
+    }
+
+    /** The buttons with their names, the focus gliding between them; Channels, under them, said at the right. */
+    private fun drawButtons(c: Canvas) {
+        val top = ROW_Y * k
+        val ht = BUTTON * k
+        val mid = top + ht / 2
+        val round = LiveTheme.button(ht, LiveTheme.panelRound(16 * k))
+        val focused = armed() && !onBar && !onScore && !rail.open()
+        for (i in 0 until count) {
+            r.set(buttonX(i) * k, top, (buttonX(i) + buttonW(i)) * k, top + ht)
+            if (!(focused && i == focus)) look.plate(c, r, round, k, fill)
+        }
+        if (focused) {
+            r.set(focusX.value * k, top, (focusX.value + focusW.value) * k, top + ht)
+            SoftShadow.draw(c, r, round, 24 * k, 8 * k, 0x80000000.toInt())
+            fill.color = look.focus
+            c.drawRoundRect(r, round, round, fill)
+        }
+        for (i in 0 until count) {
+            val b = buttons[i]
+            val on = focused && i == focus && Math.abs(focusX.value - buttonX(i)) < 60
+            val ink = if (on) look.focusInk else look.ink
+            val at = (buttonX(i) + PAD + 17) * k
+            val pic = icon(b)
+            if (pic == "…") {
+                fill.color = ink
+                for (d in -1..1) c.drawCircle(at + d * 11 * k, mid, 4 * k, fill)
+            } else if (pic == "pause") {
+                fill.color = ink
+                for (d in 0..1) c.drawRoundRect(at + (-11 + 14 * d) * k, mid - 13 * k, at + (-3 + 14 * d) * k, mid + 13 * k, 2 * k, 2 * k, fill)
+            } else Symbols.draw(view.context, c, pic, at, mid, 34 * k, if (b == RECORD && !on) (if (look.light) 0xFFC4231E.toInt() else 0xFFFF6961.toInt()) else ink)
+            label.color = ink
+            c.drawText(name(b), (buttonX(i) + PAD + ICON_ROOM) * k, mid + Ui.halfCap(label), label)
+        }
+        label.color = look.ink
+        val x = (R - channelsW()) * k
+        look.over(label, 7 * k)
+        c.drawText(Ui.tr("Canais", "Channels"), x, mid + Ui.halfCap(label), label)
+        label.clearShadowLayer()
+        stroke.strokeWidth = 3.4f * k
+        stroke.color = look.ink
+        val ax = (R - 15) * k
+        c.drawLine(ax - 10 * k, mid - 4 * k, ax, mid + 6 * k, stroke)
+        c.drawLine(ax, mid + 6 * k, ax + 10 * k, mid - 4 * k, stroke)
     }
 
     /** The channel at the top left, the clock and what's going on (recording, the sleep timer) at the top right. */
@@ -1143,40 +1022,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
     }
 
-    /** The stretch the stacked skips cover, lighter than what's been watched. */
-    private fun drawSpan(c: Canvas, target: Long, length: Long, end: Float, barL: Float, barR: Float, barY: Float) {
-        val tx = barL + (barR - barL) * Ui.clamp(target / length.toFloat())
-        fill.color = 0x80F5F5F7.toInt()
-        c.drawRect(Math.min(end, tx), barY - 5 * k, Math.max(end, tx), barY + 5 * k, fill)
-    }
-
-    /** Where the skips pressed so far will land: a ring on the bar and, over it, by how much and when. */
-    private fun drawTarget(c: Canvas, target: Long, at: Long, length: Long, past: Xtream.Program?, barL: Float, barR: Float, barY: Float) {
-        val tx = barL + (barR - barL) * Ui.clamp(target / length.toFloat())
-        stroke.strokeWidth = 4 * k
-        stroke.color = WHITE
-        fill.color = INK
-        c.drawCircle(tx, barY, 16 * k, fill)
-        c.drawCircle(tx, barY, 16 * k, stroke)
-        val t = (if (past != null) LiveView.clock(target) + "  ·  " else "") + LiveCatchup.skipLabel(target, at)
-        drawBubble(c, t, tx, barL, barR, barY)
-    }
-
-    /** A label over the bar at x, in the design's focus; it stays on the bar's width. */
-    private fun drawBubble(c: Canvas, t: String, x: Float, barL: Float, barR: Float, barY: Float) {
-        val tw = bubble.measureText(t)
-        val pw = tw + 40 * k
-        val ph = 52 * k
-        val left = Math.max(barL, Math.min(barR - pw, x - pw / 2))
-        val top = barY - 97 * k
-        r.set(left, top, left + pw, top + ph)
-        fill.color = LiveTheme.tile
-        val rr = LiveTheme.button(ph, LiveTheme.panelRound(14 * k))
-        c.drawRoundRect(r, rr, rr, fill)
-        bubble.color = LiveTheme.ink
-        c.drawText(t, left + 20 * k, r.centerY() + Ui.halfCap(bubble), bubble)
-    }
-
     private val artSrc = Rect()
     private val artClip = Path()
     private val artPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -1199,9 +1044,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         }
         peekPlace.drawPeek(c, n, if (shows == null) -1 else peekAhead - LivePeekCard.firstShown(peekAhead), peekHint, a) { y ->
             val mid = y - Ui.halfCap(meta)
-            box.set(X * k, mid - 22 * k, (X + 78) * k, mid + 22 * k)
-            view.drawLogoBare(c, ch, box, 1f, false, true)
-            drawNameAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + view.nameOf(ch), view.tagOf(ch), view.badgeOf(ch), (X + 92) * k, y, 1000 * k)
+            box.set((X - 6) * k, mid - 25 * k, (X + 90) * k, mid + 25 * k)
+            val after = view.drawLogoBare(c, ch, box, 1f, false, true) + 16 * k
+            drawNameAndTag(c, (if (ch.num > 0) ch.num.toString() + "  " else "") + view.nameOf(ch), view.tagOf(ch), view.badgeOf(ch), after, y, 1000 * k)
         }
         c.restoreToCount(save)
         if (showing) view.postInvalidateDelayed(1000 - now % 1000)
@@ -1606,7 +1451,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             revealed == showKey(shown), past)
     }
 
-    /** A rounded tag (filled with `color`) at x, on the line at baseline y; returns where it ends. */
     private val tagLabel = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** The channel's line, then its country tag (LiveCountry); returns where it ends. */
@@ -1623,114 +1467,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         return if (badge == null || badge.isEmpty()) end else view.drawBadgeInline(c, badge, end + 12 * k, y, meta)
     }
 
-    private fun drawPill(c: Canvas, text: String, x: Float, baseline: Float, color: Int, big: Boolean): Float {
-        return drawPill(c, text, x, baseline, color, 0xFFFFFFFF.toInt(), big)
-    }
-
-    private fun drawPill(c: Canvas, text: String, x: Float, baseline: Float, color: Int, ink: Int, big: Boolean): Float {
-        val p = badge
-        val tw = p.measureText(text)
-        val ph = (if (big) 40 else 36) * k
-        val pw = tw + (if (big) 30 else 24) * k
-        val top = baseline - ph / 2 - Ui.halfCap(meta) + 2 * k
-        r.set(x, top, x + pw, top + ph)
-        fill.color = color
-        val rr = LiveTheme.panelRound(8 * k)
-        c.drawRoundRect(r, rr, rr, fill)
-        p.color = ink
-        c.drawText(text, x + (pw - tw) / 2, r.centerY() + Ui.halfCap(p), p)
-        p.color = 0xFFFFFFFF.toInt()
-        return r.right
-    }
-
-    /** The named tabs; the focused one in the design's focus, a little bigger. */
-    private fun drawTabs(c: Canvas, y: Float) {
-        val joined = joined()
-        val cy = y * k
-        val rad = (if (joined) ROUND else TAB_H) / 2 * k
-        val rr = if (joined) rad else LiveTheme.button(2 * rad, LiveTheme.panelRound(14 * k))      // round in every design
-        val focused = armed && !onBar && !(joined && rail.open())
-        if (pillText == null) pillText = Ui.text(Ui.semibold, 29f, WHITE)
-        val pt = pillText!!
-        pt.textSize = Ui.step(29 * k)
-        if (focused) {
-            val fx = focusX.value * k
-            val fw = focusW.value * k
-            val grow = 4 * k
-            r.set(fx - grow, cy - rad - grow, fx + fw + grow, cy + rad + grow)
-            glow.color = LiveTheme.tile
-            SoftShadow.draw(c, r, rr + grow, 24 * k, 8 * k, 0x80000000.toInt())
-            c.drawRoundRect(r, rr + grow, rr + grow, glow)
-        }
-        for (i in 0 until count) {
-            val bx = buttonX(i) * k
-            val bw = buttonW(i) * k
-            val on = focused && i == focus && Math.abs(focusX.value - buttonX(i)) < 40
-            r.set(bx, cy - rad, bx + bw, cy + rad)
-            if (!on && buttons[i] == LIVE && pastShow()) {      // outlined: not the loudest thing on the screen
-                stroke.strokeWidth = 2.5f * k
-                stroke.color = 0x8CFFFFFF.toInt()
-                c.drawRoundRect(r, rr, rr, stroke)
-            } else if (!on && buttons[i] == LIVE) {
-                fill.color = LiveTheme.accent
-                c.drawRoundRect(r, rr, rr, fill)
-            } else if (!on) {
-                fill.color = (LiveTheme.card and 0x00FFFFFF) or 0xF0000000.toInt()      // solid enough to read over any picture
-                LiveGlass.card(c, r, rr, fill)
-                fill.color = 0x1FFFFFFF
-                c.drawRoundRect(r, rr, rr, fill)
-                LiveTheme.rim(c, r, rr, 1.5f * k)
-            }
-            pt.textSize = Ui.step(29 * k)       // buttonX measured with it, in the 1920 space
-            pt.color = if (on) LiveTheme.ink else WHITE
-            val pic = icon(buttons[i])
-            if (joined && !pic.isEmpty()) {     // its picture alone; the focused one's name under it
-                val mid = bx + bw / 2
-                val ink = pt.color
-                if (pic == "…") {
-                    fill.color = ink
-                    for (d in -1..1) c.drawCircle(mid + d * 12 * k, cy, 4.5f * k, fill)
-                } else {
-                    Symbols.draw(view.context, c, pic, mid, cy, 34 * k, if (buttons[i] == RECORD && !on) 0xFFFF6961.toInt() else ink)
-                }
-                if (on) {
-                    val label = name(buttons[i], false)
-                    val half = small.measureText(label) / 2
-                    small.textAlign = Paint.Align.CENTER
-                    c.drawText(label, Math.min(mid, R * k - half), cy + rad + 38 * k, small)
-                    small.textAlign = Paint.Align.LEFT
-                }
-                continue
-            }
-            val tw = pt.measureText(name(buttons[i], false))
-            val sideW = if (pic.isEmpty()) 0f else ICON_ROOM * k
-            val at = bx + (bw - tw - sideW) / 2
-            val ink = pt.color
-            c.drawText(name(buttons[i], false), at + sideW, cy + Ui.halfCap(pt), pt)
-            if (pic == "…") {
-                fill.color = ink
-                for (d in 0 until 3) c.drawCircle(at + (6 + d * 11) * k, cy, 4 * k, fill)
-            } else if (!pic.isEmpty()) {
-                Symbols.draw(view.context, c, pic, at + 16 * k, cy, ICON * k, if (buttons[i] == RECORD && !on) 0xFFFF6961.toInt() else ink)
-            }
-        }
-    }
-
-    /** The Apple TV look: what's next in words at the right, on the channel groups' line. */
-    private fun drawUpNextWords(c: Canvas, ch: Xtream.Channel, up: Long) {
-        val un = upNext!!
-        if (upNextAt == 0L || up - upNextAt > 1000) {
-            upNextAt = up
-            upNextBell = LiveSchedule.has(live, LiveSchedule.REMIND, ch.id, un.start)
-        }
-        val y = (LABEL_Y + 52) * k + Ui.halfCap(small)
-        val text = ellipsize(Ui.tr("A seguir", "Up next") + "  ·  " + Ui.time(un.start) + "  ·  " + un.title, small, 760 * k)
-        small.textAlign = Paint.Align.RIGHT
-        c.drawText(text, R * k, y, small)
-        small.textAlign = Paint.Align.LEFT
-        if (upNextBell) Symbols.draw(view.context, c, "bell", R * k - small.measureText(text) - 24 * k, y - Ui.halfCap(small), 24 * k, WHITE)
-    }
-
     private fun ellipsize(s: String?, p: Paint, width: Float): String {
         fit.set(p)
         return TextUtils.ellipsize(s ?: "", fit, Math.max(1f, width), TextUtils.TruncateAt.END).toString()
@@ -1744,15 +1480,26 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         if (!armed()) return false     // shown by itself: the keys do what they do while watching
         if (centre.open()) return centre.key(code)
         if (moments.open()) return moments.key(code)
+        if (tracks.open()) return tracks.key(code)
         if (rail.open()) {
-            if (!joined() || code != KeyEvent.KEYCODE_DPAD_UP || !rail.top()) return rail.key(code)
-            rail.close()        // from its first group, up to the progress line
-            onBar = view.canSeek()
-            if (!onBar) LiveSpeech.say(view, name(buttons[focus], false))
+            if (rail.key(code)) return true
+            if (code != KeyEvent.KEYCODE_DPAD_UP) return false
+            rail.close()        // over the groups' names: back to the buttons
+            LiveSpeech.say(view, name(buttons[focus]))
             view.invalidate()
             return true
         }
-        if (joined() && joinedUpDown(code)) return true
+        if (line.aiming()) {        // going along the line: OK (or play) goes there, Back stays (back())
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> line.along(-1)
+                KeyEvent.KEYCODE_DPAD_RIGHT -> line.along(1)
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY -> line.there()
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {}
+                else -> return false
+            }
+            return true
+        }
+        if (upDown(code)) return true
         if (onScore) {      // above the bar: OK shows the score, or hides it again
             when (code) {
                 KeyEvent.KEYCODE_DPAD_DOWN -> onScore = false
@@ -1766,38 +1513,16 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
             view.invalidate()
             return true
         }
-        if (onBar) {        // the progress bar: ◀ ▶ seek, ↓ the buttons, OK play/pause (a past program)
+        if (onBar) {        // the line: ◀ ▶ along it, OK play/pause
             when (code) {
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (live.catchup() == null || match == null) return false
-                    onScore = true
-                    view.invalidate()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    view.seek(LiveCatchup.skipStep(live.minuteSkips(), code == KeyEvent.KEYCODE_DPAD_LEFT))
-                    rebuild()
-                    view.invalidate()
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    onBar = false
-                    LiveSpeech.say(view, name(buttons[focus], false))
-                    view.invalidate()
-                    return true
-                }
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> line.along(if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1)
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                     live.togglePause()     // live TV too: it pauses (the TV keeps it from there)
                     rebuild()
                     view.invalidate()
-                    return true
                 }
                 else -> return false
             }
-        }
-        if (code == KeyEvent.KEYCODE_DPAD_UP && view.canSeek()) {      // back up to the bar
-            onBar = true
-            view.invalidate()
             return true
         }
         when (code) {
@@ -1818,10 +1543,10 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
     }
 
     /**
-     * The Apple TV look, from the top: a match's score, the buttons, the progress line, the channel row. ▲ ▼ go one at a
-     * time; ▲ over the first isn't taken (the next channel's info, as ever).
+     * From the top: a match's score, the line, the buttons, the channels. ▲ ▼ go one at a time; ▲ over the first isn't
+     * taken (the next channel's info, as ever).
      */
-    private fun joinedUpDown(code: Int): Boolean {
+    private fun upDown(code: Int): Boolean {
         val down = code == KeyEvent.KEYCODE_DPAD_DOWN
         if (!down && code != KeyEvent.KEYCODE_DPAD_UP) return false
         val at = if (onScore) JOIN_SCORE else if (onBar) JOIN_BAR else JOIN_BUTTONS
@@ -1830,7 +1555,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         onScore = to == JOIN_SCORE
         onBar = to == JOIN_BAR
         if (to == JOIN_ROW) rail.show(false)
-        else if (to == JOIN_BUTTONS) LiveSpeech.say(view, name(buttons[focus], false))
+        else if (to == JOIN_BUTTONS) LiveSpeech.say(view, name(buttons[focus]))
         view.invalidate()
         return true
     }
@@ -1841,7 +1566,7 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         focus = next
         focusX.target = buttonX(focus)
         focusW.target = buttonW(focus)
-        LiveSpeech.say(view, name(buttons[focus], false))
+        LiveSpeech.say(view, name(buttons[focus]))
         view.invalidate()
     }
 
@@ -1856,7 +1581,8 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 return
             }
             AUDIO -> {
-                view.menus.player(LiveMenus.CAPTIONS)
+                tracks.show()
+                view.invalidate()
                 return
             }
             MATCH -> {
@@ -1896,7 +1622,6 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
                 view.guidePage.openGuide()
                 return
             }
-            SKIP_BACK, SKIP_AHEAD -> view.seek(LiveCatchup.skipStep(live.minuteSkips(), b == SKIP_BACK))
             PLAY -> live.togglePause()
             NEXT -> {
                 focus = 0
@@ -1986,6 +1711,9 @@ internal class LiveOverlay(private val view: LiveView, private val live: Live) {
         show(true)
         centre.show(event, locked, Runnable { centre.unlock() }, null)
     }
+
+    /** The player stays up for so many seconds, to look at it (the test broadcast's; 0: as set). */
+    @JvmField var testStays = 0
 
     /** A stand-in match, for looking at Moments on the TV without one on (the test broadcast's). */
     fun testMoments(count: Int, locked: Boolean) {

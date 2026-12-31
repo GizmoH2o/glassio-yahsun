@@ -375,34 +375,29 @@ internal object LiveOptions {
         return sp(c).getBoolean("okOnBar", true)
     }
 
-    /** What the stream is, on the bar: not at all (in the menu's Stream info only), in words under the title, as the badge pictures on the channel's line. */
-    const val DETAILS_OFF = 0
-    const val DETAILS_WORDS = 1
-    const val DETAILS_BADGES = 2
+    /** What the stream is, beside the channel's name on the player: not at all (in the menu's Stream info only), its resolution, all of it. */
+    const val BADGES_OFF = 0
+    const val BADGES_ONE = 1
+    const val BADGES_ALL = 2
 
     @JvmStatic
-    fun streamDetails(c: Context): Int {
+    fun streamBadges(c: Context): Int {
         val p = sp(c)
-        if (p.contains("streamDetails")) return p.getInt("streamDetails", DETAILS_OFF)
-        return if (p.getBoolean("streamLine", false)) DETAILS_WORDS else DETAILS_OFF      // the switch it was
+        if (p.contains("streamBadges")) return p.getInt("streamBadges", BADGES_ONE)
+        // What it was: chosen in words or as badges, all of them.
+        return if (p.getInt("streamDetails", if (p.getBoolean("streamLine", false)) 1 else 0) != 0) BADGES_ALL else BADGES_ONE
     }
 
     @JvmStatic
-    fun setStreamDetails(c: Context, how: Int) {
-        sp(c).edit().putInt("streamDetails", how).apply()
+    fun setStreamBadges(c: Context, how: Int) {
+        sp(c).edit().putInt("streamBadges", how).apply()
     }
 
-    /** On the bar at all. */
-    @JvmStatic
-    fun streamLine(c: Context): Boolean {
-        return streamDetails(c) != DETAILS_OFF
-    }
+    /** The next show after what's on, on the player's line. */
+    fun timelineNext(c: Context): Boolean = sp(c).getBoolean("timelineNext", true)
 
-    /** A long title on two lines (else it scrolls across, as before). */
-    @JvmStatic
-    fun titleLines(c: Context): Boolean {
-        return !sp(c).getBoolean("titleScroll", false)
-    }
+    /** ◀ ▶ on the player's line only choose where: OK goes there. Off: it goes by itself once they stop. */
+    fun seekOk(c: Context): Boolean = sp(c).getBoolean("seekOk", true)
 
     /** The show's picture in its menu, and on another channel's card. */
     @JvmStatic
@@ -480,11 +475,6 @@ internal object LiveOptions {
     @JvmStatic
     fun tuneCard(c: Context): Boolean {
         return sp(c).getBoolean("tuneCard", true)
-    }
-
-    @JvmStatic
-    fun pastButtons(c: Context): Boolean {
-        return sp(c).getBoolean("pastButtons", true)
     }
 
     @JvmStatic
@@ -1010,17 +1000,6 @@ internal object LiveOptions {
     @JvmStatic
     fun setGuideLogosLeft(c: Context, left: Boolean) {
         sp(c).edit().putBoolean("guideLogosLeft", left).apply()
-    }
-
-    /** The player's info bar: the logo in one place, centered (true), or on the text beside it (it moved with it). */
-    @JvmStatic
-    fun playerLogoSteady(c: Context): Boolean {
-        return sp(c).getBoolean("playerLogoSteady", true)
-    }
-
-    @JvmStatic
-    fun setPlayerLogoSteady(c: Context, steady: Boolean) {
-        sp(c).edit().putBoolean("playerLogoSteady", steady).apply()
     }
 
     /** Where channel logos come from first (the others fill in what it doesn't have): the provider, the guide, iptv-org. */

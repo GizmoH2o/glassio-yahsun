@@ -1002,6 +1002,8 @@ Stream format	Format du flux
 Stream health	État des flux
 OK opens on	OK s'ouvre sur
 Stream details on the bar	Détails du flux sur la barre
+Next show on the timeline	Programme suivant sur la frise
+OK confirms going back	OK confirme le retour en arrière
 Help when a channel keeps stopping	Aide quand une chaîne s'arrête souvent
 Audio language	Langue audio
 Captions	Sous-titres
