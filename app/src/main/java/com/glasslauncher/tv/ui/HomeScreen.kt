@@ -1092,6 +1092,8 @@ fun HomeScreen(app: GlassApp, screen: Screen, onScreenAsked: (Screen) -> Unit) {
                     NewsTo.HOME -> settingsAt("Rows on Home")
                     NewsTo.PRESETS -> { settingsCat = 0; settingsTurn++; onScreen(Screen.Settings) }     // the top of Look
                     NewsTo.COLLECTIONS -> settingsAt("On demand")
+                    NewsTo.LIVE_LOOKS, NewsTo.SETUPS -> settingsAt("Live TV look")
+                    NewsTo.LIVE_PLAYER -> settingsAt("Player")
                     NewsTo.NOWHERE -> {}
                 } } }) { close { if (WhatsNew.fromSettings) { settingsCat = 0; onScreen(Screen.Settings) } else scope.launch { delay(120); runCatching { heroFocus.requestFocus() } } } }
             }

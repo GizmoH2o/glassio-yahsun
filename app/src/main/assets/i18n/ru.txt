@@ -2500,3 +2500,21 @@ Twelve looks, each shown on your own Home first. Save your own, or let them chan
 See the presets	Посмотреть наборы
 The next film, by itself	Следующий фильм сам
 A film series or your own collection plays on in order. Collection in the player picks another.	Серия фильмов или твоя коллекция идёт дальше по порядку. Кнопка «Коллекция» в плеере выбирает другой.
+Live TV, in 24 looks	ТВ в 24 видах
+Live TV looks	Виды ТВ
+See each one on your own channels, guide and player, before you choose. Or make your own.	Посмотри каждый на своих каналах, в программе и плеере, прежде чем выбрать. Или создай свой.
+Choose a look	Выбрать вид
+Ready for the match	Готово к матчу
+Setups	Наборы
+One press sets Live TV for match day, film night or channel hopping. One more puts it all back.	Одно нажатие настраивает ТВ для матча, вечера кино или быстрого переключения. Ещё одно возвращает всё назад.
+See the setups	Посмотреть наборы
+A calmer player	Спокойный плеер
+Live TV player	Плеер ТВ
+One timeline with what's on and what's next. Go back to any moment while the TV plays on.	Одна шкала: что идёт и что дальше. Вернись к любому моменту, пока ТВ продолжает идти.
+See the settings	Посмотреть настройки
+Match day	День матча
+Scores up front, and a way back to every goal.	Счёт на виду и возврат к каждому голу.
+Film night	Вечер кино
+The picture, and almost nothing over it.	Картинка и почти ничего поверх неё.
+The largest words, the strongest contrast.	Самые крупные слова, самый сильный контраст.
+Captions and sound	Субтитры и звук

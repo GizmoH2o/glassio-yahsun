@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Where a new feature is found: what its button opens. */
-enum class NewsTo { NOWHERE, TABS, PHONE, ALERTS, SPORT, BUFFER, MY_LIST, POSTERS, LANDING, HOME, PRESETS, COLLECTIONS }
+enum class NewsTo { NOWHERE, TABS, PHONE, ALERTS, SPORT, BUFFER, MY_LIST, POSTERS, LANDING, HOME, PRESETS, COLLECTIONS, LIVE_LOOKS, SETUPS, LIVE_PLAYER }
 
 /** A new feature, told on a page of its own. [short]: its card's name. Without [button], only Close. */
 internal class News(val title: String, val short: String, val text: String, val button: String = "", val to: NewsTo = NewsTo.NOWHERE)
@@ -92,6 +92,11 @@ object WhatsNew {
 
     /** The features told one by one, by version. A version without any here is told from its changelog's headings. */
     internal val TOLD: Map<String, List<News>> = mapOf(
+        "6.8.0" to listOf(
+            News("Live TV, in 24 looks", "Live TV looks", "See each one on your own channels, guide and player, before you choose. Or make your own.", "Choose a look", NewsTo.LIVE_LOOKS),
+            News("Ready for the match", "Setups", "One press sets Live TV for match day, film night or channel hopping. One more puts it all back.", "See the setups", NewsTo.SETUPS),
+            News("A calmer player", "Live TV player", "One timeline with what's on and what's next. Go back to any moment while the TV plays on.", "See the settings", NewsTo.LIVE_PLAYER),
+        ),
         "6.7.0" to listOf(
             News("Home, with your apps at hand", "Home", "Your apps sit in a dock under the picture. Rest on one to see what you were watching in it.", "Choose what comes first", NewsTo.HOME),
             News("A whole new look at once", "Presets", "Twelve looks, each shown on your own Home first. Save your own, or let them change with the time of day.", "See the presets", NewsTo.PRESETS),
@@ -369,6 +374,42 @@ private fun NewsPicture(app: GlassApp, of: NewsTo, arts: List<HeroItem>, s: Floa
             }
         }
         NewsTo.COLLECTIONS -> Row(horizontalArrangement = Arrangement.spacedBy((13 * s).dp)) { repeat(3) { NewsPoster(arts.getOrNull(it + 3) ?: arts.getOrNull(it), 121f, false, it + 1, s) } }
+        // Four looks: the page, the rows, what's selected and how round it is.
+        NewsTo.LIVE_LOOKS -> Column(verticalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+            for (two in listOf(listOf(0xFF1E2D55, 0xFF3A4668, 0xFFFFFFFF, 8), listOf(0xFFF3EEE3, 0xFFDDD5C4, 0xFF1C1A17, 0), listOf(0xFF0B3B24, 0xFF1F5A3B, 0xFFD6FF3A, 3), listOf(0xFF2A1A6E, 0xFF45388C, 0xFFFFD54A, 11)).chunked(2))
+                Row(horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
+                    for (l in two) Column(Modifier.width((189 * s).dp).aspectRatio(16 / 9f).clip(RoundedCornerShape((10 * s).dp)).background(Color(l[0].toLong())).padding((12 * s).dp), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        for ((n, w) in listOf(0.6f, 0.35f, 0.5f, 0.7f).withIndex()) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                            val round = RoundedCornerShape((l[3].toInt() * s).dp)
+                            Box(Modifier.weight(w).fillMaxHeight().clip(round).background(Color(l[1].toLong())))
+                            Box(Modifier.weight(1f - w).fillMaxHeight().clip(round).background(Color(l[if (n == 1) 2 else 1].toLong())))
+                        }
+                    }
+                }
+        }
+        NewsTo.SETUPS -> Column(Modifier.width((310 * s).dp), verticalArrangement = Arrangement.spacedBy((7 * s).dp)) {
+            listOf("Match day" to "Scores up front, and a way back to every goal.", "Film night" to "The picture, and almost nothing over it.", "Easy to read" to "The largest words, the strongest contrast.").forEachIndexed { i, (t, about) ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape((13 * s).dp)).background(if (i == 0) INK else PLATE).padding(horizontal = (16 * s).dp, vertical = (9 * s).dp)) {
+                    word(t, 15f, FontWeight.Bold, if (i == 0) DARK else INK); word(about, 11.5f, FontWeight.Medium, (if (i == 0) DARK else INK).copy(alpha = 0.8f))
+                }
+            }
+        }
+        NewsTo.LIVE_PLAYER -> Box(Modifier.width((390 * s).dp).aspectRatio(16 / 9f).clip(RoundedCornerShape((15 * s).dp))) {
+            pic(0, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.92f))))
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding((18 * s).dp), verticalArrangement = Arrangement.spacedBy((9 * s).dp)) {
+                arts.getOrNull(0)?.let { RawText(it.name, color = INK, fontSize = (17 * s).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Row(horizontalArrangement = Arrangement.spacedBy((3 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(0.5f).height((3 * s).dp).background(INK))
+                    Box(Modifier.clip(CircleShape).background(Color(0xFFE5222F)).padding(horizontal = (7 * s).dp, vertical = (2 * s).dp)) { word("LIVE", 8f, FontWeight.Bold, Color.White) }
+                    Box(Modifier.weight(0.2f).height((3 * s).dp).background(INK.copy(alpha = 0.3f)))
+                    Box(Modifier.weight(0.25f).height((3 * s).dp).background(INK.copy(alpha = 0.3f)))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                    listOf("Pause", "Record", "Captions and sound").forEachIndexed { i, t -> Box(Modifier.clip(CircleShape).background(if (i == 0) INK else PLATE).padding(horizontal = (11 * s).dp, vertical = (5 * s).dp)) { word(t, 10f, FontWeight.SemiBold, if (i == 0) DARK else INK) } }
+                }
+            }
+        }
         NewsTo.NOWHERE -> Row(horizontalArrangement = Arrangement.spacedBy((13 * s).dp)) { repeat(2) { NewsPoster(arts.getOrNull(it), 150f, false, 0, s) } }
     }
 }

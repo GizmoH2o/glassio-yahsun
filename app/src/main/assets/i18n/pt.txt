@@ -2499,3 +2499,21 @@ Twelve looks, each shown on your own Home first. Save your own, or let them chan
 See the presets	Ver as predefinições
 The next film, by itself	O próximo filme, sozinho
 A film series or your own collection plays on in order. Collection in the player picks another.	Uma série de filmes ou a sua coleção continua em ordem. Coleção, no player, escolhe outro.
+Live TV, in 24 looks	TV ao vivo, em 24 visuais
+Live TV looks	Visuais da TV ao vivo
+See each one on your own channels, guide and player, before you choose. Or make your own.	Veja cada um nos seus próprios canais, guia e player, antes de escolher. Ou faça o seu.
+Choose a look	Escolher um visual
+Ready for the match	Pronta para o jogo
+Setups	Conjuntos
+One press sets Live TV for match day, film night or channel hopping. One more puts it all back.	Um aperto prepara a TV ao vivo para dia de jogo, noite de filme ou troca rápida. Outro põe tudo de volta.
+See the setups	Ver os conjuntos
+A calmer player	Um player mais calmo
+Live TV player	Player da TV ao vivo
+One timeline with what's on and what's next. Go back to any moment while the TV plays on.	Uma linha do tempo com o que passa e o que vem depois. Volte a qualquer momento enquanto a TV continua.
+See the settings	Ver os ajustes
+Match day	Dia de jogo
+Scores up front, and a way back to every goal.	O placar à frente, e um caminho de volta a cada gol.
+Film night	Noite de filme
+The picture, and almost nothing over it.	A imagem, e quase nada por cima dela.
+The largest words, the strongest contrast.	As maiores palavras, o maior contraste.
+Captions and sound	Legendas e som

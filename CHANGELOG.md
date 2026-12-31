@@ -2,6 +2,32 @@
 
 What changed in each Glassio Yahsun release, newest first. `tools/release.sh` publishes a build with its section here as the release notes (the in-app update banner shows them), and it stops if the version has no section: every release gets one.
 
+## 6.8.0 — 2026-12-31
+
+**Live TV, in 24 looks**
+- The 14 looks are redrawn, and there are 10 new ones: Google TV, Broadcast, Scoreboard, Newspaper, Teletext, Aurora, Candlelight, Only the picture, Easy to read and Crayon. The "Glassio" design is now called Graphite.
+- Settings › Live TV › Live TV look › **Look** shows each one on your own channels, the guide and the player, before you choose. OK uses it, and OK again undoes it.
+- **Make your own** takes the colours, selection, corners, letters and row size from any look, and saves it with a name.
+- **By the time of day** gives the morning, the day, the night and late night a look each. It changes between shows, never in the middle of one.
+
+**Setups**
+- One press sets the look, the guide, the player, and the sound and captions together: Everyday, Match day, News desk, Film night, Late at night, Channel hopping, Children or Easy to read.
+- Any line can be left as you have it, and one press undoes the whole setup.
+
+**Live TV's player, redesigned**
+- The channel, the show's name and one timeline stand over the buttons, with the next show at the line's end.
+- Left and right choose a moment while the TV plays on: OK goes there, Back cancels.
+- **Captions and sound** share one panel. **Channels** opens cards with each show's picture, by group.
+- In Settings › Live TV › Player: **Next show on the timeline**, **OK confirms going back**, and stream details off, as the resolution only or with all badges.
+
+**Fixed**
+- The remote's play/pause key brings up the player instead of the small channel card.
+- Going back into the show before shows that show's name.
+- On a show's page in a light look, the line that says when it was on earlier could be unreadable over the picture.
+
+**Removed**
+- The old look gallery and the old player bar: the new ones replace them.
+
 ## 6.7.0 — 2026-12-29
 
 **Home, redesigned**
